@@ -52,6 +52,17 @@ export function review(rec, { correct, ms = SLOW_MS, now }) {
   return { stage, due: now + interval, hist };
 }
 
+/**
+ * 戦闘や封印の練習で答えたときの記録（戦闘＝復習。設計書 4.4）。
+ * - 期限が来ていれば、ふつうの復習と同じ（review）。
+ * - 期限前の正解は、正誤の記録だけ残す（短い間に何度も正解して段階が飛び上がらないように）。
+ * - 期限前でも、間違えたら段階を下げる（苦手はすぐ復習に戻す）。
+ */
+export function practice(rec, { correct, ms = SLOW_MS, now }) {
+  if (rec.due <= now || !correct) return review(rec, { correct, ms, now });
+  return { ...rec, hist: [...(rec.hist ?? []), 1].slice(-HIST_LENGTH) };
+}
+
 /** 速さの分類（画面に出す用） */
 export function speedOf(ms) {
   if (ms < FAST_MS) return 'fast';

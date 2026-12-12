@@ -1,0 +1,9 @@
+{
+  "items": {
+    "tea": { "name": "热茶", "pinyin": "rè chá", "ja": "熱いお茶。戦闘中に体力を40%回復する。" }
+  },
+  "materials": {
+    "jiaguPian": { "name": "甲骨片", "pinyin": "jiǎgǔ piàn", "ja": "文字が刻まれた骨のかけら。装備や修行場に使う。" },
+    "yinZhong": { "name": "音の種", "ja": "音の種。声調ファームで育てる。" }
+  }
+}

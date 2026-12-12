@@ -3,7 +3,7 @@
 // 画面を持たない部品（セーブデータ state を書き換える）
 // ============================================================
 
-import { newRecord, review, dayKey, buildQueue } from '../core/srs.js';
+import { newRecord, review, practice, dayKey, buildQueue } from '../core/srs.js';
 import { skillsOf } from '../core/data.js';
 
 export const REVIEW_DAILY_CAP = 150; // 1日の復習の上限（設計書 4.2）
@@ -72,7 +72,19 @@ export function answerReview(state, itemId, skill, correct, ms, now) {
 }
 
 /**
- * 今回の復习で出す列。
+ * 戦闘・封印の練習で答えたときの記録（srs.js の practice）。
+ * 期限が来ていた問題は復習として数える。戻り値：答える前の段階
+ */
+export function answerPractice(state, itemId, skill, correct, ms, now) {
+  const rec = state.srs[itemId]?.[skill];
+  if (!rec) return 0;
+  if (rec.due <= now) today(state, now).reviewed += 1;
+  state.srs[itemId][skill] = practice(rec, { correct, ms, now });
+  return rec.stage;
+}
+
+/**
+ * 今回の复习で出す列。
  * 1日の上限から今日の分を引いた数と、1回の数の小さいほうまで。
  * 音声がない環境では、聞き取り・声調の問題を外す。
  */

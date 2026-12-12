@@ -17,15 +17,20 @@ async function getJson(url) {
 
 /**
  * 層のデータを読む。
- * 戻り値：{ items: Map(ID→項目), lessons: [束], lessonById: Map, chapters: { chapter0: 台本 } }
+ * 戻り値：{ items: Map(ID→項目), lessons: [束], lessonById: Map, chapters: { chapter0: 台本 },
+ *          enemies: Map, areas: Map（区域）, itemDefs（道具・素材の名前）, skills（技：ID→データ）}
  */
 export async function loadFloor(n) {
   const base = `data/floor${n}/`;
-  const [vocab, syllables, lessons, chapter0] = await Promise.all([
+  const [vocab, syllables, lessons, chapter0, enemies, map, itemDefs, skills] = await Promise.all([
     getJson(base + 'vocab.json'),
     getJson(base + 'syllables.json'),
     getJson(base + 'lessons.json'),
     getJson(base + 'dialogues/chapter0.json'),
+    getJson(base + 'enemies.json'),
+    getJson(base + 'map.json'),
+    getJson(base + 'items.json'),
+    getJson('data/common/skills.json'),
   ]);
   const items = new Map();
   for (const it of syllables) items.set(it.id, { ...it, kind: 'syllable' });
@@ -36,6 +41,11 @@ export async function loadFloor(n) {
     lessons,
     lessonById: new Map(lessons.map((l) => [l.id, l])),
     chapters: { [chapter0.id]: chapter0 },
+    enemies: new Map(enemies.map((e) => [e.id, e])),
+    areas: new Map(map.areas.map((a) => [a.id, a])),
+    firstArea: map.areas[0].id,
+    itemDefs,
+    skills: Object.fromEntries(skills.map((sk) => [sk.id, sk])),
   };
 }
 

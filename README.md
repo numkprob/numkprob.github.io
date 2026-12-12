@@ -36,8 +36,8 @@ python tools/serve.py
 
 ```sh
 npm install        # 最初に1回（ピンイン照合用の pinyin-pro を入れる）
-npm test           # 間隔反復・ピンイン・出題・チャット進行のテスト
-npm run validate   # 語彙・竹简・台本の検証（ID・参照切れ・ピンイン・簡体字）
+npm test           # 間隔反復・ピンイン・出題・チャット進行・戦闘・封印・マップのテスト
+npm run validate   # 語彙・竹简・台本・敵・地図の検証（ID・参照切れ・ピンイン・簡体字・部屋のつながり）
 ```
 
 ## フォルダ構成
@@ -50,9 +50,10 @@ games/tongtian/       通天塔
   css/                ゲームの見た目
   js/main.js          画面の切り替え
   js/core/            状態とセーブ・間隔反復・音声・ピンイン
-  js/systems/         出題・学習の記録・チャットの進行・仲間
+  js/systems/         出題・学習の記録・チャットの進行・仲間・戦闘・マップ・封印
   js/ui/              画面ごとの部品
-  data/floor1/        第1層の語彙・音節・竹简の束・チャット台本
+  data/common/        仲間の技など、層に共通のデータ
+  data/floor1/        第1層の語彙・音節・竹简の束・チャット台本・敵・地図・道具
 tests/                計算部分のテスト
 tools/validate-data.mjs  データの検証
 tools/serve.py        開発用の簡易サーバー

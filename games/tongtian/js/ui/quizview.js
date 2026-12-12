@@ -19,7 +19,8 @@ const ASK = {
  * 1問を描く。
  * @param {object} q quiz.js の makeQuestion の結果
  * @param {object} item 出題した項目（答えのあとに字・読み・意味を見せる）
- * @param {object} opts { showPinyin, onAnswer(correct, ms), onNext(), nextLabel }
+ * @param {object} opts { showPinyin, onAnswer(correct, ms, timedOut), onNext(), nextLabel,
+ *                        timeLimit（ミリ秒。戦闘用。過ぎると不正解）, header（問題の上に出す要素）}
  */
 export function questionView(q, item, opts) {
   const startedAt = performance.now();
@@ -41,6 +42,16 @@ export function questionView(q, item, opts) {
   }
 
   const feedback = h('div', { class: 'q__feedback', 'aria-live': 'polite' });
+
+  // 制限時間（戦闘）：音の問題は読み上げの分だけ長くする
+  let timer = null;
+  let timerBar = null;
+  if (opts.timeLimit) {
+    const limit = opts.timeLimit + (q.prompt.kind === 'audio' ? 1000 : 0);
+    timerBar = h('div', { class: 'q__timer', role: 'timer', 'aria-label': `制限時間 ${Math.round(limit / 1000)}秒` },
+      h('span', { style: `animation-duration:${limit}ms` }));
+    timer = setTimeout(() => { if (root.isConnected) answer(-1); }, limit);
+  }
   const buttons = q.choices.map((c, i) => h('button', {
     class: `choice choice--${c.kind}`,
     lang: c.kind === 'zh' ? 'zh-CN' : (c.kind === 'pinyin' ? 'zh-Latn' : null),
@@ -53,6 +64,9 @@ export function questionView(q, item, opts) {
   function answer(i) {
     if (answered) return;
     answered = true;
+    clearTimeout(timer);
+    timerBar?.classList.add('q__timer--stopped');
+    const timedOut = i === -1;
     // 音の問題は、読み上げの時間（約1秒）を引いて速さを測る
     let ms = performance.now() - startedAt;
     if (q.prompt.kind === 'audio') ms = Math.max(0, ms - 1000);
@@ -62,12 +76,13 @@ export function questionView(q, item, opts) {
       if (j === q.answer) b.classList.add('choice--correct');
       else if (j === i) b.classList.add('choice--wrong');
     });
-    opts.onAnswer?.(correct, ms);
+    opts.onAnswer?.(correct, ms, timedOut);
 
     // 答え合わせ：字・読み・意味と音
     feedback.replaceChildren(
       h('p', { class: correct ? 'q__result q__result--ok' : 'q__result q__result--ng' },
-        correct ? '○ 正解！' : '× 惜しい。正しい答えはこちら'),
+        correct ? '○ 正解！' : timedOut ? '× 時間切れ。正しい答えはこちら' : '× 惜しい。正しい答えはこちら'),
+      opts.extra?.(correct),
       h('div', { class: 'q__answer' },
         ruby(item.hanzi, item.pinyin, true, 'q__answer-zh'),
         playButton(() => speak(item.hanzi)),
@@ -79,10 +94,13 @@ export function questionView(q, item, opts) {
     feedback.querySelector('.q__next').focus();
   }
 
-  return h('div', { class: 'q' },
+  const root = h('div', { class: 'q' },
+    opts.header,
+    timerBar,
     h('p', { class: 'q__ask' }, h('span', { class: 'q__skill' }, SKILLS[q.skill].name), ASK[q.skill]),
     h('div', { class: 'q__prompt' }, promptEl),
     h('div', { class: `q__choices q__choices--${q.choices[0].kind}` }, buttons),
     feedback,
   );
+  return root;
 }

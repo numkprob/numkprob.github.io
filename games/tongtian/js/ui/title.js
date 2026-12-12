@@ -49,7 +49,7 @@ export function titleScreen(game) {
     save && h('p', { class: 'title__save' },
       `セーブ：${save.player.name || '名前なし'}・第${save.player.floor}層・最終保存 ${formatTime(save.lastSaved)}`),
 
-    h('p', { class: 'title__ver' }, '第1層 制作中 / 段階0'),
+    h('p', { class: 'title__ver' }, '第1層 制作中 / 段階2'),
   );
 }
 

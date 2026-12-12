@@ -17,7 +17,9 @@ export function createNewSave() {
     player: { name: '', zhName: '', floor: 1 },
     srs: {},
     companions: {},
-    inventory: { coins: 0, materials: {}, equipment: [], equipped: {} },
+    inventory: { coins: 0, materials: {}, equipment: [], equipped: {}, items: { tea: 3 } },
+    // 探索：区域・いる部屋・訪れた部屋・倒した敵・開けた封印・取った宝箱・見た出来事・体力
+    explore: { area: '', room: '', visited: {}, cleared: {}, opened: {}, taken: {}, seen: {}, hp: null, run: { coins: 0 } },
     minigames: { toneFarm: {}, glyphForge: {} },
     story: { chapter: 0, flags: {} },
     // 竹简で学んだ束（束ID → 学んだ時刻）と、その日の数（新しい語・復習）

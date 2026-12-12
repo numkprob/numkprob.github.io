@@ -1,6 +1,6 @@
 // ============================================================
 // 拠点（その層の野営地）
-// 今日やること（復習・新しい語・未読）とメニュー。探索・修行場などは段階2以降。
+// 今日やること（復習・新しい語・未読）とメニュー。修行場・行囊・図鑑は段階3以降。
 // ============================================================
 
 import { h, zh, toast, formatTime } from './dom.js';
@@ -20,7 +20,7 @@ const FLOORS = {
 // 拠点のメニュー（設計書 4.1）。ready: true のものだけ押せる
 const MENU = [
   { id: 'chat', zh: '传音', ja: 'チャット', ready: true },
-  { id: 'explore', zh: '探索', ja: 'マップと戦闘', ready: false },
+  { id: 'explore', zh: '探索', ja: 'マップと戦闘', ready: true },
   { id: 'training', zh: '修行场', ja: '修行場', ready: false },
   { id: 'learn', zh: '竹简', ja: '新しい語', ready: true },
   { id: 'review', zh: '复习', ja: '今日の復習', ready: true },

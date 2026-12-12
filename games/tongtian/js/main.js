@@ -11,6 +11,8 @@ import { settingsScreen } from './ui/settings.js';
 import { learnScreen } from './ui/learn.js';
 import { reviewScreen } from './ui/review.js';
 import { chatScreen } from './ui/chat.js';
+import { exploreScreen } from './ui/explore.js';
+import { battleScreen } from './ui/battle.js';
 import { loadFloor } from './core/data.js';
 import { useSettings } from './core/audio.js';
 
@@ -22,6 +24,8 @@ const SCREENS = {
   learn: learnScreen,
   review: reviewScreen,
   chat: chatScreen,
+  explore: exploreScreen,
+  battle: battleScreen,
 };
 
 const AUTOSAVE_MS = 60 * 1000; // 1分ごとに自動保存（設計書 4.11）

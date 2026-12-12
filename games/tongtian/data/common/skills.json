@@ -1,0 +1,23 @@
+[
+  {
+    "id": "dagi", "owner": "xiaoyang", "name": "打气", "pinyin": "dǎqì", "ja": "元気づける",
+    "desc": "味方の体力を30%回復し、3ターン攻撃力を1.3倍にする。",
+    "domain": { "label": "会話・表現", "categories": ["greeting", "chat"], "skills": ["meaning", "listening"] },
+    "cooldown": 3,
+    "effect": { "type": "rally", "heal": 0.3, "turns": 3 }
+  },
+  {
+    "id": "qingyin", "owner": "suyun", "name": "清音", "pinyin": "qīngyīn", "ja": "澄んだ音",
+    "desc": "澄んだ音で攻撃する。音の結界を崩せる唯一の技。",
+    "domain": { "label": "声調", "kinds": ["syllable"], "skills": ["tone"] },
+    "cooldown": 2,
+    "effect": { "type": "attack", "mult": 1.6 }
+  },
+  {
+    "id": "pozi", "owner": "gumo", "name": "破字", "pinyin": "pòzì", "ja": "字を破る",
+    "desc": "敵の守りを無視する大技。乱語の霧を払える。",
+    "domain": { "label": "漢字", "skills": ["meaning", "writing"] },
+    "cooldown": 2,
+    "effect": { "type": "attack", "mult": 1.8, "ignoreDef": true }
+  }
+]

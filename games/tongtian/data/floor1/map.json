@@ -1,0 +1,50 @@
+{
+  "areas": [
+    {
+      "id": "a1",
+      "name": "塔の入口",
+      "chapter": "序章〜2章",
+      "start": "r01",
+      "rooms": [
+        { "id": "r01", "name": "入口の広間", "type": "start", "x": 2, "y": 6, "links": ["r02"],
+          "text": "塔の入口。壁一面に、読めない字が刻まれている。奥から、何かがうごめく気配がする。" },
+        { "id": "r02", "name": "迷字の回廊", "type": "battle", "enemy": "mizi", "x": 2, "y": 5, "links": ["r03", "r05"],
+          "text": "細い回廊。意味を失った字の影がさまよっている。" },
+        { "id": "r03", "name": "崩れた石段", "type": "event", "x": 1, "y": 5, "links": ["r04"],
+          "text": "崩れかけた石段に腰を下ろすと、传音が震えた。",
+          "lines": [
+            { "speaker": "xiaoyang", "zh": "加油！", "pinyin": "Jiāyóu!", "ja": "がんばれ！" },
+            { "ja": "「加油」は、がんばれ・ファイトの意味。チャットでもよく使う言葉だ。" }
+          ],
+          "reward": { "coins": 10 } },
+        { "id": "r04", "name": "物置の小部屋", "type": "chest", "x": 0, "y": 5, "links": [],
+          "text": "埃をかぶった木箱がある。",
+          "reward": { "coins": 20, "items": { "tea": 1 } } },
+        { "id": "r05", "name": "蝙蝠の天井", "type": "battle", "enemy": "shengdiaofu", "x": 2, "y": 4, "links": ["r06"],
+          "text": "高い天井から、高さの違う鳴き声が降ってくる。" },
+        { "id": "r06", "name": "甲骨の床", "type": "battle", "enemy": "jiaguchong", "x": 2, "y": 3, "links": ["r07", "r09"],
+          "text": "床一面に、字の刻まれた骨のかけらが敷き詰められている。" },
+        { "id": "r07", "name": "四声の石扉", "type": "seal", "x": 3, "y": 3, "links": ["r08"],
+          "text": "石の扉に「妈 麻 马 骂」の四字が刻まれている。四つの声を聞き分けた者だけが通れるという。",
+          "seal": {
+            "kind": "accuracy",
+            "items": ["f1-s-0001", "f1-s-0002", "f1-s-0003", "f1-s-0004"],
+            "skills": ["tone", "reading"], "last": 3, "need": 2,
+            "leadsTo": ["r08"], "practice": true
+          },
+          "openText": "四つの字が順に光り、石の扉が重い音を立てて開いた。" },
+        { "id": "r08", "name": "隠された書庫", "type": "chest", "x": 4, "y": 3, "links": [],
+          "text": "甲骨が棚に整然と並んでいる。殷の人々は、亀の甲羅や牛の骨に字を刻んで占いをした。それが甲骨文、今わかっている中でいちばん古い漢字だ。",
+          "reward": { "coins": 40, "items": { "tea": 1 }, "materials": { "jiaguPian": 2 } } },
+        { "id": "r09", "name": "焚き火の間", "type": "rest", "x": 2, "y": 2, "links": ["r10"],
+          "text": "誰かが残した焚き火がある。ここで休むと体力が戻る。" },
+        { "id": "r10", "name": "鐘の結界", "type": "seal", "x": 2, "y": 1, "links": ["r11"],
+          "text": "巨大な青銅の鐘が道をふさいでいる。鐘の音がゆがんだ結界を作り、近づくと耳鳴りがする。",
+          "seal": { "kind": "companionSkill", "companion": "suyun", "skill": "qingyin", "leadsTo": ["r11"] },
+          "openText": "澄んだ音が鐘の響きを打ち消し、結界がほどけた。" },
+        { "id": "r11", "name": "占いの庭へ", "type": "exit", "x": 2, "y": 0, "links": [],
+          "text": "上の区域「占いの庭」へ続く階段。第2区域は次のアップデートで追加されます。" }
+      ]
+    }
+  ]
+}

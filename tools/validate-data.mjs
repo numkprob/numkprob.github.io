@@ -168,7 +168,87 @@ async function validateFloor(floorDir) {
       if (node.choices && !node.choices.some((c) => c.grade === 'natural')) err(where, '自然な選択肢が1つもない');
     }
   }
-  return { items: items.size, lessons: lessons.length };
+  // 道具・素材
+  const itemDefs = await readJson(path.join(floorDir, 'items.json'));
+  for (const [group, defs] of Object.entries(itemDefs)) {
+    for (const [id, d] of Object.entries(defs)) {
+      const where = `${name}/items ${group}.${id}`;
+      if (!d.name || !d.ja) err(where, 'name か ja がない');
+      if (d.pinyin) checkZh(where, d.name, d.pinyin);
+    }
+  }
+  const materialIds = new Set(Object.keys(itemDefs.materials ?? {}));
+  const consumableIds = new Set(Object.keys(itemDefs.items ?? {}));
+
+  // 敵
+  const QUESTION_SKILLS = new Set(['meaning', 'writing', 'listening', 'reading', 'tone']);
+  const enemies = await readJson(path.join(floorDir, 'enemies.json'));
+  const enemyIds = new Set();
+  for (const e of enemies) {
+    const where = `${name}/enemies ${e.id}`;
+    if (enemyIds.has(e.id)) err(where, 'ID が重複している');
+    enemyIds.add(e.id);
+    for (const key of ['name', 'pinyin', 'element', 'hp', 'atk', 'question']) if (e[key] === undefined) err(where, `${key} がない`);
+    if (!ELEMENT_IDS.has(e.element)) err(where, `element「${e.element}」が不明`);
+    for (const sk of e.question?.skills ?? []) if (!QUESTION_SKILLS.has(sk)) err(where, `出題のスキル「${sk}」が不明`);
+    for (const d of e.drops ?? []) if (!materialIds.has(d.id)) err(where, `存在しない素材 ${d.id}`);
+    checkZh(where, e.name, e.pinyin);
+  }
+
+  // 地図
+  const ROOM_TYPES = new Set(['start', 'battle', 'chest', 'rest', 'event', 'seal', 'exit']);
+  const SEAL_KINDS = new Set(['accuracy', 'mastery', 'companionSkill', 'equipment', 'affinity']);
+  const map = await readJson(path.join(floorDir, 'map.json'));
+  for (const area of map.areas) {
+    const ids = new Set(area.rooms.map((r) => r.id));
+    if (ids.size !== area.rooms.length) err(`${name}/map ${area.id}`, '部屋の ID が重複している');
+    if (!ids.has(area.start)) err(`${name}/map ${area.id}`, `入口 ${area.start} がない`);
+    const linked = new Map([...ids].map((id) => [id, new Set()]));
+    for (const r of area.rooms) {
+      const where = `${name}/map ${area.id}/${r.id}`;
+      if (!ROOM_TYPES.has(r.type)) err(where, `部屋の種類「${r.type}」が不明`);
+      for (const l of r.links ?? []) {
+        if (!ids.has(l)) err(where, `存在しない部屋 ${l} につながっている`);
+        else { linked.get(r.id).add(l); linked.get(l).add(r.id); }
+      }
+      if (r.type === 'battle' && !enemyIds.has(r.enemy)) err(where, `存在しない敵 ${r.enemy}`);
+      if (r.type === 'seal') {
+        if (!SEAL_KINDS.has(r.seal?.kind)) err(where, `封印の種類「${r.seal?.kind}」が不明`);
+        for (const id of r.seal?.leadsTo ?? []) if (!ids.has(id)) err(where, `封印の先 ${id} がない`);
+        for (const id of r.seal?.items ?? []) if (!items.has(id)) err(where, `封印の条件に存在しない項目 ${id}`);
+        if (r.seal?.skill && !skillIds.has(r.seal.skill)) err(where, `存在しない技 ${r.seal.skill}`);
+      }
+      const rw = r.reward ?? {};
+      for (const id of Object.keys(rw.items ?? {})) if (!consumableIds.has(id)) err(where, `存在しない道具 ${id}`);
+      for (const id of Object.keys(rw.materials ?? {})) if (!materialIds.has(id)) err(where, `存在しない素材 ${id}`);
+      (r.lines ?? []).forEach((ln, i) => {
+        if (ln.speaker && !SPEAKERS.has(ln.speaker)) err(`${where} 台詞${i + 1}`, `speaker「${ln.speaker}」が不明`);
+        if (ln.zh && !ln.ja) err(`${where} 台詞${i + 1}`, 'zh に ja がない');
+        checkZh(`${where} 台詞${i + 1}`, ln.zh, ln.pinyin);
+      });
+    }
+    // 入口からすべての部屋へたどれるか
+    const reach = new Set([area.start]);
+    const stack = [area.start];
+    while (stack.length) for (const n of linked.get(stack.pop()) ?? []) if (!reach.has(n)) { reach.add(n); stack.push(n); }
+    for (const id of ids) if (!reach.has(id)) err(`${name}/map ${area.id}/${id}`, '入口からたどり着けない');
+  }
+
+  return { items: items.size, lessons: lessons.length, enemies: enemies.length, rooms: map.areas.reduce((a, x) => a + x.rooms.length, 0) };
+}
+
+// 共通データ（技）
+const ELEMENT_IDS = new Set(['wood', 'fire', 'earth', 'metal', 'water']);
+const skillsData = await readJson(path.join(DATA, 'common/skills.json'));
+const skillIds = new Set();
+for (const sk of skillsData) {
+  const where = `common/skills ${sk.id}`;
+  if (skillIds.has(sk.id)) err(where, 'ID が重複している');
+  skillIds.add(sk.id);
+  if (!SPEAKERS.has(sk.owner)) err(where, `owner「${sk.owner}」が不明`);
+  if (!sk.domain?.skills?.length) err(where, 'domain.skills がない');
+  if (!['rally', 'attack'].includes(sk.effect?.type)) err(where, `effect.type「${sk.effect?.type}」が不明`);
+  checkZh(where, sk.name, sk.pinyin);
 }
 
 // ------------------------------------------------------------
@@ -178,7 +258,7 @@ const floors = (await readdir(DATA, { withFileTypes: true }))
 
 for (const f of floors) {
   const r = await validateFloor(f);
-  console.log(`${path.basename(f)}：項目 ${r.items}・竹简 ${r.lessons}`);
+  console.log(`${path.basename(f)}：項目 ${r.items}・竹简 ${r.lessons}・敵 ${r.enemies}・部屋 ${r.rooms}`);
 }
 if (neutralChars.size) {
   info('軽声', '辞書では声調があるが、軽声にしている字（回数）：'

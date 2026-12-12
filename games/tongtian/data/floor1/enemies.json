@@ -1,0 +1,23 @@
+[
+  {
+    "id": "mizi", "name": "迷字", "pinyin": "mízì", "ja": "迷い字",
+    "desc": "意味を忘れてさまよう字の影。字を見せて意味を問いかけてくる。",
+    "area": "a1", "element": "earth", "hp": 36, "atk": 8, "def": 0,
+    "question": { "label": "字→意味", "skills": ["meaning"] },
+    "coins": [4, 8], "drops": [{ "id": "jiaguPian", "rate": 0.3 }]
+  },
+  {
+    "id": "shengdiaofu", "name": "声调蝠", "pinyin": "shēngdiào fú", "ja": "声調蝙蝠",
+    "desc": "天井にぶら下がり、高さの違う鳴き声で惑わせる。",
+    "area": "a1", "element": "water", "hp": 32, "atk": 9, "def": 0,
+    "question": { "label": "音→声調", "skills": ["tone"], "kinds": ["syllable"] },
+    "coins": [5, 9], "drops": [{ "id": "yinZhong", "rate": 0.35 }]
+  },
+  {
+    "id": "jiaguchong", "name": "甲骨虫", "pinyin": "jiǎgǔ chóng", "ja": "甲骨虫",
+    "desc": "骨に刻まれた字を食べる虫。字の読み方を問いかけてくる。",
+    "area": "a1", "element": "earth", "hp": 44, "atk": 10, "def": 1,
+    "question": { "label": "字→ピンイン", "skills": ["reading"] },
+    "coins": [6, 10], "drops": [{ "id": "jiaguPian", "rate": 0.4 }]
+  }
+]

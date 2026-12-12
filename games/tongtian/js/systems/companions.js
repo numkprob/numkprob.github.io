@@ -10,6 +10,17 @@ export const CHARACTERS = {
   bai: { name: '白先生', reading: 'バイ先生', avatar: '白', color: '#c9b98f', companion: false },
 };
 
+/** 仲間の属性（五行。設計書 5.4） */
+export const ELEMENT_OF = { xiaoyang: 'fire', suyun: 'water', gumo: 'wood' };
+
+/** 仲間が加わる条件（物語のフラグ）。晓阳は序章のあと、苏云は第2章、顾墨は第4章（仮のフラグ名） */
+const JOIN_FLAG = { xiaoyang: 'chapter0Done', suyun: 'suyunJoined', gumo: 'gumoJoined' };
+
+export const isJoined = (state, id) => !!state.story.flags[JOIN_FLAG[id]];
+
+/** 仲間になっている人（加わった順） */
+export const joinedCompanions = (state) => Object.keys(JOIN_FLAG).filter((id) => isJoined(state, id));
+
 /** 親密度 Lv1〜10 に必要な累計（仮。調整してよい） */
 export const AFFINITY_LEVELS = [0, 10, 25, 45, 70, 100, 140, 190, 250, 320];
 
