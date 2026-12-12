@@ -32,7 +32,7 @@ export function newGameScreen(game) {
       game.state = state;
       game.loadError = null;
       game.save();
-      game.go('base', { welcome: true });
+      game.go('scene', { thread: 'bai' }); // 序章の最初の場面（白先生）
     },
   },
     h('label', { class: 'field__label', for: 'player-name' }, 'あなたの名前'),

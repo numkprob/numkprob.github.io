@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createNewSave } from '../games/tongtian/js/core/state.js';
-import { ensureThreads, next, choose, unreadCount, requiredLessons } from '../games/tongtian/js/systems/chat.js';
+import { ensureThreads, next, choose, unreadCount, requiredLessons, openScenes } from '../games/tongtian/js/systems/chat.js';
 import { finishLesson, isLessonLearned, today, reviewQueue } from '../games/tongtian/js/systems/learning.js';
 
 const load = (f) => JSON.parse(readFileSync(new URL(`../games/tongtian/data/floor1/${f}`, import.meta.url), 'utf8'));
@@ -30,7 +30,9 @@ const learn = (state, id) => finishLesson(state, lessons.find((l) => l.id === id
 test('序章：自然な返事を選び続けると最後まで進み、報酬と親密度が入る', () => {
   const state = createNewSave();
   ensureThreads(state, chapter);
-  assert.equal(unreadCount(state, chapter), 1);
+  // 白先生は会って話す場面（scene）なので、传音の未読には数えず「物語の続き」に出る
+  assert.equal(unreadCount(state, chapter), 0);
+  assert.deepEqual(openScenes(state, chapter), ['bai']);
 
   // 白先生：竹简の gate で止まる
   let r = runThread(state, 'bai', natural);
@@ -43,6 +45,8 @@ test('序章：自然な返事を選び続けると最後まで進み、報酬�
   r = runThread(state, 'bai', natural);
   assert.equal(r.kind, 'finished');
   assert.ok(state.chat.threads.xiaoyang, '晓阳のスレッドが開く');
+  assert.deepEqual(openScenes(state, chapter), []);
+  assert.equal(unreadCount(state, chapter), 1, '晓阳から传音が届いている');
 
   // 林晓阳：2つ目の gate で止まる
   r = runThread(state, 'xiaoyang', natural);

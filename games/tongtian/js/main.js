@@ -14,7 +14,9 @@ import { chatScreen } from './ui/chat.js';
 import { exploreScreen } from './ui/explore.js';
 import { battleScreen } from './ui/battle.js';
 import { loadFloor } from './core/data.js';
-import { useSettings } from './core/audio.js';
+import { useSettings, stopSpeaking } from './core/audio.js';
+import { unlock, setVolumes, playBgm, sfx } from './core/sound.js';
+import { sceneScreen } from './ui/scene.js';
 
 const SCREENS = {
   title: titleScreen,
@@ -26,6 +28,14 @@ const SCREENS = {
   chat: chatScreen,
   explore: exploreScreen,
   battle: battleScreen,
+  scene: sceneScreen,
+};
+
+// 画面ごとの音楽（設定画面は今の曲のまま）
+const BGM_OF = {
+  title: 'scene', newgame: 'scene', scene: 'scene',
+  base: 'camp', chat: 'camp', learn: 'camp', review: 'camp',
+  explore: 'explore', battle: 'battle',
 };
 
 const AUTOSAVE_MS = 60 * 1000; // 1分ごとに自動保存（設計書 4.11）
@@ -44,7 +54,12 @@ const game = {
     if (!render) throw new Error(`画面 ${name} はありません`);
     this.previous = this.current;
     this.current = name;
-    if (this.state) useSettings(this.state.settings); // 読み上げの声と速さ
+    if (this.state) {
+      useSettings(this.state.settings); // 読み上げの声と速さ
+      setVolumes(this.state.settings.sound);
+    }
+    stopSpeaking();
+    if (BGM_OF[name]) playBgm(BGM_OF[name]);
     const app = document.getElementById('app');
     app.replaceChildren(render(this, params));
     app.dataset.screen = name;
@@ -59,6 +74,14 @@ const game = {
     return saveGame(this.state);
   },
 };
+
+// ブラウザは、利用者が一度押すまで音を出させない。最初の操作で音を出せるようにする
+for (const ev of ['pointerdown', 'keydown']) document.addEventListener(ev, unlock, { capture: true });
+// ボタンを押したときの小さな音（場面の会話枠など、自分で音を鳴らす所は data-sfx="none"）
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (b && !b.disabled && !b.closest('[data-sfx="none"]')) sfx('select');
+}, { capture: true });
 
 // 1分ごとと、タブを閉じる・隠すときに自動保存
 setInterval(() => game.save(), AUTOSAVE_MS);

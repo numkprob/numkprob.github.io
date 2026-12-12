@@ -6,7 +6,9 @@
 
 import { h, confirmDialog, toast } from './dom.js';
 import { exportSave, importSave, deleteSave } from '../core/state.js';
-import { speak, useSettings } from '../core/audio.js';
+import { speak, useSettings, pickVoice, onVoicesChanged } from '../core/audio.js';
+import { setVolumes, sfx, unlock } from '../core/sound.js';
+import { CHARACTERS } from '../systems/companions.js';
 
 export function settingsScreen(game) {
   const backTo = game.previous === 'base' && game.state ? 'base' : 'title';
@@ -83,7 +85,65 @@ function playSettings(game) {
       ),
       voicePicker(st, changed),
     ),
+
+    group('音と声',
+      volume('音楽', 'bgm', st, changed),
+      volume('効果音', 'se', st, changed),
+      volume('声', 'voice', st, changed),
+      toggle('場面のせりふを自動で読み上げる', st.autoVoice, (v) => { st.autoVoice = v; changed(); }),
+      toggle('日本語のせりふも読み上げる', st.jaVoice, (v) => { st.jaVoice = v; changed(); }),
+      castVoices(),
+    ),
   );
+}
+
+/** 音量のつまみ（0〜100%） */
+function volume(label, key, st, changed) {
+  const id = `set-vol-${key}`;
+  const value = Math.round((st.sound[key] ?? 0) * 100);
+  const outEl = h('output', { for: id, class: 'range__value' }, `${value}%`);
+  const range = h('input', { id, type: 'range', min: '0', max: '100', step: '5', value: String(value) });
+  range.addEventListener('input', () => {
+    outEl.textContent = `${range.value}%`;
+    st.sound[key] = Number(range.value) / 100;
+    unlock();
+    setVolumes(st.sound);
+    useSettings(st);
+  });
+  range.addEventListener('change', () => {
+    if (key === 'se') sfx('correct');
+    if (key === 'voice') speak('你好！', { profile: CHARACTERS.xiaoyang.voice });
+    changed();
+  });
+  return h('div', {}, h('label', { class: 'field__label', for: id }, label), h('div', { class: 'range' }, range, outEl));
+}
+
+/** 人物ごとに使う声（ブラウザが持っている声から自動で選ぶ） */
+function castVoices() {
+  const list = h('ul', { class: 'cast' });
+  const fill = () => {
+    list.replaceChildren(...Object.entries(CHARACTERS).map(([id, c]) => {
+      const zhV = pickVoice('zh', c.voice.zh);
+      const jaV = pickVoice('ja', c.voice.ja);
+      const name = (x) => (x.voice ? x.voice.name.replace(/^Microsoft /, '').replace(/ Online \(Natural\)/, '').replace(/ - .*$/, '') + (x.pitch !== (c.voice.zh.pitch ?? 1) && x.pitch !== (c.voice.ja.pitch ?? 1) ? '（高さで代用）' : '') : 'なし');
+      return h('li', {},
+        h('span', { class: 'cast__who' }, c.name),
+        h('span', { class: 'cast__v' }, `中：${name(zhV)}／日：${name(jaV)}`),
+        h('button', { class: 'btn btn--small btn--ghost', onclick: async () => {
+          unlock();
+          const ok = id === 'bai'
+            ? await speak('こんにちは。わたしは白です。', { lang: 'ja', profile: c.voice })
+            : await speak(`你好，我是${c.name}。`, { profile: c.voice });
+          if (!ok) toast('この声はありません');
+        } }, '▶'));
+    }));
+  };
+  fill();
+  onVoicesChanged(fill);
+  return h('div', {},
+    h('p', { class: 'field__label' }, '人物の声'),
+    list,
+    h('p', { class: 'field__hint' }, 'ブラウザが持っている声から自動で選びます。Edge では男性の声（Yunxi・Keita など）が使えることが多いです。'));
 }
 
 /** 中国語の声を選ぶ（ブラウザが持っている声の中から） */

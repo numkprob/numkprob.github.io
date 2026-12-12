@@ -4,6 +4,7 @@
 
 import { h, zh, ruby, playButton } from './dom.js';
 import { speak } from '../core/audio.js';
+import { sfx } from '../core/sound.js';
 import { SKILLS } from '../core/srs.js';
 import { meaningLabel } from '../core/data.js';
 
@@ -76,6 +77,7 @@ export function questionView(q, item, opts) {
       if (j === q.answer) b.classList.add('choice--correct');
       else if (j === i) b.classList.add('choice--wrong');
     });
+    sfx(correct ? 'correct' : timedOut ? 'timeout' : 'wrong');
     opts.onAnswer?.(correct, ms, timedOut);
 
     // 答え合わせ：字・読み・意味と音
@@ -99,7 +101,7 @@ export function questionView(q, item, opts) {
     timerBar,
     h('p', { class: 'q__ask' }, h('span', { class: 'q__skill' }, SKILLS[q.skill].name), ASK[q.skill]),
     h('div', { class: 'q__prompt' }, promptEl),
-    h('div', { class: `q__choices q__choices--${q.choices[0].kind}` }, buttons),
+    h('div', { class: `q__choices q__choices--${q.choices[0].kind}`, 'data-sfx': 'none' }, buttons),
     feedback,
   );
   return root;

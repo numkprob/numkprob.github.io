@@ -6,13 +6,18 @@
 import { h, zh, playButton, toast, sleep, reducedMotion } from './dom.js';
 import { speak } from '../core/audio.js';
 import { CHARACTERS } from '../systems/companions.js';
-import { ensureThreads, next, choose, nodeOf, unreadCount } from '../systems/chat.js';
+import { ensureThreads, next, choose, nodeOf, unreadCount, isScene } from '../systems/chat.js';
+import { faceIcon } from './portraits.js';
 
 const currentChapter = (game) => game.data.chapters[game.state.chat.chapter ?? 'chapter0'];
 
 export function chatScreen(game, params = {}) {
   const chapter = currentChapter(game);
   ensureThreads(game.state, chapter);
+  if (params.thread && isScene(chapter, params.thread)) {
+    queueMicrotask(() => game.go('scene', { thread: params.thread }));
+    return h('div');
+  }
   if (params.thread && game.state.chat.threads[params.thread]) return talkView(game, chapter, params.thread);
   return threadList(game, chapter);
 }
@@ -22,7 +27,8 @@ export function chatScreen(game, params = {}) {
 // ------------------------------------------------------------
 function threadList(game, chapter) {
   const s = game.state;
-  const ids = Object.keys(chapter.threads).filter((tid) => s.chat.threads[tid]);
+  // 会って話す場面（scene）は传音には出さない
+  const ids = Object.keys(chapter.threads).filter((tid) => s.chat.threads[tid] && !isScene(chapter, tid));
   return h('section', { class: 'screen chatlist' },
     h('div', { class: 'screen__top' },
       h('button', { class: 'btn btn--ghost btn--small', onclick: () => game.go('base') }, '← 野営地へ')),
@@ -64,8 +70,7 @@ function lastPreview(chapter, tid, th) {
 }
 
 function avatar(id) {
-  const c = CHARACTERS[id];
-  return h('span', { class: 'avatar', style: `--c:${c?.color ?? '#888'}`, 'aria-hidden': 'true' }, zh(c?.avatar ?? '?'));
+  return faceIcon(id, { fallback: CHARACTERS[id], cls: 'avatar' });
 }
 
 // ------------------------------------------------------------
@@ -256,7 +261,7 @@ function entryView(chapter, tid, entry) {
   // 相手の発言
   const bubble = node.zh
     ? h('div', { class: 'bubble' },
-      h('p', { class: 'msg__zh' }, zh(node.zh), playButton(() => speak(node.zh), '読み上げる', 'play--small')),
+      h('p', { class: 'msg__zh' }, zh(node.zh), playButton(() => speak(node.zh, { profile: CHARACTERS[node.speaker]?.voice }), '読み上げる', 'play--small')),
       h('p', { class: 'msg__py', lang: 'zh-Latn' }, node.pinyin),
       h('p', { class: 'msg__ja' }, node.ja))
     : h('div', { class: 'bubble bubble--ja' }, h('p', {}, node.ja));

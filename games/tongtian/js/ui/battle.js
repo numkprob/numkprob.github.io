@@ -1,18 +1,20 @@
 // ============================================================
 // 戦闘の画面（設計書 4.4）
 // 計算は systems/battle.js。ここは見せ方と、問題への答えを学習の記録に残すところ。
-// params：{ roomId }（探索の部屋）
+// params：{ roomId }（探索の地図の上の敵の ID）
 // ============================================================
 
 import { h, zh, toast, reducedMotion } from './dom.js';
 import { hasChineseVoice } from '../core/audio.js';
+import { sfx } from '../core/sound.js';
+import { faceIcon } from './portraits.js';
 import { makeQuestion } from '../systems/quiz.js';
 import { answerPractice, learnedItems } from '../systems/learning.js';
 import {
   ELEMENTS, COMBO_MAX, TIME_LIMIT_MS, DEFENSE_LIMIT_MS, partyMaxHp,
   createBattle, actions, chooseAction, resolveAnswer, enemyTurn, resolveDefense, pickBattleItem, rewardOf,
 } from '../systems/battle.js';
-import { roomOf, winBattle, defeat } from '../systems/explore.js';
+import { objectOf, winBattle, defeat } from '../systems/explore.js';
 import { CHARACTERS, ELEMENT_OF, joinedCompanions } from '../systems/companions.js';
 import { questionView } from './quizview.js';
 import { playerLevel } from './base.js';
@@ -21,7 +23,7 @@ export function battleScreen(game, params = {}) {
   const s = game.state;
   const data = game.data;
   const area = data.areas.get(s.explore.area);
-  const room = area && roomOf(area, params.roomId);
+  const room = area && objectOf(area, params.roomId);
   const enemyData = room && data.enemies.get(room.enemy);
   if (!enemyData) {
     queueMicrotask(() => game.go('explore'));
@@ -65,9 +67,7 @@ export function battleScreen(game, params = {}) {
 
   const partyPanel = () => h('div', { class: 'party' },
     h('div', { class: 'party__row' },
-      h('span', { class: 'party__name' }, s.player.name, companions.map((c) => h('span', {
-        class: 'avatar avatar--small', style: `--c:${CHARACTERS[c.id].color}`, title: c.name, lang: 'zh-CN',
-      }, CHARACTERS[c.id].avatar))),
+      h('span', { class: 'party__name' }, s.player.name, companions.map((c) => faceIcon(c.id, { fallback: CHARACTERS[c.id], cls: 'avatar--small' }))),
       h('span', { class: 'party__hp' }, `体力 ${b.party.hp} / ${b.party.maxHp}`),
     ),
     bar(b.party.hp, b.party.maxHp, b.party.hp / b.party.maxHp < 0.3 ? 'hpbar--low' : ''),
@@ -116,6 +116,8 @@ export function battleScreen(game, params = {}) {
   const act = (id) => {
     const r = chooseAction(b, id);
     if (r.question) return ask(r.question, r.kind);
+    if (id === 'tea') sfx('heal');
+    if (id === 'attack') { sfx('hit'); hitEffect('foe'); }
     save();
     after(r);
   };
@@ -147,6 +149,12 @@ export function battleScreen(game, params = {}) {
         root.querySelector('.blog').replaceWith(logView());
         if (result.damage && kind !== 'defense') hitEffect('foe');
         if (kind === 'defense' && !correct) hitEffect('party');
+        // 正解・不正解の音のあとに、攻撃・守りの音
+        setTimeout(() => {
+          if (kind === 'defense') sfx(correct ? 'guard' : 'hurt');
+          else if (result.heal && !result.damage) sfx('buff');
+          else if (result.damage) sfx(result.crit > 1 ? 'crit' : kind === 'combo' ? 'combo' : 'hit');
+        }, 220);
       },
       extra: () => result && h('p', { class: 'bq__effect' }, effectText(result, kind)),
       onNext: () => after(result),
@@ -177,6 +185,7 @@ export function battleScreen(game, params = {}) {
   };
 
   const won = () => {
+    sfx('win');
     const reward = rewardOf(enemyData);
     const { firstTime } = winBattle(s, room, reward);
     save();
@@ -193,6 +202,7 @@ export function battleScreen(game, params = {}) {
   };
 
   const lost = () => {
+    sfx('lose');
     const { lost: coins } = defeat(s, area);
     game.save();
     frame(h('div', { class: 'card-panel result' },

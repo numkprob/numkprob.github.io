@@ -2,12 +2,29 @@
 // 仲間と親密度（設計書 4.3・5.4）
 // ============================================================
 
-/** 仲間と登場人物の表示用の情報（立ち絵の代わりに、色つきの丸に1字） */
+/**
+ * 仲間と登場人物の表示用の情報。
+ * avatar・color：顔の絵が出せないときの代わり（色つきの丸に1字）
+ * voice：人物の声（core/audio.js の speak に渡す）。zh・ja ごとに
+ *   gender（m＝男性・f＝女性）、prefer（優先する声の名前の一部。Edge の声）、pitch（高さ）、rate（速さの倍率）
+ */
 export const CHARACTERS = {
-  xiaoyang: { name: '林晓阳', reading: 'リン・シャオヤン', avatar: '阳', color: '#d9653b', companion: true },
-  suyun: { name: '苏云', reading: 'スー・ユン', avatar: '云', color: '#4f8fb3', companion: true },
-  gumo: { name: '顾墨', reading: 'グー・モー', avatar: '墨', color: '#5f9c6a', companion: true },
-  bai: { name: '白先生', reading: 'バイ先生', avatar: '白', color: '#c9b98f', companion: false },
+  xiaoyang: {
+    name: '林晓阳', pinyin: 'Lín Xiǎoyáng', reading: 'リン・シャオヤン', avatar: '阳', color: '#d9653b', companion: true,
+    voice: { zh: { gender: 'm', prefer: ['Yunxi', 'Yunjian', 'Kangkang'], pitch: 1.05, rate: 1.05 }, ja: { gender: 'm', prefer: ['Keita', 'Naoki', 'Ichiro'], pitch: 1.05 } },
+  },
+  suyun: {
+    name: '苏云', pinyin: 'Sū Yún', reading: 'スー・ユン', avatar: '云', color: '#4f8fb3', companion: true,
+    voice: { zh: { gender: 'm', prefer: ['Yunyang', 'Yunxi'], pitch: 1.0, rate: 0.95 }, ja: { gender: 'm', prefer: ['Naoki', 'Keita'], pitch: 1.0, rate: 0.95 } },
+  },
+  gumo: {
+    name: '顾墨', pinyin: 'Gù Mò', reading: 'グー・モー', avatar: '墨', color: '#5f9c6a', companion: true,
+    voice: { zh: { gender: 'm', prefer: ['Yunjian', 'Yunyang'], pitch: 0.9, rate: 0.95 }, ja: { gender: 'm', prefer: ['Daichi', 'Keita'], pitch: 0.9, rate: 0.95 } },
+  },
+  bai: {
+    name: '白先生', pinyin: 'Bái xiānsheng', reading: 'バイ先生', avatar: '白', color: '#c9b98f', companion: false,
+    voice: { zh: { gender: 'f', prefer: ['Xiaoyi', 'Xiaoxiao'], pitch: 1.0 }, ja: { gender: 'f', prefer: ['Nanami', 'Shiori', 'Ayumi', 'Haruka'], pitch: 1.0 } },
+  },
 };
 
 /** 仲間の属性（五行。設計書 5.4） */

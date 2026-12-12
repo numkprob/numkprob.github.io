@@ -1,6 +1,7 @@
 // ============================================================
 // 传音（チャット）の進行（設計書 4.3・6.3）
-// 台本（data/floorN/dialogues/chapterN.json）をノード単位で進める。画面は ui/chat.js。
+// 台本（data/floorN/dialogues/chapterN.json）をノード単位で進める。
+// 画面は、传音（チャット）が ui/chat.js、会って話す場面（スレッドに "style": "scene"）が ui/scene.js。
 //
 // ノードの種類（type）
 //   message（省略時）：speaker の発言。zh（中国語）か ja（日本語だけ）を持つ。choices があれば返信を選ぶ
@@ -9,6 +10,7 @@
 //   close：このスレッドの話が終わる
 //   end：章が終わる（報酬を受け取り、次の章へ）
 // 共通：next（次のノード）、unlock（別のスレッドを開く）
+// 場面で使う欄：face（立ち絵の表情。ui/portraits.js の FACES）。スレッドの bg（背景。ui/backdrops.js）
 //
 // セーブ（state.chat.threads[スレッドID]）
 //   { log: [{ n: ノードID, c?: 選んだ番号 }], at: 次に進むノード, awaiting: 選択肢待ちのノード, unread, done }
@@ -106,12 +108,21 @@ export function choose(state, chapter, tid, index) {
   return { choice, affinity };
 }
 
-/** 新しい知らせがあるスレッドの数（未読、または学んだことで gate を越えられるようになった） */
+/** 場面（会って話す。"style": "scene"）のスレッドか。传音の一覧には出さない */
+export const isScene = (chapter, tid) => chapter?.threads[tid]?.style === 'scene';
+
+/** まだ終わっていない場面（拠点の「物語の続き」に出す） */
+export function openScenes(state, chapter) {
+  if (!chapter) return [];
+  return Object.entries(state.chat.threads).filter(([tid, th]) => !th.done && isScene(chapter, tid)).map(([tid]) => tid);
+}
+
+/** 新しい知らせがある传音のスレッドの数（未読、または学んだことで gate を越えられるようになった） */
 export function unreadCount(state, chapter) {
   if (!chapter) return 0;
   let n = 0;
   for (const [tid, th] of Object.entries(state.chat.threads)) {
-    if (th.done) continue;
+    if (th.done || isScene(chapter, tid)) continue;
     const node = th.at && nodeOf(chapter, tid, th.at);
     const gateOpened = node?.type === 'gate' && missingLessons(state, node).length === 0;
     if (th.unread || gateOpened || th.awaiting) n++;

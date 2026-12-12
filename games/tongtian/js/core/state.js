@@ -18,15 +18,20 @@ export function createNewSave() {
     srs: {},
     companions: {},
     inventory: { coins: 0, materials: {}, equipment: [], equipped: {}, items: { tea: 3 } },
-    // 探索：区域・いる部屋・訪れた部屋・倒した敵・開けた封印・取った宝箱・見た出来事・体力
-    explore: { area: '', room: '', visited: {}, cleared: {}, opened: {}, taken: {}, seen: {}, hp: null, run: { coins: 0 } },
+    // 探索：区域・いるマス・倒した敵・開けた封印・取った宝箱・見た出来事・体力
+    // pos：いるマス（null＝区域の入口）、face：向き、fog：見えたマス（区域ごとに '0'/'1' の列）
+    explore: { area: '', pos: null, face: 'up', fog: {}, cleared: {}, opened: {}, taken: {}, seen: {}, hp: null, run: { coins: 0 } },
     minigames: { toneFarm: {}, glyphForge: {} },
     story: { chapter: 0, flags: {} },
     // 竹简で学んだ束（束ID → 学んだ時刻）と、その日の数（新しい語・復習）
     learning: { lessons: {}, daily: { day: '', newLearned: 0, reviewed: 0 } },
     // 传音：スレッドごとの進み具合（log：表示済みのノード、at：次に進むノード、awaiting：選択肢待ち）
     chat: { threads: {} },
-    settings: { newPerDay: 15, voice: null, rate: 1.0, showPinyin: true, showJa: true },
+    // sound：音量（0〜1）。autoVoice：場面のせりふを自動で読む。jaVoice：日本語のせりふも読む
+    settings: {
+      newPerDay: 15, voice: null, rate: 1.0, showPinyin: true, showJa: true,
+      sound: { bgm: 0.4, se: 0.6, voice: 1.0 }, autoVoice: true, jaVoice: true,
+    },
     createdAt: Date.now(),
     lastSaved: 0,
   };

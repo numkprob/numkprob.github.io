@@ -1,33 +1,42 @@
 // ============================================================
-// 探索の画面（マップ。設計書 5.5）
-// 部屋をつないだ地図を、つながった部屋を選んで進む。計算は systems/explore.js。
+// 探索の画面（2D のマス目の地図。設計書 5.5）
+// WASD・矢印キー（スマホは十字ボタン）で上下左右に歩く。地図は <canvas> に描く。
+// 計算は systems/explore.js。敵にぶつかると戦闘（ui/battle.js）へ。
 // ============================================================
 
-import { h, zh, ruby, toast, playButton } from './dom.js';
+import { h, zh, ruby, toast, playButton, reducedMotion } from './dom.js';
 import { hasChineseVoice, speak } from '../core/audio.js';
+import { sfx } from '../core/sound.js';
 import { shuffle } from '../core/pinyin.js';
 import { makeQuestion } from '../systems/quiz.js';
 import { answerPractice, learnedItems } from '../systems/learning.js';
 import { partyMaxHp, pickBattleItem } from '../systems/battle.js';
 import { evaluateSeal } from '../systems/seals.js';
-import { CHARACTERS } from '../systems/companions.js';
+import { CHARACTERS, joinedCompanions } from '../systems/companions.js';
 import {
-  ensureExplore, roomOf, neighbors, canMove, moveTo, visibleRooms, openChest, seeEvent, openSeal, leave,
+  ensureExplore, step, tileAt, isWall, objectAt, roomAt, isRevealed, width, height, facing,
+  openChest, seeEvent, openSeal, leave,
 } from '../systems/explore.js';
 import { questionView } from './quizview.js';
+import { faceIcon } from './portraits.js';
 import { playerLevel } from './base.js';
 
-// 部屋の種類の印（地図の丸の中の1字）と名前
+// 地図の上のものの印と名前（凡例にも使う）
 const TYPES = {
-  start: { mark: '门', ja: '入口' },
   battle: { mark: '敌', ja: '敵' },
   chest: { mark: '宝', ja: '宝箱' },
-  rest: { mark: '火', ja: '休息所' },
+  rest: { mark: '火', ja: '焚き火' },
   event: { mark: '言', ja: '出来事' },
-  seal: { mark: '封', ja: '封印' },
+  seal: { mark: '封', ja: '封印の扉' },
   exit: { mark: '梯', ja: '上への階段' },
 };
-const CELL = 64; // 地図の1マスの大きさ
+const TILE = 40;       // 1マスの大きさ（画面上の px）
+const S = TILE / 32;   // 人や物は 32px の大きさで描いて、拡大する
+const MOVE_MS = 130;   // 1マス歩くのにかかる時間
+const KEYS = {
+  w: 'up', ArrowUp: 'up', s: 'down', ArrowDown: 'down', a: 'left', ArrowLeft: 'left', d: 'right', ArrowRight: 'right',
+  W: 'up', S: 'down', A: 'left', D: 'right',
+};
 
 export function exploreScreen(game) {
   const s = game.state;
@@ -43,7 +52,7 @@ export function exploreScreen(game) {
       h('h1', { class: 'screen__title', tabindex: '-1' }, zh('探索'), ' ', h('small', {}, 'マップと戦闘')),
       h('div', { class: 'card-panel empty' },
         h('p', { class: 'empty__big' }, 'まだ塔の奥へは進めない'),
-        h('p', {}, '传音で序章を進め、仲間と合流してから探索しよう。'),
+        h('p', {}, '物語（序章）を進め、仲間と合流してから探索しよう。'),
         h('div', { class: 'form__actions' },
           h('button', { class: 'btn btn--primary', onclick: () => game.go('chat') }, '传音へ'))));
     return root;
@@ -51,122 +60,475 @@ export function exploreScreen(game) {
 
   const area = data.areas.get(s.explore.area) ?? data.areas.get(data.firstArea);
   ensureExplore(s, area);
+  const ex = s.explore;
   const audio = hasChineseVoice();
   const maxHp = partyMaxHp(playerLevel(s));
   const sealCtx = { items: data.items, skills: data.skills, audio };
   const pool = () => ({ learned: learnedItems(s, data.items), all: [...data.items.values()] });
+  const follower = joinedCompanions(s)[0] ?? null; // 後ろをついてくる仲間
+  const alive = () => game.current === 'explore' && root.isConnected;
 
-  // ---------------- 地図 ----------------
-  const mapView = () => {
-    const seen = visibleRooms(s, area);
-    const rooms = area.rooms.filter((r) => seen.has(r.id));
-    const w = (Math.max(...area.rooms.map((r) => r.x)) + 1) * CELL;
-    const hgt = (Math.max(...area.rooms.map((r) => r.y)) + 1) * CELL;
-    const cx = (r) => r.x * CELL + CELL / 2;
-    const cy = (r) => r.y * CELL + CELL / 2;
-    const ns = 'http://www.w3.org/2000/svg';
-    const svg = document.createElementNS(ns, 'svg');
-    svg.setAttribute('viewBox', `0 0 ${w} ${hgt}`);
-    svg.setAttribute('class', 'map__svg');
-    svg.setAttribute('aria-hidden', 'true');
-    const el = (tag, attrs, text) => {
-      const e = document.createElementNS(ns, tag);
-      for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
-      if (text) e.textContent = text;
-      svg.append(e);
-      return e;
-    };
-    // 通路
-    for (const r of rooms) {
-      for (const n of r.links ?? []) {
-        const o = roomOf(area, n);
-        if (!seen.has(n)) continue;
-        const locked = (r.type === 'seal' && !s.explore.opened[r.id] && r.seal.leadsTo?.includes(n));
-        el('line', { x1: cx(r), y1: cy(r), x2: cx(o), y2: cy(o), class: `map__link${locked ? ' map__link--locked' : ''}` });
-      }
-    }
-    // 部屋
-    const here = s.explore.room;
-    const reach = new Set(neighbors(area, here).filter((n) => canMove(s, area, n).ok));
-    for (const r of rooms) {
-      const visited = !!s.explore.visited[r.id];
-      const done = (r.type === 'battle' && s.explore.cleared[r.id]) || (r.type === 'chest' && s.explore.taken[r.id]) || (r.type === 'seal' && s.explore.opened[r.id]);
-      const cls = ['map__room', `map__room--${r.type}`, visited ? 'is-visited' : 'is-unknown', r.id === here ? 'is-here' : '', reach.has(r.id) ? 'is-reach' : '', done ? 'is-done' : ''].join(' ');
-      const g = el('g', { class: cls, 'data-room': r.id });
-      const c = document.createElementNS(ns, 'circle');
-      Object.entries({ cx: cx(r), cy: cy(r), r: CELL * 0.38 }).forEach(([k, v]) => c.setAttribute(k, v));
-      const t = document.createElementNS(ns, 'text');
-      Object.entries({ x: cx(r), y: cy(r) + 1, 'text-anchor': 'middle', 'dominant-baseline': 'central', lang: 'zh-CN' }).forEach(([k, v]) => t.setAttribute(k, v));
-      t.textContent = TYPES[r.type].mark;
-      g.append(c, t);
-    }
-    // 地図の丸を押しても移れる（キーボードと読み上げソフトでは下の「進む」ボタンを使う）
-    svg.addEventListener('click', (e) => {
-      const id = e.target.closest('[data-room]')?.dataset.room;
-      if (id && reach.has(id)) go(id);
-    });
-    return h('div', { class: 'map card-panel' }, svg,
-      h('p', { class: 'map__legend' }, Object.entries(TYPES).map(([, t]) => h('span', {}, zh(t.mark), t.ja))));
-  };
+  // ---------------- 部品 ----------------
+  const canvas = h('canvas', { class: 'tmap__canvas', role: 'img', 'aria-label': `${area.name}の地図` });
+  const mapBox = h('div', { class: 'tmap' }, canvas);
+  const hud = h('div', { class: 'xhud' });
+  const panel = h('div', { class: 'room card-panel', 'aria-live': 'polite' });
+  const pad = dpad();
 
-  // ---------------- 部屋 ----------------
-  const go = (to) => {
-    const m = moveTo(s, area, to);
-    if (!m.ok) { toast(m.reason); return; }
-    game.save();
-    if (m.encounter) { game.go('battle', { roomId: to }); return; }
-    render();
-  };
+  root.append(top,
+    h('h1', { class: 'screen__title', tabindex: '-1' }, zh('探索'), ' ', h('small', {}, `${area.name}（${area.chapter}）`)),
+    hud,
+    h('div', { class: 'xwrap xwrap--map' },
+      h('div', { class: 'tmap__col' }, mapBox,
+        h('div', { class: 'tmap__under' }, pad,
+          h('p', { class: 'map__legend' },
+            h('span', { class: 'tmap__keys' }, 'WASD・矢印キーで歩く'),
+            Object.values(TYPES).map((t) => h('span', {}, zh(t.mark), t.ja))))),
+      panel));
 
-  const roomPanel = () => {
-    const room = roomOf(area, s.explore.room);
-    const body = [];
-    if (room.type === 'event') {
-      const reward = seeEvent(s, room);
-      game.save();
-      body.push(h('div', { class: 'ev' }, (room.lines ?? []).map(lineView)));
-      if (reward) body.push(h('p', { class: 'room__got' }, rewardText(reward)));
-    }
-    if (room.type === 'battle') {
-      const cleared = s.explore.cleared[room.id];
-      const enemy = data.enemies.get(room.enemy);
-      body.push(h('p', { class: 'room__foe' }, cleared ? '倒した敵がまた現れることがある。' : '敵が道をふさいでいる。', ' ',
-        ruby(enemy.name, enemy.pinyin, true), `（${enemy.ja}）`));
-      body.push(h('div', { class: 'form__actions form__actions--start' },
-        h('button', { class: `btn ${cleared ? '' : 'btn--primary'}`, onclick: () => game.go('battle', { roomId: room.id }) },
-          cleared ? 'もう一度戦う（復習になる）' : '戦う')));
-    }
-    if (room.type === 'chest') {
-      body.push(s.explore.taken[room.id]
-        ? h('p', { class: 'room__note' }, '箱は空っぽだ。')
-        : h('div', { class: 'form__actions form__actions--start' },
-          h('button', { class: 'btn btn--primary', onclick: () => { const r = openChest(s, room); game.save(); toast(rewardText(r)); render(); } }, '箱を開ける')));
-    }
-    if (room.type === 'rest') {
-      const hp = s.explore.hp ?? maxHp;
-      body.push(h('div', { class: 'form__actions form__actions--start' },
-        h('button', { class: 'btn btn--primary', disabled: hp >= maxHp, onclick: () => { s.explore.hp = null; game.save(); toast('焚き火で休んだ。体力が戻った。'); render(); } },
-          hp >= maxHp ? '体力は満タン' : '休む（体力が戻る）')));
-    }
-    if (room.type === 'seal') body.push(sealView(room));
-
-    return h('div', { class: 'room card-panel' },
-      h('p', { class: 'room__type' }, zh(TYPES[room.type].mark), TYPES[room.type].ja),
-      h('h2', { class: 'room__name' }, room.name),
-      h('p', { class: 'room__text' }, room.text),
-      ...body,
-      movesView(),
+  // ---------------- 体力など ----------------
+  const drawHud = () => {
+    const hp = ex.hp ?? maxHp;
+    hud.replaceChildren(
+      h('span', {}, `体力 ${hp} / ${maxHp}`),
+      h('div', { class: 'hpbar', role: 'meter', 'aria-valuemin': '0', 'aria-valuemax': String(maxHp), 'aria-valuenow': String(hp) },
+        h('span', { style: `width:${(hp / maxHp) * 100}%` })),
+      h('span', {}, zh('热茶'), ` ×${s.inventory.items.tea ?? 0}`),
+      h('span', {}, zh('铜钱'), ` ${s.inventory.coins}`),
     );
   };
+
+  // ============================================================
+  // 地図を描く
+  // ============================================================
+  const g = canvas.getContext('2d');
+  let view = { w: 0, h: 0 };
+  // 歩く動き：from から pos へ、t（0〜1）
+  const anim = { from: { ...ex.pos }, t: 1, start: 0, trail: { ...ex.pos }, trailFrom: { ...ex.pos }, bumpAt: 0, flashAt: 0 };
+
+  const resize = () => {
+    const w = Math.min(mapBox.clientWidth || 600, width(area) * TILE + 2 * TILE);
+    // スマホでは十字ボタンと説明が画面に入るよう、地図を低めに
+    const tall = window.innerWidth < 640 ? 8 * TILE : Math.max(9 * TILE, window.innerHeight - 330);
+    const hh = Math.min(13 * TILE, height(area) * TILE + TILE, tall);
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(hh * dpr);
+    canvas.style.width = `${w}px`;
+    canvas.style.height = `${hh}px`;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    view = { w, h: hh };
+  };
+
+  const hash = (x, y) => ((x * 73856093) ^ (y * 19349663)) >>> 0;
+
+  function drawTile(x, y, px, py, lit) {
+    const ch = tileAt(area, x, y);
+    if (ch === ' ' || !isRevealed(s, area, x, y)) return;
+    if (ch === '#') {
+      // 壁：下が床なら、手前の面（少し暗い）を描いて立体に見せる
+      const below = tileAt(area, x, y + 1);
+      g.fillStyle = '#4a403a';
+      g.fillRect(px, py, TILE, TILE);
+      g.fillStyle = '#5a4f47';
+      g.fillRect(px, py, TILE, 3);
+      if (!isWall(below)) {
+        g.fillStyle = '#3a312c';
+        g.fillRect(px, py + TILE * 0.55, TILE, TILE * 0.45);
+        g.fillStyle = '#2e2622';
+        g.fillRect(px, py + TILE - 3, TILE, 3);
+      }
+      // 石積みの目地
+      g.strokeStyle = 'rgba(0,0,0,.25)';
+      g.lineWidth = 1;
+      g.beginPath();
+      g.moveTo(px, py + TILE * 0.55); g.lineTo(px + TILE, py + TILE * 0.55);
+      g.moveTo(px + (hash(x, y) % 2 ? TILE / 2 : TILE / 3), py + 3); g.lineTo(px + (hash(x, y) % 2 ? TILE / 2 : TILE / 3), py + TILE * 0.55);
+      g.stroke();
+    } else {
+      g.fillStyle = ch === ':' ? '#3a332c' : '#2d2724';
+      g.fillRect(px, py, TILE, TILE);
+      g.strokeStyle = 'rgba(0,0,0,.28)';
+      g.lineWidth = 1;
+      g.strokeRect(px + 0.5, py + 0.5, TILE - 1, TILE - 1);
+      if (ch === ':') {
+        // 甲骨のかけら
+        const r = hash(x, y);
+        g.fillStyle = '#cbbd9c';
+        g.globalAlpha = 0.55;
+        g.save();
+        g.translate(px + 8 + (r % 14), py + 8 + ((r >> 4) % 14));
+        g.rotate((r % 6) / 2);
+        g.fillRect(-5, -2, 10, 4);
+        g.restore();
+        g.globalAlpha = 1;
+      }
+    }
+    if (!lit) {
+      // 覚えているだけの所は暗く
+      g.fillStyle = 'rgba(8,6,5,.55)';
+      g.fillRect(px, py, TILE, TILE);
+    }
+  }
+
+  function glyph(text, px, py, color, size = 15) {
+    g.fillStyle = color;
+    g.font = `700 ${size}px "Noto Sans SC", "Microsoft YaHei", sans-serif`;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText(text, px + 16, py + 17);
+  }
+
+  function drawObject(o, x, y, now) {
+    g.save();
+    g.translate(x, y);
+    g.scale(S, S);
+    drawObjectAt(o, now);
+    g.restore();
+  }
+
+  // 32×32 の中に描く
+  function drawObjectAt(o, now) {
+    const px = 0;
+    const py = 0;
+    const T = 32;
+    const cx = 16;
+    const cy = 16;
+    const bob = reducedMotion() ? 0 : Math.sin(now / 300 + o.x) * 1.5;
+    if (o.type === 'battle') {
+      const enemy = data.enemies.get(o.enemy);
+      const done = ex.cleared[o.id];
+      g.globalAlpha = done ? 0.35 : 1;
+      g.fillStyle = done ? '#4a4040' : '#7d2a22';
+      g.beginPath(); g.arc(cx, cy + bob, 12, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = done ? '#776' : '#e0664f';
+      g.lineWidth = 2; g.stroke();
+      glyph(enemy?.name?.[0] ?? '敌', px, py + bob, '#f4e2c8', 14);
+      g.globalAlpha = 1;
+    } else if (o.type === 'chest') {
+      const open = ex.taken[o.id];
+      g.fillStyle = '#6b4a2e';
+      g.fillRect(px + 6, py + 12, T - 12, T - 18);
+      g.fillStyle = open ? '#2a1e14' : '#83603d';
+      g.fillRect(px + 6, py + (open ? 8 : 9), T - 12, open ? 5 : 8);
+      g.fillStyle = '#d9b25f';
+      g.fillRect(cx - 2, py + 14, 4, 5);
+    } else if (o.type === 'rest') {
+      const f = reducedMotion() ? 1 : 1 + Math.sin(now / 120) * 0.12;
+      g.fillStyle = '#4a3326';
+      g.fillRect(px + 7, py + 22, T - 14, 4);
+      g.fillStyle = '#ff8a3d';
+      g.beginPath(); g.moveTo(cx - 8, py + 23); g.quadraticCurveTo(cx, py + 23 - 18 * f, cx + 8, py + 23); g.fill();
+      g.fillStyle = '#ffd36b';
+      g.beginPath(); g.moveTo(cx - 4, py + 23); g.quadraticCurveTo(cx, py + 23 - 10 * f, cx + 4, py + 23); g.fill();
+    } else if (o.type === 'seal') {
+      if (ex.opened[o.id]) {
+        g.strokeStyle = 'rgba(95,156,138,.5)';
+        g.lineWidth = 2;
+        g.strokeRect(px + 5, py + 5, T - 10, T - 10);
+      } else {
+        g.fillStyle = '#5d554c';
+        g.fillRect(px + 2, py + 1, T - 4, T - 2);
+        g.strokeStyle = reducedMotion() ? '#5f9c8a' : `rgba(95,156,138,${0.55 + Math.sin(now / 400) * 0.35})`;
+        g.lineWidth = 2;
+        g.strokeRect(px + 3, py + 2, T - 6, T - 4);
+        glyph('封', px, py, '#bfe0d4', 15);
+      }
+    } else if (o.type === 'event') {
+      const seen = ex.seen[o.id];
+      g.globalAlpha = seen ? 0.45 : 1;
+      g.fillStyle = 'rgba(95,156,138,.25)';
+      g.beginPath(); g.arc(cx, cy, 11 + (seen || reducedMotion() ? 0 : Math.sin(now / 250) * 2), 0, Math.PI * 2); g.fill();
+      glyph('言', px, py, '#9fd3c2', 14);
+      g.globalAlpha = 1;
+    } else if (o.type === 'exit') {
+      for (let i = 0; i < 4; i++) {
+        g.fillStyle = i % 2 ? '#6d6259' : '#857a6f';
+        g.fillRect(px + 4 + i * 2, py + 6 + i * 6, T - 8 - i * 4, 6);
+      }
+    }
+  }
+
+  /** 人（プレイヤーと仲間）。face：向き */
+  function drawPerson(x, y, face, body, hair) {
+    g.save();
+    g.translate(x, y);
+    g.scale(S, S);
+    drawPersonAt(face, body, hair);
+    g.restore();
+  }
+
+  function drawPersonAt(face, body, hair) {
+    const cx = 16;
+    // 影
+    g.fillStyle = 'rgba(0,0,0,.4)';
+    g.beginPath(); g.ellipse(cx, 28, 9, 3.5, 0, 0, Math.PI * 2); g.fill();
+    // 体（明るい縁取りで、暗い床でも見えるように）
+    g.strokeStyle = 'rgba(255,240,220,.55)';
+    g.lineWidth = 1.5;
+    g.fillStyle = body;
+    g.beginPath(); g.moveTo(cx - 9, 27); g.quadraticCurveTo(cx, 8, cx + 9, 27); g.closePath(); g.fill(); g.stroke();
+    // 頭
+    g.fillStyle = '#f7dfca';
+    g.beginPath(); g.arc(cx, 11, 7.5, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.fillStyle = hair;
+    g.beginPath();
+    if (face === 'up') g.arc(cx, 11, 7.5, 0, Math.PI * 2);
+    else { g.arc(cx, 10, 7.5, Math.PI, Math.PI * 2); g.rect(cx - 7.5, 9, 15, 2); }
+    g.fill();
+    // 髪のつや
+    g.strokeStyle = 'rgba(255,255,255,.35)';
+    g.lineWidth = 1.2;
+    g.beginPath(); g.arc(cx, 10, 5, Math.PI * 1.15, Math.PI * 1.6); g.stroke();
+    if (face !== 'up') {
+      g.fillStyle = '#1b1414';
+      const off = face === 'left' ? -2.5 : face === 'right' ? 2.5 : 0;
+      if (face !== 'right') g.fillRect(cx - 4 + off, 12, 2, 3);
+      if (face !== 'left') g.fillRect(cx + 2 + off, 12, 2, 3);
+    }
+  }
+
+  const ease = (t) => 1 - (1 - t) * (1 - t);
+
+  function draw(now) {
+    const t = anim.t >= 1 ? 1 : ease(anim.t);
+    const px = anim.from.x + (ex.pos.x - anim.from.x) * t;
+    const py = anim.from.y + (ex.pos.y - anim.from.y) * t;
+    const tx = anim.trailFrom.x + (anim.trail.x - anim.trailFrom.x) * t;
+    const ty = anim.trailFrom.y + (anim.trail.y - anim.trailFrom.y) * t;
+    // カメラ：プレイヤーを真ん中に（地図の端では止める）
+    const mw = width(area) * TILE;
+    const mh = height(area) * TILE;
+    let camX = px * TILE + TILE / 2 - view.w / 2;
+    let camY = py * TILE + TILE / 2 - view.h / 2;
+    camX = mw <= view.w ? (mw - view.w) / 2 : Math.max(0, Math.min(mw - view.w, camX));
+    camY = mh <= view.h ? (mh - view.h) / 2 : Math.max(0, Math.min(mh - view.h, camY));
+    // ぶつかったときの小さな揺れ
+    const since = now - anim.bumpAt;
+    const shake = since < 120 && !reducedMotion() ? Math.sin(since / 12) * 2 : 0;
+
+    g.fillStyle = '#0c0a09';
+    g.fillRect(0, 0, view.w, view.h);
+    const x0 = Math.floor(camX / TILE);
+    const y0 = Math.floor(camY / TILE);
+    const here = roomAt(area, ex.pos.x, ex.pos.y);
+    for (let y = y0; y <= y0 + Math.ceil(view.h / TILE) + 1; y++) {
+      for (let x = x0; x <= x0 + Math.ceil(view.w / TILE) + 1; x++) {
+        const sx = x * TILE - camX + shake;
+        const sy = y * TILE - camY;
+        const near = Math.abs(x - ex.pos.x) <= 3 && Math.abs(y - ex.pos.y) <= 3;
+        const inRoom = here && x >= here.x - 1 && x <= here.x + here.w && y >= here.y - 1 && y <= here.y + here.h;
+        drawTile(x, y, sx, sy, near || inRoom);
+      }
+    }
+    for (const o of area.objects) {
+      if (!isRevealed(s, area, o.x, o.y)) continue;
+      drawObject(o, o.x * TILE - camX + shake, o.y * TILE - camY, now);
+    }
+    if (follower && (tx !== px || ty !== py)) {
+      drawPerson(tx * TILE - camX + shake, ty * TILE - camY, ex.face, CHARACTERS[follower]?.color ?? '#d9653b', '#1f1c24');
+    }
+    drawPerson(px * TILE - camX + shake, py * TILE - camY, ex.face, '#5f9c8a', '#2b2626');
+    // 光（周りだけ明るく）
+    const grad = g.createRadialGradient(px * TILE - camX + TILE / 2, py * TILE - camY + TILE / 2, TILE * 2, px * TILE - camX + TILE / 2, py * TILE - camY + TILE / 2, TILE * 7);
+    grad.addColorStop(0, 'rgba(0,0,0,0)');
+    grad.addColorStop(1, 'rgba(0,0,0,.45)');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, view.w, view.h);
+    // 敵にぶつかったときの白い光
+    const fl = now - anim.flashAt;
+    if (fl < 400) {
+      g.fillStyle = `rgba(255,240,220,${0.7 * (1 - fl / 400)})`;
+      g.fillRect(0, 0, view.w, view.h);
+    }
+  }
+
+  // 描きつづける（炎のゆらぎ・歩く動き）
+  const loop = (now) => {
+    if (!alive()) { cleanup(); return; }
+    // 動きの途中の位置（歩き終わりはタイマーで決める。画面が隠れていて描けないときも歩けるように）
+    if (anim.t < 1) anim.t = Math.max(0, Math.min(0.999, (performance.now() - anim.start) / MOVE_MS));
+    draw(now);
+    requestAnimationFrame(loop);
+  };
+
+  // ============================================================
+  // 歩く
+  // ============================================================
+  let held = null;     // 押しっぱなしの向き
+  let busy = false;    // 問題を解いている間などは歩けない
+  let pendingObj = null;
+  let stepId = 0;
+  const queued = [];   // 歩いている途中に押された向き（歩き終わったら順に進む。3つまで）
+
+  function tryMove(dir) {
+    if (busy) return;
+    if (anim.t < 1) { if (queued.length < 3) queued.push(dir); return; }
+    const before = { ...ex.pos };
+    const r = step(s, area, dir);
+    if (r.result === 'wall') { bump(); return; }
+    if (r.result === 'encounter') { encounter(r.obj); return; }
+    if (r.result === 'bump') { bump(); queued.length = 0; showObject(r.obj); game.save(); return; }
+    // 歩いた
+    anim.trailFrom = { ...anim.trail };
+    anim.trail = before;
+    anim.from = before;
+    anim.start = performance.now();
+    anim.t = 0;
+    pendingObj = r;
+    const id = ++stepId;
+    setTimeout(() => {
+      if (id !== stepId || !alive()) return;
+      anim.t = 1;
+      afterStep();
+    }, reducedMotion() ? 0 : MOVE_MS);
+    sfx('step');
+  }
+
+  function afterStep() {
+    const r = pendingObj;
+    pendingObj = null;
+    if (r) {
+      game.save();
+      if (r.obj && (r.obj.type === 'event' || r.obj.type === 'exit' || r.obj.type === 'battle')) showObject(r.obj);
+      else if (r.newRoom || panelMode !== 'room') showRoom();
+    }
+    const nextDir = queued.shift() ?? held;
+    if (nextDir && !busy) tryMove(nextDir);
+  }
+
+  function bump() {
+    anim.bumpAt = performance.now();
+    sfx('bump');
+  }
+
+  function encounter(obj) {
+    busy = true;
+    held = null;
+    queued.length = 0;
+    anim.flashAt = performance.now();
+    sfx('encounter');
+    game.save();
+    setTimeout(() => { if (alive()) game.go('battle', { roomId: obj.id }); }, reducedMotion() ? 0 : 420);
+  }
+
+  // キーボード
+  const onKey = (e) => {
+    if (!alive()) { cleanup(); return; }
+    const target = e.target instanceof Element ? e.target : document.body;
+    if (target.closest('input, textarea, select') || document.querySelector('dialog[open]')) return;
+    const dir = KEYS[e.key];
+    if (dir) {
+      e.preventDefault();
+      if (e.repeat) return;
+      held = dir;
+      tryMove(dir);
+      return;
+    }
+    // Enter・スペース：向いている先のもの・足もとのものを調べる（ボタンの上では押したボタンが優先）
+    if ((e.key === 'Enter' || e.key === ' ') && !target.closest('button')) {
+      const f = facing(s);
+      const o = objectAt(area, f.x, f.y) ?? objectAt(area, ex.pos.x, ex.pos.y);
+      if (o) { e.preventDefault(); showObject(o); }
+    }
+  };
+  const onKeyUp = (e) => { if (KEYS[e.key] === held) held = null; };
+  const onBlur = () => { held = null; };
+  document.addEventListener('keydown', onKey);
+  document.addEventListener('keyup', onKeyUp);
+  window.addEventListener('blur', onBlur);
+  const ro = new ResizeObserver(() => resize());
+  ro.observe(mapBox);
+  function cleanup() {
+    document.removeEventListener('keydown', onKey);
+    document.removeEventListener('keyup', onKeyUp);
+    window.removeEventListener('blur', onBlur);
+    ro.disconnect();
+  }
+
+  // 十字ボタン（押しているあいだ歩きつづける）
+  function dpad() {
+    const btn = (dir, label, arrow) => {
+      const b = h('button', { class: `dpad__btn dpad__btn--${dir}`, 'aria-label': label, 'data-sfx': 'none' }, arrow);
+      b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.setPointerCapture?.(e.pointerId); held = dir; tryMove(dir); });
+      for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, () => { if (held === dir) held = null; });
+      b.addEventListener('click', (e) => { if (e.detail === 0) tryMove(dir); }); // キーボードで押したとき
+      return b;
+    };
+    return h('div', { class: 'dpad', role: 'group', 'aria-label': '移動' },
+      btn('up', '上へ', '▲'), btn('left', '左へ', '◀'), btn('right', '右へ', '▶'), btn('down', '下へ', '▼'));
+  }
+
+  // ============================================================
+  // 右（スマホでは下）の欄
+  // ============================================================
+  let panelMode = 'room';
+
+  function showRoom() {
+    panelMode = 'room';
+    const room = roomAt(area, ex.pos.x, ex.pos.y);
+    panel.replaceChildren(
+      h('p', { class: 'room__type' }, room ? '部屋' : '通路'),
+      h('h2', { class: 'room__name' }, room?.name ?? '細い通路'),
+      h('p', { class: 'room__text' }, room?.text ?? '石の通路が続いている。'),
+      h('p', { class: 'room__note' }, '敵・宝箱・焚き火・封印の扉には、ぶつかると調べられる。'),
+    );
+  }
+
+  function showObject(o) {
+    panelMode = 'object';
+    const body = [];
+    const head = (name, text) => [
+      h('p', { class: 'room__type' }, zh(TYPES[o.type].mark), TYPES[o.type].ja),
+      h('h2', { class: 'room__name' }, name),
+      text && h('p', { class: 'room__text' }, text),
+    ];
+    if (o.type === 'battle') {
+      const enemy = data.enemies.get(o.enemy);
+      body.push(...head(enemy.name, null),
+        h('p', { class: 'room__foe' }, '倒した敵の影が、まだ残っている。', ' ', ruby(enemy.name, enemy.pinyin, true), `（${enemy.ja}）`),
+        h('div', { class: 'form__actions form__actions--start' },
+          h('button', { class: 'btn', onclick: () => encounter(o) }, 'もう一度戦う（復習になる）')));
+    }
+    if (o.type === 'event') {
+      const reward = seeEvent(s, o);
+      game.save();
+      body.push(...head(o.name, o.text), h('div', { class: 'ev' }, (o.lines ?? []).map(lineView)));
+      if (reward) { body.push(h('p', { class: 'room__got' }, rewardText(reward))); sfx('coin'); drawHud(); }
+      const first = o.lines?.find((l) => l.zh);
+      if (first && s.settings.autoVoice) speak(first.zh, { profile: CHARACTERS[first.speaker]?.voice });
+    }
+    if (o.type === 'chest') {
+      body.push(...head(o.name, o.text));
+      if (ex.taken[o.id]) body.push(h('p', { class: 'room__note' }, '箱は空っぽだ。'));
+      else {
+        const got = openChest(s, o);
+        game.save();
+        sfx('chest');
+        drawHud();
+        body.push(h('p', { class: 'room__got' }, rewardText(got)));
+      }
+    }
+    if (o.type === 'rest') {
+      const hp = ex.hp ?? maxHp;
+      body.push(...head(o.name, o.text), h('div', { class: 'form__actions form__actions--start' },
+        h('button', { class: 'btn btn--primary', disabled: hp >= maxHp, onclick: () => {
+          ex.hp = null; game.save(); sfx('heal'); toast('焚き火で休んだ。体力が戻った。'); drawHud(); showObject(o);
+        } }, hp >= maxHp ? '体力は満タン' : '休む（体力が戻る）')));
+    }
+    if (o.type === 'seal') body.push(...head(o.name, o.text), sealView(o));
+    if (o.type === 'exit') body.push(...head(o.name, o.text));
+    panel.replaceChildren(...body.filter(Boolean));
+  }
 
   const lineView = (ln) => {
     const c = ln.speaker && CHARACTERS[ln.speaker];
     if (!ln.zh) return h('p', { class: 'ev__narr' }, ln.ja);
     return h('div', { class: 'ev__line' },
-      c && h('span', { class: 'avatar avatar--small', style: `--c:${c.color}`, 'aria-hidden': 'true' }, zh(c.avatar)),
+      c && faceIcon(ln.speaker, { fallback: c, cls: 'avatar--small' }),
       h('div', {},
         c && h('span', { class: 'ev__who' }, c.name),
-        h('p', {}, ruby(ln.zh, ln.pinyin, s.settings.showPinyin), playButton(() => speak(ln.zh))),
+        h('p', {}, ruby(ln.zh, ln.pinyin, s.settings.showPinyin), playButton(() => speak(ln.zh, { profile: c?.voice }))),
         s.settings.showJa && h('p', { class: 'ev__ja' }, ln.ja)));
   };
 
@@ -179,24 +541,10 @@ export function exploreScreen(game) {
     return `手に入れた：${parts.join('・')}`;
   };
 
-  // 進める部屋（ボタン）
-  const movesView = () => {
-    const list = neighbors(area, s.explore.room).map((id) => {
-      const r = roomOf(area, id);
-      const c = canMove(s, area, id);
-      const known = s.explore.visited[id];
-      return h('button', { class: 'move', disabled: !c.ok, onclick: () => go(id) },
-        h('span', { class: 'move__mark', lang: 'zh-CN' }, TYPES[r.type].mark),
-        h('span', {}, known ? r.name : `${TYPES[r.type].ja}の部屋`),
-        !c.ok && h('span', { class: 'move__why' }, c.reason));
-    });
-    return h('div', { class: 'moves' }, h('p', { class: 'field__label' }, '進む'), list);
-  };
-
   // ---------------- 封印 ----------------
-  const sealView = (room) => {
-    if (s.explore.opened[room.id]) return h('p', { class: 'room__note' }, room.openText ?? '封印は解けている。');
-    const ev = evaluateSeal(s, room.seal, sealCtx);
+  const sealView = (o) => {
+    if (ex.opened[o.id]) return h('p', { class: 'room__note' }, o.openText ?? '封印は解けている。');
+    const ev = evaluateSeal(s, o.seal, sealCtx);
     const wrap = h('div', { class: 'seal' },
       h('p', { class: 'seal__sum' }, '開ける条件：', ev.summary),
       h('div', { class: 'progress', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(Math.round(ev.progress * 100)) },
@@ -205,89 +553,88 @@ export function exploreScreen(game) {
         h('span', { class: 'seal__mark' }, l.ok ? '○' : '・'), zh(l.label), h('span', {}, l.detail)))),
     );
     const btns = h('div', { class: 'form__actions form__actions--start' });
-    if (room.seal.kind === 'companionSkill') {
-      const skill = data.skills[room.seal.skill];
-      btns.append(h('button', { class: 'btn btn--primary', disabled: !ev.ok, onclick: () => skillOpen(room, skill) },
+    if (o.seal.kind === 'companionSkill') {
+      const skill = data.skills[o.seal.skill];
+      btns.append(h('button', { class: 'btn btn--primary', disabled: !ev.ok, onclick: () => skillOpen(o, skill) },
         ev.ok ? `${skill.name}で開ける` : 'まだ開けられない'));
     } else {
-      if (room.seal.practice) btns.append(h('button', { class: `btn ${ev.ok ? '' : 'btn--primary'}`, onclick: () => practiceSeal(room) }, '扉の前で練習する'));
-      btns.append(h('button', { class: `btn ${ev.ok ? 'btn--primary' : ''}`, disabled: !ev.ok, onclick: () => unseal(room) }, '扉を開ける'));
+      if (o.seal.practice) btns.append(h('button', { class: `btn ${ev.ok ? '' : 'btn--primary'}`, onclick: () => practiceSeal(o) }, '扉の前で練習する'));
+      btns.append(h('button', { class: `btn ${ev.ok ? 'btn--primary' : ''}`, disabled: !ev.ok, onclick: () => unseal(o) }, '扉を開ける'));
     }
     wrap.append(btns);
-    if (!audio && room.seal.skills?.includes('tone')) {
+    if (!audio && o.seal.skills?.includes('tone')) {
       wrap.append(h('p', { class: 'room__note' }, '中国語の音声がないため、声調の代わりに読み（ピンイン）の正解で数えます。'));
     }
     return wrap;
   };
 
-  const unseal = (room) => {
-    openSeal(s, room);
+  const unseal = (o) => {
+    openSeal(s, o);
     game.save();
-    toast(room.openText ?? '封印が解けた！');
-    render();
+    sfx('door');
+    toast(o.openText ?? '封印が解けた！');
+    busy = false;
+    showObject(o);
   };
 
-  // 封印の練習：条件の項目を1回ずつ（順番はばらばら）
-  const practiceSeal = (room) => {
-    const skills = room.seal.skills.filter((sk) => audio || sk !== 'tone' && sk !== 'listening');
-    const qs = shuffle(room.seal.items, Math.random).map((id) => ({ id, skill: skills[0] ?? 'reading' }))
+  // 封印の練習：条件の項目を1回ずつ（順番はばらばら）。解いている間は歩けない
+  const practiceSeal = (o) => {
+    const skills = o.seal.skills.filter((sk) => audio || (sk !== 'tone' && sk !== 'listening'));
+    const qs = shuffle(o.seal.items, Math.random).map((id) => ({ id, skill: skills[0] ?? 'reading' }))
       .filter((x) => s.srs[x.id]?.[x.skill]);
     if (qs.length === 0) { toast('まず竹简で「四声」を学びましょう。'); return; }
+    busy = true;
     let i = 0;
     let ok = 0;
     const next = () => {
       if (i >= qs.length) {
         toast(`${ok} / ${qs.length} 正解`);
-        render();
+        busy = false;
+        showObject(o);
         return;
       }
       const { id, skill } = qs[i];
       const item = data.items.get(id);
-      const panel = h('div', { class: 'room card-panel' },
-        h('p', { class: 'learn__step' }, `${room.name}の練習 ${i + 1} / ${qs.length}`),
+      panel.replaceChildren(
+        h('p', { class: 'learn__step' }, `${o.name}の練習 ${i + 1} / ${qs.length}`),
         questionView(makeQuestion(item, skill, pool()), item, {
           showPinyin: s.settings.showPinyin,
           onAnswer: (correct, ms) => { if (correct) ok++; answerPractice(s, id, skill, correct, ms, Date.now()); game.save(); },
           onNext: () => { i++; next(); },
           nextLabel: i + 1 < qs.length ? '次へ' : '結果を見る',
         }));
-      root.querySelector('.room').replaceWith(panel);
       panel.querySelector('.q__choices button')?.focus({ preventScroll: true });
     };
     next();
   };
 
   // 仲間の技で開ける封印：技の問題に1問正解すると開く
-  const skillOpen = (room, skill) => {
+  const skillOpen = (o, skill) => {
     const pick = pickBattleItem(s.srs, data.items, skill.domain, { now: Date.now(), audio });
     if (!pick) { toast('まだ学んだ語がありません。'); return; }
+    busy = true;
     let passed = false;
-    const panel = h('div', { class: 'room card-panel' },
+    panel.replaceChildren(
       h('p', { class: 'learn__step' }, `${skill.name}で封印を解く`),
       questionView(makeQuestion(pick.item, pick.skill, pool()), pick.item, {
         showPinyin: s.settings.showPinyin,
         onAnswer: (correct, ms) => { passed = correct; answerPractice(s, pick.item.id, pick.skill, correct, ms, Date.now()); game.save(); },
-        onNext: () => (passed ? unseal(room) : (toast('封印はびくともしない。もう一度。'), render())),
+        onNext: () => {
+          if (passed) { unseal(o); return; }
+          busy = false;
+          toast('封印はびくともしない。もう一度。');
+          showObject(o);
+        },
         nextLabel: '続ける',
       }));
-    root.querySelector('.room').replaceWith(panel);
   };
 
-  // ---------------- 全体 ----------------
-  const render = () => {
-    const hp = s.explore.hp ?? maxHp;
-    root.replaceChildren(top,
-      h('h1', { class: 'screen__title', tabindex: '-1' }, zh('探索'), ' ', h('small', {}, `${area.name}（${area.chapter}）`)),
-      h('div', { class: 'xhud' },
-        h('span', {}, `体力 ${hp} / ${maxHp}`),
-        h('div', { class: 'hpbar', role: 'meter', 'aria-valuemin': '0', 'aria-valuemax': String(maxHp), 'aria-valuenow': String(hp) },
-          h('span', { style: `width:${(hp / maxHp) * 100}%` })),
-        h('span', {}, zh('热茶'), ` ×${s.inventory.items.tea ?? 0}`),
-      ),
-      h('div', { class: 'xwrap' }, mapView(), roomPanel()),
-    );
-  };
-
-  render();
+  // ---------------- 始める ----------------
+  drawHud();
+  const under = objectAt(area, ex.pos.x, ex.pos.y);
+  if (under && under.type === 'battle') showObject(under);
+  else showRoom();
+  queueMicrotask(() => { resize(); requestAnimationFrame(loop); });
   return root;
 }
+

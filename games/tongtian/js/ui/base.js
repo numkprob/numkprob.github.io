@@ -7,7 +7,10 @@ import { h, zh, toast, formatTime } from './dom.js';
 import { hasChineseVoice } from '../core/audio.js';
 import { countMastered } from '../core/srs.js';
 import { today, newRemaining, reviewQueue, REVIEW_SESSION } from '../systems/learning.js';
-import { ensureThreads, unreadCount } from '../systems/chat.js';
+import { ensureThreads, unreadCount, openScenes } from '../systems/chat.js';
+import { backdrop } from './backdrops.js';
+import { faceIcon } from './portraits.js';
+import { CHARACTERS, joinedCompanions } from '../systems/companions.js';
 
 /** プレイヤーのレベル：習熟したスキル 20 ごとに +1（設計書 4.5・5.9） */
 export const playerLevel = (state) => 1 + Math.floor(countMastered(state.srs) / 20);
@@ -48,6 +51,8 @@ export function baseScreen(game, params = {}) {
   const badges = { chat: unread, review: dueNow, learn: newRemaining(s, now) > 0 && daily.newLearned === 0 ? 1 : 0 };
 
   const savedLabel = h('span', {}, `最終保存 ${formatTime(s.lastSaved)}`);
+  const scenes = openScenes(s, chapter);
+  const friends = joinedCompanions(s);
 
   return h('section', { class: 'screen base' },
     // 上の帯：名前・層・お金
@@ -61,7 +66,16 @@ export function baseScreen(game, params = {}) {
       ),
     ),
 
-    h('h1', { class: 'screen__title', tabindex: '-1' }, '野営地'),
+    // 野営地の背景（焚き火とテント）。仲間の顔を焚き火のまわりに
+    h('div', { class: 'camp' },
+      backdrop('camp', 'camp__bg'),
+      h('div', { class: 'camp__friends' }, friends.map((id) => faceIcon(id, { face: 'smile', cls: 'camp__friend' }))),
+      h('h1', { class: 'camp__title', tabindex: '-1' }, '野営地'),
+    ),
+    scenes.length > 0 && h('div', { class: 'story card-panel' },
+      h('p', {}, '物語の続きがある。'),
+      h('button', { class: 'btn btn--primary', onclick: () => game.go('scene', { thread: scenes[0] }) },
+        `${CHARACTERS[scenes[0]]?.name ?? ''}と話す`)),
     params.welcome
       ? h('p', { class: 'lead' }, `ようこそ、${s.player.name}。ここは塔の第1層にある野営地。言葉の通じないこの塔で、まずは仲間を探そう。……传音に、誰かからメッセージが届いている。`)
       : h('p', { class: 'lead' }, '焚き火のそばで一息つく。今日は何をしよう？'),

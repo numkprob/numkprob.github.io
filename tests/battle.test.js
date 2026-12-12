@@ -7,7 +7,9 @@ import {
   actions, pickBattleItem, rewardOf, COMBO_MAX, playerAtk,
 } from '../games/tongtian/js/systems/battle.js';
 import { evaluateSeal } from '../games/tongtian/js/systems/seals.js';
-import { ensureExplore, canMove, moveTo, winBattle, openSeal, defeat, openChest, visibleRooms } from '../games/tongtian/js/systems/explore.js';
+import {
+  ensureExplore, step, winBattle, openSeal, defeat, openChest, objectOf, isRevealed, reachable, roomAt, seeEvent,
+} from '../games/tongtian/js/systems/explore.js';
 import { practice, newRecord } from '../games/tongtian/js/core/srs.js';
 import { createNewSave } from '../games/tongtian/js/core/state.js';
 
@@ -158,7 +160,7 @@ test('戦闘の記録：期限前の正解は正誤だけ残し、間違いは�
 
 test('封印（正解率）：四声それぞれ直近3回で2回正解すると開く。音声がなければ読みで数える', () => {
   const state = createNewSave();
-  const seal = area.rooms.find((r) => r.id === 'r07').seal;
+  const seal = objectOf(area, 'r07').seal;
   const ctx = { items, skills, audio: false };
   let r = evaluateSeal(state, seal, ctx);
   assert.equal(r.ok, false);
@@ -175,37 +177,83 @@ test('封印（正解率）：四声それぞれ直近3回で2回正解すると
 
 test('封印（仲間の技）：苏云がいなければ開かない', () => {
   const state = createNewSave();
-  const seal = area.rooms.find((r) => r.id === 'r10').seal;
+  const seal = objectOf(area, 'r10').seal;
   assert.equal(evaluateSeal(state, seal, { items, skills, audio: true }).ok, false);
   state.story.flags.suyunJoined = true;
   assert.equal(evaluateSeal(state, seal, { items, skills, audio: true }).ok, true);
 });
 
-test('探索：敵を倒すまで先へ進めず、封印の先は開けるまで進めない', () => {
+/** 決まった向きに n マス歩く（途中で歩けなくなったらその結果を返す） */
+function walk(state, dir, n = 1) {
+  let r = null;
+  for (let i = 0; i < n; i++) {
+    r = step(state, area, dir);
+    if (r.result !== 'moved') return r;
+  }
+  return r;
+}
+
+test('探索（2D）：壁は通れず、敵を倒すまで先へ進めず、封印は開けるまで通れない', () => {
   const state = createNewSave();
   ensureExplore(state, area);
-  assert.equal(state.explore.room, 'r01');
-  assert.equal(canMove(state, area, 'r05').ok, false, 'つながっていない');
-  const m = moveTo(state, area, 'r02');
-  assert.equal(m.encounter, true);
-  assert.equal(canMove(state, area, 'r03').ok, false, '迷字を倒すまで先へ行けない');
-  assert.equal(canMove(state, area, 'r01').ok, true, '来た道は戻れる');
-  winBattle(state, m.room, { coins: 5 });
-  assert.equal(moveTo(state, area, 'r05').encounter, true);
-  winBattle(state, area.rooms.find((r) => r.id === 'r05'), {});
-  moveTo(state, area, 'r06');
-  winBattle(state, area.rooms.find((r) => r.id === 'r06'), {});
-  moveTo(state, area, 'r07');
-  assert.equal(canMove(state, area, 'r08').ok, false, '石扉が閉じている');
-  openSeal(state, area.rooms.find((r) => r.id === 'r07'));
-  assert.equal(moveTo(state, area, 'r08').ok, true);
-  const got = openChest(state, area.rooms.find((r) => r.id === 'r08'));
+  assert.deepEqual(state.explore.pos, area.start);
+  assert.equal(roomAt(area, 10, 24).name, '入口の広間');
+  assert.equal(walk(state, 'left', 5).result, 'wall', '広間の西の壁');
+  state.explore.pos = { ...area.start };
+  let r = walk(state, 'up', 4);
+  assert.equal(r.result, 'encounter', '迷字が回廊をふさいでいる');
+  assert.equal(r.obj.id, 'r02');
+  assert.deepEqual(state.explore.pos, { x: 10, y: 21 }, 'ぶつかっても動かない');
+  winBattle(state, r.obj, { coins: 5 });
+  r = walk(state, 'up');
+  assert.equal(r.result, 'moved', '倒した敵の上は通れる');
+  assert.equal(r.obj.id, 'r02');
+  // 脇の部屋：出来事（乗る）と宝箱（ぶつかる）
+  walk(state, 'up');
+  r = walk(state, 'left', 5);
+  assert.equal(r.obj?.id, 'r03', '出来事の上に乗った');
+  assert.equal(seeEvent(state, r.obj).coins, 10);
+  assert.equal(seeEvent(state, r.obj), null, '出来事の報酬は1回だけ');
+  r = walk(state, 'left', 4);
+  assert.equal(r.result, 'bump');
+  assert.equal(r.obj.id, 'r04');
+  // 北へ：声调蝠・甲骨虫・四声の石扉
+  state.explore.pos = { x: 10, y: 19 };
+  assert.equal(walk(state, 'up', 2).result, 'encounter');
+  winBattle(state, objectOf(area, 'r05'), {});
+  assert.equal(walk(state, 'up', 5).result, 'encounter');
+  winBattle(state, objectOf(area, 'r06'), {});
+  walk(state, 'up', 3);
+  r = walk(state, 'right', 5);
+  assert.equal(r.result, 'bump', '石扉が閉じている');
+  assert.equal(r.obj.id, 'r07');
+  openSeal(state, objectOf(area, 'r07'));
+  assert.equal(walk(state, 'right').result, 'moved');
+  walk(state, 'right', 3);
+  r = walk(state, 'up');
+  assert.equal(r.result, 'bump');
+  assert.equal(r.obj.id, 'r08');
+  const got = openChest(state, objectOf(area, 'r08'));
   assert.equal(got.coins, 40);
-  assert.equal(openChest(state, area.rooms.find((r) => r.id === 'r08')), null, '宝箱は1回だけ');
+  assert.equal(openChest(state, objectOf(area, 'r08')), null, '宝箱は1回だけ');
   assert.equal(state.inventory.items.tea, 4);
   assert.equal(state.inventory.materials.jiaguPian, 2);
-  assert.ok(visibleRooms(state, area).has('r09'));
-  assert.ok(!visibleRooms(state, area).has('r11'));
+  // 見えたマス：書庫は見え、階段の間はまだ見えない
+  assert.ok(isRevealed(state, area, 18, 10));
+  assert.ok(!isRevealed(state, area, 10, 1));
+});
+
+test('探索（2D）：鐘の結界を開けるまで階段へ行けない。地図はどこへでもたどり着ける作り', () => {
+  const state = createNewSave();
+  ensureExplore(state, area);
+  for (const id of ['r02', 'r05', 'r06']) state.explore.cleared[id] = true;
+  const before = reachable(area, state);
+  assert.ok(before.has('10,5'), '焚き火の間までは行ける');
+  assert.ok(!before.has('10,1'), '鐘の結界の先へは行けない');
+  openSeal(state, objectOf(area, 'r10'));
+  assert.ok(reachable(area, state).has('10,1'));
+  const all = reachable(area);
+  for (const o of area.objects) assert.ok(all.has(`${o.x},${o.y}`), `${o.id} にたどり着ける`);
 });
 
 test('負けると、探索で拾った銅銭の半分を失って入口へ戻る', () => {
@@ -213,8 +261,8 @@ test('負けると、探索で拾った銅銭の半分を失って入口へ戻�
   ensureExplore(state, area);
   state.inventory.coins = 100;
   state.explore.run.coins = 30;
-  state.explore.room = 'r06';
+  state.explore.pos = { x: 10, y: 12 };
   assert.equal(defeat(state, area).lost, 15);
   assert.equal(state.inventory.coins, 85);
-  assert.equal(state.explore.room, 'r01');
+  assert.deepEqual(state.explore.pos, area.start);
 });

@@ -59,8 +59,11 @@ function lessonList(game, params) {
   );
 }
 
+// 竹简から戻る先（物語の途中で学びに来たとき）
+const RETURN_LABEL = { chat: '传音', scene: '物語' };
+
 function topBar(game, params) {
-  const back = params.returnTo === 'chat' ? ['chat', '← 传音へ'] : ['base', '← 野営地へ'];
+  const back = RETURN_LABEL[params.returnTo] ? [params.returnTo, `← ${RETURN_LABEL[params.returnTo]}へ`] : ['base', '← 野営地へ'];
   return h('div', { class: 'screen__top' },
     h('button', { class: 'btn btn--ghost btn--small', onclick: () => game.go(back[0], params.returnParams ?? {}) }, back[1]),
   );
@@ -149,8 +152,8 @@ function lessonFlow(game, params) {
       h('p', {}, `「${lesson.title}」の ${items.length} 語を竹简に記しました。10分後から复习（復習）に出てきます。`),
       ok < tested.length && h('p', { class: 'field__hint' }, '間違えた語は、复习で多めに出ます。'),
       h('div', { class: 'form__actions' },
-        params.returnTo === 'chat'
-          ? h('button', { class: 'btn btn--primary learn__next', onclick: () => game.go('chat', params.returnParams ?? {}) }, '传音にもどる')
+        RETURN_LABEL[params.returnTo]
+          ? h('button', { class: 'btn btn--primary learn__next', onclick: () => game.go(params.returnTo, params.returnParams ?? {}) }, `${RETURN_LABEL[params.returnTo]}にもどる`)
           : h('button', { class: 'btn btn--primary learn__next', onclick: () => game.go('learn') }, '竹简の一覧へ'),
       ),
     );

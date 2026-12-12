@@ -1,76 +1,144 @@
 // ============================================================
-// 探索（マップ。設計書 5.5）
-// 区域は部屋をつないだ地図。自由に歩くのではなく、つながった部屋を選んで進む。
-// 部屋の種類：start（入口）、battle（戦闘）、chest（宝箱）、rest（休息所）、event（会話・出来事）、
-//             seal（封印の扉。leadsTo の部屋へは開けるまで進めない）
+// 探索（2D のマス目の地図。設計書 5.5）
+// 区域は tiles（1行の文字列ごとに1列のマス）でできた地図。上下左右に1マスずつ歩く。
+//   '#' 壁、'.' 床、':' 甲骨の床、' ' 外（通れない）
+// rooms：名前のついた広さのある所（x, y, w, h の四角）。入ると名前と説明が出る
+// objects：地図の上のもの（1マス）
+//   battle（敵。倒すまで通れない。ぶつかると戦闘）・chest（宝箱。ぶつかると開ける）・
+//   rest（焚き火。ぶつかると休める）・seal（封印の扉。開けるまで通れない）・
+//   event（出来事。上に乗ると起きる）・exit（上への階段。上に乗る）
 //
 // セーブ（state.explore）
-//   { area, room, visited, cleared, opened, taken, seen, hp（null＝満タン）, run: { coins } }
+//   { area, pos: {x, y}, face, fog: { 区域ID: '0'/'1' の列 }, cleared, opened, taken, seen,
+//     hp（null＝満タン）, run: { coins } }
 // ============================================================
 
+export const DIRS = {
+  up: { dx: 0, dy: -1 },
+  down: { dx: 0, dy: 1 },
+  left: { dx: -1, dy: 0 },
+  right: { dx: 1, dy: 0 },
+};
+
+const LIGHT = 2; // 歩いたときに周りの何マスまで見えるか
+
+export const width = (area) => Math.max(...area.tiles.map((r) => r.length));
+export const height = (area) => area.tiles.length;
+
+/** そのマスの字（地図の外は ' '） */
+export const tileAt = (area, x, y) => area.tiles[y]?.[x] ?? ' ';
+
+/** 壁か（壁と外は通れない） */
+export const isWall = (ch) => ch === '#' || ch === ' ';
+
+export const objectOf = (area, id) => area.objects.find((o) => o.id === id);
+export const objectAt = (area, x, y) => area.objects.find((o) => o.x === x && o.y === y) ?? null;
+
+/** そのマスがどの部屋か（部屋の外の通路なら null） */
+export function roomAt(area, x, y) {
+  return area.rooms.find((r) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) ?? null;
+}
+
+/** 区域に入る（前と違う区域なら入口から）。見えたマスも用意する */
 export function ensureExplore(state, area) {
   const ex = state.explore;
   if (ex.area !== area.id) {
-    Object.assign(ex, { area: area.id, room: area.start, hp: null, run: { coins: 0 } });
+    Object.assign(ex, { area: area.id, pos: null, face: 'up', hp: null, run: { coins: 0 } });
   }
-  ex.visited[area.start] = true;
+  if (!ex.pos || isWall(tileAt(area, ex.pos.x, ex.pos.y))) ex.pos = { ...area.start };
+  const size = width(area) * height(area);
+  if ((ex.fog[area.id] ?? '').length !== size) ex.fog[area.id] = '0'.repeat(size);
+  reveal(state, area, ex.pos.x, ex.pos.y);
   return ex;
 }
 
-export const roomOf = (area, id) => area.rooms.find((r) => r.id === id);
-
-/** つながっている部屋（links は片方に書けばよい） */
-export function neighbors(area, id) {
-  const out = new Set(roomOf(area, id)?.links ?? []);
-  for (const r of area.rooms) if (r.links?.includes(id)) out.add(r.id);
-  return [...out];
+/** 歩いた周りと、いる部屋（壁を含む）を見えるようにする */
+export function reveal(state, area, x, y) {
+  const w = width(area);
+  const fog = state.explore.fog[area.id].split('');
+  const mark = (cx, cy) => {
+    if (cx < 0 || cy < 0 || cx >= w || cy >= height(area)) return;
+    fog[cy * w + cx] = '1';
+  };
+  for (let dy = -LIGHT; dy <= LIGHT; dy++) for (let dx = -LIGHT; dx <= LIGHT; dx++) mark(x + dx, y + dy);
+  const room = roomAt(area, x, y);
+  if (room) {
+    for (let cy = room.y - 1; cy <= room.y + room.h; cy++) for (let cx = room.x - 1; cx <= room.x + room.w; cx++) mark(cx, cy);
+  }
+  state.explore.fog[area.id] = fog.join('');
 }
 
-/** 封印の部屋が通せんぼしている先か */
-function blockedBySeal(state, area, from, to) {
-  for (const [a, b] of [[from, to], [to, from]]) {
-    const r = roomOf(area, a);
-    if (r?.type === 'seal' && !state.explore.opened[r.id] && r.seal.leadsTo?.includes(b)) return r;
-  }
+/** 見えたことがあるマスか */
+export const isRevealed = (state, area, x, y) => state.explore.fog[area.id]?.[y * width(area) + x] === '1';
+
+/**
+ * そのマスに入れるか。入れないときは理由を返す。
+ * 戻り値：null（通れる）／{ kind: 'wall' }／{ kind: 'enemy'|'seal'|'chest'|'rest', obj }
+ */
+export function blocker(state, area, x, y) {
+  if (isWall(tileAt(area, x, y))) return { kind: 'wall' };
+  const obj = objectAt(area, x, y);
+  if (!obj) return null;
+  if (obj.type === 'battle' && !state.explore.cleared[obj.id]) return { kind: 'enemy', obj };
+  if (obj.type === 'seal' && !state.explore.opened[obj.id]) return { kind: 'seal', obj };
+  if (obj.type === 'chest' || obj.type === 'rest') return { kind: obj.type, obj };
   return null;
 }
 
 /**
- * 部屋へ移れるか。
- * - つながっていること
- * - 封印の先へは、開けるまで進めない
- * - まだ倒していない敵の部屋からは、来た道（訪れた部屋）へしか戻れない
- * 戻り値：{ ok, reason }
+ * 1マス歩く。
+ * 戻り値：
+ *   { result: 'wall' }                        … 壁にぶつかった
+ *   { result: 'encounter', obj }              … 敵にぶつかった（戦闘へ）
+ *   { result: 'bump', obj }                   … 宝箱・焚き火・封印にぶつかった
+ *   { result: 'moved', obj, room, newRoom }   … 歩いた。obj は乗ったもの、newRoom は入った部屋（変わったときだけ）
  */
-export function canMove(state, area, to) {
-  const from = state.explore.room;
-  if (!neighbors(area, from).includes(to)) return { ok: false, reason: 'つながっていない' };
-  const seal = blockedBySeal(state, area, from, to);
-  if (seal) return { ok: false, reason: `${seal.name}が閉じている` };
-  const here = roomOf(area, from);
-  if (here.type === 'battle' && !state.explore.cleared[from] && !state.explore.visited[to]) {
-    return { ok: false, reason: '敵を倒さないと先へ進めない' };
-  }
-  return { ok: true, reason: '' };
+export function step(state, area, dir) {
+  const d = DIRS[dir];
+  const ex = state.explore;
+  ex.face = dir;
+  const x = ex.pos.x + d.dx;
+  const y = ex.pos.y + d.dy;
+  const b = blocker(state, area, x, y);
+  if (b?.kind === 'wall') return { result: 'wall' };
+  if (b?.kind === 'enemy') return { result: 'encounter', obj: b.obj };
+  if (b) return { result: 'bump', obj: b.obj };
+  const before = roomAt(area, ex.pos.x, ex.pos.y);
+  ex.pos = { x, y };
+  reveal(state, area, x, y);
+  const room = roomAt(area, x, y);
+  return { result: 'moved', obj: objectAt(area, x, y), room, newRoom: room && room !== before ? room : null };
 }
 
-/** 部屋へ移る。戻り値：{ ok, reason, room, encounter（敵がいれば true）} */
-export function moveTo(state, area, to) {
-  const c = canMove(state, area, to);
-  if (!c.ok) return c;
-  state.explore.room = to;
-  state.explore.visited[to] = true;
-  const room = roomOf(area, to);
-  return { ok: true, room, encounter: room.type === 'battle' && !state.explore.cleared[to] };
+/** 向いている先のマス */
+export function facing(state) {
+  const d = DIRS[state.explore.face] ?? DIRS.up;
+  return { x: state.explore.pos.x + d.dx, y: state.explore.pos.y + d.dy };
 }
 
-/** 地図に見せる部屋：訪れた部屋と、その隣 */
-export function visibleRooms(state, area) {
-  const seen = new Set();
-  for (const id of Object.keys(state.explore.visited)) {
-    if (!roomOf(area, id)) continue;
-    seen.add(id);
-    for (const n of neighbors(area, id)) seen.add(n);
+/**
+ * 入口からたどり着けるマス（検証とテスト用）。
+ * 宝箱・焚き火には着けば十分（その先へは進まない）。
+ * state を渡すと、まだ倒していない敵・開けていない封印の先へは進まない。渡さなければ全部通れるものとして数える。
+ */
+export function reachable(area, state = null) {
+  const w = width(area);
+  const seen = new Set([`${area.start.x},${area.start.y}`]);
+  const queue = [area.start];
+  while (queue.length) {
+    const p = queue.shift();
+    for (const d of Object.values(DIRS)) {
+      const x = p.x + d.dx;
+      const y = p.y + d.dy;
+      const key = `${x},${y}`;
+      if (seen.has(key) || x < 0 || y < 0 || x >= w || y >= height(area)) continue;
+      if (isWall(tileAt(area, x, y))) continue;
+      seen.add(key);
+      const obj = objectAt(area, x, y);
+      if (obj && (obj.type === 'chest' || obj.type === 'rest')) continue;
+      if (state && blocker(state, area, x, y)) continue;
+      queue.push({ x, y });
+    }
   }
   return seen;
 }
@@ -86,41 +154,41 @@ export function grant(state, reward = {}) {
 }
 
 /** 宝箱を開ける（1回だけ） */
-export function openChest(state, room) {
-  if (state.explore.taken[room.id]) return null;
-  state.explore.taken[room.id] = true;
-  return grant(state, room.reward);
+export function openChest(state, obj) {
+  if (state.explore.taken[obj.id]) return null;
+  state.explore.taken[obj.id] = true;
+  return grant(state, obj.reward);
 }
 
 /** 出来事を見る（報酬は最初の1回だけ） */
-export function seeEvent(state, room) {
-  const first = !state.explore.seen[room.id];
-  state.explore.seen[room.id] = true;
-  return first ? grant(state, room.reward) : null;
+export function seeEvent(state, obj) {
+  const first = !state.explore.seen[obj.id];
+  state.explore.seen[obj.id] = true;
+  return first ? grant(state, obj.reward) : null;
 }
 
 /** 戦闘に勝った */
-export function winBattle(state, room, reward) {
-  const firstTime = !state.explore.cleared[room.id];
-  state.explore.cleared[room.id] = true;
+export function winBattle(state, obj, reward) {
+  const firstTime = !state.explore.cleared[obj.id];
+  state.explore.cleared[obj.id] = true;
   grant(state, reward);
   return { firstTime };
 }
 
 /** 封印を開ける */
-export function openSeal(state, room) {
-  state.explore.opened[room.id] = true;
+export function openSeal(state, obj) {
+  state.explore.opened[obj.id] = true;
 }
 
 /** 負けた：拠点へ戻る。探索中に拾った銅銭の半分を失い、次は区域の入口から */
 export function defeat(state, area) {
   const lost = Math.floor(state.explore.run.coins / 2);
   state.inventory.coins = Math.max(0, state.inventory.coins - lost);
-  Object.assign(state.explore, { room: area.start, hp: null, run: { coins: 0 } });
+  Object.assign(state.explore, { pos: { ...area.start }, face: 'up', hp: null, run: { coins: 0 } });
   return { lost };
 }
 
-/** 自分で拠点へ戻る（体力は野営地で回復する。いた部屋は覚えておく） */
+/** 自分で拠点へ戻る（体力は野営地で回復する。いた場所は覚えておく） */
 export function leave(state) {
   state.explore.hp = null;
   state.explore.run = { coins: 0 };

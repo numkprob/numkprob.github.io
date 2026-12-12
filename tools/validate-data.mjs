@@ -13,6 +13,9 @@ import path from 'node:path';
 import { pinyin as dict } from 'pinyin-pro';
 import { numToMarked, unmarkSyllable } from '../games/tongtian/js/core/pinyin.js';
 import { NON_SIMPLIFIED } from './non-simplified.mjs';
+import { FACES } from '../games/tongtian/js/ui/portraits.js';
+import { BACKDROPS } from '../games/tongtian/js/ui/backdrops.js';
+import { reachable, width, height, isWall, tileAt } from '../games/tongtian/js/systems/explore.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DATA = path.join(ROOT, 'games/tongtian/data');
@@ -143,6 +146,8 @@ async function validateFloor(floorDir) {
         allNodes.set(nid, { ...node, thread: tid });
       }
       if (!thread.nodes[thread.start]) err(`${name}/${file} ${tid}`, `開始ノード ${thread.start} がない`);
+      if (thread.style && thread.style !== 'scene') err(`${name}/${file} ${tid}`, `style「${thread.style}」が不明（場面なら scene）`);
+      if (thread.bg && !BACKDROPS.includes(thread.bg)) err(`${name}/${file} ${tid}`, `背景「${thread.bg}」がない（${BACKDROPS.join('・')}）`);
     }
     for (const [nid, node] of allNodes) {
       const where = `${name}/${file} ${nid}`;
@@ -152,6 +157,7 @@ async function validateFloor(floorDir) {
       if (needNext && !local[node.next]) err(where, `next「${node.next}」が同じスレッドにない`);
       if (type === 'message' && !SPEAKERS.has(node.speaker)) err(where, `speaker「${node.speaker}」が不明`);
       if (type === 'message' && !node.zh && !node.ja) err(where, 'zh も ja もない');
+      if (node.face && !FACES.includes(node.face)) err(where, `表情「${node.face}」が不明（${FACES.join('・')}）`);
       if (node.zh && !node.ja) err(where, 'zh に日本語訳（ja）がない');
       checkZh(where, node.zh, node.pinyin);
       if (type === 'gate') for (const lid of node.requires ?? []) if (!lessonIds.has(lid)) err(where, `存在しない竹简 ${lid}`);
@@ -195,46 +201,65 @@ async function validateFloor(floorDir) {
     checkZh(where, e.name, e.pinyin);
   }
 
-  // 地図
-  const ROOM_TYPES = new Set(['start', 'battle', 'chest', 'rest', 'event', 'seal', 'exit']);
+  // 地図（2D のマス目）
+  const OBJECT_TYPES = new Set(['battle', 'chest', 'rest', 'event', 'seal', 'exit']);
   const SEAL_KINDS = new Set(['accuracy', 'mastery', 'companionSkill', 'equipment', 'affinity']);
+  const TILE_CHARS = new Set(['#', '.', ':', ' ']);
   const map = await readJson(path.join(floorDir, 'map.json'));
+  let objectCount = 0;
   for (const area of map.areas) {
-    const ids = new Set(area.rooms.map((r) => r.id));
-    if (ids.size !== area.rooms.length) err(`${name}/map ${area.id}`, '部屋の ID が重複している');
-    if (!ids.has(area.start)) err(`${name}/map ${area.id}`, `入口 ${area.start} がない`);
-    const linked = new Map([...ids].map((id) => [id, new Set()]));
-    for (const r of area.rooms) {
-      const where = `${name}/map ${area.id}/${r.id}`;
-      if (!ROOM_TYPES.has(r.type)) err(where, `部屋の種類「${r.type}」が不明`);
-      for (const l of r.links ?? []) {
-        if (!ids.has(l)) err(where, `存在しない部屋 ${l} につながっている`);
-        else { linked.get(r.id).add(l); linked.get(l).add(r.id); }
+    const at = `${name}/map ${area.id}`;
+    const w = width(area);
+    area.tiles.forEach((row, y) => {
+      if (row.length !== w) err(`${at} 行${y}`, `行の長さが違う（${row.length}、ほかは ${w}）`);
+      for (const ch of row) if (!TILE_CHARS.has(ch)) err(`${at} 行${y}`, `知らないマスの字「${ch}」`);
+    });
+    const inside = (x, y) => x >= 0 && y >= 0 && x < w && y < height(area);
+    if (!area.start || isWall(tileAt(area, area.start.x, area.start.y))) err(at, '入口（start）が床の上にない');
+    const ids = new Set();
+    for (const r of area.rooms ?? []) {
+      if (ids.has(r.id)) err(`${at}/${r.id}`, 'ID が重複している');
+      ids.add(r.id);
+      if (!r.name || !r.text) err(`${at}/${r.id}`, '部屋に name か text がない');
+      if (!inside(r.x, r.y) || !inside(r.x + r.w - 1, r.y + r.h - 1)) err(`${at}/${r.id}`, '部屋が地図の外にはみ出している');
+    }
+    const cells = new Set();
+    for (const o of area.objects ?? []) {
+      objectCount++;
+      const where = `${at}/${o.id}`;
+      if (ids.has(o.id)) err(where, 'ID が重複している');
+      ids.add(o.id);
+      if (!OBJECT_TYPES.has(o.type)) err(where, `種類「${o.type}」が不明`);
+      if (!inside(o.x, o.y) || isWall(tileAt(area, o.x, o.y))) err(where, `(${o.x}, ${o.y}) が床の上にない`);
+      if (cells.has(`${o.x},${o.y}`)) err(where, '同じマスに2つ置いている');
+      cells.add(`${o.x},${o.y}`);
+      if (o.type !== 'battle' && !o.name) err(where, 'name がない');
+      if (o.type === 'battle' && !enemyIds.has(o.enemy)) err(where, `存在しない敵 ${o.enemy}`);
+      if (o.type === 'seal') {
+        if (!SEAL_KINDS.has(o.seal?.kind)) err(where, `封印の種類「${o.seal?.kind}」が不明`);
+        for (const id of o.seal?.items ?? []) if (!items.has(id)) err(where, `封印の条件に存在しない項目 ${id}`);
+        if (o.seal?.skill && !skillIds.has(o.seal.skill)) err(where, `存在しない技 ${o.seal.skill}`);
       }
-      if (r.type === 'battle' && !enemyIds.has(r.enemy)) err(where, `存在しない敵 ${r.enemy}`);
-      if (r.type === 'seal') {
-        if (!SEAL_KINDS.has(r.seal?.kind)) err(where, `封印の種類「${r.seal?.kind}」が不明`);
-        for (const id of r.seal?.leadsTo ?? []) if (!ids.has(id)) err(where, `封印の先 ${id} がない`);
-        for (const id of r.seal?.items ?? []) if (!items.has(id)) err(where, `封印の条件に存在しない項目 ${id}`);
-        if (r.seal?.skill && !skillIds.has(r.seal.skill)) err(where, `存在しない技 ${r.seal.skill}`);
-      }
-      const rw = r.reward ?? {};
+      const rw = o.reward ?? {};
       for (const id of Object.keys(rw.items ?? {})) if (!consumableIds.has(id)) err(where, `存在しない道具 ${id}`);
       for (const id of Object.keys(rw.materials ?? {})) if (!materialIds.has(id)) err(where, `存在しない素材 ${id}`);
-      (r.lines ?? []).forEach((ln, i) => {
+      (o.lines ?? []).forEach((ln, i) => {
         if (ln.speaker && !SPEAKERS.has(ln.speaker)) err(`${where} 台詞${i + 1}`, `speaker「${ln.speaker}」が不明`);
         if (ln.zh && !ln.ja) err(`${where} 台詞${i + 1}`, 'zh に ja がない');
         checkZh(`${where} 台詞${i + 1}`, ln.zh, ln.pinyin);
       });
     }
-    // 入口からすべての部屋へたどれるか
-    const reach = new Set([area.start]);
-    const stack = [area.start];
-    while (stack.length) for (const n of linked.get(stack.pop()) ?? []) if (!reach.has(n)) { reach.add(n); stack.push(n); }
-    for (const id of ids) if (!reach.has(id)) err(`${name}/map ${area.id}/${id}`, '入口からたどり着けない');
+    // 入口から、地図の上のものすべてへ歩いてたどれるか（敵・封印は通れるものとして）
+    const reach = reachable(area);
+    for (const o of area.objects ?? []) if (!reach.has(`${o.x},${o.y}`)) err(`${at}/${o.id}`, '入口からたどり着けない');
+    for (const r of area.rooms ?? []) {
+      let ok = false;
+      for (let y = r.y; y < r.y + r.h && !ok; y++) for (let x = r.x; x < r.x + r.w && !ok; x++) ok = reach.has(`${x},${y}`);
+      if (!ok) err(`${at}/${r.id}`, '入口からたどり着けない部屋');
+    }
   }
 
-  return { items: items.size, lessons: lessons.length, enemies: enemies.length, rooms: map.areas.reduce((a, x) => a + x.rooms.length, 0) };
+  return { items: items.size, lessons: lessons.length, enemies: enemies.length, rooms: map.areas.reduce((a, x) => a + (x.rooms?.length ?? 0), 0), objects: objectCount };
 }
 
 // 共通データ（技）
@@ -258,7 +283,7 @@ const floors = (await readdir(DATA, { withFileTypes: true }))
 
 for (const f of floors) {
   const r = await validateFloor(f);
-  console.log(`${path.basename(f)}：項目 ${r.items}・竹简 ${r.lessons}・敵 ${r.enemies}・部屋 ${r.rooms}`);
+  console.log(`${path.basename(f)}：項目 ${r.items}・竹简 ${r.lessons}・敵 ${r.enemies}・部屋 ${r.rooms}・地図の上のもの ${r.objects}`);
 }
 if (neutralChars.size) {
   info('軽声', '辞書では声調があるが、軽声にしている字（回数）：'
