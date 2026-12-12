@@ -1,0 +1,241 @@
+// ============================================================
+// 設定画面
+// - 名前・学習・表示・音声の設定（変えたらすぐ保存）
+// - セーブの書き出し・読み込み・消去（設計書 4.11）
+// ============================================================
+
+import { h, confirmDialog, toast } from './dom.js';
+import { exportSave, importSave, deleteSave } from '../core/state.js';
+
+export function settingsScreen(game) {
+  const backTo = game.previous === 'base' && game.state ? 'base' : 'title';
+  const s = game.state;
+
+  return h('section', { class: 'screen settings' },
+    h('div', { class: 'screen__top' },
+      h('button', { class: 'btn btn--ghost btn--small', onclick: () => game.go(backTo) },
+        backTo === 'base' ? '← 野営地へ' : '← タイトルへ'),
+    ),
+    h('h1', { class: 'screen__title', tabindex: '-1' }, '設定'),
+
+    s ? playSettings(game) : h('p', { class: 'notice' },
+      '名前・学習・表示・音声の設定は、ゲームを始めると変えられます。下の「読み込む」で、書き出しておいたセーブを入れることもできます。'),
+
+    saveSettings(game),
+  );
+}
+
+// ------------------------------------------------------------
+// 遊び方の設定
+// ------------------------------------------------------------
+function playSettings(game) {
+  const st = game.state.settings;
+  const changed = () => { game.save(); };
+
+  // 名前
+  const nameInput = h('input', {
+    id: 'set-name', class: 'field__input', type: 'text', maxlength: '12',
+    value: game.state.player.name, autocomplete: 'off',
+  });
+  nameInput.addEventListener('change', () => {
+    const v = nameInput.value.trim();
+    if (!v) { nameInput.value = game.state.player.name; toast('名前は空にできません'); return; }
+    game.state.player.name = v;
+    changed();
+    toast('名前を変えました');
+  });
+
+  // 1日の新しい語（5〜30）
+  const newOut = h('output', { for: 'set-new', class: 'range__value' }, String(st.newPerDay));
+  const newRange = h('input', {
+    id: 'set-new', type: 'range', min: '5', max: '30', step: '1', value: String(st.newPerDay),
+  });
+  newRange.addEventListener('input', () => { newOut.textContent = newRange.value; });
+  newRange.addEventListener('change', () => { st.newPerDay = Number(newRange.value); changed(); });
+
+  return h('div', { class: 'settings__groups' },
+    group('プレイヤー',
+      h('label', { class: 'field__label', for: 'set-name' }, '名前'),
+      nameInput,
+    ),
+
+    group('学習',
+      h('label', { class: 'field__label', for: 'set-new' }, '1日に新しく覚える語の数'),
+      h('div', { class: 'range' }, newRange, newOut),
+      h('p', { class: 'field__hint' }, '初めは15がおすすめ。休んでも罰はありません。'),
+    ),
+
+    group('表示',
+      toggle('ピンイン（読み方）を表示する', st.showPinyin, (v) => { st.showPinyin = v; changed(); }),
+      toggle('日本語訳を表示する', st.showJa, (v) => { st.showJa = v; changed(); }),
+    ),
+
+    group('音声',
+      h('p', { class: 'field__label' }, '読み上げの速さ'),
+      h('div', { class: 'segmented', role: 'radiogroup', 'aria-label': '読み上げの速さ' },
+        [0.7, 1.0].map((rate) => {
+          const id = `rate-${rate}`;
+          const input = h('input', { type: 'radio', name: 'rate', id, value: String(rate), checked: st.rate === rate });
+          input.addEventListener('change', () => { st.rate = rate; changed(); });
+          return h('label', { for: id }, input, h('span', {}, rate === 1 ? 'ふつう（1.0倍）' : 'ゆっくり（0.7倍）'));
+        }),
+      ),
+      voicePicker(st, changed),
+    ),
+  );
+}
+
+/** 中国語の声を選ぶ（ブラウザが持っている声の中から） */
+function voicePicker(st, changed) {
+  const select = h('select', { id: 'set-voice', class: 'field__input' });
+  const hint = h('p', { class: 'field__hint' });
+  const wrap = h('div', {},
+    h('label', { class: 'field__label', for: 'set-voice' }, '中国語の声'),
+    select, hint,
+  );
+
+  if (!('speechSynthesis' in window)) {
+    select.disabled = true;
+    hint.textContent = 'このブラウザは読み上げに対応していません。';
+    return wrap;
+  }
+
+  const fill = () => {
+    const voices = speechSynthesis.getVoices().filter((v) => v.lang.replace('_', '-').toLowerCase().startsWith('zh'));
+    select.replaceChildren(
+      h('option', { value: '' }, 'おまかせ'),
+      ...voices.map((v) => h('option', { value: v.voiceURI, selected: v.voiceURI === st.voice }, `${v.name}（${v.lang}）`)),
+    );
+    select.disabled = voices.length === 0;
+    hint.textContent = voices.length
+      ? '声によって聞き取りやすさが違います。音声は次の段階で使えるようになります。'
+      : '中国語の音声がありません。Windows の Edge などで開くと使えることが多いです。';
+  };
+  fill();
+  speechSynthesis.addEventListener('voiceschanged', fill);
+  select.addEventListener('change', () => { st.voice = select.value || null; changed(); });
+  return wrap;
+}
+
+// ------------------------------------------------------------
+// セーブの書き出し・読み込み・消去
+// ------------------------------------------------------------
+function saveSettings(game) {
+  // 書き出し
+  const exportArea = h('textarea', { class: 'field__input mono', rows: '4', readonly: true, 'aria-label': '書き出したセーブの文字列' });
+  const exportBox = h('div', { class: 'export', hidden: true },
+    exportArea,
+    h('div', { class: 'form__actions' },
+      h('button', {
+        class: 'btn btn--small',
+        onclick: async () => {
+          try {
+            await navigator.clipboard.writeText(exportArea.value);
+            toast('コピーしました');
+          } catch {
+            exportArea.select();
+            toast('文字列を選びました。手動でコピーしてください');
+          }
+        },
+      }, 'コピー'),
+      h('button', {
+        class: 'btn btn--small btn--ghost',
+        onclick: () => {
+          const blob = new Blob([exportArea.value], { type: 'text/plain' });
+          const a = h('a', { href: URL.createObjectURL(blob), download: `tongtian-save-${dateStamp()}.txt` });
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+        },
+      }, 'ファイルに保存'),
+    ),
+  );
+
+  // 読み込み
+  const importArea = h('textarea', {
+    id: 'import-text', class: 'field__input mono', rows: '4',
+    placeholder: 'TONGTIAN-SAVE. で始まる文字列を貼り付け',
+  });
+  const importError = h('p', { class: 'field__error', role: 'alert' });
+
+  return group('セーブデータ',
+    h('p', { class: 'field__hint' }, 'セーブはこのブラウザの中に自動で保存されます。別の端末へ移すときは、書き出した文字列を移した先で読み込みます。'),
+
+    h('h3', { class: 'group__sub' }, '書き出す'),
+    h('button', {
+      class: 'btn',
+      disabled: !game.state,
+      onclick: () => {
+        game.save();
+        exportArea.value = exportSave(game.state);
+        exportBox.hidden = false;
+        exportArea.select();
+      },
+    }, '文字列を作る'),
+    exportBox,
+
+    h('h3', { class: 'group__sub' }, h('label', { for: 'import-text' }, '読み込む')),
+    importArea,
+    importError,
+    h('button', {
+      class: 'btn',
+      onclick: async () => {
+        importError.textContent = '';
+        let data;
+        try {
+          data = importSave(importArea.value);
+        } catch (e) {
+          importError.textContent = e.message;
+          return;
+        }
+        if (game.state) {
+          const ok = await confirmDialog(
+            `「${data.player.name || '名前なし'}」のセーブを読み込みます。いまのセーブは上書きされます。よろしいですか？`,
+            { ok: '読み込む', danger: true },
+          );
+          if (!ok) return;
+        }
+        game.state = data;
+        game.loadError = null;
+        game.save();
+        toast('読み込みました');
+        game.go('base');
+      },
+    }, '読み込む'),
+
+    h('h3', { class: 'group__sub' }, '消す'),
+    h('button', {
+      class: 'btn btn--danger',
+      disabled: !game.state,
+      onclick: async () => {
+        const ok = await confirmDialog(
+          'セーブを消します。元に戻せません。よろしいですか？\n（念のため、先に書き出しておくと安心です）',
+          { ok: '消す', danger: true },
+        );
+        if (!ok) return;
+        deleteSave();
+        game.state = null;
+        toast('セーブを消しました');
+        game.go('title');
+      },
+    }, 'セーブを消す'),
+  );
+}
+
+// ------------------------------------------------------------
+// 小さな部品
+// ------------------------------------------------------------
+function group(title, ...children) {
+  return h('section', { class: 'group card-panel' }, h('h2', { class: 'group__title' }, title), ...children);
+}
+
+function toggle(label, checked, onChange) {
+  const input = h('input', { type: 'checkbox', class: 'toggle__input', checked });
+  input.addEventListener('change', () => onChange(input.checked));
+  return h('label', { class: 'toggle' }, input, h('span', { class: 'toggle__track', 'aria-hidden': 'true' }), h('span', {}, label));
+}
+
+function dateStamp() {
+  const d = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}`;
+}

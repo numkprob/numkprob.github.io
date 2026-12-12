@@ -1,0 +1,235 @@
+/* ============================================================
+   ポートフォリオ（入口）の見た目
+   色は黒・白とその間の灰色だけ（設計書 7章）
+   ============================================================ */
+
+:root {
+  --black: #0a0a0a;
+  --white: #f5f5f5;
+  --gray-1: #d4d4d4;   /* 線 */
+  --gray-2: #8a8a8a;   /* 補足の文字 */
+  --gray-3: #2a2a2a;   /* 黒の上の線 */
+
+  --font-en: "Space Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --font-ja: "Noto Sans JP", "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif;
+  --font-zh: "Noto Serif SC", "Songti SC", "SimSun", serif;
+
+  --pad: clamp(20px, 5vw, 64px);   /* 画面の左右の余白 */
+  --ease: cubic-bezier(.2, .7, .2, 1);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  background: var(--white);
+  color: var(--black);
+  font-family: var(--font-ja);
+  line-height: 1.8;
+  -webkit-font-smoothing: antialiased;
+}
+
+a { color: inherit; }
+
+:focus-visible { outline: 2px solid var(--black); outline-offset: 3px; }
+
+/* 中国語の部分は簡体字用のフォントで（設計書 4.13） */
+[lang="zh-CN"] { font-family: var(--font-zh); }
+
+/* 仮の文字であることの印 */
+.tmp { color: var(--gray-2); font-size: .8em; font-weight: 400; letter-spacing: 0; }
+
+/* キーボード操作の人向け：作品一覧へ飛ぶリンク */
+.skip {
+  position: absolute; left: -9999px; top: 8px;
+  background: var(--black); color: var(--white); padding: 8px 12px; z-index: 10;
+}
+.skip:focus { left: 8px; }
+
+/* ---------- 上の帯 ---------- */
+.bar {
+  position: sticky; top: 0; z-index: 5;
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 16px var(--pad);
+  background: rgba(245, 245, 245, .88);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--gray-1);
+  font-family: var(--font-en);
+}
+.bar__logo { font-weight: 700; letter-spacing: .08em; text-decoration: none; }
+.bar__nav { display: flex; gap: clamp(14px, 3vw, 32px); }
+.bar__nav a {
+  text-decoration: none; font-size: .9rem; letter-spacing: .06em; text-transform: uppercase;
+  background: linear-gradient(currentColor, currentColor) left bottom / 0 1px no-repeat;
+  transition: background-size .3s var(--ease);
+}
+.bar__nav a:hover { background-size: 100% 1px; }
+
+/* ---------- 1. 最初の画面 ---------- */
+.hero {
+  min-height: calc(100svh - 58px);
+  display: grid;
+  grid-template-rows: auto 1fr auto auto;
+  gap: 24px;
+  padding: clamp(32px, 6vw, 72px) var(--pad) 40px;
+  border-bottom: 1px solid var(--black);
+}
+.hero__index {
+  margin: 0; font-family: var(--font-en); font-size: .85rem;
+  letter-spacing: .14em; text-transform: uppercase; color: var(--gray-2);
+}
+.hero__title {
+  align-self: end;
+  margin: 0;
+  font-family: var(--font-en);
+  font-weight: 700;
+  font-size: clamp(3.6rem, 15vw, 12rem);
+  line-height: .92;
+  letter-spacing: -.04em;
+}
+.hero__title span { display: block; }
+.hero__title em {
+  font-style: normal;
+  -webkit-text-stroke: 2px var(--black);
+  color: transparent;
+}
+.hero__lead { margin: 0; font-size: clamp(1rem, 2.2vw, 1.25rem); font-weight: 500; }
+.hero__scroll {
+  justify-self: start;
+  font-family: var(--font-en); font-size: .85rem; letter-spacing: .14em; text-transform: uppercase;
+  text-decoration: none; border-bottom: 1px solid currentColor; padding-bottom: 2px;
+}
+
+/* ---------- 各章の共通 ---------- */
+.section {
+  scroll-margin-top: 58px;   /* メニューで飛んだとき、上の帯に見出しが隠れないように */
+  padding: clamp(56px, 10vw, 120px) var(--pad);
+  border-bottom: 1px solid var(--gray-1);
+}
+.section__head {
+  display: flex; align-items: baseline; gap: 16px;
+  margin-bottom: clamp(28px, 5vw, 56px);
+}
+.section__num { font-family: var(--font-en); font-size: .9rem; color: var(--gray-2); }
+.section__title {
+  margin: 0;
+  font-family: var(--font-en);
+  font-size: clamp(2.4rem, 7vw, 5rem);
+  line-height: 1; letter-spacing: -.03em; font-weight: 700;
+}
+
+/* ---------- 2. WORKS ---------- */
+.works {
+  list-style: none; margin: 0; padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: clamp(16px, 3vw, 32px);
+}
+
+.card {
+  height: 100%;
+  border: 1px solid var(--black);
+  background: var(--white);
+  color: var(--black);
+  transition: background-color .35s var(--ease), color .35s var(--ease), transform .35s var(--ease);
+}
+.card__link { display: flex; flex-direction: column; height: 100%; text-decoration: none; }
+
+.card__media {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  display: grid; place-items: center;
+  border-bottom: 1px solid currentColor;
+  overflow: hidden;
+}
+.tower { width: 62%; height: auto; transition: transform .5s var(--ease); }
+.card__glyph {
+  position: absolute; right: 14px; bottom: 8px;
+  font-size: clamp(1.4rem, 3vw, 1.9rem); writing-mode: vertical-rl; letter-spacing: .2em;
+}
+
+.card__body { display: flex; flex-direction: column; gap: 10px; padding: 22px 22px 24px; flex: 1; }
+.card__meta {
+  margin: 0; font-family: var(--font-en); font-size: .78rem;
+  letter-spacing: .12em; text-transform: uppercase; color: var(--gray-2);
+  transition: color .35s var(--ease);
+}
+.card__title { margin: 0; font-size: 1.6rem; line-height: 1.3; font-weight: 700; }
+.card__en { font-family: var(--font-en); font-size: .95rem; font-weight: 500; letter-spacing: .02em; }
+.card__desc { margin: 0; font-size: .95rem; }
+
+.tags { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.tags li {
+  font-family: var(--font-en); font-size: .75rem; letter-spacing: .04em;
+  border: 1px solid currentColor; padding: 1px 10px; border-radius: 999px;
+}
+
+.card__cta {
+  margin-top: auto; padding-top: 12px;
+  align-self: flex-start;
+  font-weight: 700; letter-spacing: .1em;
+  border-bottom: 2px solid currentColor;
+}
+.card__cta span { display: inline-block; transition: transform .35s var(--ease); }
+
+/* マウスを乗せると白黒が反転し、少しだけ動く */
+.card:not(.card--soon):hover,
+.card:not(.card--soon):focus-within {
+  background: var(--black);
+  color: var(--white);
+  transform: translateY(-4px);
+}
+.card:not(.card--soon):hover .card__meta,
+.card:not(.card--soon):focus-within .card__meta { color: var(--gray-1); }
+.card:hover .tower { transform: translateY(-4px); }
+.card:hover .card__cta span { transform: translateX(6px); }
+.card__link:focus-visible { outline-color: var(--white); outline-offset: -6px; }
+
+/* 準備中の枠 */
+.card--soon { border-style: dashed; border-color: var(--gray-2); color: var(--gray-2); }
+.card--soon .card__media { border-bottom-style: dashed; }
+.soon {
+  font-family: var(--font-en); font-weight: 700; text-align: center;
+  font-size: clamp(1.8rem, 5vw, 2.6rem); line-height: 1; letter-spacing: -.02em;
+  text-transform: uppercase;
+}
+
+/* ---------- 3. ABOUT ---------- */
+.about { max-width: 46em; }
+.about__lead { font-size: clamp(1.2rem, 3vw, 1.7rem); font-weight: 700; margin: 0 0 12px; }
+.about p { margin: 0 0 8px; }
+
+/* ---------- 4. 連絡先 ---------- */
+.contact { list-style: none; margin: 0; padding: 0; }
+.contact li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px; }
+.contact__link {
+  font-family: var(--font-en); font-weight: 700;
+  font-size: clamp(1.6rem, 5vw, 3rem); text-decoration: none; letter-spacing: -.02em;
+  border-bottom: 2px solid currentColor;
+}
+.contact__link:hover { color: var(--white); background: var(--black); }
+
+/* ---------- 下の帯 ---------- */
+.foot {
+  display: flex; justify-content: space-between;
+  padding: 28px var(--pad);
+  background: var(--black); color: var(--white);
+  font-family: var(--font-en); font-size: .85rem; letter-spacing: .08em;
+}
+.foot a { text-decoration: none; }
+
+/* ---------- スマホ幅 ---------- */
+@media (max-width: 560px) {
+  .bar__nav a { font-size: .78rem; }
+  .hero { min-height: 72svh; }
+  .hero__title em { -webkit-text-stroke-width: 1.5px; }
+}
+
+/* ---------- 動きを減らす設定を尊重する ---------- */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+  .card:hover, .card:focus-within { transform: none !important; }
+}

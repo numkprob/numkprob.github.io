@@ -1,0 +1,164 @@
+// ============================================================
+// 状態とセーブ（設計書 4.11・6.3）
+// - ブラウザの localStorage（ブラウザの中にある小さな保存場所）に保存する
+// - セーブデータには版番号（version）を持たせ、形が変わったら変換してから読む
+// - 書き出し・読み込み用に、セーブデータを1本の文字列にできる
+// ============================================================
+
+export const SAVE_KEY = 'tongtian.save';
+export const BROKEN_KEY = 'tongtian.save.broken'; // 読めなかったセーブの退避先
+export const SAVE_VERSION = 1;
+const EXPORT_PREFIX = 'TONGTIAN-SAVE.'; // 書き出した文字列の目印
+
+/** 新しいゲームのセーブデータ（設計書 6.3 の形） */
+export function createNewSave() {
+  return {
+    version: SAVE_VERSION,
+    player: { name: '', zhName: '', floor: 1 },
+    srs: {},
+    companions: {},
+    inventory: { coins: 0, materials: {}, equipment: [], equipped: {} },
+    minigames: { toneFarm: {}, glyphForge: {} },
+    story: { chapter: 0, flags: {} },
+    settings: { newPerDay: 15, voice: null, rate: 1.0, showPinyin: true, showJa: true },
+    createdAt: Date.now(),
+    lastSaved: 0,
+  };
+}
+
+// ------------------------------------------------------------
+// 変換（マイグレーション）
+// 版 N のデータを版 N+1 に直す関数を、ここに順番に足していく。
+// 例：MIGRATIONS[1] = (d) => { d.player.title = ''; d.version = 2; return d; };
+// ------------------------------------------------------------
+const MIGRATIONS = {
+  // まだ版1しかないので空
+};
+
+/** 古い版のデータを今の版まで順に変換する */
+export function migrate(data) {
+  if (typeof data.version !== 'number') {
+    throw new Error('版番号がないため、通天塔のセーブデータではないようです。');
+  }
+  if (data.version > SAVE_VERSION) {
+    throw new Error(`このセーブデータは新しい版（v${data.version}）のものです。ゲームを最新にしてから読み込んでください。`);
+  }
+  while (data.version < SAVE_VERSION) {
+    const step = MIGRATIONS[data.version];
+    if (!step) throw new Error(`版 v${data.version} からの変換が見つかりません。`);
+    data = step(data);
+  }
+  return data;
+}
+
+/** 足りない項目を初期値で埋める（古いデータや手で直したデータでも動くように） */
+function fillDefaults(target, defaults) {
+  for (const [key, value] of Object.entries(defaults)) {
+    if (!(key in target)) {
+      target[key] = structuredClone(value);
+    } else if (isPlainObject(value) && isPlainObject(target[key])) {
+      fillDefaults(target[key], value);
+    }
+  }
+  return target;
+}
+
+function isPlainObject(v) {
+  return v !== null && typeof v === 'object' && !Array.isArray(v);
+}
+
+/** 文字列や JSON から読んだデータを、今の版の正しい形にする */
+function normalize(raw) {
+  if (!isPlainObject(raw)) throw new Error('セーブデータの形が正しくありません。');
+  const data = migrate(raw);
+  return fillDefaults(data, createNewSave());
+}
+
+// ------------------------------------------------------------
+// localStorage への保存と読み込み
+// ------------------------------------------------------------
+
+/** セーブがあるかどうか */
+export function hasSave() {
+  try {
+    return localStorage.getItem(SAVE_KEY) !== null;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * セーブを読む。
+ * 戻り値：{ state, error }。セーブがなければ state は null。
+ * 読めなかったときは元の文字列を BROKEN_KEY に退避し、error に理由を入れる。
+ */
+export function loadGame() {
+  let text;
+  try {
+    text = localStorage.getItem(SAVE_KEY);
+  } catch {
+    return { state: null, error: 'このブラウザでは保存場所（localStorage）が使えません。' };
+  }
+  if (text === null) return { state: null, error: null };
+  try {
+    return { state: normalize(JSON.parse(text)), error: null };
+  } catch (e) {
+    try { localStorage.setItem(BROKEN_KEY, text); } catch { /* 退避できなくても続ける */ }
+    const reason = e instanceof SyntaxError ? 'データが壊れているか、途中で切れています。' : e.message;
+    return { state: null, error: `セーブを読めませんでした：${reason}` };
+  }
+}
+
+/** セーブする。成功したら true */
+export function saveGame(state) {
+  state.lastSaved = Date.now();
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+    return true;
+  } catch (e) {
+    console.warn('セーブに失敗しました', e);
+    return false;
+  }
+}
+
+/** セーブを消す */
+export function deleteSave() {
+  try { localStorage.removeItem(SAVE_KEY); } catch { /* 何もしない */ }
+}
+
+// ------------------------------------------------------------
+// 書き出し・読み込み（パソコンとスマホの間で移すため）
+// 中身は JSON を Base64（英数字だけの文字列）にしたもの。
+// 日本語の名前も壊れないよう、UTF-8 のバイト列にしてから変換する。
+// ------------------------------------------------------------
+
+/** セーブデータを1本の文字列にする */
+export function exportSave(state) {
+  const json = JSON.stringify(state);
+  const bytes = new TextEncoder().encode(json);
+  let binary = '';
+  for (const b of bytes) binary += String.fromCharCode(b);
+  return EXPORT_PREFIX + btoa(binary);
+}
+
+/** 書き出した文字列（または JSON そのもの）から、セーブデータを作る。失敗したら例外 */
+export function importSave(text) {
+  const s = text.trim();
+  if (!s) throw new Error('文字列が空です。');
+  let raw;
+  if (s.startsWith('{')) {
+    raw = JSON.parse(s); // JSON をそのまま貼った場合も受け付ける
+  } else {
+    const body = s.startsWith(EXPORT_PREFIX) ? s.slice(EXPORT_PREFIX.length) : s;
+    let json;
+    try {
+      const binary = atob(body.replace(/\s+/g, ''));
+      const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
+      json = new TextDecoder().decode(bytes);
+      raw = JSON.parse(json);
+    } catch {
+      throw new Error('文字列を読み取れませんでした。最後まで正しくコピーできているか確かめてください。');
+    }
+  }
+  return normalize(raw);
+}

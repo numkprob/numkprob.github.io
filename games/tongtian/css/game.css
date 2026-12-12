@@ -1,0 +1,278 @@
+/* ============================================================
+   通天塔の見た目
+   入口（ポートフォリオ）はモノクロ、ゲームの中は色あり（設計書 7章）
+   第1層は殷の時代：墨の黒・青銅・朱・甲骨の白
+   ============================================================ */
+
+:root {
+  --ink: #14110d;        /* 背景（墨） */
+  --ink-2: #1e1a14;      /* 一段明るい背景 */
+  --ink-3: #2b251c;      /* 枠線 */
+  --bone: #efe6d2;       /* 文字（甲骨の白） */
+  --bone-dim: #b3a88f;   /* 補足の文字 */
+  --bronze: #c29a5b;     /* 青銅 */
+  --patina: #5f9c8a;     /* 青銅のさび（緑青） */
+  --cinnabar: #c8553d;   /* 朱 */
+  --danger: #e0664f;
+
+  --font-ja: "Noto Sans JP", "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif;
+  --font-zh: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-zh-title: "Noto Serif SC", "Songti SC", "SimSun", serif;
+
+  --radius: 10px;
+  --ease: cubic-bezier(.2, .7, .2, 1);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body { height: 100%; }
+
+body {
+  margin: 0;
+  color: var(--bone);
+  font-family: var(--font-ja);
+  line-height: 1.7;
+  background:
+    radial-gradient(ellipse 80% 50% at 50% 0%, rgba(194, 154, 91, .12), transparent 70%),
+    radial-gradient(ellipse 60% 40% at 50% 100%, rgba(200, 85, 61, .08), transparent 70%),
+    var(--ink);
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 中国語は簡体字用のフォントで（日本語のフォントだと字形が変わるため） */
+[lang="zh-CN"] { font-family: var(--font-zh); }
+
+a { color: var(--bronze); }
+code { font-family: ui-monospace, Consolas, monospace; background: var(--ink-3); padding: 0 4px; border-radius: 4px; }
+:focus-visible { outline: 2px solid var(--bronze); outline-offset: 3px; }
+[hidden] { display: none !important; }
+
+/* ---------- 画面の枠 ---------- */
+#app {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: max(20px, env(safe-area-inset-top)) 20px max(32px, env(safe-area-inset-bottom));
+  min-height: 100%;
+}
+.boot { text-align: center; color: var(--bone-dim); margin-top: 40vh; }
+
+.screen { display: flex; flex-direction: column; gap: 20px; animation: fade-in .35s var(--ease); }
+@keyframes fade-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+.screen__top { display: flex; }
+.screen__title { margin: 0; font-size: 1.6rem; font-weight: 700; letter-spacing: .04em; }
+.screen__title:focus { outline: none; }
+.lead { margin: 0; color: var(--bone-dim); }
+
+.card-panel {
+  background: var(--ink-2);
+  border: 1px solid var(--ink-3);
+  border-radius: var(--radius);
+  padding: 18px;
+}
+
+.notice {
+  margin: 0; padding: 12px 14px; border-radius: var(--radius);
+  background: var(--ink-2); border: 1px solid var(--ink-3); color: var(--bone-dim);
+}
+.notice--error { border-color: var(--danger); color: var(--bone); }
+
+/* ---------- ボタン ---------- */
+.btn {
+  appearance: none;
+  font: inherit; font-weight: 700; letter-spacing: .06em;
+  color: var(--bone);
+  background: var(--ink-3);
+  border: 1px solid #3d3527;
+  border-radius: 999px;
+  padding: 12px 24px;
+  min-height: 48px;           /* 指で押しやすい大きさ */
+  cursor: pointer;
+  transition: background-color .2s var(--ease), border-color .2s var(--ease), transform .1s;
+}
+.btn:hover:not(:disabled) { border-color: var(--bronze); }
+.btn:active:not(:disabled) { transform: scale(.98); }
+.btn:disabled { opacity: .4; cursor: not-allowed; }
+.btn--primary { background: var(--cinnabar); border-color: var(--cinnabar); color: #fff; }
+.btn--primary:hover:not(:disabled) { background: #d9634a; border-color: #d9634a; }
+.btn--ghost { background: transparent; border-color: var(--ink-3); color: var(--bone-dim); }
+.btn--danger { background: transparent; border-color: var(--danger); color: var(--danger); }
+.btn--danger:hover:not(:disabled) { background: var(--danger); color: #fff; border-color: var(--danger); }
+.btn--small { min-height: 38px; padding: 6px 16px; font-size: .9rem; }
+
+.back-link {
+  align-self: flex-start;
+  color: var(--bone-dim); text-decoration: none; font-size: .9rem; letter-spacing: .06em;
+}
+.back-link:hover { color: var(--bone); }
+
+/* ---------- タイトル ---------- */
+.title { min-height: calc(100svh - 52px); justify-content: space-between; text-align: center; }
+.title__hero { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: 2vh; }
+.title__tower { width: min(220px, 56vw); height: auto; margin-bottom: 8px; }
+.tower__floor {
+  fill: none; stroke: var(--bronze); stroke-width: 1.2; opacity: calc(1 - var(--i) * .07);
+  animation: rise .6s var(--ease) both; animation-delay: calc(var(--i) * 70ms);
+}
+.tower__floor--open { fill: var(--cinnabar); stroke: var(--cinnabar); filter: drop-shadow(0 0 6px rgba(200, 85, 61, .7)); }
+.tower__spire { stroke: var(--bronze); stroke-width: 1.2; opacity: .4; }
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+
+.title__name {
+  margin: 0;
+  font-size: clamp(3.6rem, 16vw, 5.6rem);
+  line-height: 1.1;
+  letter-spacing: .12em;
+  text-indent: .12em;            /* 字間で右にずれる分を戻す */
+  font-weight: 900;
+}
+.title__name [lang="zh-CN"] {
+  font-family: var(--font-zh-title);
+  background: linear-gradient(180deg, #f4e7c8 10%, var(--bronze) 90%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.title__name:focus { outline: none; }
+/* ピンインの声調記号（ō・ǎ など）がずれないよう、記号を持つ中国語用のフォントで出す */
+.title__pinyin { margin: 0; color: var(--bronze); letter-spacing: .18em; font-size: 1rem; font-family: var(--font-zh); }
+.title__sub { margin: 4px 0 0; color: var(--bone-dim); font-size: .95rem; }
+
+.title__menu { display: flex; flex-direction: column; gap: 12px; width: min(320px, 100%); margin: 0 auto; }
+.title__save { margin: 0; font-size: .85rem; color: var(--bone-dim); }
+.title__ver { margin: 0; font-size: .75rem; color: #6f6656; letter-spacing: .08em; }
+
+/* ---------- 入力欄 ---------- */
+.field__label { display: block; font-weight: 700; margin: 0 0 6px; }
+.field__input {
+  width: 100%;
+  font: inherit; color: var(--bone);
+  background: var(--ink); border: 1px solid #3d3527; border-radius: 8px;
+  padding: 12px 14px; min-height: 48px;
+}
+.field__input:focus { border-color: var(--bronze); outline: none; box-shadow: 0 0 0 3px rgba(194, 154, 91, .25); }
+.field__hint { margin: 6px 0 0; font-size: .85rem; color: var(--bone-dim); }
+.field__error { margin: 6px 0 0; font-size: .9rem; color: var(--danger); min-height: 0; }
+.field__error:empty { display: none; }
+.mono { font-family: ui-monospace, Consolas, monospace; font-size: .8rem; word-break: break-all; resize: vertical; }
+.form__actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; margin-top: 14px; }
+select.field__input { appearance: auto; }
+
+/* ---------- 拠点 ---------- */
+.hud {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  padding: 10px 14px;
+  background: var(--ink-2); border: 1px solid var(--ink-3); border-radius: var(--radius);
+}
+.hud__who { display: flex; flex-direction: column; line-height: 1.3; min-width: 0; }
+.hud__name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hud__floor { font-size: .85rem; color: var(--bronze); }
+.hud__coins { display: flex; align-items: baseline; gap: 8px; }
+.hud__coin-label { font-size: .85rem; color: var(--bronze); }
+.hud__coins strong { font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+
+.today__title { margin: 0 0 10px; font-size: 1rem; }
+.today__list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.today__list li {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 8px;
+  padding: 10px 12px; border-radius: 8px; background: var(--ink); font-size: .9rem;
+}
+.today__list strong { font-variant-numeric: tabular-nums; }
+.today__note { margin: 10px 0 0; font-size: .8rem; color: var(--bone-dim); }
+
+.menu { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.menu__item {
+  position: relative;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  aspect-ratio: 1 / 1;
+  font: inherit; color: var(--bone);
+  background: var(--ink-2); border: 1px solid var(--ink-3); border-radius: var(--radius);
+  cursor: pointer;
+  transition: border-color .2s var(--ease), transform .15s var(--ease);
+}
+.menu__item:hover:not(:disabled) { border-color: var(--bronze); transform: translateY(-2px); }
+.menu__item:disabled { cursor: not-allowed; }
+.menu__item:disabled .menu__zh, .menu__item:disabled .menu__ja { opacity: .45; }
+.menu__zh { font-size: 1.5rem; font-weight: 700; color: var(--bronze); line-height: 1.2; }
+.menu__ja { font-size: .75rem; color: var(--bone-dim); }
+.menu__soon {
+  position: absolute; top: 6px; right: 6px;
+  font-size: .6rem; padding: 0 6px; border-radius: 999px;
+  background: var(--ink-3); color: var(--bone-dim);
+}
+
+.base__foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: .8rem; color: var(--bone-dim); }
+
+/* ---------- 設定 ---------- */
+.settings__groups { display: flex; flex-direction: column; gap: 16px; }
+.group { display: flex; flex-direction: column; gap: 8px; }
+.group__title { margin: 0 0 4px; font-size: 1.05rem; color: var(--bronze); letter-spacing: .06em; }
+.group__sub { margin: 14px 0 2px; font-size: .95rem; }
+.group > .btn { align-self: flex-start; }
+
+.range { display: flex; align-items: center; gap: 14px; }
+.range input { flex: 1; accent-color: var(--cinnabar); min-height: 32px; }
+.range__value { min-width: 2.5em; text-align: right; font-weight: 700; font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+
+.toggle { display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; }
+.toggle__input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.toggle__track {
+  flex: none; position: relative; width: 46px; height: 26px; border-radius: 999px;
+  background: var(--ink-3); border: 1px solid #3d3527; transition: background-color .2s var(--ease);
+}
+.toggle__track::after {
+  content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%;
+  background: var(--bone-dim); transition: transform .2s var(--ease), background-color .2s var(--ease);
+}
+.toggle__input:checked + .toggle__track { background: var(--cinnabar); border-color: var(--cinnabar); }
+.toggle__input:checked + .toggle__track::after { transform: translateX(20px); background: #fff; }
+.toggle__input:focus-visible + .toggle__track { outline: 2px solid var(--bronze); outline-offset: 3px; }
+
+.segmented { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.segmented label { cursor: pointer; }
+.segmented input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.segmented span {
+  display: inline-block; padding: 8px 16px; border-radius: 999px;
+  border: 1px solid #3d3527; color: var(--bone-dim); min-height: 40px;
+}
+.segmented input:checked + span { background: var(--cinnabar); border-color: var(--cinnabar); color: #fff; }
+.segmented input:focus-visible + span { outline: 2px solid var(--bronze); outline-offset: 2px; }
+
+.export { display: flex; flex-direction: column; gap: 0; margin-top: 6px; }
+
+/* ---------- 確認の小窓・お知らせ ---------- */
+.dialog {
+  max-width: min(420px, calc(100vw - 40px));
+  color: var(--bone); background: var(--ink-2);
+  border: 1px solid var(--bronze); border-radius: var(--radius);
+  padding: 22px;
+}
+.dialog::backdrop { background: rgba(0, 0, 0, .65); }
+.dialog__msg { margin: 0 0 18px; white-space: pre-line; }
+.dialog__actions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+
+.toast {
+  position: fixed; left: 50%; bottom: max(24px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  padding: 10px 18px; border-radius: 999px;
+  background: var(--bone); color: var(--ink); font-weight: 700; font-size: .9rem;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, .4);
+  animation: fade-in .25s var(--ease);
+  transition: opacity .4s;
+  z-index: 20;
+}
+.toast--out { opacity: 0; }
+
+/* ---------- スマホ幅 ---------- */
+@media (max-width: 480px) {
+  #app { padding-left: 16px; padding-right: 16px; }
+  .menu { grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .menu__zh { font-size: 1.25rem; }
+  .menu__ja { font-size: .65rem; text-align: center; line-height: 1.2; }
+  .menu__soon { display: none; }   /* 狭い画面では字に重なるので隠す（薄い色で準備中と分かる） */
+  .today__list { grid-template-columns: 1fr; }
+}
+
+/* ---------- 動きを減らす設定を尊重する ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

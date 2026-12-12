@@ -1,0 +1,99 @@
+// ============================================================
+// 拠点（その層の野営地）
+// 段階0では枠だけ。各機能は段階1以降で中身を入れる。
+// ============================================================
+
+import { h, zh, toast, formatTime } from './dom.js';
+
+// 層の名前（設計書 3章）。層を足したらここにも足す
+const FLOORS = {
+  1: { zh: '甲骨之层', ja: '甲骨の層' },
+};
+
+// 拠点のメニュー（設計書 4.1）。ready: true のものだけ押せる
+const MENU = [
+  { id: 'chat', zh: '传音', ja: 'チャット', ready: false },
+  { id: 'explore', zh: '探索', ja: 'マップと戦闘', ready: false },
+  { id: 'training', zh: '修行场', ja: '修行場', ready: false },
+  { id: 'learn', zh: '竹简', ja: '新しい語', ready: false },
+  { id: 'review', zh: '复习', ja: '今日の復習', ready: false },
+  { id: 'items', zh: '行囊', ja: '装備・持ち物', ready: false },
+  { id: 'dex', zh: '图鉴', ja: '図鑑', ready: false },
+  { id: 'settings', zh: '设置', ja: '設定', ready: true },
+];
+
+export function baseScreen(game, params = {}) {
+  const s = game.state;
+  if (!s) {
+    // セーブがないのに拠点へ来たときはタイトルへ戻す
+    queueMicrotask(() => game.go('title'));
+    return h('div');
+  }
+  const floor = FLOORS[s.player.floor] ?? { zh: `第${s.player.floor}层`, ja: '' };
+  game.save(); // 拠点に来たら保存しておく
+
+  const savedLabel = h('span', {}, `最終保存 ${formatTime(s.lastSaved)}`);
+
+  return h('section', { class: 'screen base' },
+    // 上の帯：名前・層・お金
+    h('header', { class: 'hud' },
+      h('div', { class: 'hud__who' },
+        h('span', { class: 'hud__name' }, s.player.name),
+        h('span', { class: 'hud__floor' }, `第${s.player.floor}層 `, zh(floor.zh)),
+      ),
+      h('div', { class: 'hud__coins', title: '铜钱（銅銭）' },
+        zh('铜钱', 'hud__coin-label'), h('strong', {}, s.inventory.coins.toLocaleString()),
+      ),
+    ),
+
+    h('h1', { class: 'screen__title', tabindex: '-1' }, '野営地'),
+    params.welcome
+      ? h('p', { class: 'lead' }, `ようこそ、${s.player.name}。ここは塔の第1層にある野営地。言葉の通じないこの塔で、まずは仲間を探そう。`)
+      : h('p', { class: 'lead' }, '焚き火のそばで一息つく。今日は何をしよう？'),
+
+    // 今日やること（設計書 4.1）
+    h('div', { class: 'today card-panel' },
+      h('h2', { class: 'today__title' }, '今日やること'),
+      h('ul', { class: 'today__list' },
+        todayItem('復習', '0件'),
+        todayItem('新しい語', `0 / ${s.settings.newPerDay}`),
+        todayItem('未読のチャット', '0件'),
+        todayItem('修行場の収穫', '—'),
+      ),
+      h('p', { class: 'today__note' }, '学習の機能は次の段階で入ります。'),
+    ),
+
+    // メニュー
+    h('nav', { class: 'menu', 'aria-label': '拠点のメニュー' },
+      MENU.map((m) => h('button', {
+        class: 'menu__item',
+        disabled: !m.ready,
+        onclick: () => m.ready && game.go(m.id),
+      },
+        zh(m.zh, 'menu__zh'),
+        h('span', { class: 'menu__ja' }, m.ja),
+        !m.ready && h('span', { class: 'menu__soon' }, '準備中'),
+      )),
+    ),
+
+    h('footer', { class: 'base__foot' },
+      h('button', { class: 'btn btn--ghost btn--small', onclick: () => game.go('title') }, 'タイトルへ'),
+      savedLabel,
+      h('button', {
+        class: 'btn btn--small',
+        onclick: () => {
+          if (game.save()) {
+            savedLabel.textContent = `最終保存 ${formatTime(s.lastSaved)}`;
+            toast('保存しました');
+          } else {
+            toast('保存できませんでした');
+          }
+        },
+      }, '保存'),
+    ),
+  );
+}
+
+function todayItem(label, value) {
+  return h('li', {}, h('span', {}, label), h('strong', {}, value));
+}

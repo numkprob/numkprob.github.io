@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>通天塔 — 中国語を学ぶ塔のRPG</title>
+  <meta name="description" content="中国語を学ぶ日本語話者のための、塔を登るRPG。">
+  <meta name="theme-color" content="#14110d">
+  <!-- 日本語は Noto Sans JP、中国語（簡体字）は Noto Sans SC／Noto Serif SC（設計書 4.13） -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/game.css">
+</head>
+<body>
+  <main id="app" aria-live="polite">
+    <p class="boot">読み込み中…</p>
+  </main>
+
+  <!-- ファイルを直接開いたとき（file://）は ES モジュールが動かないので案内を出す -->
+  <script>
+    if (location.protocol === 'file:') {
+      document.getElementById('app').innerHTML =
+        '<p class="notice notice--error">このゲームは、ファイルを直接開くと動きません。' +
+        'フォルダで <code>python -m http.server 8000</code> を実行し、' +
+        'ブラウザで http://localhost:8000/games/tongtian/ を開いてください。</p>';
+    }
+  </script>
+  <noscript><p class="notice notice--error">このゲームを遊ぶには JavaScript を有効にしてください。</p></noscript>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

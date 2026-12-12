@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HANDLE — Portfolio</title>
+  <meta name="description" content="作品の置き場。中国語を学ぶ塔のRPG「通天塔」など。">
+  <meta name="theme-color" content="#0a0a0a">
+  <!-- 外部から読み込むのはフォントだけ（設計書 6.1） -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+SC:wght@700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/portfolio.css">
+</head>
+<body>
+  <a class="skip" href="#works">作品一覧へ移動</a>
+
+  <!-- 上の帯：名前とメニュー -->
+  <header class="bar">
+    <a class="bar__logo" href="#top">HANDLE<span class="tmp">（仮）</span></a>
+    <nav class="bar__nav" aria-label="ページ内の移動">
+      <a href="#works">Works</a>
+      <a href="#about">About</a>
+      <a href="#contact">Contact</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <!-- 1. 最初の画面 -->
+    <section class="hero" aria-labelledby="hero-title">
+      <p class="hero__index">Portfolio / 2026</p>
+      <h1 id="hero-title" class="hero__title">
+        <span>Build</span>
+        <span>to <em>learn</em>.</span>
+      </h1>
+      <p class="hero__lead">学ぶための道具を、自分で作る。<span class="tmp">（仮の一言）</span></p>
+      <a class="hero__scroll" href="#works">Scroll <span aria-hidden="true">↓</span></a>
+    </section>
+
+    <!-- 2. WORKS：作品一覧 -->
+    <section id="works" class="section" aria-labelledby="works-title">
+      <header class="section__head">
+        <span class="section__num">01</span>
+        <h2 id="works-title" class="section__title">Works</h2>
+      </header>
+
+      <ul class="works">
+        <li>
+          <article class="card">
+            <a class="card__link" href="games/tongtian/" aria-label="通天塔を遊ぶ">
+              <div class="card__media" aria-hidden="true">
+                <!-- 10層の塔をかたどった図（モノクロ） -->
+                <svg viewBox="0 0 200 150" class="tower">
+                  <g fill="none" stroke="currentColor" stroke-width="1.5">
+                    <rect x="40" y="130" width="120" height="10"/>
+                    <rect x="46" y="119" width="108" height="10"/>
+                    <rect x="52" y="108" width="96" height="10"/>
+                    <rect x="58" y="97" width="84" height="10"/>
+                    <rect x="64" y="86" width="72" height="10"/>
+                    <rect x="70" y="75" width="60" height="10"/>
+                    <rect x="76" y="64" width="48" height="10"/>
+                    <rect x="82" y="53" width="36" height="10"/>
+                    <rect x="88" y="42" width="24" height="10"/>
+                    <rect x="94" y="31" width="12" height="10"/>
+                  </g>
+                  <rect x="40" y="130" width="120" height="10" fill="currentColor"/>
+                  <line x1="100" y1="8" x2="100" y2="31" stroke="currentColor" stroke-width="1.5"/>
+                </svg>
+                <span class="card__glyph" lang="zh-CN">通天塔</span>
+              </div>
+              <div class="card__body">
+                <p class="card__meta">Game / 2026 — 制作中</p>
+                <h3 class="card__title"><span lang="zh-CN">通天塔</span> <span class="card__en">Tōngtiān Tǎ</span></h3>
+                <p class="card__desc">中国語を学ぶ塔のRPG。仲間とチャットし、中国語クイズで戦い、10層の塔を登る。</p>
+                <ul class="tags" aria-label="使った技術">
+                  <li>HTML</li><li>CSS</li><li>JavaScript</li><li>localStorage</li>
+                </ul>
+                <span class="card__cta">遊ぶ <span aria-hidden="true">→</span></span>
+              </div>
+            </a>
+          </article>
+        </li>
+        <li>
+          <article class="card card--soon" aria-label="準備中の作品">
+            <div class="card__media" aria-hidden="true">
+              <span class="soon">Coming<br>soon</span>
+            </div>
+            <div class="card__body">
+              <p class="card__meta">Next</p>
+              <h3 class="card__title">Coming soon</h3>
+              <p class="card__desc">次の作品を準備中。</p>
+            </div>
+          </article>
+        </li>
+      </ul>
+    </section>
+
+    <!-- 3. ABOUT -->
+    <section id="about" class="section" aria-labelledby="about-title">
+      <header class="section__head">
+        <span class="section__num">02</span>
+        <h2 id="about-title" class="section__title">About</h2>
+      </header>
+      <div class="about">
+        <p class="about__lead">小さな道具やゲームを作っています。</p>
+        <p>ここに短い自己紹介が入ります。<span class="tmp">（仮の文。作者があとで書き換える）</span></p>
+      </div>
+    </section>
+
+    <!-- 4. 連絡先 -->
+    <section id="contact" class="section" aria-labelledby="contact-title">
+      <header class="section__head">
+        <span class="section__num">03</span>
+        <h2 id="contact-title" class="section__title">Contact</h2>
+      </header>
+      <ul class="contact">
+        <li><a href="#contact" class="contact__link">GitHub <span aria-hidden="true">↗</span></a><span class="tmp">（仮。リンク先はあとで決める）</span></li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span>© 2026 HANDLE</span>
+    <a href="#top">Top <span aria-hidden="true">↑</span></a>
+  </footer>
+</body>
+</html>

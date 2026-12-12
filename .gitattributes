@@ -1,0 +1,2 @@
+# 改行コードを LF にそろえる（Windows とそれ以外で差分が出ないように）
+* text=auto eol=lf

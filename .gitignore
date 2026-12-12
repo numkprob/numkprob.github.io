@@ -1,0 +1,21 @@
+# OS が作るファイル
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# エディタの設定
+.vscode/
+.idea/
+*.swp
+
+# 開発用ツールの依存パッケージ（tools/ で使う予定）
+node_modules/
+package-lock.json
+
+# Claude Code の個人設定（launch.json は共有してよいので残す）
+.claude/settings.local.json
+
+# 一時ファイル・書き出したセーブデータ
+*.log
+*.tmp
+tongtian-save*.txt
