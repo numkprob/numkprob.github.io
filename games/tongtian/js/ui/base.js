@@ -1,9 +1,16 @@
 // ============================================================
 // 拠点（その層の野営地）
-// 段階0では枠だけ。各機能は段階1以降で中身を入れる。
+// 今日やること（復習・新しい語・未読）とメニュー。探索・修行場などは段階2以降。
 // ============================================================
 
 import { h, zh, toast, formatTime } from './dom.js';
+import { hasChineseVoice } from '../core/audio.js';
+import { countMastered } from '../core/srs.js';
+import { today, newRemaining, reviewQueue, REVIEW_SESSION } from '../systems/learning.js';
+import { ensureThreads, unreadCount } from '../systems/chat.js';
+
+/** プレイヤーのレベル：習熟したスキル 20 ごとに +1（設計書 4.5・5.9） */
+export const playerLevel = (state) => 1 + Math.floor(countMastered(state.srs) / 20);
 
 // 層の名前（設計書 3章）。層を足したらここにも足す
 const FLOORS = {
@@ -12,11 +19,11 @@ const FLOORS = {
 
 // 拠点のメニュー（設計書 4.1）。ready: true のものだけ押せる
 const MENU = [
-  { id: 'chat', zh: '传音', ja: 'チャット', ready: false },
+  { id: 'chat', zh: '传音', ja: 'チャット', ready: true },
   { id: 'explore', zh: '探索', ja: 'マップと戦闘', ready: false },
   { id: 'training', zh: '修行场', ja: '修行場', ready: false },
-  { id: 'learn', zh: '竹简', ja: '新しい語', ready: false },
-  { id: 'review', zh: '复习', ja: '今日の復習', ready: false },
+  { id: 'learn', zh: '竹简', ja: '新しい語', ready: true },
+  { id: 'review', zh: '复习', ja: '今日の復習', ready: true },
   { id: 'items', zh: '行囊', ja: '装備・持ち物', ready: false },
   { id: 'dex', zh: '图鉴', ja: '図鑑', ready: false },
   { id: 'settings', zh: '设置', ja: '設定', ready: true },
@@ -32,6 +39,14 @@ export function baseScreen(game, params = {}) {
   const floor = FLOORS[s.player.floor] ?? { zh: `第${s.player.floor}层`, ja: '' };
   game.save(); // 拠点に来たら保存しておく
 
+  const now = Date.now();
+  const chapter = game.data.chapters[s.chat.chapter ?? 'chapter0'];
+  if (chapter) ensureThreads(s, chapter);
+  const dueNow = reviewQueue(s, now, { audio: hasChineseVoice() }).length;
+  const daily = today(s, now);
+  const unread = unreadCount(s, chapter);
+  const badges = { chat: unread, review: dueNow, learn: newRemaining(s, now) > 0 && daily.newLearned === 0 ? 1 : 0 };
+
   const savedLabel = h('span', {}, `最終保存 ${formatTime(s.lastSaved)}`);
 
   return h('section', { class: 'screen base' },
@@ -39,7 +54,7 @@ export function baseScreen(game, params = {}) {
     h('header', { class: 'hud' },
       h('div', { class: 'hud__who' },
         h('span', { class: 'hud__name' }, s.player.name),
-        h('span', { class: 'hud__floor' }, `第${s.player.floor}層 `, zh(floor.zh)),
+        h('span', { class: 'hud__floor' }, `Lv${playerLevel(s)}・第${s.player.floor}層 `, zh(floor.zh)),
       ),
       h('div', { class: 'hud__coins', title: '铜钱（銅銭）' },
         zh('铜钱', 'hud__coin-label'), h('strong', {}, s.inventory.coins.toLocaleString()),
@@ -48,19 +63,19 @@ export function baseScreen(game, params = {}) {
 
     h('h1', { class: 'screen__title', tabindex: '-1' }, '野営地'),
     params.welcome
-      ? h('p', { class: 'lead' }, `ようこそ、${s.player.name}。ここは塔の第1層にある野営地。言葉の通じないこの塔で、まずは仲間を探そう。`)
+      ? h('p', { class: 'lead' }, `ようこそ、${s.player.name}。ここは塔の第1層にある野営地。言葉の通じないこの塔で、まずは仲間を探そう。……传音に、誰かからメッセージが届いている。`)
       : h('p', { class: 'lead' }, '焚き火のそばで一息つく。今日は何をしよう？'),
 
     // 今日やること（設計書 4.1）
     h('div', { class: 'today card-panel' },
       h('h2', { class: 'today__title' }, '今日やること'),
       h('ul', { class: 'today__list' },
-        todayItem('復習', '0件'),
-        todayItem('新しい語', `0 / ${s.settings.newPerDay}`),
-        todayItem('未読のチャット', '0件'),
+        todayItem('復習', dueNow >= REVIEW_SESSION ? `${dueNow}件以上` : `${dueNow}件`, () => game.go('review')),
+        todayItem('新しい語', `${daily.newLearned} / ${s.settings.newPerDay}`, () => game.go('learn')),
+        todayItem('新しいチャット', `${unread}件`, () => game.go('chat')),
         todayItem('修行場の収穫', '—'),
       ),
-      h('p', { class: 'today__note' }, '学習の機能は次の段階で入ります。'),
+      h('p', { class: 'today__note' }, `今日の復習 ${daily.reviewed}問。修行場は後の段階で入ります。`),
     ),
 
     // メニュー
@@ -73,6 +88,7 @@ export function baseScreen(game, params = {}) {
         zh(m.zh, 'menu__zh'),
         h('span', { class: 'menu__ja' }, m.ja),
         !m.ready && h('span', { class: 'menu__soon' }, '準備中'),
+        badges[m.id] > 0 && h('span', { class: 'menu__badge', 'aria-label': `${badges[m.id]}件` }, m.id === 'learn' ? '新' : String(badges[m.id])),
       )),
     ),
 
@@ -94,6 +110,7 @@ export function baseScreen(game, params = {}) {
   );
 }
 
-function todayItem(label, value) {
-  return h('li', {}, h('span', {}, label), h('strong', {}, value));
+function todayItem(label, value, onClick) {
+  const inner = [h('span', {}, label), h('strong', {}, value)];
+  return h('li', {}, onClick ? h('button', { class: 'today__btn', onclick: onClick }, ...inner) : h('div', { class: 'today__btn' }, ...inner));
 }

@@ -1,0 +1,101 @@
+{
+  "id": "chapter0",
+  "number": 0,
+  "title": "序章 塔の入口",
+  "next": "chapter1",
+  "threads": {
+    "bai": {
+      "name": "白先生",
+      "start": "b01",
+      "nodes": {
+        "b01": { "type": "narration", "ja": "冷たい石の床の上で、目を覚ました。見上げても天井が見えないほど、高い塔の中にいる。", "next": "b02" },
+        "b02": { "type": "narration", "ja": "近くにいた人に話しかけてみる。けれど、返ってくる言葉がひとつも分からない。", "next": "b03" },
+        "b03": { "speaker": "bai", "zh": "你好。", "pinyin": "Nǐ hǎo.", "ja": "こんにちは。", "items": ["f1-w-0003"], "next": "b04" },
+        "b04": { "speaker": "bai", "ja": "驚かせてしまいましたね。わたしは白（バイ）。この塔の案内役です。ここは「通天塔」。乱語（らんご）という呪いのせいで、言葉が通じなくなった塔です。", "next": "b05" },
+        "b05": { "speaker": "bai", "ja": "でも安心してください。この第1層には「通訳の加護」があります。相手の中国語に、日本語の訳と読み方（ピンイン）が添えられて見えるはずです。", "next": "b06" },
+        "b06": { "speaker": "bai", "ja": "ただ、加護は上の層へ行くほど弱まります。塔を登るには、あなた自身が中国語を覚えなければなりません。まずは音の高さ「声調」と、最初のあいさつから始めましょう。", "next": "g01" },
+        "g01": { "type": "gate", "requires": ["f1-l-00", "f1-l-01"], "ja": "竹简（ちくかん）で「四声」と「はじめてのあいさつ」を学びましょう。", "next": "b07" },
+        "b07": { "speaker": "bai", "ja": "よくできました。声調は、これから何度も練習することになります。では試してみましょう。わたしがあいさつをしたら、中国語で返してください。", "next": "b08" },
+        "b08": {
+          "speaker": "bai", "zh": "你好！", "pinyin": "Nǐ hǎo!", "ja": "こんにちは！", "items": ["f1-w-0003"],
+          "choices": [
+            { "zh": "你好！", "pinyin": "Nǐ hǎo!", "ja": "こんにちは！", "grade": "natural", "affinity": 0, "next": "b09" },
+            { "zh": "谢谢！", "pinyin": "Xièxie!", "ja": "ありがとう！", "grade": "wrong", "affinity": 0, "feedback": "「谢谢」は「ありがとう」。会ったときのあいさつには「你好」と返しましょう。", "next": "b09" },
+            { "zh": "再见！", "pinyin": "Zàijiàn!", "ja": "またね！", "grade": "wrong", "affinity": 0, "feedback": "「再见」は別れるときのあいさつです。会ったときは「你好」。", "next": "b09" }
+          ]
+        },
+        "b09": { "speaker": "bai", "ja": "あいさつは「你好」と「再见」から。少しずつ慣れていきましょう。……おや、あなたの传音（チュアンイン）に誰かから連絡が来たようですね。传音は、塔の中で仲間と話せる道具です。", "unlock": "xiaoyang", "next": "b10" },
+        "b10": {
+          "speaker": "bai", "zh": "再见！", "pinyin": "Zàijiàn!", "ja": "またね！", "items": ["f1-w-0005"],
+          "choices": [
+            { "zh": "再见！", "pinyin": "Zàijiàn!", "ja": "またね！", "grade": "natural", "affinity": 0, "next": "b11" },
+            { "zh": "你好！", "pinyin": "Nǐ hǎo!", "ja": "こんにちは！", "grade": "wrong", "affinity": 0, "feedback": "「你好」は会ったときのあいさつです。別れるときは「再见」。", "next": "b11" },
+            { "zh": "对不起！", "pinyin": "Duìbuqǐ!", "ja": "ごめんなさい！", "grade": "wrong", "affinity": 0, "feedback": "「对不起」は「ごめんなさい」。別れるときは「再见」です。", "next": "b11" }
+          ]
+        },
+        "b11": { "type": "close", "ja": "白先生は塔の奥へ去っていった。" }
+      }
+    },
+    "xiaoyang": {
+      "name": "林晓阳",
+      "start": "x01",
+      "nodes": {
+        "x01": {
+          "speaker": "xiaoyang", "zh": "你好！你好！😄", "pinyin": "Nǐ hǎo! Nǐ hǎo!", "ja": "こんにちは！こんにちは！", "items": ["f1-w-0003"],
+          "choices": [
+            { "zh": "你好！", "pinyin": "Nǐ hǎo!", "ja": "こんにちは！", "grade": "natural", "affinity": 3, "next": "x02" },
+            { "zh": "再见！", "pinyin": "Zàijiàn!", "ja": "またね！", "grade": "wrong", "affinity": 0, "feedback": "あはは、いきなり「またね」？ 会ったときは「你好」だよ！", "next": "x02" },
+            { "zh": "谢谢！", "pinyin": "Xièxie!", "ja": "ありがとう！", "grade": "wrong", "affinity": 0, "feedback": "「谢谢」は「ありがとう」だよ。会ったときは「你好」！", "next": "x02" }
+          ]
+        },
+        "x02": { "speaker": "xiaoyang", "zh": "哈哈哈，我是林晓阳！", "pinyin": "Hāhāhā, wǒ shì Lín Xiǎoyáng!", "ja": "ははは、ぼくは林晓阳（リン・シャオヤン）！", "next": "x03" },
+        "x03": { "speaker": "xiaoyang", "zh": "你也在塔里吗？", "pinyin": "Nǐ yě zài tǎ li ma?", "ja": "きみも塔の中にいるの？", "next": "x04" },
+        "x04": {
+          "speaker": "xiaoyang", "zh": "别怕，我来帮你！", "pinyin": "Bié pà, wǒ lái bāng nǐ!", "ja": "こわがらないで、ぼくが手伝うよ！",
+          "choices": [
+            { "zh": "谢谢！", "pinyin": "Xièxie!", "ja": "ありがとう！", "grade": "natural", "affinity": 3, "next": "x05" },
+            { "zh": "对不起！", "pinyin": "Duìbuqǐ!", "ja": "ごめんなさい！", "grade": "wrong", "affinity": 0, "feedback": "「对不起」は「ごめんなさい」。お礼なら「谢谢」だよ！", "next": "x05" },
+            { "zh": "不客气！", "pinyin": "Bù kèqi!", "ja": "どういたしまして！", "grade": "wrong", "affinity": 0, "feedback": "「不客气」は「どういたしまして」。お礼を言うほうは「谢谢」だよ！", "next": "x05" }
+          ]
+        },
+        "x05": { "speaker": "xiaoyang", "zh": "不客气！", "pinyin": "Bù kèqi!", "ja": "どういたしまして！", "items": ["f1-w-0007"], "next": "g02" },
+        "g02": { "type": "gate", "requires": ["f1-l-02"], "ja": "林晓阳の言葉をもっと分かりたい。竹简で「おわびとお礼」を学ぼう。", "next": "x06" },
+        "x06": {
+          "speaker": "xiaoyang", "zh": "在吗？", "pinyin": "Zài ma?", "ja": "いる？", "items": ["f1-w-0010"],
+          "choices": [
+            { "zh": "在！", "pinyin": "Zài!", "ja": "いるよ！", "grade": "natural", "affinity": 3, "next": "x07" },
+            { "zh": "再见！", "pinyin": "Zàijiàn!", "ja": "またね！", "grade": "wrong", "affinity": 0, "feedback": "えっ、もう行っちゃうの？ 「いるよ」は「在」って言うんだ。", "next": "x07" },
+            { "zh": "不客气！", "pinyin": "Bù kèqi!", "ja": "どういたしまして！", "grade": "wrong", "affinity": 0, "feedback": "「不客气」は「どういたしまして」だよ。「いるよ」は「在」！", "next": "x07" }
+          ]
+        },
+        "x07": { "type": "narration", "ja": "林晓阳から、踊るパンダのスタンプが10個届いた。", "next": "x08" },
+        "x08": {
+          "speaker": "xiaoyang", "zh": "对不起，对不起！我发错了。", "pinyin": "Duìbuqǐ, duìbuqǐ! Wǒ fā cuò le.", "ja": "ごめんごめん！送り間違えた。", "items": ["f1-w-0008"],
+          "choices": [
+            { "zh": "没关系！", "pinyin": "Méi guānxi!", "ja": "大丈夫だよ！", "grade": "natural", "affinity": 3, "next": "x09" },
+            { "zh": "不客气！", "pinyin": "Bù kèqi!", "ja": "どういたしまして！", "grade": "ok", "affinity": 1, "feedback": "「不客气」は「どういたしまして」だから、ちょっとずれてるかな。謝られたときは「没关系」が自然だよ。", "next": "x09" },
+            { "zh": "谢谢！", "pinyin": "Xièxie!", "ja": "ありがとう！", "grade": "wrong", "affinity": 0, "feedback": "あはは、お礼を言われちゃった。謝られたときは「没关系」だよ。", "next": "x09" }
+          ]
+        },
+        "x09": {
+          "speaker": "xiaoyang", "zh": "哈哈，谢谢！", "pinyin": "Hāhā, xièxie!", "ja": "あはは、ありがとう！", "items": ["f1-w-0004"],
+          "choices": [
+            { "zh": "不客气！", "pinyin": "Bù kèqi!", "ja": "どういたしまして！", "grade": "natural", "affinity": 3, "next": "x10" },
+            { "zh": "没关系！", "pinyin": "Méi guānxi!", "ja": "大丈夫だよ！", "grade": "ok", "affinity": 1, "feedback": "「没关系」でも通じるけど、お礼を言われたら「不客气」が自然だよ。", "next": "x10" },
+            { "zh": "对不起！", "pinyin": "Duìbuqǐ!", "ja": "ごめんなさい！", "grade": "wrong", "affinity": 0, "feedback": "謝らなくていいよ！ お礼を言われたら「不客气」だよ。", "next": "x10" }
+          ]
+        },
+        "x10": { "speaker": "xiaoyang", "zh": "我们一起爬塔吧！", "pinyin": "Wǒmen yīqǐ pá tǎ ba!", "ja": "いっしょに塔を登ろう！", "next": "x11" },
+        "x11": {
+          "speaker": "xiaoyang", "zh": "好，再见！", "pinyin": "Hǎo, zàijiàn!", "ja": "じゃあ、またね！", "items": ["f1-w-0005"],
+          "choices": [
+            { "zh": "再见！", "pinyin": "Zàijiàn!", "ja": "またね！", "grade": "natural", "affinity": 3, "next": "x12" },
+            { "zh": "你好！", "pinyin": "Nǐ hǎo!", "ja": "こんにちは！", "grade": "wrong", "affinity": 0, "feedback": "「你好」は会ったときだよ。別れるときは「再见」！", "next": "x12" },
+            { "zh": "没关系！", "pinyin": "Méi guānxi!", "ja": "大丈夫だよ！", "grade": "wrong", "affinity": 0, "feedback": "「没关系」は「気にしないで」。別れるときは「再见」だよ。", "next": "x12" }
+          ]
+        },
+        "x12": { "type": "end", "ja": "林晓阳と传音でつながった。塔の中に、はじめての仲間ができた。", "reward": { "coins": 30 } }
+      }
+    }
+  }
+}

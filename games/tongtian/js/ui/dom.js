@@ -33,6 +33,34 @@ export function zh(text, cls = '') {
 }
 
 /**
+ * 字の上にピンインを出す（<ruby> ＝ふりがな）。showPinyin が false なら字だけ。
+ * 例：ruby('你好', 'nǐ hǎo')
+ */
+export function ruby(hanzi, pinyin, showPinyin = true, cls = '') {
+  if (!showPinyin || !pinyin) return zh(hanzi, cls);
+  return h('ruby', { lang: 'zh-CN', class: cls }, hanzi, h('rt', {}, pinyin));
+}
+
+/** 少し待つ */
+export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** 動きを減らす設定になっているか */
+export const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+
+/** 音を鳴らすボタン（▶）。onPlay は Promise を返す関数 */
+export function playButton(onPlay, label = '音を聞く', cls = '') {
+  const btn = h('button', { type: 'button', class: `play ${cls}`, 'aria-label': label, title: label }, '▶');
+  btn.addEventListener('click', async (e) => {
+    e.stopPropagation();
+    btn.classList.add('play--on');
+    const ok = await onPlay();
+    btn.classList.remove('play--on');
+    if (ok === false) toast('中国語の音声がありません（Edge で開くと聞けることが多いです）');
+  });
+  return btn;
+}
+
+/**
  * 確認の小窓。「はい」なら true を返す。
  * ブラウザ標準の confirm() は見た目を変えられないので、<dialog> で作る。
  */

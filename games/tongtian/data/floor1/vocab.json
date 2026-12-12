@@ -1,0 +1,174 @@
+[
+  {
+    "id": "f1-w-0001",
+    "hanzi": "你",
+    "pinyin": "nǐ",
+    "pinyinNum": "ni3",
+    "meaning": ["あなた", "きみ"],
+    "pos": "pron",
+    "category": "person",
+    "hsk": 1,
+    "chars": ["你"],
+    "falseFriend": null,
+    "examples": [
+      { "zh": "你好！", "pinyin": "Nǐ hǎo!", "ja": "こんにちは！（あなた＋よい）" }
+    ],
+    "introducedIn": "chapter0",
+    "reviewed": false
+  },
+  {
+    "id": "f1-w-0002",
+    "hanzi": "好",
+    "pinyin": "hǎo",
+    "pinyinNum": "hao3",
+    "meaning": ["よい", "（返事で）いいよ"],
+    "pos": "adj",
+    "category": "adjective",
+    "hsk": 1,
+    "chars": ["好"],
+    "falseFriend": null,
+    "examples": [
+      { "zh": "好，谢谢！", "pinyin": "Hǎo, xièxie!", "ja": "いいね、ありがとう！" }
+    ],
+    "introducedIn": "chapter0",
+    "reviewed": false
+  },
+  {
+    "id": "f1-w-0003",
+    "hanzi": "你好",
+    "pinyin": "nǐ hǎo",
+    "pinyinNum": "ni3 hao3",
+    "meaning": ["こんにちは"],
+    "pos": "phrase",
+    "category": "greeting",
+    "hsk": 1,
+    "chars": ["你", "好"],
+    "falseFriend": null,
+    "examples": [
+      { "zh": "你好！我是林晓阳。", "pinyin": "Nǐ hǎo! Wǒ shì Lín Xiǎoyáng.", "ja": "こんにちは！ぼくは林晓阳。" }
+    ],
+    "introducedIn": "chapter0",
+    "reviewed": false
+  },
+  {
+    "id": "f1-w-0004",
+    "hanzi": "谢谢",
+    "pinyin": "xièxie",
+    "pinyinNum": "xie4 xie5",
+    "meaning": ["ありがとう"],
+    "pos": "verb",
+    "category": "greeting",
+    "hsk": 1,
+    "chars": ["谢", "谢"],
+    "falseFriend": null,
+    "examples": [
+      { "zh": "谢谢你！", "pinyin": "Xièxie nǐ!", "ja": "ありがとう！" }
+    ],
+    "introducedIn": "chapter0",
+    "reviewed": false
+  },
+  {
+    "id": "f1-w-0005",
+    "hanzi": "再见",
+    "pinyin": "zàijiàn",
+    "pinyinNum": "zai4 jian4",
+    "meaning": ["さようなら", "またね"],
+    "pos": "phrase",
+    "category": "greeting",
+    "hsk": 1,
+    "chars": ["再", "见"],
+    "falseFriend": null,
+    "examples": [
+      { "zh": "老师，再见！", "pinyin": "Lǎoshī, zàijiàn!", "ja": "先生、さようなら！" }
+    ],
+    "introducedIn": "chapter0",
+    "reviewed": false
+  },
+  {
+    "id": "f1-w-0006",
+    "hanzi": "我",
+    "pinyin": "wǒ",
+    "pinyinNum": "wo3",
+    "meaning": ["わたし", "ぼく"],
+    "pos": "pron",
+    "category": "person",
+    "hsk": 1,
+    "chars": ["我"],
+    "falseFriend": null,
+    "examples": [
+      { "zh": "我是日本人。", "pinyin": "Wǒ shì Rìběnrén.", "ja": "わたしは日本人です。" }
+    ],
+    "introducedIn": "chapter0",
+    "reviewed": false
+  },
+  {
+    "id": "f1-w-0007",
+    "hanzi": "不客气",
+    "pinyin": "bù kèqi",
+    "pinyinNum": "bu4 ke4 qi5",
+    "meaning": ["どういたしまして"],
+    "pos": "phrase",
+    "category": "greeting",
+    "hsk": 1,
+    "chars": ["不", "客", "气"],
+    "falseFriend": null,
+    "note": "「不」は後ろが4声なので、実際は2声（bú）で発音する。表記は元の声調のまま。",
+    "examples": [
+      { "zh": "谢谢！——不客气！", "pinyin": "Xièxie! —— Bù kèqi!", "ja": "ありがとう！——どういたしまして！" }
+    ],
+    "introducedIn": "chapter0",
+    "reviewed": false
+  },
+  {
+    "id": "f1-w-0008",
+    "hanzi": "对不起",
+    "pinyin": "duìbuqǐ",
+    "pinyinNum": "dui4 bu5 qi3",
+    "meaning": ["ごめんなさい", "すみません"],
+    "pos": "phrase",
+    "category": "greeting",
+    "hsk": 1,
+    "chars": ["对", "不", "起"],
+    "falseFriend": null,
+    "examples": [
+      { "zh": "对不起，我发错了。", "pinyin": "Duìbuqǐ, wǒ fā cuò le.", "ja": "ごめん、送り間違えた。" }
+    ],
+    "introducedIn": "chapter0",
+    "reviewed": false
+  },
+  {
+    "id": "f1-w-0009",
+    "hanzi": "没关系",
+    "pinyin": "méi guānxi",
+    "pinyinNum": "mei2 guan1 xi5",
+    "meaning": ["大丈夫", "気にしないで"],
+    "pos": "phrase",
+    "category": "greeting",
+    "hsk": 1,
+    "chars": ["没", "关", "系"],
+    "falseFriend": null,
+    "examples": [
+      { "zh": "对不起！——没关系！", "pinyin": "Duìbuqǐ! —— Méi guānxi!", "ja": "ごめんなさい！——大丈夫だよ！" }
+    ],
+    "introducedIn": "chapter0",
+    "reviewed": false
+  },
+  {
+    "id": "f1-w-0010",
+    "hanzi": "在吗",
+    "pinyin": "zài ma",
+    "pinyinNum": "zai4 ma5",
+    "meaning": ["いる？（チャットの呼びかけ）"],
+    "pos": "phrase",
+    "category": "chat",
+    "hsk": null,
+    "chars": ["在", "吗"],
+    "falseFriend": null,
+    "note": "チャットで最初に送る呼びかけ。返事は「在！」（いるよ）。",
+    "examples": [
+      { "zh": "在吗？我是林晓阳。", "pinyin": "Zài ma? Wǒ shì Lín Xiǎoyáng.", "ja": "いる？ぼく、林晓阳だよ。" }
+    ],
+    "introducedIn": "chapter0",
+    "reviewed": false
+  }
+]

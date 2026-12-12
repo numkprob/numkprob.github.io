@@ -1,0 +1,14 @@
+{
+  "name": "portfolio",
+  "private": true,
+  "type": "module",
+  "description": "ポートフォリオと通天塔。ゲーム本体は依存なしで動く。ここにあるのは開発用の道具だけ。",
+  "scripts": {
+    "test": "node --test tests/",
+    "validate": "node tools/validate-data.mjs",
+    "serve": "python tools/serve.py"
+  },
+  "devDependencies": {
+    "pinyin-pro": "^3.26.0"
+  }
+}

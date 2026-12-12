@@ -20,6 +20,10 @@ export function createNewSave() {
     inventory: { coins: 0, materials: {}, equipment: [], equipped: {} },
     minigames: { toneFarm: {}, glyphForge: {} },
     story: { chapter: 0, flags: {} },
+    // 竹简で学んだ束（束ID → 学んだ時刻）と、その日の数（新しい語・復習）
+    learning: { lessons: {}, daily: { day: '', newLearned: 0, reviewed: 0 } },
+    // 传音：スレッドごとの進み具合（log：表示済みのノード、at：次に進むノード、awaiting：選択肢待ち）
+    chat: { threads: {} },
     settings: { newPerDay: 15, voice: null, rate: 1.0, showPinyin: true, showJa: true },
     createdAt: Date.now(),
     lastSaved: 0,

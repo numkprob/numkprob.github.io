@@ -30,6 +30,16 @@ python tools/serve.py
 - ポートフォリオ：http://localhost:8000/
 - 通天塔：http://localhost:8000/games/tongtian/
 
+## テストとデータの検証
+
+開発用の道具（Node.js が必要）。ゲームを遊ぶだけなら不要です。
+
+```sh
+npm install        # 最初に1回（ピンイン照合用の pinyin-pro を入れる）
+npm test           # 間隔反復・ピンイン・出題・チャット進行のテスト
+npm run validate   # 語彙・竹简・台本の検証（ID・参照切れ・ピンイン・簡体字）
+```
+
 ## フォルダ構成
 
 ```
@@ -39,8 +49,12 @@ games/tongtian/       通天塔
   index.html          ゲームの入口
   css/                ゲームの見た目
   js/main.js          画面の切り替え
-  js/core/            状態とセーブ（state.js）など
+  js/core/            状態とセーブ・間隔反復・音声・ピンイン
+  js/systems/         出題・学習の記録・チャットの進行・仲間
   js/ui/              画面ごとの部品
+  data/floor1/        第1層の語彙・音節・竹简の束・チャット台本
+tests/                計算部分のテスト
+tools/validate-data.mjs  データの検証
 tools/serve.py        開発用の簡易サーバー
 docs/                 設計書
 ```

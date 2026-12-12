@@ -1,0 +1,46 @@
+[
+  {
+    "id": "f1-s-0001",
+    "hanzi": "妈",
+    "pinyin": "mā",
+    "pinyinNum": "ma1",
+    "tone": 1,
+    "meaning": ["お母さん"],
+    "note": "1声：高く平らに伸ばす",
+    "introducedIn": "chapter0",
+    "reviewed": false
+  },
+  {
+    "id": "f1-s-0002",
+    "hanzi": "麻",
+    "pinyin": "má",
+    "pinyinNum": "ma2",
+    "tone": 2,
+    "meaning": ["麻（あさ）", "しびれる"],
+    "note": "2声：下から上へ、問い返すように上げる",
+    "introducedIn": "chapter0",
+    "reviewed": false
+  },
+  {
+    "id": "f1-s-0003",
+    "hanzi": "马",
+    "pinyin": "mǎ",
+    "pinyinNum": "ma3",
+    "tone": 3,
+    "meaning": ["馬"],
+    "note": "3声：低く抑える（最後に少し上がることもある）",
+    "introducedIn": "chapter0",
+    "reviewed": false
+  },
+  {
+    "id": "f1-s-0004",
+    "hanzi": "骂",
+    "pinyin": "mà",
+    "pinyinNum": "ma4",
+    "tone": 4,
+    "meaning": ["ののしる", "しかる"],
+    "note": "4声：上から一気に下げる",
+    "introducedIn": "chapter0",
+    "reviewed": false
+  }
+]

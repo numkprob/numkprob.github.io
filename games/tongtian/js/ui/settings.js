@@ -6,6 +6,7 @@
 
 import { h, confirmDialog, toast } from './dom.js';
 import { exportSave, importSave, deleteSave } from '../core/state.js';
+import { speak, useSettings } from '../core/audio.js';
 
 export function settingsScreen(game) {
   const backTo = game.previous === 'base' && game.state ? 'base' : 'title';
@@ -76,7 +77,7 @@ function playSettings(game) {
         [0.7, 1.0].map((rate) => {
           const id = `rate-${rate}`;
           const input = h('input', { type: 'radio', name: 'rate', id, value: String(rate), checked: st.rate === rate });
-          input.addEventListener('change', () => { st.rate = rate; changed(); });
+          input.addEventListener('change', () => { st.rate = rate; useSettings(st); changed(); });
           return h('label', { for: id }, input, h('span', {}, rate === 1 ? 'ふつう（1.0倍）' : 'ゆっくり（0.7倍）'));
         }),
       ),
@@ -108,12 +109,16 @@ function voicePicker(st, changed) {
     );
     select.disabled = voices.length === 0;
     hint.textContent = voices.length
-      ? '声によって聞き取りやすさが違います。音声は次の段階で使えるようになります。'
+      ? '声によって聞き取りやすさが違います。'
       : '中国語の音声がありません。Windows の Edge などで開くと使えることが多いです。';
   };
   fill();
   speechSynthesis.addEventListener('voiceschanged', fill);
-  select.addEventListener('change', () => { st.voice = select.value || null; changed(); });
+  select.addEventListener('change', () => { st.voice = select.value || null; useSettings(st); changed(); });
+  wrap.append(h('button', {
+    type: 'button', class: 'btn btn--small', style: 'margin-top:8px',
+    onclick: async () => { useSettings(st); if (!(await speak('你好，我是林晓阳。'))) toast('中国語の音声がありません'); },
+  }, '▶ 試しに聞く'));
   return wrap;
 }
 
