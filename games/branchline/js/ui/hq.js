@@ -1,12 +1,16 @@
 // ============================================================
-// 指令室（拠点。設計書 4.1）
-// 章の路線図と、6つのメニュー（章を選ぶ／事故対応／用語カード／自分の路線網／運用ルール帳／設定）
-// 段階1では練習場と設定が開き、ほかは「準備中」の案内を出す。
+// 指令室（拠点。設計書 4.1・4.9）
+// 章の路線図（クリアした駅に明かり、実地ミッションに合格した駅に銘板）と、メニュー
+// 段階2では、章（0〜3章）・練習場・事故対応・用語カード・運用ルール帳・設定が開く。
 // ============================================================
 
 import { h, s, formatDateTime } from './dom.js';
 import { shapeIcon } from './icons.js';
+import { chiefBox } from './chief.js';
 import { CHAPTERS, MENU } from '../core/catalog.js';
+import { DATA } from '../core/data.js';
+import { chapterStatus, summary } from '../systems/progress.js';
+import { countDue } from '../../../_shared/srs.js';
 
 export function hqScreen(game) {
   const p = game.state.player;
@@ -24,15 +28,12 @@ export function hqScreen(game) {
       ),
     ),
 
-    h('div', { class: 'chief' },
-      h('p', { class: 'chief__name' }, '指令長', h('span', { class: 'tmp' }, '（仮）')),
-      h('p', { class: 'chief__line' }, greeting(p.visits)),
-    ),
+    chiefBox(greeting(game.state)),
 
-    chapterBoard(),
+    chapterBoard(game.state),
 
     h('nav', { class: 'menu', 'aria-label': '指令室のメニュー' },
-      h('ul', { class: 'menu__list' }, MENU.map((item) => h('li', {}, menuCard(game, item)))),
+      h('ul', { class: 'menu__list' }, MENU.map((item) => h('li', {}, menuCard(game, item, menuNote(game.state, item.id))))),
     ),
 
     h('footer', { class: 'hq__foot' },
@@ -42,16 +43,24 @@ export function hqScreen(game) {
   );
 }
 
-/** 指令長のあいさつ（出勤の回数で少し変える） */
-function greeting(visits) {
-  if (visits <= 1) {
-    return 'ようこそ、新人の運行設計士。ここが指令室だ。路線（プロジェクトの歴史）を延ばし、分け、合流させるのが我々の仕事だ。章の線路はまだ工事中だが、練習場は開いている。まずはそこで駅を建ててみろ。';
+/** 指令長のあいさつ（進み具合で変える） */
+function greeting(state) {
+  const sum = summary(state, { incidents: DATA.incidents.incidents, rules: DATA.rules.rules });
+  const due = countDue(state.glossary, Date.now());
+  if (sum.chapters === 0) {
+    return state.player.visits <= 1
+      ? 'ようこそ、新人の運行設計士。ここが指令室だ。路線（プロジェクトの歴史）を延ばし、分け、合流させるのが我々の仕事だ。まずは「章を選ぶ」から0章「入社」へ行け。'
+      : 'おかえり。0章「入社」から始めるといい。手を動かしたいだけなら、練習場はいつでも開いている。';
   }
-  return 'おかえり。章の線路の工事は進んでいる。練習場はいつでも使えるぞ。';
+  const parts = [`おかえり。${sum.chapters}章ぶんの線路が開業した。`];
+  if (sum.plaques < sum.chapters) parts.push('実地ミッションがまだの章がある。自分の PC でもやってこそ本物だ。');
+  if (due) parts.push(`用語カードの復習が ${due} 枚たまっている。`);
+  if (sum.chapters >= 4) parts.push('4章から先は本社（GitHub）とつなぐ工事の最中だ。事故対応で腕を磨いておけ。');
+  return parts.join('');
 }
 
-/** 章の路線図：駅を一列に並べる（すべて工事中） */
-function chapterBoard() {
+/** 章の路線図：駅を一列に並べる（クリアした駅に明かり、合格した駅に銘板） */
+function chapterBoard(state) {
   const n = CHAPTERS.length;
   const gap = 60;
   const w = gap * (n - 1) + 80;
@@ -60,28 +69,55 @@ function chapterBoard() {
 
   const svg = s('svg', {
     class: 'board__map', viewBox: `0 0 ${w} 80`, role: 'img',
-    'aria-label': `章の路線図。0章から終章まで ${n} 駅、すべて工事中`,
+    'aria-label': `章の路線図。0章から終章まで ${n} 駅`,
   },
     s('line', { x1: x(0), y1: y, x2: x(n - 1), y2: y, class: 'board__rail' }),
-    CHAPTERS.map((c, i) => s('g', { class: 'board__stn' },
-      s('title', {}, `${c.no === '終' ? '終章' : `${c.no}章`}「${c.name}」：${c.learn}（工事中）`),
-      s('circle', { cx: x(i), cy: y, r: 11 }),
-      s('text', { x: x(i), y: y + 4.5, 'text-anchor': 'middle', class: 'board__no' }, c.no),
-      s('text', { x: x(i), y: i % 2 ? y - 19 : y + 30, 'text-anchor': 'middle', class: 'board__name' }, c.name),
-    )),
+    // 開業した区間（クリアした章まで）は実線
+    (() => {
+      let last = -1;
+      CHAPTERS.forEach((c, i) => { if (state.chapters[c.id]?.cleared && i === last + 1) last = i; });
+      return last > 0 ? s('line', { x1: x(0), y1: y, x2: x(last), y2: y, class: 'board__rail is-open' }) : null;
+    })(),
+    CHAPTERS.map((c, i) => {
+      const status = DATA.chapters[c.id] ? chapterStatus(state, c.id) : 'soon';
+      const word = { soon: '工事中', new: 'まだ', playing: '途中', cleared: 'クリア', plaque: 'クリア・銘板' }[status];
+      return s('g', { class: `board__stn is-${status}` },
+        s('title', {}, `${c.no === '終' ? '終章' : `${c.no}章`}「${c.name}」：${c.learn}（${word}）`),
+        s('circle', { cx: x(i), cy: y, r: 11 }),
+        s('text', { x: x(i), y: y + 4.5, 'text-anchor': 'middle', class: 'board__no' }, c.no),
+        s('text', { x: x(i), y: i % 2 ? y - 19 : y + 30, 'text-anchor': 'middle', class: 'board__name' }, c.name),
+        status === 'plaque' ? s('rect', { x: x(i) + 6, y: y - 16, width: 9, height: 9, rx: 2, class: 'board__plaque' }) : null,
+      );
+    }),
   );
+  const sum = summary(state, { incidents: DATA.incidents.incidents, rules: DATA.rules.rules });
 
   return h('section', { class: 'board', 'aria-labelledby': 'board-title' },
     h('div', { class: 'board__head' },
       h('h2', { id: 'board-title', class: 'board__title' }, '章の路線図'),
-      h('p', { class: 'board__status' }, h('span', { class: 'badge badge--wip' }, '工事中'), ' 全線、段階1〜5で順に開業'),
+      h('p', { class: 'board__status' },
+        h('span', { class: 'badge badge--ok' }, `開業 ${sum.chapters} / ${n}`),
+        ` 銘板 ${sum.plaques}・事故対応 ${sum.solved} / ${sum.incidents}。4章から先は工事中`),
     ),
     h('div', { class: 'board__scroll' }, svg),
   );
 }
 
+/** メニューの札に添える一言（復習の枚数など） */
+function menuNote(state, id) {
+  if (id === 'glossary') {
+    const due = countDue(state.glossary, Date.now());
+    return due ? `今日の復習 ${due} 枚` : null;
+  }
+  if (id === 'incidents') {
+    const n = DATA.incidents.incidents.filter((i) => state.incidents[i.id]?.cleared).length;
+    return `${n} / ${DATA.incidents.incidents.length} 問`;
+  }
+  return null;
+}
+
 /** メニューの1枚 */
-function menuCard(game, item) {
+function menuCard(game, item, note = null) {
   const ready = !!item.ready;
   return h('button', {
     type: 'button',
@@ -93,7 +129,7 @@ function menuCard(game, item) {
       h('span', { class: 'menu__name' },
         item.name,
         h('span', { class: 'menu__en' }, item.en),
-        h('span', { class: `badge ${ready ? 'badge--ok' : 'badge--wip'}` }, ready ? '開く' : '準備中'),
+        h('span', { class: `badge ${ready ? 'badge--ok' : 'badge--wip'}` }, note ?? (ready ? '開く' : '準備中')),
       ),
       h('span', { class: 'menu__desc' }, item.desc),
     ),

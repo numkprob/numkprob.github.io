@@ -1,0 +1,42 @@
+{
+  "intro": "章をクリアすると、その章の用語がカードに加わる。1つの用語に「意味」と「コマンド」の2枚があることもある。正解するほど、次に出るまでの間が延びる（10分 → 1日 → 3日 → 7日 → 16日 → 35日）。間違えたら、少し前に戻る。",
+  "terms": [
+    { "id": "git", "ch": "ch0", "term": "Git", "meaning": "自分の PC で動く、変更の記録を付ける道具（ソフト）", "rail": "自分の路線網の台帳を付ける道具" },
+    { "id": "github", "ch": "ch0", "term": "GitHub", "meaning": "リポジトリを預けて公開・共有するインターネット上のサービス", "rail": "本社" },
+    { "id": "terminal", "ch": "ch0", "term": "ターミナル", "meaning": "文字でコンピューターに頼みごとをする窓", "rail": "指令室の端末" },
+    { "id": "pwd-ls-cd", "ch": "ch0", "term": "pwd・ls・cd", "meaning": "今いるフォルダの表示・中を見る・フォルダを移る", "rail": "構内の歩き方", "cmd": "pwd", "task": "今いるフォルダの場所を表示したい" },
+    { "id": "git-config", "ch": "ch0", "term": "git config", "meaning": "名前・メール・既定のブランチ名などの設定を読み書きする", "rail": "社員証の登録", "cmd": "git config --global --list", "task": "PC 全体の Git の設定を一覧で見たい" },
+    { "id": "noreply", "ch": "ch0", "term": "公開用メール（noreply）", "meaning": "本物のメールを隠すために GitHub がくれる ID+名前@users.noreply.github.com のメール", "rail": "駅に刻む、公開してよい連絡先" },
+    { "id": "default-branch", "ch": "ch0", "term": "既定のブランチ名", "meaning": "git init で最初にできるブランチの名前（init.defaultBranch。main にそろえる）", "rail": "開業したときの最初の札の名前", "cmd": "git config --global init.defaultBranch main", "task": "新しいリポジトリの最初のブランチ名を main にしたい" },
+
+    { "id": "repository", "ch": "ch1", "term": "リポジトリ", "meaning": "ファイルと、その変更の歴史全部をまとめた置き場（.git フォルダが台帳）", "rail": "路線網", "cmd": "git init", "task": "今のフォルダをリポジトリにしたい" },
+    { "id": "commit", "ch": "ch1", "term": "コミット", "meaning": "ある時点のファイル全体の記録。親のコミットを指してつながる", "rail": "駅（一度建てたら動かせない）" },
+    { "id": "three-areas", "ch": "ch1", "term": "作業フォルダ", "meaning": "実際にファイルを書き換える場所（working tree）", "rail": "車庫（組み立て中の車両）" },
+    { "id": "staging", "ch": "ch1", "term": "ステージ（インデックス）", "meaning": "次のコミットに入れる変更を選んで置いておく場所", "rail": "発車を待つホーム" },
+    { "id": "git-status", "ch": "ch1", "term": "git status", "meaning": "作業フォルダ・ステージ・最新のコミットの違いの様子を見る", "rail": "3つの場所の点検", "cmd": "git status", "task": "どのファイルが変わっていて、何がステージに載っているか見たい" },
+    { "id": "git-add", "ch": "ch1", "term": "git add", "meaning": "変更をステージに載せる", "rail": "車両をホームに載せる", "cmd": "git add README.md", "task": "README.md の変更を次のコミットに入れたい" },
+    { "id": "git-commit", "ch": "ch1", "term": "git commit", "meaning": "ステージの中身を、新しいコミットとして記録する", "rail": "発車して駅を建てる", "cmd": "git commit -m \"メッセージ\"", "task": "ステージに載せた変更を記録したい" },
+    { "id": "git-log", "ch": "ch1", "term": "git log", "meaning": "コミットの一覧を新しい順に見る（--oneline で1行ずつ）", "rail": "駅の一覧", "cmd": "git log --oneline", "task": "コミットの一覧を1行ずつ見たい" },
+    { "id": "git-diff", "ch": "ch1", "term": "git diff", "meaning": "まだステージに載せていない変更の中身を見る（--staged で載せた変更）", "rail": "車庫とホームの見比べ", "cmd": "git diff", "task": "まだ add していない変更の中身を見たい" },
+    { "id": "gitignore", "ch": "ch1", "term": ".gitignore", "meaning": "Git に入れないファイルの名前や形を書いておくファイル", "rail": "線路に載せない荷物の一覧", "cmd": "echo \"data/\" >> .gitignore", "task": "data フォルダを Git に入れないようにしたい" },
+    { "id": "hash", "ch": "ch1", "term": "ハッシュ", "meaning": "コミットなどの中身から計算した40文字の番号。中身が違えば番号も違う", "rail": "駅番号" },
+
+    { "id": "git-restore", "ch": "ch2", "term": "git restore", "meaning": "まだ add していない書き換えを捨てて、ファイルを戻す", "rail": "車庫の組み立てをやり直す", "cmd": "git restore timetable.txt", "task": "timetable.txt の、まだ add していない書き換えを捨てたい" },
+    { "id": "git-restore-staged", "ch": "ch2", "term": "git restore --staged", "meaning": "add を取り消す（書き換えは作業フォルダに残る）", "rail": "ホームから車庫へ戻す", "cmd": "git restore --staged memo.txt", "task": "memo.txt を add したのを取り消したい（ファイルは残す）" },
+    { "id": "git-revert", "ch": "ch2", "term": "git revert", "meaning": "あるコミットの変更をちょうど打ち消すコミットを新しく作る。歴史は書き換えない", "rail": "打ち消しの駅を建てる", "cmd": "git revert HEAD~1", "task": "GitHub に出した1つ前のコミットの変更を、履歴を残したまま取り消したい" },
+    { "id": "git-reset", "ch": "ch2", "term": "git reset", "meaning": "ブランチを前のコミットへ戻す（--soft・--mixed・--hard で、ステージと作業フォルダをどこまで戻すかが変わる）", "rail": "札を巻き戻す", "cmd": "git reset --soft HEAD~1", "task": "直前のコミットだけをなかったことにして、変更はステージに残したい" },
+    { "id": "reset-hard", "ch": "ch2", "term": "git reset --hard", "meaning": "ブランチ・ステージ・作業フォルダを全部戻す。コミットしていない変更は消える", "rail": "札も車庫も全部巻き戻す", "cmd": "git reset --hard HEAD@{1}", "task": "reset する前にいたコミットへ、全部まとめて戻りたい" },
+    { "id": "reflog", "ch": "ch2", "term": "reflog", "meaning": "HEAD が動いた記録。消えたように見えるコミットの番号を探せる", "rail": "運行記録", "cmd": "git reflog", "task": "消えてしまったコミットの番号を探したい" },
+    { "id": "head-tilde", "ch": "ch2", "term": "HEAD~1", "meaning": "今のコミットの1つ前（~2 なら2つ前）", "rail": "今の駅の1つ手前" },
+
+    { "id": "branch", "ch": "ch3", "term": "ブランチ", "meaning": "あるコミットを指す名札。新しいコミットを作ると先へ進む", "rail": "路線名の札", "cmd": "git branch", "task": "ブランチの一覧を見たい" },
+    { "id": "head", "ch": "ch3", "term": "HEAD", "meaning": "今いる場所。ふつうはブランチを指し、そのブランチが指すコミットにいる", "rail": "自分の乗っている列車" },
+    { "id": "git-switch", "ch": "ch3", "term": "git switch", "meaning": "ブランチを乗り換える（-c で作って乗り換える）", "rail": "札を乗り換える", "cmd": "git switch -c feature/north", "task": "feature/north というブランチを作って、すぐそこへ移りたい" },
+    { "id": "git-merge", "ch": "ch3", "term": "git merge", "meaning": "別のブランチの変更を、今のブランチに取り込む", "rail": "合流", "cmd": "git merge feature/north", "task": "feature/north の変更を今のブランチに取り込みたい" },
+    { "id": "fast-forward", "ch": "ch3", "term": "早送り（fast-forward）", "meaning": "今のブランチが相手の祖先のとき、ブランチを先へ進めるだけで済む合流", "rail": "札を進めるだけの合流（駅は増えない）" },
+    { "id": "merge-commit", "ch": "ch3", "term": "マージコミット", "meaning": "親が2つあるコミット。両方の線が分かれていたときの合流でできる", "rail": "合流駅（二重丸）" },
+    { "id": "conflict", "ch": "ch3", "term": "コンフリクト", "meaning": "同じ場所を両方のブランチが変えていて、自動では合わせられない状態", "rail": "信号の衝突", "cmd": "git merge --abort", "task": "衝突した合流をやめて、始める前に戻りたい" },
+    { "id": "branch-delete", "ch": "ch3", "term": "git branch -d", "meaning": "合流済みのブランチを消す（コミットは消えない。未合流なら止めてくれる）", "rail": "用済みの札を外す", "cmd": "git branch -d feature/north", "task": "合流の済んだ feature/north ブランチを片付けたい" },
+    { "id": "detached-head", "ch": "ch3", "term": "detached HEAD", "meaning": "HEAD がブランチではなく、コミットを直接指している状態", "rail": "札なし運行" }
+  ]
+}

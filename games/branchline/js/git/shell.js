@@ -39,11 +39,12 @@ const GIT_COMMANDS = {
   merge,
   restore: undo.restore,
   reset: undo.reset,
+  revert: undo.revert,
 };
 
 /** 設計書にあり、あとの段階で使えるようになるコマンド */
 const LATER = {
-  revert: 2, tag: 5, stash: 5, 'cherry-pick': 5, rebase: 5, remote: 3, clone: 3, fetch: 3, pull: 3, push: 3, 'cat-file': 5,
+  tag: 5, stash: 5, 'cherry-pick': 5, rebase: 5, remote: 3, clone: 3, fetch: 3, pull: 3, push: 3, 'cat-file': 5,
 };
 
 export class Sandbox {
@@ -579,7 +580,7 @@ function helpLines() {
     '',
     c.bold('Git'),
     '  git init / status / add / rm / commit / log / diff / show',
-    '  git branch / switch / checkout / merge / restore / reset / reflog',
+    '  git branch / switch / checkout / merge / restore / reset / revert / reflog',
     '  git config / hash-object      （git help でくわしく）',
     '',
     c.bold('ファイルとフォルダ'),
@@ -611,6 +612,7 @@ function gitHelpLines() {
     '   show       1つの駅の中身',
     c.bold('戻す（2章）'),
     '   restore    ファイルを戻す（--staged で add の取り消し）',
+    '   revert     打ち消しの駅を建てる（履歴は消さない）',
     '   reset      札を動かす（--soft / --mixed / --hard）',
     '   reflog     運行記録（HEAD が通った駅）',
     c.bold('分ける・合わせる（3章）'),

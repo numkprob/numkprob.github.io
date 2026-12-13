@@ -1,11 +1,16 @@
 // ============================================================
-// 取り消し：restore・reset（2章）
+// 取り消し：restore・reset・revert（2章）
 // ============================================================
 
 import {
-  GitError, headCommit, resolveRev, commitFiles, moveHead, short, worktreeHashes,
+  GitError, headCommit, resolveRev, commitFiles, moveHead, short, worktreeHashes, subject, currentBranch,
+  writeIndexTree,
 } from '../repo.js';
-import { parseArgs, setPath, oneLine } from './common.js';
+import { putBlob, putCommit } from '../objects.js';
+import { merge3 } from '../textdiff.js';
+import {
+  parseArgs, setPath, oneLine, changedPaths, formatStat, formatModes, blobReader,
+} from './common.js';
 
 // ------------------------------------------------------------
 // git restore
@@ -157,6 +162,102 @@ async function unstagedReport(ctx, repo) {
     ctx.out('Unstaged changes after reset:');
     lines.forEach((l) => ctx.out(l));
   }
+}
+
+// ------------------------------------------------------------
+// git revert（段階2）
+//   git revert <commit>      … そのコミットの変更を打ち消す「新しい駅」を建てる（履歴は消さない）
+//   git revert -n <commit>   … 打ち消した結果をステージに載せるだけ（駅は建てない）
+// 模型では、打ち消しが衝突する場合は何も変えずに知らせる（衝突の解き方は merge で学ぶ）。
+// 合流駅の打ち消し（-m）は扱わない。
+// ------------------------------------------------------------
+export async function revert(ctx, args) {
+  const repo = ctx.needRepo();
+  const { opts, rest } = parseArgs(args, {
+    'no-edit': 'flag', edit: 'flag', e: 'flag', n: 'flag', 'no-commit': 'flag', m: 'value', mainline: 'value',
+    abort: 'flag', continue: 'flag', skip: 'flag', quit: 'flag',
+  });
+  if (opts.abort || opts.continue || opts.skip || opts.quit) throw new GitError('error: no cherry-pick or revert in progress', 128);
+  if (!rest.length) throw new GitError('usage: git revert [--[no-]edit] [-n] <commit>...', 129);
+  if (Object.keys(repo.conflicts).length) {
+    throw new GitError(['error: revert is not possible because you have unmerged files.', "hint: Fix them up in the work tree, and then use 'git add/rm <file>'", 'fatal: revert failed'], 128);
+  }
+  if (repo.mergeHead) throw new GitError(['fatal: You have not concluded your merge (MERGE_HEAD exists).', 'fatal: revert failed'], 128);
+  const head = headCommit(repo);
+  if (!head) throw new GitError("fatal: bad revision 'HEAD'", 128);
+  const noCommit = opts.n || opts['no-commit'];
+
+  // ステージに載せた変更があると、本物の Git も止まる（-n で続けて打ち消すときは除く）
+  if (!noCommit) {
+    const headFiles = commitFiles(repo, head);
+    const keys = new Set([...Object.keys(headFiles), ...Object.keys(repo.index)]);
+    if ([...keys].some((p) => headFiles[p] !== repo.index[p])) {
+      throw new GitError(['error: your local changes would be overwritten by revert.', 'hint: commit your changes or stash them to proceed.', 'fatal: revert failed'], 128);
+    }
+  }
+
+  let code = 0;
+  for (const spec of rest) {
+    const target = resolveRev(repo, spec);
+    if (!target) throw new GitError(`fatal: bad revision '${spec}'`, 128);
+    const cm = repo.objects[target];
+    if (cm.parents.length > 1) {
+      throw new GitError([`error: commit ${target} is a merge but no -m option was given.`, 'fatal: revert failed'], 128);
+    }
+    const subj = subject(cm.message);
+    const B = commitFiles(repo, target);                  // 打ち消すコミットのあと
+    const T = commitFiles(repo, cm.parents[0] ?? null);   // 打ち消すコミットの前（こちらへ戻したい）
+    const O = { ...repo.index };                          // 今（ステージ）
+    const paths = [...new Set([...Object.keys(B), ...Object.keys(O), ...Object.keys(T)])].sort();
+    const results = {};
+    const conflicts = [];
+    for (const p of paths) {
+      const b = B[p];
+      const o = O[p];
+      const t = T[p];
+      if (o === t || b === t) continue;
+      if (b === o) { results[p] = t ?? null; continue; }
+      if (o && t && b) {
+        const m = merge3(repo.objects[b].content, repo.objects[o].content, repo.objects[t].content);
+        if (m.conflicts === 0) { results[p] = await putBlob(repo, m.text); continue; }
+      }
+      conflicts.push(p);
+    }
+    if (conflicts.length) {
+      ctx.err(`error: could not revert ${short(target)}... ${subj}`);
+      ctx.err(`（模型）${conflicts.join('、')} は、そのあとの駅でも同じ行が書き換えられているので、打ち消すと衝突します。`);
+      ctx.err('（模型）この模型では、衝突する revert はまだ扱えません。何も変えていません。');
+      return 1;
+    }
+
+    // まだコミットしていない変更を上書きしないか
+    const wt = await worktreeHashes(ctx.files(repo));
+    const dirty = Object.keys(results).filter((p) => (p in O ? wt[p] !== O[p] : wt[p] !== undefined));
+    if (dirty.length) {
+      throw new GitError(['error: your local changes would be overwritten by revert.', 'hint: commit your changes or stash them to proceed.', 'fatal: revert failed'], 128);
+    }
+    for (const [p, h] of Object.entries(results)) setPath(ctx, repo, p, h);
+    if (noCommit) continue;
+
+    const before = commitFiles(repo, headCommit(repo));
+    const tree = await writeIndexTree(repo);
+    if (tree === repo.objects[headCommit(repo)].tree) {
+      ctx.out(`On branch ${currentBranch(repo) ?? 'HEAD'}`);
+      ctx.out('nothing to commit, working tree clean');
+      code = 1;
+      continue;
+    }
+    const sig = ctx.sig();
+    const message = `Revert "${subj}"\n\nThis reverts commit ${target}.\n`;
+    const hash = await putCommit(repo, { tree, parents: [headCommit(repo)], author: sig, committer: sig, message });
+    moveHead(repo, hash, `revert: Revert "${subj}"`, sig.time);
+    const branch = currentBranch(repo);
+    ctx.out(`[${branch ?? 'detached HEAD'} ${short(hash)}] Revert "${subj}"`);
+    const changes = changedPaths(before, commitFiles(repo, hash));
+    formatStat(changes, blobReader(repo), { withFiles: false }).forEach((l) => ctx.out(l));
+    formatModes(changes).forEach((l) => ctx.out(l));
+  }
+  return code;
 }
 
 export { short };

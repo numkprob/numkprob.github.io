@@ -1,0 +1,283 @@
+{
+  "id": "ch2",
+  "no": "2",
+  "name": "時刻表を戻す",
+  "lead": "restore・revert・reset（soft・mixed・hard）・reflog。「取り消し」の4つの道具の使い分け。",
+  "terms": ["git-restore", "git-restore-staged", "git-revert", "git-reset", "reset-hard", "reflog", "head-tilde"],
+  "clear": "取り消しの道具は4つ。車庫だけなら restore、ホームなら restore --staged、本社に出した駅なら revert、手元だけの駅なら reset。消えたと思っても、運行記録が残っている。次は3章「分岐と合流」だ。",
+  "scenes": [
+    {
+      "id": "ch2-1",
+      "kind": "talk",
+      "title": "取り消しの4つの道具",
+      "lines": [
+        "時刻表の路線（timetable.txt）を預かってきた。間違いはつきものだ。大事なのは、どこまで進んだ間違いかで、道具を選ぶことだ。"
+      ],
+      "body": [
+        { "table": {
+          "head": ["したいこと", "コマンド", "この会社では"],
+          "rows": [
+            ["まだ add していない書き換えを捨てる", "`git restore ファイル`", "車庫の組み立てをやり直す"],
+            ["add を取り消す（書き換えは残す）", "`git restore --staged ファイル`", "ホームから車庫へ戻す"],
+            ["建てた駅の変更を打ち消す（履歴は残る）", "`git revert 駅`", "「打ち消し」の駅を新しく建てる"],
+            ["札を前の駅へ戻す", "`git reset 駅`", "札を巻き戻す（その先の駅は迷子になる）"]
+          ]
+        } },
+        { "note": "**本社（GitHub）に出した駅は revert、まだ手元だけの駅なら reset も使える。** reset は歴史を書き換えるので、本社と食い違ってしまう（4章でくわしく）。" },
+        "駅の指定には、駅番号（`a1b2c3d` のような7文字）のほかに、`HEAD`（今の駅）・`HEAD~1`（1つ前）・`HEAD~2`（2つ前）が使える。"
+      ],
+      "setup": [
+        "git init",
+        "echo \"始発 6:00\" > timetable.txt", "git add timetable.txt", "git commit -m \"時刻表を作る\"",
+        "echo \"二本目 6:30\" >> timetable.txt", "git commit -am \"6:30 の便を足す\"",
+        "echo \"三本目 7:00\" >> timetable.txt", "git commit -am \"7:00 の便を足す\""
+      ]
+    },
+    {
+      "id": "ch2-2",
+      "kind": "task",
+      "title": "書き換えを捨てる：git restore",
+      "lines": [
+        "誰かが時刻表に「終電 25:00」と書き足した。そんな時刻はない。まだ add もしていない書き換えだ。最新の駅の形に戻そう。"
+      ],
+      "body": [
+        "`git diff` で何が変わったかを見て、`git restore timetable.txt` で捨てる。",
+        { "note": "restore で捨てた書き換えは、どこにも残らない（駅にもホームにもなかったので）。捨てる前に diff で確かめる。" }
+      ],
+      "setup": [
+        "git init",
+        "echo \"始発 6:00\" > timetable.txt", "git add timetable.txt", "git commit -m \"時刻表を作る\"",
+        "echo \"二本目 6:30\" >> timetable.txt", "git commit -am \"6:30 の便を足す\"",
+        "echo \"三本目 7:00\" >> timetable.txt", "git commit -am \"7:00 の便を足す\"",
+        "echo \"終電 25:00\" >> timetable.txt"
+      ],
+      "carry": ["echo \"終電 25:00\" >> timetable.txt"],
+      "cmds": [
+        { "cmd": "git status", "note": "modified と出る" },
+        { "cmd": "git diff", "note": "何が変わったか" },
+        { "cmd": "git restore timetable.txt", "note": "書き換えを捨てる" },
+        { "cmd": "cat timetable.txt", "note": "中身を見る" }
+      ],
+      "goals": [
+        { "type": "fileLacks", "path": "timetable.txt", "text": "25:00", "label": "時刻表から「終電 25:00」を消す" },
+        { "type": "ran", "re": "^git restore\\s+(?!--staged)", "label": "git restore を使う" },
+        { "type": "clean", "label": "git status が clean" }
+      ],
+      "hints": [
+        "まだ add していない書き換えは、作業フォルダを最新の形に戻せば消える。",
+        "git restore ファイルの名前",
+        "git restore timetable.txt"
+      ],
+      "solution": ["git diff", "git restore timetable.txt"],
+      "done": "車庫の書き換えは消えた。ホームにも駅にも載っていない書き換えは、これで戻らない。だからこそ、捨てる前の diff だ。"
+    },
+    {
+      "id": "ch2-3",
+      "kind": "task",
+      "title": "add を取り消す：git restore --staged",
+      "lines": [
+        "今度は、駅員の休憩メモ（memo.txt）がうっかりホームに載ってしまった。メモは消さずに、ホームからだけ降ろしたい。"
+      ],
+      "body": [
+        "`git restore --staged ファイル` は、ホームの中身を最新の駅の形に戻す。車庫のファイルはそのまま残る。",
+        "`git status` にも、そのやり方が書いてある（`use \"git restore --staged <file>...\" to unstage`）。英語の表示にも手がかりがある。"
+      ],
+      "setup": [
+        "git init",
+        "echo \"始発 6:00\" > timetable.txt", "git add timetable.txt", "git commit -m \"時刻表を作る\"",
+        "echo \"二本目 6:30\" >> timetable.txt", "git commit -am \"6:30 の便を足す\"",
+        "echo \"三本目 7:00\" >> timetable.txt", "git commit -am \"7:00 の便を足す\"",
+        "echo \"駅員の休憩 10:00\" > memo.txt", "git add memo.txt"
+      ],
+      "carry": ["echo \"駅員の休憩 10:00\" > memo.txt", "git add memo.txt"],
+      "cmds": [
+        { "cmd": "git status", "note": "new file: memo.txt" },
+        { "cmd": "git restore --staged memo.txt", "note": "ホームから降ろす" },
+        { "cmd": "git status", "note": "未追跡に戻る" },
+        { "cmd": "ls", "note": "ファイルは残っている" }
+      ],
+      "goals": [
+        { "type": "untracked", "path": "memo.txt", "label": "memo.txt をホームから降ろす（未追跡に戻す）" },
+        { "type": "exists", "path": "memo.txt", "label": "memo.txt のファイルは残す" }
+      ],
+      "hints": [
+        "ホームだけを戻し、車庫はそのままにする道具がある。",
+        "git restore --staged ファイルの名前",
+        "git restore --staged memo.txt"
+      ],
+      "solution": ["git restore --staged memo.txt"],
+      "done": "メモは車庫に残ったまま、次の駅には入らない。"
+    },
+    {
+      "id": "ch2-4",
+      "kind": "task",
+      "title": "打ち消しの駅：git revert",
+      "lines": [
+        "困ったことになった。「終電を 23:00 にする」駅を建てて、もう本社に届けてしまった。そのあとに駅員の表の駅も建っている。",
+        "本社に出した駅は消してはいけない。代わりに、変更を打ち消す駅を新しく建てる。"
+      ],
+      "body": [
+        "`git revert 駅` は、その駅の変更をちょうど反対にした駅を、今の先に建てる。元の駅は残るので、歴史は書き換わらない。",
+        "打ち消したいのは1つ前（`HEAD~1`）の駅だ。`git log --oneline` で番号を見て、番号で指定してもよい。",
+        "メッセージは自動で `Revert \"元のメッセージ\"` になる。"
+      ],
+      "setup": [
+        "git init",
+        "echo \"始発 6:00\" > timetable.txt", "git add timetable.txt", "git commit -m \"時刻表を作る\"",
+        "echo \"二本目 6:30\" >> timetable.txt", "git commit -am \"6:30 の便を足す\"",
+        "echo \"三本目 7:00\" >> timetable.txt", "git commit -am \"7:00 の便を足す\"",
+        "echo \"終電 23:00\" >> timetable.txt", "git commit -am \"終電を 23:00 にする\"",
+        "echo \"駅員 3人\" > staff.txt", "git add staff.txt", "git commit -m \"駅員の表を作る\""
+      ],
+      "carry": [
+        "rm -f memo.txt",
+        "git restore --staged .",
+        "echo \"終電 23:00\" >> timetable.txt", "git commit -am \"終電を 23:00 にする\"",
+        "echo \"駅員 3人\" > staff.txt", "git add staff.txt", "git commit -m \"駅員の表を作る\""
+      ],
+      "cmds": [
+        { "cmd": "git log --oneline", "note": "打ち消す駅を探す" },
+        { "cmd": "git revert HEAD~1", "note": "1つ前の駅を打ち消す" },
+        { "cmd": "git log --oneline", "note": "駅が1つ増えた" },
+        { "cmd": "cat timetable.txt", "note": "23:00 が消えた" }
+      ],
+      "goals": [
+        { "type": "headSubject", "re": "^Revert \"終電を 23:00 にする\"", "label": "「終電を 23:00 にする」を打ち消す駅を建てる" },
+        { "type": "headLacks", "path": "timetable.txt", "text": "終電 23:00", "label": "時刻表から終電 23:00 がなくなる" },
+        { "type": "hasSubject", "re": "^終電を 23:00 にする$", "label": "元の駅は残っている（歴史を書き換えない）" },
+        { "type": "tracked", "path": "staff.txt", "label": "あとの駅（駅員の表）はそのまま" }
+      ],
+      "hints": [
+        "消すのではなく、反対の変更の駅を足す。打ち消したいのは1つ前の駅。",
+        "git revert 駅（HEAD~1 か駅番号）",
+        "git revert HEAD~1"
+      ],
+      "solution": ["git log --oneline", "git revert HEAD~1"],
+      "done": "路線図を見よう。駅は減らずに、打ち消しの駅が1つ増えた。本社の路線図とも食い違わない。"
+    },
+    {
+      "id": "ch2-5",
+      "kind": "task",
+      "title": "札を戻す：git reset --soft",
+      "lines": [
+        "今度は手元だけの話だ。さっき建てた駅のメッセージが「じこくひょう」としか書いていない。まだ本社には出していない。建て直そう。"
+      ],
+      "body": [
+        "`git reset` は札（と列車）を前の駅へ戻す。3つの強さがある。",
+        { "table": {
+          "head": ["強さ", "札", "ホーム", "車庫（ファイル）"],
+          "rows": [
+            ["`--soft`", "戻す", "そのまま（変更は載ったまま）", "そのまま"],
+            ["`--mixed`（何も書かないとこれ）", "戻す", "戻す（変更は車庫に降りる）", "そのまま"],
+            ["`--hard`", "戻す", "戻す", "戻す（**変更は消える**）"]
+          ]
+        } },
+        "`git reset --soft HEAD~1` なら、駅だけがなくなり、中身はホームに載ったまま残る。そのまま正しいメッセージで commit し直せばよい。",
+        { "note": "直前の駅のメッセージを直すだけなら、`git commit --amend -m \"新しいメッセージ\"` でもよい（駅を建て直す近道）。" }
+      ],
+      "setup": [
+        "git init",
+        "echo \"始発 6:00\" > timetable.txt", "git add timetable.txt", "git commit -m \"時刻表を作る\"",
+        "echo \"二本目 6:30\" >> timetable.txt", "git commit -am \"6:30 の便を足す\"",
+        "echo \"三本目 7:00\" >> timetable.txt", "git commit -am \"7:00 の便を足す\"",
+        "echo \"駅員 3人\" > staff.txt", "git add staff.txt", "git commit -m \"駅員の表を作る\"",
+        "echo \"四本目 7:30\" >> timetable.txt", "git commit -am \"じこくひょう\""
+      ],
+      "carry": ["echo \"四本目 7:30\" >> timetable.txt", "git commit -am \"じこくひょう\""],
+      "cmds": [
+        { "cmd": "git log --oneline", "note": "じこくひょう の駅" },
+        { "cmd": "git reset --soft HEAD~1", "note": "札だけ1駅戻す" },
+        { "cmd": "git status", "note": "変更はホームに載ったまま" },
+        { "cmd": "git commit -m \"7:30 の便を足す\"", "note": "建て直す" }
+      ],
+      "goals": [
+        { "type": "noSubject", "re": "^じこくひょう$", "label": "「じこくひょう」の駅を札からたどれなくする" },
+        { "type": "headHas", "path": "timetable.txt", "text": "四本目 7:30", "label": "7:30 の便は駅に入ったまま" },
+        { "type": "clean", "label": "git status が clean" }
+      ],
+      "hints": [
+        "札を1駅戻し、ホームに残った変更を、よいメッセージで建て直す。",
+        "git reset --soft HEAD~1 のあと git commit -m \"…\"（または git commit --amend -m \"…\"）",
+        "git reset --soft HEAD~1 → git commit -m \"7:30 の便を足す\""
+      ],
+      "solution": ["git reset --soft HEAD~1", "git commit -m \"7:30 の便を足す\""],
+      "done": "右の路線図に、点線の駅が残っているはずだ。札からはたどれない迷子の駅だが、台帳には残っている。次の場面で、これを使う。"
+    },
+    {
+      "id": "ch2-6",
+      "kind": "task",
+      "title": "消して、救う：reset --hard と reflog",
+      "lines": [
+        "いちばん怖い道具を、わざと使ってもらう。`git reset --hard HEAD~2` で、2駅ぶん札を戻し、ファイルも戻す。",
+        "そのあと、運行記録（reflog）から元の駅を見つけて、救い出せ。"
+      ],
+      "body": [
+        "`git reflog` は、列車（HEAD）が通った駅の記録だ。札を戻しても、駅は台帳に残り、記録から番号が分かる。",
+        "`HEAD@{1}` は「1つ前に列車がいた駅」。`git reset --hard HEAD@{1}` で、reset する前の位置へ戻れる。駅番号で `git reset --hard a1b2c3d` としてもよい。",
+        { "note": "本物の PC では、`reset --hard` は **まだ add も commit もしていない書き換えを消す**。それは reflog でも戻らない。打つ前に `git status` で、残りがないか確かめる。" }
+      ],
+      "setup": [
+        "git init",
+        "echo \"始発 6:00\" > timetable.txt", "git add timetable.txt", "git commit -m \"時刻表を作る\"",
+        "echo \"二本目 6:30\" >> timetable.txt", "git commit -am \"6:30 の便を足す\"",
+        "echo \"三本目 7:00\" >> timetable.txt", "git commit -am \"7:00 の便を足す\"",
+        "echo \"駅員 3人\" > staff.txt", "git add staff.txt", "git commit -m \"駅員の表を作る\"",
+        "echo \"四本目 7:30\" >> timetable.txt", "git commit -am \"7:30 の便を足す\""
+      ],
+      "carry": [],
+      "marks": { "tip": "HEAD" },
+      "cmds": [
+        { "cmd": "git status", "note": "残りがないか確かめる" },
+        { "cmd": "git reset --hard HEAD~2", "note": "2駅ぶん戻す" },
+        { "cmd": "git log --oneline", "note": "駅が消えた？" },
+        { "cmd": "git reflog", "note": "運行記録を見る" },
+        { "cmd": "git reset --hard HEAD@{1}", "note": "reset の前へ戻る" }
+      ],
+      "goals": [
+        { "type": "ran", "re": "^git reset\\s+--hard\\s+(HEAD|@)?[~^]", "label": "git reset --hard HEAD~2 で駅を戻す" },
+        { "type": "ran", "re": "^git reflog\\b", "label": "git reflog で運行記録を見る" },
+        { "type": "markReachable", "mark": "tip", "branch": "HEAD", "label": "元の最新の駅に戻る（救い出す）" },
+        { "type": "attached", "label": "札に乗っている" }
+      ],
+      "hints": [
+        "まず戻す。駅が消えたように見えたら、運行記録で reset の前の位置を探す。",
+        "git reset --hard HEAD~2 → git reflog → git reset --hard HEAD@{1}",
+        "git reset --hard HEAD~2 → git reflog → git reset --hard HEAD@{1}（reflog の一番上が reset、その次が元の駅）"
+      ],
+      "solution": ["git reset --hard HEAD~2", "git reflog", "git reset --hard HEAD@{1}"],
+      "done": "救出成功だ。駅は消えたのではなく、札からたどれなくなっていただけ。reflog は、手元の PC にだけある命綱だ。"
+    },
+    {
+      "id": "ch2-7",
+      "kind": "quiz",
+      "title": "確認：どの道具を使う？",
+      "lines": ["最後に、使い分けを確かめる。"],
+      "question": "本社（GitHub）にもう届けた駅に間違いがあった。いちばん安全な取り消し方は？",
+      "choices": [
+        { "text": "git revert でその駅を打ち消す", "correct": true, "why": "そのとおり。打ち消しの駅を足すだけなので、本社の路線図と食い違わず、ほかの人の手元も壊さない。" },
+        { "text": "git reset --hard で札を戻す", "why": "手元の札だけが戻り、本社の路線図と食い違う。届けるときに無理やり上書き（強制 push）が必要になり、ほかの人の駅を消す危険がある。" },
+        { "text": "git restore でファイルを戻す", "why": "restore はまだ駅にしていない書き換えを戻す道具だ。建てた駅は戻らない。" }
+      ]
+    },
+    {
+      "id": "ch2-real",
+      "kind": "real",
+      "title": "実地：わざと消して、reflog から救う",
+      "lines": [
+        "1章で作った練習用のリポジトリ（branchline-practice）で、同じ救出をやってもらう。研究や作品のリポジトリでは、絶対にやらないこと。"
+      ],
+      "steps": [
+        { "text": "練習用のリポジトリに入る。", "cmd": "cd ~/branchline-practice" },
+        { "text": "まだコミットしていない書き換えがないか確かめる。「nothing to commit, working tree clean」と出れば大丈夫。", "cmd": "git status" },
+        { "text": "わざと1駅消す。", "cmd": "git reset --hard HEAD~1" },
+        { "text": "駅が1つ減ったことを確かめる。", "cmd": "git log --oneline" },
+        { "text": "運行記録を見て、reset の前の位置（HEAD@{1}）へ戻る。", "cmd": "git reset --hard HEAD@{1}" },
+        { "text": "運行記録を出し、全部コピーして下に貼る。", "cmd": "git reflog" }
+      ],
+      "command": "git reflog",
+      "check": "rescue",
+      "privacy": "貼った文字は、この画面で読むだけで保存しません。",
+      "after": "本物でも、消えたと思った駅は reflog から戻せる。ただし reflog はその PC の中にだけあり、古い記録はいずれ片付けられる（ふつうは90日）。"
+    }
+  ]
+}

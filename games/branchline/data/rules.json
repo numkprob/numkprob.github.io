@@ -1,0 +1,122 @@
+{
+  "intro": "自分の Git の運用ルールを、研究用と個人開発用の2冊に書きためる。章をクリアすると、書ける項目が増える。選んだものはこのブラウザの中だけに保存し、Markdown で書き出して、自分のリポジトリや研究ノートに置ける。",
+  "books": [
+    { "id": "research", "name": "研究用", "desc": "研究のコード・解析・計算機での計算" },
+    { "id": "dev", "name": "個人開発用", "desc": "作品・ポートフォリオ・道具づくり" }
+  ],
+  "rules": [
+    {
+      "id": "identity", "ch": "ch0", "title": "名前とメール",
+      "question": "駅（コミット）に刻む名前とメールをどうする？",
+      "options": [
+        { "id": "noreply-all", "text": "全部の計算機で、GitHub の公開用メール（noreply）にそろえる" },
+        { "id": "noreply-public", "text": "公開するリポジトリだけ公開用メールにし、非公開のものは所属のメールを使う" },
+        { "id": "per-repo", "text": "リポジトリごとに git config（--global なし）で決める" }
+      ],
+      "suggest": { "research": "noreply-all", "dev": "noreply-all" }
+    },
+    {
+      "id": "default-branch", "ch": "ch0", "title": "既定のブランチ名",
+      "question": "新しいリポジトリの最初のブランチ名は？",
+      "options": [
+        { "id": "main", "text": "main にそろえる（git config --global init.defaultBranch main を全部の計算機で）" },
+        { "id": "keep", "text": "計算機ごとの既定のままにする" }
+      ],
+      "suggest": { "research": "main", "dev": "main" }
+    },
+    {
+      "id": "commit-unit", "ch": "ch1", "title": "コミットの単位",
+      "question": "1つの駅（コミット）に何を入れる？",
+      "options": [
+        { "id": "meaning", "text": "1つの意味のまとまりごと（直した・足した、を1つずつ）" },
+        { "id": "experiment", "text": "計算や実験を1回回すごと（設定と結果の表を一緒に）" },
+        { "id": "daily", "text": "1日の終わりに、その日の作業をまとめて" }
+      ],
+      "suggest": { "research": "experiment", "dev": "meaning" }
+    },
+    {
+      "id": "message", "ch": "ch1", "title": "メッセージの書き方",
+      "question": "コミットメッセージをどう書く？",
+      "options": [
+        { "id": "ja-what", "text": "日本語で「何をしたか」を1行（例：時刻表の読み込みで空の行を飛ばす）" },
+        { "id": "en-verb", "text": "英語の動詞で始める1行（例：Add timetable loader）" },
+        { "id": "prefix", "text": "先頭に種類を付ける（feat: 足した・fix: 直した・docs: 文書）" }
+      ],
+      "suggest": { "research": "ja-what", "dev": "ja-what" }
+    },
+    {
+      "id": "ignore", "ch": "ch1", "title": "Git に入れないもの", "multi": true,
+      "question": ".gitignore に書いて、Git に入れないものは？（いくつでも）",
+      "options": [
+        { "id": "data", "text": "大きなデータ（置き場所は README に書く）" },
+        { "id": "models", "text": "学習済みモデル・計算の途中のファイル" },
+        { "id": "logs", "text": "ログ・一時ファイル" },
+        { "id": "secrets", "text": "鍵・トークン・パスワード（.env など）" },
+        { "id": "papers", "text": "論文の PDF など、他人の著作物" },
+        { "id": "env", "text": "仮想環境（.venv・node_modules）" }
+      ],
+      "suggest": { "research": ["data", "models", "logs", "secrets", "papers", "env"], "dev": ["logs", "secrets", "env"] }
+    },
+    {
+      "id": "undo", "ch": "ch2", "title": "取り消しの決まり", "multi": true,
+      "question": "取り消すときに守ることは？（いくつでも）",
+      "options": [
+        { "id": "pushed-revert", "text": "本社に出した駅は revert で打ち消す。reset はしない" },
+        { "id": "status-first", "text": "reset --hard の前に、git status で残りがないか確かめる" },
+        { "id": "reflog", "text": "消えたと思ったら、慌てずに git reflog を見る" },
+        { "id": "diff-first", "text": "restore で捨てる前に、git diff で中身を確かめる" }
+      ],
+      "suggest": { "research": ["pushed-revert", "status-first", "reflog", "diff-first"], "dev": ["pushed-revert", "status-first", "reflog", "diff-first"] }
+    },
+    {
+      "id": "branch-name", "ch": "ch3", "title": "ブランチ名の付け方",
+      "question": "ブランチの名前をどう付ける？",
+      "options": [
+        { "id": "feature", "text": "feature/内容・fix/内容（例：feature/timetable）" },
+        { "id": "exp", "text": "exp/実験の名前（例：exp/lr-0.001）。結果が出たら残すか決める" },
+        { "id": "date", "text": "日付-内容（例：2026-12-13-timetable）" }
+      ],
+      "suggest": { "research": "exp", "dev": "feature" }
+    },
+    {
+      "id": "merge-style", "ch": "ch3", "title": "合流のしかた",
+      "question": "ブランチを main に合流させるとき、どうする？",
+      "options": [
+        { "id": "ff", "text": "早送りできるなら早送り（路線を1本に保つ）" },
+        { "id": "no-ff", "text": "いつも --no-ff で合流駅を残す（どこからどこまでが1つの工事か分かる）" }
+      ],
+      "suggest": { "research": "no-ff", "dev": "ff" }
+    },
+    {
+      "id": "branch-cleanup", "ch": "ch3", "title": "札を片付ける時期",
+      "question": "合流の済んだブランチはいつ消す？",
+      "options": [
+        { "id": "soon", "text": "合流したらすぐ git branch -d で消す" },
+        { "id": "monthly", "text": "月に一度、まとめて片付ける" },
+        { "id": "keep-exp", "text": "実験のブランチは、結果を確かめるまで残す（-d で消せるか試してから）" }
+      ],
+      "suggest": { "research": "keep-exp", "dev": "soon" }
+    },
+    {
+      "id": "first-move", "ch": "incidents", "title": "困ったときの最初の一手", "multi": true,
+      "question": "おかしなことになったら、まず何をする？（いくつでも）",
+      "options": [
+        { "id": "status", "text": "何も直さず、まず git status を読む" },
+        { "id": "graph", "text": "git log --oneline --graph --all で、札と駅の様子を見る" },
+        { "id": "reflog", "text": "駅が消えたら git reflog" },
+        { "id": "abort", "text": "途中で止まった操作は、迷ったら --abort で始める前に戻る" }
+      ],
+      "suggest": { "research": ["status", "graph", "reflog", "abort"], "dev": ["status", "graph", "reflog", "abort"] }
+    },
+    {
+      "id": "secrets", "ch": "incidents", "title": "鍵と合言葉の置き場所",
+      "question": "鍵・トークン・パスワードをどこに置く？",
+      "options": [
+        { "id": "outside", "text": "リポジトリの外（ホームの設定フォルダなど）に置き、コードからはその場所を読む" },
+        { "id": "env-ignored", "text": "リポジトリの中の .env に置き、最初から .gitignore に書く" },
+        { "id": "manager", "text": "パスワード管理のソフトに置き、使うときだけ取り出す" }
+      ],
+      "suggest": { "research": "outside", "dev": "env-ignored" }
+    }
+  ]
+}

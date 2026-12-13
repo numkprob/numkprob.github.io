@@ -1,6 +1,6 @@
 // ============================================================
 // 指令室に並べるもの（設計書 3章・4.1）
-// 章の名前はまだ（仮）。章の中身は段階2から data/chapters/ に置く。
+// 章の中身は data/chapters/ に置く（段階2で 0〜3章）。
 // ============================================================
 
 /** 章（路線の駅として指令室の路線図に並べる） */
@@ -25,7 +25,7 @@ export const CHAPTERS = [
  */
 export const MENU = [
   {
-    id: 'chapters', name: '章を選ぶ', en: 'Lines', color: 'main', shape: 'circle', stage: 1,
+    id: 'chapters', name: '章を選ぶ', en: 'Lines', color: 'main', shape: 'circle', stage: 2, ready: true,
     desc: '0章「入社」から終章「開業」まで。画面の中のターミナルで Git を動かし、路線図で確かめる。',
     plans: [
       '左に依頼と説明、中央にターミナル、右に路線図（スマホではタブで切り替え）',
@@ -39,7 +39,7 @@ export const MENU = [
     plans: [],
   },
   {
-    id: 'incidents', name: '事故対応', en: 'Incidents', color: 'hotfix', shape: 'triangle', stage: 2,
+    id: 'incidents', name: '事故対応', en: 'Incidents', color: 'hotfix', shape: 'triangle', stage: 2, ready: true,
     desc: '事故が起きた状態から抜け出す問題。どの章からでも挑める。',
     plans: [
       '例：札なし運行（detached HEAD）、main に直接コミットした、pull したら衝突した',
@@ -48,7 +48,7 @@ export const MENU = [
     ],
   },
   {
-    id: 'glossary', name: '用語カード', en: 'Glossary', color: 'feature', shape: 'square', stage: 2,
+    id: 'glossary', name: '用語カード', en: 'Glossary', color: 'feature', shape: 'square', stage: 2, ready: true,
     desc: '用語とコマンドを、間隔反復（忘れかけたころに出し直す復習のしかた）で覚える。',
     plans: [
       '用語は「路線図の中の何を指すか」と一緒に覚える',
@@ -65,7 +65,7 @@ export const MENU = [
     ],
   },
   {
-    id: 'rulebook', name: '運用ルール帳', en: 'Rulebook', color: 'docs', shape: 'hexagon', stage: 2,
+    id: 'rulebook', name: '運用ルール帳', en: 'Rulebook', color: 'docs', shape: 'hexagon', stage: 2, ready: true,
     desc: '研究用と個人開発用の2冊。章を進めると、自分の Git の運用ルールが埋まっていく。',
     plans: [
       'ブランチ名の付け方・コミットの単位・同期の手順・データや鍵の置き場所',

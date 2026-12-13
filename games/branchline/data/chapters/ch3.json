@@ -1,0 +1,354 @@
+{
+  "id": "ch3",
+  "no": "3",
+  "name": "分岐と合流",
+  "lead": "branch・switch・merge（早送り・3方向）・コンフリクトの解き方・ブランチの消し方。",
+  "terms": ["branch", "head", "git-switch", "git-merge", "fast-forward", "merge-commit", "conflict", "branch-delete", "detached-head"],
+  "clear": "支線を出し、合流させ、信号の衝突もさばいた。ここまでが手元の仕事の全部だ。次の4章からは、いよいよ本社（GitHub）とつなぐ。工事が終わるまで、練習場と事故対応で腕を磨いておけ。",
+  "scenes": [
+    {
+      "id": "ch3-1",
+      "kind": "talk",
+      "title": "札と列車",
+      "lines": [
+        "本線（main）の工事を止めずに、新しい支線を試したい。そこで使うのが **札**（ブランチ）だ。"
+      ],
+      "body": [
+        "**ブランチ**は、駅を指しているだけの **路線名の札** だ。札を作っても駅は増えない。新しい駅を建てると、乗っている札がその駅へ進む。",
+        "**HEAD** は、君が今 **乗っている列車**。ふつうは札に乗っていて、駅を建てるとその札ごと進む。",
+        { "table": {
+          "head": ["コマンド", "すること"],
+          "rows": [
+            ["`git branch`", "札の一覧（* が乗っている札）"],
+            ["`git branch 名前`", "今の駅に札を作る（乗り換えはしない）"],
+            ["`git switch 名前`", "その札に乗り換える"],
+            ["`git switch -c 名前`", "札を作って、すぐ乗り換える"],
+            ["`git merge 名前`", "その札の駅を、今の札に合流させる"]
+          ]
+        } },
+        "札の名前は、何の工事かが分かるようにする。この会社では `feature/内容`（新しい機能）の形にしている。"
+      ],
+      "setup": [
+        "git init",
+        "echo \"中央\" > route.txt", "git add route.txt", "git commit -m \"本線を開く：中央\"",
+        "echo \"川辺\" >> route.txt", "git commit -am \"本線に川辺を足す\""
+      ]
+    },
+    {
+      "id": "ch3-2",
+      "kind": "task",
+      "title": "札を作って乗り換える",
+      "lines": [
+        "北線の工事を始める。`feature/north` という札を作り、それに乗り換えろ。"
+      ],
+      "body": [
+        "`git switch -c feature/north` なら1回で済む。`git branch feature/north` と `git switch feature/north` の2回に分けてもよい。",
+        "乗り換えたら、プロンプトの `(main)` が `(feature/north)` に変わる。右の路線図では、列車の絵が新しい札に移る。"
+      ],
+      "setup": [
+        "git init",
+        "echo \"中央\" > route.txt", "git add route.txt", "git commit -m \"本線を開く：中央\"",
+        "echo \"川辺\" >> route.txt", "git commit -am \"本線に川辺を足す\""
+      ],
+      "carry": [],
+      "cmds": [
+        { "cmd": "git branch", "note": "札の一覧" },
+        { "cmd": "git switch -c feature/north", "note": "作って乗り換え" },
+        { "cmd": "git branch", "note": "* が移った" }
+      ],
+      "goals": [
+        { "type": "branch", "name": "feature/north", "label": "札 feature/north を作る" },
+        { "type": "onBranch", "name": "feature/north", "label": "feature/north に乗る" }
+      ],
+      "hints": [
+        "札を作ることと、乗り換えることの2つ。",
+        "git switch -c 札の名前",
+        "git switch -c feature/north"
+      ],
+      "solution": ["git switch -c feature/north"],
+      "done": "札が2枚になったが、駅はまだ増えていない。どちらの札も同じ駅を指している。"
+    },
+    {
+      "id": "ch3-3",
+      "kind": "task",
+      "title": "支線に駅を建てる",
+      "lines": [
+        "北線に「北口」駅を建てろ。建てたら本線（main）に戻って、北口がどう見えるか確かめろ。"
+      ],
+      "body": [
+        "feature/north で駅を建てると、進むのは feature/north の札だけ。main の札は元の駅に残る。",
+        "main に戻ると、北線のファイル（north.txt）は作業フォルダから消える。消えたのではなく、北線の駅の中にしまわれている。もう一度 feature/north に乗れば出てくる。"
+      ],
+      "setup": [
+        "git init",
+        "echo \"中央\" > route.txt", "git add route.txt", "git commit -m \"本線を開く：中央\"",
+        "echo \"川辺\" >> route.txt", "git commit -am \"本線に川辺を足す\"",
+        "git switch -c feature/north"
+      ],
+      "carry": [],
+      "cmds": [
+        { "cmd": "echo \"北口\" > north.txt", "note": "北線のファイル" },
+        { "cmd": "git add north.txt", "note": "ホームへ" },
+        { "cmd": "git commit -m \"北線：北口駅を作る\"", "note": "北線に駅" },
+        { "cmd": "git switch main", "note": "本線に戻る" },
+        { "cmd": "ls", "note": "north.txt がない" }
+      ],
+      "goals": [
+        { "type": "ahead", "branch": "feature/north", "base": "main", "min": 1, "label": "feature/north に、main にない駅を建てる" },
+        { "type": "onBranch", "name": "main", "label": "main に戻る" },
+        { "type": "ran", "re": "^ls\\b", "label": "ls で作業フォルダを見る" }
+      ],
+      "hints": [
+        "北線に乗ったまま駅を建て、そのあと main に乗り換える。",
+        "echo → git add → git commit のあと git switch main",
+        "echo \"北口\" > north.txt → git add north.txt → git commit -m \"北線：北口駅を作る\" → git switch main → ls"
+      ],
+      "solution": ["echo \"北口\" > north.txt", "git add north.txt", "git commit -m \"北線：北口駅を作る\"", "git switch main", "ls"],
+      "done": "路線図を見よう。本線から北線が1駅ぶん伸びている。"
+    },
+    {
+      "id": "ch3-4",
+      "kind": "task",
+      "title": "早送りの合流",
+      "lines": [
+        "北線の工事は問題なかった。本線に合流させよう。main に乗ったまま、`git merge feature/north` だ。"
+      ],
+      "body": [
+        "main の駅が、北線の駅の **祖先**（たどっていけば着く前の駅）なら、合流は札を先へ進めるだけで済む。これを **早送り**（fast-forward）という。新しい駅は建たない。",
+        "合流したあと、`git log --oneline --graph --all` で文字の路線図を見てみよう（`--all` は全部の札、`--graph` は線）。"
+      ],
+      "setup": [
+        "git init",
+        "echo \"中央\" > route.txt", "git add route.txt", "git commit -m \"本線を開く：中央\"",
+        "echo \"川辺\" >> route.txt", "git commit -am \"本線に川辺を足す\"",
+        "git switch -c feature/north",
+        "echo \"北口\" > north.txt", "git add north.txt", "git commit -m \"北線：北口駅を作る\"",
+        "git switch main"
+      ],
+      "carry": ["git switch main"],
+      "cmds": [
+        { "cmd": "git merge feature/north", "note": "合流（Fast-forward と出る）" },
+        { "cmd": "git log --oneline --graph --all", "note": "文字の路線図" }
+      ],
+      "goals": [
+        { "type": "same", "a": "main", "b": "feature/north", "label": "main を feature/north と同じ駅まで進める" },
+        { "type": "headParents", "count": 1, "label": "合流駅は建てない（早送り）" },
+        { "type": "onBranch", "name": "main", "label": "main に乗っている" }
+      ],
+      "hints": [
+        "合流させたい札の名前を、main に乗ったまま merge に渡す。",
+        "git merge 札の名前",
+        "git merge feature/north"
+      ],
+      "solution": ["git merge feature/north", "git log --oneline --graph --all"],
+      "done": "札が1つ進んだだけで、路線は1本のままだ。これが早送り。"
+    },
+    {
+      "id": "ch3-5",
+      "kind": "task",
+      "title": "3方向の合流",
+      "lines": [
+        "南線（feature/south）にも駅が建った。ところが、その間に本線にも「山手」駅が建った。線路が二股に分かれている。これを合流させろ。"
+      ],
+      "body": [
+        "両方の線に新しい駅があると、早送りはできない。Git は、分かれた駅（**共通の祖先**）・こちら・あちらの3つを比べて中身を合わせ、**親が2つある駅**（合流駅）を建てる。これを3方向の合流という。",
+        "合流駅のメッセージは自動で `Merge branch 'feature/south'` になる。路線図では二重丸の駅だ。"
+      ],
+      "setup": [
+        "git init",
+        "echo \"中央\" > route.txt", "git add route.txt", "git commit -m \"本線を開く：中央\"",
+        "echo \"川辺\" >> route.txt", "git commit -am \"本線に川辺を足す\"",
+        "git switch -c feature/north",
+        "echo \"北口\" > north.txt", "git add north.txt", "git commit -m \"北線：北口駅を作る\"",
+        "git switch main", "git merge feature/north",
+        "git switch -c feature/south",
+        "echo \"南口\" > south.txt", "git add south.txt", "git commit -m \"南線：南口駅を作る\"",
+        "git switch main",
+        "echo \"山手\" >> route.txt", "git commit -am \"本線に山手を足す\""
+      ],
+      "carry": [
+        "git switch main",
+        "git switch -c feature/south",
+        "echo \"南口\" > south.txt", "git add south.txt", "git commit -m \"南線：南口駅を作る\"",
+        "git switch main",
+        "echo \"山手\" >> route.txt", "git commit -am \"本線に山手を足す\""
+      ],
+      "cmds": [
+        { "cmd": "git log --oneline --graph --all", "note": "二股を見る" },
+        { "cmd": "git merge feature/south", "note": "3方向の合流" },
+        { "cmd": "git log --oneline --graph --all", "note": "合流駅ができた" }
+      ],
+      "goals": [
+        { "type": "ancestor", "a": "feature/south", "b": "main", "label": "feature/south を main に合流させる" },
+        { "type": "headParents", "count": 2, "label": "合流駅（親が2つの駅）を建てる" },
+        { "type": "onBranch", "name": "main", "label": "main に乗っている" }
+      ],
+      "hints": [
+        "やることは早送りのときと同じ。結果が違うだけだ。",
+        "git merge 札の名前",
+        "git merge feature/south"
+      ],
+      "solution": ["git merge feature/south", "git log --oneline --graph --all"],
+      "done": "文字の路線図の `|\\` と `|/` が、分かれて、また合わさった線だ。"
+    },
+    {
+      "id": "ch3-6",
+      "kind": "task",
+      "title": "信号の衝突",
+      "lines": [
+        "厄介な知らせだ。始発の時刻を、時刻の工事（feature/time）では 6:00 に、本線では 5:30 に、同じ行を別々に書き換えた。",
+        "合流させると信号が衝突する。どちらを通すか、君が決めろ。本線の 5:30 を通すことにしよう。"
+      ],
+      "body": [
+        "同じファイルの同じ行を両方の線が変えていると、Git はどちらを残すか決められず、合流が途中で止まる。これが **コンフリクト**（衝突）だ。",
+        "衝突したファイルには、印が書き込まれる。",
+        { "code": "<<<<<<< HEAD\n中央 始発 5:30\n=======\n中央 始発 6:00\n>>>>>>> feature/time" },
+        "`<<<<<<<` から `=======` までがこちら（HEAD）、`>>>>>>>` までがあちら。印の行を消して、残したい中身だけにして保存する。",
+        "解き方：①`git status` で衝突したファイルを見る → ②`edit route.txt`（か右の3つの場所でファイル名を押す）で直して保存 → ③`git add route.txt` で「解いた」と知らせる → ④`git commit` で合流駅を建てる。",
+        { "note": "やめたくなったら `git merge --abort` で、合流を始める前に戻れる。" }
+      ],
+      "setup": [
+        "git init",
+        "echo \"中央\" > route.txt", "git add route.txt", "git commit -m \"本線を開く：中央\"",
+        "echo \"川辺\" >> route.txt", "git commit -am \"本線に川辺を足す\"",
+        "git switch -c feature/north",
+        "echo \"北口\" > north.txt", "git add north.txt", "git commit -m \"北線：北口駅を作る\"",
+        "git switch main", "git merge feature/north",
+        "git switch -c feature/south",
+        "echo \"南口\" > south.txt", "git add south.txt", "git commit -m \"南線：南口駅を作る\"",
+        "git switch main",
+        "echo \"山手\" >> route.txt", "git commit -am \"本線に山手を足す\"",
+        "git merge feature/south",
+        "git switch -c feature/time",
+        { "write": "route.txt", "text": "中央 始発 6:00\n川辺\n山手\n" },
+        "git commit -am \"始発を 6:00 にする\"",
+        "git switch main",
+        { "write": "route.txt", "text": "中央 始発 5:30\n川辺\n山手\n" },
+        "git commit -am \"始発を 5:30 にする\""
+      ],
+      "carry": [
+        "git switch main",
+        "git switch -c feature/time",
+        { "write": "route.txt", "text": "中央 始発 6:00\n川辺\n山手\n" },
+        "git commit -am \"始発を 6:00 にする\"",
+        "git switch main",
+        { "write": "route.txt", "text": "中央 始発 5:30\n川辺\n山手\n" },
+        "git commit -am \"始発を 5:30 にする\""
+      ],
+      "cmds": [
+        { "cmd": "git merge feature/time", "note": "CONFLICT と出る" },
+        { "cmd": "git status", "note": "both modified" },
+        { "cmd": "edit route.txt", "note": "印を消して直す" },
+        { "cmd": "git add route.txt", "note": "解いたと知らせる" },
+        { "cmd": "git commit -m \"始発の衝突を解く：5:30 にする\"", "note": "合流駅を建てる" }
+      ],
+      "goals": [
+        { "type": "ancestor", "a": "feature/time", "b": "main", "label": "feature/time を main に合流させる" },
+        { "type": "headLacks", "path": "route.txt", "text": "<<<<<<<", "label": "衝突の印を消してから駅を建てる" },
+        { "type": "headHas", "path": "route.txt", "text": "5:30", "label": "始発は 5:30 を通す" },
+        { "type": "noMerge", "label": "合流を終える（衝突の残りがない）" }
+      ],
+      "hints": [
+        "merge が止まったら、ファイルを直して、add して、commit する。",
+        "git merge feature/time → edit route.txt（印の3行と 6:00 の行を消す）→ git add route.txt → git commit -m \"…\"",
+        "1行目を「中央 始発 5:30」だけにして保存 → git add route.txt → git commit -m \"始発の衝突を解く：5:30 にする\""
+      ],
+      "solution": [
+        "git merge feature/time",
+        { "write": "route.txt", "text": "中央 始発 5:30\n川辺\n山手\n" },
+        "git add route.txt",
+        "git commit -m \"始発の衝突を解く：5:30 にする\""
+      ],
+      "done": "信号の衝突をさばいた。Git は「どちらが正しいか」は決めない。決めるのは、いつも人だ。"
+    },
+    {
+      "id": "ch3-7",
+      "kind": "task",
+      "title": "札を片付ける",
+      "lines": [
+        "合流の済んだ札が3枚残っている。用済みの札を外して、札の一覧を見やすくしよう。"
+      ],
+      "body": [
+        "`git branch -d 名前` で札を外す。外すのは札だけで、**駅は消えない**。合流済みなら、main からたどれる。",
+        "まだ合流していない札を `-d` で外そうとすると、Git が止めてくれる（駅が迷子になるので）。それでも外すなら `-D`（大文字）だが、使う前に一度考える。",
+        "乗っている札は外せない。外す前に main に乗っておく。"
+      ],
+      "setup": [
+        "git init",
+        "echo \"中央\" > route.txt", "git add route.txt", "git commit -m \"本線を開く：中央\"",
+        "echo \"川辺\" >> route.txt", "git commit -am \"本線に川辺を足す\"",
+        "git switch -c feature/north",
+        "echo \"北口\" > north.txt", "git add north.txt", "git commit -m \"北線：北口駅を作る\"",
+        "git switch main", "git merge feature/north",
+        "git switch -c feature/south",
+        "echo \"南口\" > south.txt", "git add south.txt", "git commit -m \"南線：南口駅を作る\"",
+        "git switch main",
+        "echo \"山手\" >> route.txt", "git commit -am \"本線に山手を足す\"",
+        "git merge feature/south",
+        "git switch -c feature/time",
+        { "write": "route.txt", "text": "中央 始発 6:00\n川辺\n山手\n" },
+        "git commit -am \"始発を 6:00 にする\"",
+        "git switch main",
+        { "write": "route.txt", "text": "中央 始発 5:30\n川辺\n山手\n" },
+        "git commit -am \"始発を 5:30 にする\"",
+        "git merge feature/time",
+        { "write": "route.txt", "text": "中央 始発 5:30\n川辺\n山手\n" },
+        "git add route.txt",
+        "git commit -m \"始発の衝突を解く：5:30 にする\""
+      ],
+      "carry": [],
+      "cmds": [
+        { "cmd": "git branch", "note": "札の一覧" },
+        { "cmd": "git branch -d feature/north feature/south feature/time", "note": "3枚まとめて外す" },
+        { "cmd": "git branch", "note": "main だけ" },
+        { "cmd": "git log --oneline --graph", "note": "駅は残っている" }
+      ],
+      "goals": [
+        { "type": "onlyBranches", "names": ["main"], "label": "札を main だけにする" },
+        { "type": "hasSubject", "re": "^南線：南口駅を作る$", "branch": "main", "label": "支線の駅は main からたどれるまま" }
+      ],
+      "hints": [
+        "合流済みの札は、安全な -d で外せる。",
+        "git branch -d 札の名前（いくつ並べてもよい）",
+        "git branch -d feature/north feature/south feature/time"
+      ],
+      "solution": ["git switch main", "git branch -d feature/north feature/south feature/time"],
+      "done": "札を外しても、路線図の駅はそのまま。札は道案内の名札にすぎない。"
+    },
+    {
+      "id": "ch3-8",
+      "kind": "quiz",
+      "title": "確認：札を外すと",
+      "lines": ["最後の確認だ。"],
+      "question": "合流の済んだ札を git branch -d で外した。その札が指していた駅（コミット）はどうなる？",
+      "choices": [
+        { "text": "残る。main からたどれる", "correct": true, "why": "そのとおり。札は駅を指す名札にすぎない。合流済みなら、駅は main の路線の一部だ。" },
+        { "text": "駅も一緒に消える", "why": "札を外しても駅は消えない。合流していない札を -D で外した場合でも、駅は迷子になるだけで、reflog から救える。" },
+        { "text": "GitHub からも消える", "why": "手元の札を外しても、本社の札はそのまま。本社の札を外すのは別のコマンドだ（4章）。" }
+      ]
+    },
+    {
+      "id": "ch3-real",
+      "kind": "real",
+      "title": "実地：練習用のリポジトリで衝突を起こして解く",
+      "lines": [
+        "最後の実地だ。練習用のリポジトリ（branchline-practice）で、わざと衝突を起こし、自分の手で解いてもらう。"
+      ],
+      "steps": [
+        { "text": "練習用のリポジトリに入り、残りがないか確かめる。", "cmd": "cd ~/branchline-practice && git status" },
+        { "text": "札を作って乗り換える。", "cmd": "git switch -c feature/hello" },
+        { "text": "エディタで README.md の1行目を書き換えて保存し、駅を建てる。", "cmd": "git commit -am \"README の1行目を変える（支線）\"" },
+        { "text": "本線に戻る（本線の名前が master なら master）。", "cmd": "git switch main" },
+        { "text": "README.md の同じ1行目を、さっきと違う文に書き換えて保存し、駅を建てる。", "cmd": "git commit -am \"README の1行目を変える（本線）\"" },
+        { "text": "合流させる。CONFLICT と出れば成功（衝突が起きた）。", "cmd": "git merge feature/hello" },
+        { "text": "エディタで README.md を開き、<<<<<<< ======= >>>>>>> の印を消して、残したい文だけにして保存する。" },
+        { "text": "解いたと知らせて、合流駅を建てる。--no-edit を付けると、メッセージを書くエディタが開かずに済む。", "cmd": "git add README.md && git commit --no-edit" },
+        { "text": "文字の路線図を出し、全部コピーして下に貼る。", "cmd": "git log --oneline --graph --all" }
+      ],
+      "command": "git log --oneline --graph --all",
+      "check": "merge",
+      "privacy": "貼った文字は、この画面で読むだけで保存しません。",
+      "after": "合流が済んだら、git branch -d feature/hello で札を片付けておこう。"
+    }
+  ]
+}

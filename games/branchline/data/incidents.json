@@ -1,0 +1,226 @@
+{
+  "intro": "事故が起きた状態から始まる。目標を満たせば抜け出せたことになる。やり方は一つとは限らない。抜け出したあとに、ほかのやり方と、どれが安全かを見せる。",
+  "incidents": [
+    {
+      "id": "detached-commit",
+      "title": "札なし運行のまま駅を建てた",
+      "level": 1,
+      "ch": "ch3",
+      "story": [
+        "昔の駅を見に行こうと、駅番号で乗り換えた（git checkout 駅番号）。そのまま臨時便の駅を2つ建ててしまった。",
+        "プロンプトに札の名前がなく、駅番号が出ている。列車が札に乗っていない「札なし運行」（detached HEAD）だ。このまま別の札に乗り換えると、臨時便の駅は迷子になる。"
+      ],
+      "setup": [
+        "git init",
+        "echo \"中央\" > route.txt", "git add route.txt", "git commit -m \"本線を開く：中央\"",
+        "echo \"川辺\" >> route.txt", "git commit -am \"本線に川辺を足す\"",
+        "echo \"山手\" >> route.txt", "git commit -am \"本線に山手を足す\"",
+        "git checkout HEAD~1",
+        "echo \"臨時\" > extra.txt", "git add extra.txt", "git commit -m \"臨時便を作る\"",
+        "echo \"臨時 21:00\" >> extra.txt", "git commit -am \"臨時便に時刻を足す\"",
+        "clear"
+      ],
+      "goals": [
+        { "type": "attached", "label": "札に乗る（札なし運行をやめる）" },
+        { "type": "hasSubject", "re": "^臨時便に時刻を足す$", "label": "臨時便の2駅を、札からたどれるようにする" }
+      ],
+      "hints": [
+        "今いる駅に札を付ければ、駅は迷子にならない。",
+        "git switch -c 新しい札の名前",
+        "git switch -c extra"
+      ],
+      "solution": ["git switch -c extra"],
+      "alternatives": [
+        { "cmds": ["git switch -c extra"], "text": "今の駅に札を作って、そのまま乗る。いちばん手早く安全。", "safe": true },
+        { "cmds": ["git branch extra", "git switch extra"], "text": "札を作ってから乗る。上と同じ結果。", "safe": true },
+        { "cmds": ["git switch main", "git reflog", "git branch extra 駅番号"], "text": "先に main へ戻ってしまっても、reflog で臨時便の駅番号を探して札を付ければ救える。", "safe": true }
+      ],
+      "lesson": "昔の駅を見るだけなら札なし運行でかまわない。駅を建てるつもりなら、先に git switch -c で札を作ってから。"
+    },
+    {
+      "id": "commit-on-main",
+      "title": "main に直接建ててしまった",
+      "level": 1,
+      "ch": "ch3",
+      "story": [
+        "北線の工事は feature/north の札でやる決まりだった。ところが main に乗ったまま「北線：工事を始める」駅を建ててしまった。",
+        "まだ本社（GitHub）には届けていない。main を元に戻し、この駅を feature/north へ移せ。"
+      ],
+      "setup": [
+        "git init",
+        "echo \"中央\" > route.txt", "git add route.txt", "git commit -m \"本線を開く：中央\"",
+        "echo \"川辺\" >> route.txt", "git commit -am \"本線に川辺を足す\"",
+        "echo \"北口（工事中）\" > north.txt", "git add north.txt", "git commit -m \"北線：工事を始める\"",
+        "clear"
+      ],
+      "goals": [
+        { "type": "tipSubject", "branch": "feature/north", "re": "^北線：工事を始める$", "label": "feature/north の先頭が「北線：工事を始める」" },
+        { "type": "noSubject", "branch": "main", "re": "^北線", "label": "main から北線の駅がなくなる" },
+        { "type": "clean", "label": "作業フォルダに残りがない" }
+      ],
+      "hints": [
+        "先に今の駅に札を付けて駅を守り、それから main の札だけを1駅戻す。",
+        "git branch feature/north → git reset --hard HEAD~1",
+        "git branch feature/north → git reset --hard HEAD~1 → git switch feature/north"
+      ],
+      "solution": ["git branch feature/north", "git reset --hard HEAD~1", "git switch feature/north"],
+      "alternatives": [
+        { "cmds": ["git branch feature/north", "git reset --hard HEAD~1", "git switch feature/north"], "text": "札で駅を守ってから、main だけ戻す。順番が大事（先に reset すると駅が迷子になる）。", "safe": true },
+        { "cmds": ["git switch -c feature/north", "git branch -f main HEAD~1"], "text": "北線の札に乗ってから、main の札を力ずくで1駅前へ動かす。乗っていない札なら作業フォルダに触らずに動かせる。", "safe": true },
+        { "cmds": ["git revert HEAD"], "text": "もし本社に届けたあとなら、reset はしない。main では revert で打ち消し、北線の工事は別の札でやり直す。", "safe": true }
+      ],
+      "lesson": "駅を建てる前に、プロンプトの札の名前を見るくせを。まだ本社に出していなければ、札の付け替えで直せる。"
+    },
+    {
+      "id": "deleted-branch",
+      "title": "合流前の札を消してしまった",
+      "level": 2,
+      "ch": "ch3",
+      "story": [
+        "実験の札 experiment を片付けようとして、git branch -D experiment と打った。まだ合流していなかったのに。",
+        "実験の駅が2つ、どの札からもたどれなくなった。路線図の点線の駅がそれだ。札を元どおりに付け直せ。"
+      ],
+      "setup": [
+        "git init",
+        "echo \"中央\" > route.txt", "git add route.txt", "git commit -m \"本線を開く：中央\"",
+        "git switch -c experiment",
+        "echo \"実験 1\" > test.txt", "git add test.txt", "git commit -m \"実験：1つめ\"",
+        "echo \"実験 2\" >> test.txt", "git commit -am \"実験：2つめ\"",
+        "git switch main",
+        "git branch -D experiment",
+        "clear"
+      ],
+      "goals": [
+        { "type": "tipSubject", "branch": "experiment", "re": "^実験：2つめ$", "label": "札 experiment を、実験の2つめの駅に付け直す" }
+      ],
+      "hints": [
+        "札は消えても、列車が通った記録（reflog）に駅番号が残っている。",
+        "git reflog で「実験：2つめ」の駅番号を探し、git branch experiment 駅番号",
+        "git branch experiment HEAD@{1}（reflog の HEAD@{1} が実験の2つめ）"
+      ],
+      "solution": ["git reflog", "git branch experiment HEAD@{1}"],
+      "alternatives": [
+        { "cmds": ["git reflog", "git branch experiment 駅番号"], "text": "reflog で番号を探して、札を付け直す。番号は路線図の点線の駅を押しても分かる。", "safe": true },
+        { "cmds": ["git branch experiment HEAD@{1}"], "text": "HEAD@{1}（1つ前に列車がいた所）で指してもよい。どれが何かは reflog で確かめてから。", "safe": true }
+      ],
+      "lesson": "-d は合流していない札を外させない安全装置つき。-D はその装置を外す。消しても reflog から救えるが、それは手元の PC の中だけの話。"
+    },
+    {
+      "id": "stuck-merge",
+      "title": "合流の途中で止まっている",
+      "level": 2,
+      "ch": "ch3",
+      "story": [
+        "朝来てみると、ターミナルのプロンプトに MERGING と出ている。昨日の自分が、衝突した合流を放り出して帰ったらしい。",
+        "このままでは新しい駅を建てられない。合流を最後までやり切るか、合流をやめて元に戻るか、どちらかで抜け出せ。"
+      ],
+      "setup": [
+        "git init",
+        "echo \"中央\" > route.txt", "git add route.txt", "git commit -m \"本線を開く：中央\"",
+        "git switch -c feature/time",
+        "echo \"中央 始発 6:00\" > route.txt", "git commit -am \"始発を 6:00 にする\"",
+        "git switch main",
+        "echo \"中央 始発 5:30\" > route.txt", "git commit -am \"始発を 5:30 にする\"",
+        "git merge feature/time",
+        "clear"
+      ],
+      "goals": [
+        { "type": "noMerge", "label": "合流の途中の状態を終える" },
+        { "type": "clean", "label": "作業フォルダに衝突の残りがない" },
+        { "type": "headLacks", "path": "route.txt", "text": "<<<<<<<", "label": "衝突の印を駅に入れない" }
+      ],
+      "hints": [
+        "まず git status で様子を見る。やり切るなら直して add して commit、やめるなら --abort。",
+        "git merge --abort（やめる）か、edit route.txt → git add route.txt → git commit（やり切る）",
+        "git merge --abort"
+      ],
+      "solution": ["git status", "git merge --abort"],
+      "solutions": [
+        ["git merge --abort"],
+        [{ "write": "route.txt", "text": "中央 始発 5:30\n" }, "git add route.txt", "git commit -m \"始発の衝突を解く\""]
+      ],
+      "alternatives": [
+        { "cmds": ["git merge --abort"], "text": "合流をやめて、始める前の状態に戻る。迷ったらこれ。あとで落ち着いてやり直せる。", "safe": true },
+        { "cmds": ["edit route.txt", "git add route.txt", "git commit --no-edit"], "text": "印を消して中身を決め、合流をやり切る。どちらを通すか決まっているならこれ。", "safe": true },
+        { "cmds": ["git reset --hard"], "text": "これでも抜け出せるが、まだコミットしていない書き換えも全部消える。最後の手段。", "safe": false }
+      ],
+      "lesson": "止まったら、まず git status。今が何の途中で、何をすれば抜けられるかを、Git が英語で教えてくれる。"
+    },
+    {
+      "id": "reset-hard-oops",
+      "title": "reset --hard で駅を消してしまった",
+      "level": 2,
+      "ch": "ch2",
+      "story": [
+        "1駅戻すつもりで git reset --hard HEAD~2 と打ってしまった。今日建てた2駅「6:30 の便を足す」「7:00 の便を足す」が路線図から消えた。",
+        "まだ何も打っていない。今日の2駅を main に取り戻せ。"
+      ],
+      "setup": [
+        "git init",
+        "echo \"始発 6:00\" > timetable.txt", "git add timetable.txt", "git commit -m \"時刻表を作る\"",
+        "echo \"二本目 6:30\" >> timetable.txt", "git commit -am \"6:30 の便を足す\"",
+        "echo \"三本目 7:00\" >> timetable.txt", "git commit -am \"7:00 の便を足す\"",
+        "git reset --hard HEAD~2",
+        "clear"
+      ],
+      "goals": [
+        { "type": "tipSubject", "branch": "main", "re": "^7:00 の便を足す$", "label": "main の先頭を「7:00 の便を足す」に戻す" },
+        { "type": "clean", "label": "作業フォルダに残りがない" }
+      ],
+      "hints": [
+        "札を戻しただけなので、駅は台帳に残っている。列車の運行記録を見る。",
+        "git reflog で reset の前の位置を探し、git reset --hard でそこへ戻る。",
+        "git reflog → git reset --hard HEAD@{1}"
+      ],
+      "solution": ["git reflog", "git reset --hard HEAD@{1}"],
+      "alternatives": [
+        { "cmds": ["git reflog", "git reset --hard HEAD@{1}"], "text": "reset の前の位置へ、もう一度 reset で戻る。", "safe": true },
+        { "cmds": ["git reset --hard ORIG_HEAD"], "text": "ORIG_HEAD は、reset や merge の直前にいた駅を覚えている。直後ならこれでも戻れる。", "safe": true },
+        { "cmds": ["git merge 駅番号"], "text": "消えた駅は今の駅の子孫なので、駅番号を merge すると早送りで戻る。", "safe": true }
+      ],
+      "lesson": "駅（コミット）は札を戻しても消えない。消えるのは、まだ駅にしていない書き換えのほう。reset --hard の前には git status を。"
+    },
+    {
+      "id": "secret-committed",
+      "title": "鍵のファイルを駅に入れてしまった",
+      "level": 3,
+      "ch": "ch1",
+      "story": [
+        "設定を足した駅に、うっかり .env（合言葉を書いておくファイル）まで入れてしまった。中身は練習用の作り物だが、本物なら大事故だ。",
+        "幸い、まだ本社（GitHub）には届けていない。.env を駅から外し、二度と入らないようにしろ。ファイル自体は手元に残す。"
+      ],
+      "setup": [
+        "git init",
+        "echo \"# 練習の路線\" > README.md", "git add README.md", "git commit -m \"最初の駅：README を置く\"",
+        "echo \"color=blue\" > settings.txt",
+        "echo \"API_KEY=practice-dummy-0000\" > .env",
+        "git add .",
+        "git commit -m \"設定を足す\"",
+        "clear"
+      ],
+      "goals": [
+        { "type": "neverTracked", "path": ".env", "label": "どの駅にも .env が入っていない" },
+        { "type": "ignored", "path": ".env", "label": ".gitignore で .env を無視する（ファイルは手元に残す）" },
+        { "type": "tracked", "path": "settings.txt", "label": "settings.txt は駅に入ったまま" },
+        { "type": "clean", "label": "git status に何も残らない" }
+      ],
+      "hints": [
+        "ステージからだけ外し（--cached）、無視の決まりを書いて、直前の駅を建て直す。",
+        "git rm --cached .env → echo \".env\" > .gitignore → git add .gitignore → git commit --amend -m \"…\"",
+        "git rm --cached .env → echo \".env\" > .gitignore → git add .gitignore → git commit --amend -m \"設定を足す（.env は入れない）\""
+      ],
+      "solution": [
+        "git rm --cached .env",
+        "echo \".env\" > .gitignore",
+        "git add .gitignore",
+        "git commit --amend -m \"設定を足す（.env は入れない）\""
+      ],
+      "alternatives": [
+        { "cmds": ["git rm --cached .env", "echo \".env\" > .gitignore", "git add .gitignore", "git commit --amend"], "text": "直前の駅を建て直す。まだ本社に出していないときだけ使える。", "safe": true },
+        { "cmds": ["git reset --soft HEAD~1", "git restore --staged .env", "echo \".env\" > .gitignore", "git add .gitignore", "git commit -m \"…\""], "text": "札を1駅戻して、ホームから .env を降ろしてから建て直す。結果は同じ。", "safe": true },
+        { "cmds": ["（本社に出したあと）鍵を無効にして作り直す"], "text": "本社に届けたあとなら、履歴から消すより先に、その鍵を発行元で無効にする。公開された鍵は、もう漏れたものとして扱う。", "safe": true }
+      ],
+      "lesson": "鍵や合言葉は、最初から .gitignore に書いておく。もし本社に出してしまったら、まず鍵を無効にする。履歴の掃除はそのあと（8章）。"
+    }
+  ]
+}

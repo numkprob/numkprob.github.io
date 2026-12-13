@@ -31,7 +31,7 @@ export function titleScreen(game) {
     h('header', { class: 'title__head' },
       h('p', { class: 'title__kicker' }, 'Git と GitHub を学ぶ路線図のゲーム'),
       h('h1', { class: 'title__name', tabindex: '-1' }, 'Branch Line'),
-      h('p', { class: 'title__ja' }, '分岐線', h('span', { class: 'tmp' }, '（仮）')),
+      h('p', { class: 'title__ja' }, '分岐線'),
     ),
 
     game.loadError && h('p', { class: 'notice notice--error', role: 'alert' },
@@ -52,7 +52,7 @@ export function titleScreen(game) {
 
     h('footer', { class: 'title__foot' },
       h('a', { class: 'link-back', href: '../../' }, '← ポートフォリオへ'),
-      h('span', { class: 'title__ver' }, '段階1（練習場）'),
+      h('span', { class: 'title__ver' }, '段階2（0〜3章）'),
     ),
   );
 }

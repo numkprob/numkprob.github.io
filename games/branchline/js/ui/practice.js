@@ -1,175 +1,37 @@
 // ============================================================
 // 練習場（段階1）：自由にコマンドを打って、路線図と3つの場所の動きを確かめる画面
-//   左：使い方と早見表　中央：ターミナルとエディタ　右：路線図と3つの場所（設計書 4.2）
+//   左：使い方と早見表　中央と右：作業台（bench.js。ターミナル・エディタ・路線図・3つの場所）
 //   スマホ幅では、上のタブで切り替える。
 // 練習場の中身（ファイル・リポジトリ・打ったコマンド）は、セーブ（state.practice）に入る。
 // ============================================================
 
 import { h, confirmDialog, toast } from './dom.js';
-import { createTerminal } from './terminal.js';
-import { createEditor } from './editor.js';
-import { renderRailmap } from './railmap.js';
-import { renderAreas } from './areas.js';
+import { createBench, createTabs, focusTerminalLater } from './bench.js';
+import { chiefBox } from './chief.js';
 import { Sandbox } from '../git/shell.js';
 import { displayPath } from '../git/fs.js';
-import { sfx } from '../core/sfx.js';
-
-const TABS = [
-  { id: 'guide', label: '説明' },
-  { id: 'term', label: 'ターミナル' },
-  { id: 'map', label: '路線図' },
-];
 
 export function practiceScreen(game) {
   const sandbox = new Sandbox(game.state.practice ?? null);
-  const seen = new Set();
-  let selected = null;
-  let view = null;
-
-  // ---------- 右：路線図と3つの場所 ----------
-  const where = h('p', { class: 'yard__where' });
-  const mapScroll = h('div', { class: 'railmap__scroll', tabindex: '-1' });
-  const detail = h('div', { class: 'railmap__detail', 'aria-live': 'polite' });
-  const areasBox = h('div', { class: 'yard__areas' });
-  const reflogList = h('ol', { class: 'reflog-mini' });
-
-  // ---------- 中央：エディタとターミナル ----------
-  const editor = createEditor({
+  let root = null;
+  const tabs = createTabs(() => root, { onTerm: () => bench.terminal.focus() });
+  const bench = createBench({
     sandbox,
-    onSaved: async (abs) => {
-      terminal.note(`（エディタ）${displayPath(abs)} を保存しました。`);
-      sfx.play('ok');
-      await afterChange();
+    showTab: (id) => tabs.set(id),
+    onChange: () => {
+      game.state.practice = sandbox.toJSON();
+      game.save();
     },
   });
-  const terminal = createTerminal({
-    sandbox,
-    onRan: async (result) => {
-      for (const e of result.effects) if (e.open) editor.open(e.open);
-      const before = countStations(view);
-      await afterChange();
-      const after = countStations(view);
-      if (after > before) sfx.play('depart');
-      else if (result.lines.some((l) => l.text.startsWith('CONFLICT'))) sfx.play('error');
-      editor.reload();
-    },
-  });
-
-  /** 打ったあと・保存したあと：セーブして図を描き直す */
-  async function afterChange() {
-    game.state.practice = sandbox.toJSON();
-    game.save();
-    await refresh();
-  }
-
-  async function refresh() {
-    view = await sandbox.view();
-    const repo = view.repo;
-    if (repo) {
-      const head = repo.head;
-      fill(where,
-        h('span', {}, '路線網 ', h('span', { class: 'mono' }, repo.rootDisplay)),
-        h('span', {}, ' ／ 列車（HEAD）：',
-          head.detached
-            ? h('strong', { class: 'is-detached' }, `札なし運行 ${head.hash.slice(0, 7)}`)
-            : h('strong', {}, head.branch, head.hash ? ` の駅 ${head.hash.slice(0, 7)}` : '（まだ駅なし）')),
-        repo.mergeHead ? h('span', { class: 'badge badge--danger' }, '合流の途中') : null,
-      );
-    } else {
-      where.textContent = `今いるフォルダ ${displayPath(view.cwd)}（リポジトリではありません）`;
-    }
-
-    const prevScroll = mapScroll.scrollLeft;
-    const hadMap = !!mapScroll.firstElementChild;
-    mapScroll.replaceChildren(renderRailmap(view, { seen, selected, onPick: pick }));
-    // HEAD の駅が見えるように横に送る（最初と、HEAD が見えないとき）
-    requestAnimationFrame(() => {
-      const headEl = mapScroll.querySelector('.is-head circle.railmap__dot, .railmap__ghost circle');
-      if (!headEl) return;
-      const cx = Number(headEl.getAttribute('cx'));
-      const svg = mapScroll.querySelector('svg');
-      const vb = svg.viewBox.baseVal;
-      const px = cx - vb.x;
-      const visible = px > prevScroll + 40 && px < prevScroll + mapScroll.clientWidth - 40;
-      mapScroll.scrollLeft = hadMap && visible ? prevScroll : Math.max(0, px - mapScroll.clientWidth * 0.6);
-    });
-
-    areasBox.replaceChildren(renderAreas(view, { onOpen: (p) => openFile(`${repo.root}/${p}`) }));
-
-    reflogList.replaceChildren(...(repo?.reflog ?? []).map((e, k) => h('li', {},
-      h('span', { class: 'mono reflog-mini__hash' }, e.to.slice(0, 7)),
-      h('span', { class: 'mono reflog-mini__at' }, `HEAD@{${k}}`),
-      h('span', { class: 'reflog-mini__msg' }, e.msg),
-    )));
-    if (!repo?.reflog.length) reflogList.replaceChildren(h('li', { class: 'reflog-mini__empty' }, 'まだ記録がありません（駅を建てたり乗り換えたりすると残ります）'));
-
-    renderDetail();
-  }
-
-  function pick(node) {
-    selected = selected === node.hash ? null : node.hash;
-    mapScroll.querySelectorAll('.railmap__stn').forEach((g) => g.classList.remove('is-selected'));
-    if (selected) [...mapScroll.querySelectorAll('.railmap__stn')].find((g) => g.getAttribute('aria-label')?.includes(node.short))?.classList.add('is-selected');
-    renderDetail();
-  }
-
-  function renderDetail() {
-    const c = view?.repo?.commits.find((x) => x.hash === selected);
-    if (!c) {
-      detail.replaceChildren(h('p', { class: 'railmap__hint' }, '駅を押すと、その駅（コミット）の中身が出ます。'));
-      return;
-    }
-    const branches = view.repo.branches.filter((b) => b.hash === c.hash).map((b) => b.name);
-    fill(detail,
-      h('p', { class: 'railmap__dtitle' },
-        h('span', { class: 'mono' }, c.hash.slice(0, 7)), ` 「${c.subject}」`,
-        c.parents.length > 1 ? h('span', { class: 'badge' }, '合流駅') : null,
-        c.lost ? h('span', { class: 'badge badge--danger' }, '迷子の駅') : null),
-      h('dl', { class: 'railmap__dl' },
-        h('dt', {}, '駅番号'), h('dd', { class: 'mono' }, c.hash),
-        h('dt', {}, '親の駅'), h('dd', { class: 'mono' }, c.parents.length ? c.parents.map((p) => p.slice(0, 7)).join('、') : 'なし（始発駅）'),
-        h('dt', {}, '札'), h('dd', {}, branches.length ? branches.join('、') : 'なし'),
-      ),
-      c.lost ? h('p', { class: 'railmap__hint' },
-        'どの札からも HEAD からもたどれない駅です。台帳には残っているので、', h('code', {}, `git branch rescue ${c.hash.slice(0, 7)}`),
-        ' で札を付けると救えます（番号は git reflog でも見つかります）。') : null,
-      h('div', { class: 'railmap__dactions' },
-        h('button', { type: 'button', class: 'btn btn--ghost btn--small', onclick: () => useCommand(`git show ${c.hash.slice(0, 7)}`) }, 'git show で見る'),
-      ),
-    );
-  }
-
-  function openFile(abs) {
-    editor.open(abs);
-    setTab('term');
-  }
-
-  /** 説明のコマンドを押したら、ターミナルの入力欄に入れる */
-  function useCommand(cmd) {
-    setTab('term');
-    terminal.insert(cmd);
-  }
-
-  // ---------- タブ（スマホ幅） ----------
-  const tabButtons = TABS.map((t) => h('button', {
-    type: 'button', role: 'tab', class: 'yard__tab', id: `yard-tab-${t.id}`, 'aria-controls': `yard-${t.id}`,
-    onclick: () => setTab(t.id),
-  }, t.label));
-  function setTab(id) {
-    root.dataset.tab = id;
-    tabButtons.forEach((b, k) => b.setAttribute('aria-selected', String(TABS[k].id === id)));
-    if (id === 'term' && !window.matchMedia?.('(pointer: coarse)').matches) terminal.focus();
-  }
+  const useCommand = (c) => bench.useCommand(c);
+  const terminal = bench.terminal;
 
   const cmd = (text, note) => h('li', {},
     h('button', { type: 'button', class: 'cmd', onclick: () => useCommand(text) }, text),
     note ? h('span', { class: 'cmd__note' }, note) : null);
 
   const guide = h('aside', { class: 'yard__panel yard__guide', id: 'yard-guide', role: 'tabpanel', 'aria-labelledby': 'yard-tab-guide' },
-    h('div', { class: 'chief chief--small' },
-      h('p', { class: 'chief__name' }, '指令長', h('span', { class: 'tmp' }, '（仮）')),
-      h('p', { class: 'chief__line' }, 'ここは練習場だ。画面の中の模型が動くだけなので、本物の PC のファイルには触らない。壊しても「最初に戻す」で元どおりだ。好きなだけ駅を建ててみろ。'),
-    ),
+    chiefBox('ここは練習場だ。画面の中の模型が動くだけなので、本物の PC のファイルには触らない。壊しても「最初に戻す」で元どおりだ。好きなだけ駅を建ててみろ。', { small: true }),
     h('section', { class: 'guide__sec' },
       h('h2', { class: 'guide__title' }, '最初の駅を建てる', h('span', { class: 'guide__ch' }, '1章')),
       h('p', { class: 'guide__lead' }, '押すと入力欄に入ります。Enter で実行。'),
@@ -189,6 +51,7 @@ export function practiceScreen(game) {
       h('ol', { class: 'cmds' },
         cmd('git restore README.md', '書き換えを捨てる'),
         cmd('git restore --staged README.md', 'add を取り消す'),
+        cmd('git revert HEAD', '打ち消しの駅を建てる'),
         cmd('git reset --soft HEAD~1', '札だけ1駅戻す'),
         cmd('git reset --hard HEAD~1', '全部1駅戻す（変更は消える）'),
         cmd('git reflog', '運行記録'),
@@ -221,34 +84,7 @@ export function practiceScreen(game) {
     h('p', { class: 'guide__foot' }, 'help でコマンドの一覧、git help で Git のコマンドの一覧。↑↓ で前のコマンド、Tab で名前の続きを補えます。'),
   );
 
-  const center = h('section', { class: 'yard__panel yard__center', id: 'yard-term', role: 'tabpanel', 'aria-labelledby': 'yard-tab-term' },
-    editor.el,
-    terminal.el,
-    h('div', { class: 'quick', role: 'group', 'aria-label': 'よく使うコマンド' },
-      ['git status', 'git add .', 'git commit -m ""', 'git log --oneline --graph --all', 'git branch', 'ls'].map((t) => h('button', {
-        type: 'button', class: 'quick__btn mono', onclick: () => terminal.insert(t),
-      }, t)),
-    ),
-  );
-
-  const right = h('section', { class: 'yard__panel yard__right', id: 'yard-map', role: 'tabpanel', 'aria-labelledby': 'yard-tab-map' },
-    where,
-    h('div', { class: 'yard__box' },
-      h('h2', { class: 'yard__boxtitle' }, '路線図', h('span', { class: 'yard__en' }, 'commit graph')),
-      h('div', { class: 'railmap' }, mapScroll),
-      detail,
-    ),
-    h('div', { class: 'yard__box' },
-      h('h2', { class: 'yard__boxtitle' }, '3つの場所', h('span', { class: 'yard__en' }, 'working tree / index / HEAD')),
-      areasBox,
-    ),
-    h('details', { class: 'yard__box' },
-      h('summary', { class: 'yard__boxtitle' }, '運行記録（最近の5件）', h('span', { class: 'yard__en' }, 'git reflog')),
-      reflogList,
-    ),
-  );
-
-  const root = h('section', { class: 'screen yard', 'data-tab': 'term' },
+  root = h('section', { class: 'screen yard', 'data-tab': 'term' },
     h('header', { class: 'yard__bar' },
       h('button', { type: 'button', class: 'btn btn--ghost btn--small', onclick: () => game.go('hq') }, '← 指令室へ'),
       h('div', { class: 'yard__heading' },
@@ -257,8 +93,8 @@ export function practiceScreen(game) {
       ),
       h('button', { type: 'button', class: 'btn btn--danger btn--small', onclick: resetYard }, '最初に戻す'),
     ),
-    h('div', { class: 'yard__tabs', role: 'tablist', 'aria-label': '表示の切り替え' }, tabButtons),
-    h('div', { class: 'yard__grid' }, guide, center, right),
+    tabs.el,
+    h('div', { class: 'yard__grid' }, guide, bench.center, bench.right),
   );
 
   async function resetYard() {
@@ -275,28 +111,16 @@ export function practiceScreen(game) {
     game.go('practice', {}, { keepPrevious: true });
   }
 
-  setTab('term');
+  tabs.set('term');
   // 最初のあいさつ
   if (!sandbox.findRepo() && !Object.keys(sandbox.repos).length) {
     terminal.note('（模型）練習場へようこそ。ここは ~/practice という空のフォルダです。git init から始めてみましょう。help で使えるコマンドが出ます。');
   } else {
     terminal.note(`（模型）前回の続きです（${displayPath(sandbox.cwd)}）。git status で今の様子を見られます。`);
   }
-  refresh();
-  // 画面ができたあと、ターミナルに文字を打てるようにする（スマホではキーボードが勝手に出ないように、しない）
-  requestAnimationFrame(() => {
-    if (root.isConnected && !window.matchMedia?.('(pointer: coarse)').matches) terminal.focus();
-  });
+  bench.refresh();
+  focusTerminalLater(root, terminal);
   return root;
-}
-
-/** 中身を入れ替える（null や false は飛ばす） */
-function fill(el, ...children) {
-  el.replaceChildren(...children.filter((c) => c !== null && c !== undefined && c !== false));
-}
-
-function countStations(view) {
-  return view?.repo?.commits.filter((c) => !c.lost).length ?? 0;
 }
 
 // ---------- 早見表の小さな絵 ----------

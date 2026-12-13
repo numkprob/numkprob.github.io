@@ -1,0 +1,259 @@
+// ============================================================
+// 実地ミッションの判定：自分の PC で打ったコマンドの出力を貼ってもらい、読み取って判定する（設計書 4.4）
+// 画面には触らない（npm test で試せる）。
+//
+// 安全の決まり（設計書 4.8）：
+//   - 鍵・トークンらしい文字列が入っていたら、判定もせず、保存もせずに警告する。
+//   - 貼った文字そのものはセーブしない。残すのは判定の結果（合格したか・点検の結果の要点）だけ。
+//     （git config の出力にはメールアドレスが入るため）
+// ============================================================
+
+/** 鍵・トークンらしい文字列の見分け方 */
+const SECRET_PATTERNS = [
+  { re: /\bgh[pousr]_[A-Za-z0-9]{20,}/, name: 'GitHub のトークン（ghp_・gho_ など）' },
+  { re: /\bgithub_pat_[A-Za-z0-9_]{20,}/, name: 'GitHub のトークン（github_pat_）' },
+  { re: /-----BEGIN [A-Z ]*PRIVATE KEY-----/, name: '秘密鍵（-----BEGIN … PRIVATE KEY-----）' },
+  { re: /-----BEGIN [A-Z ]+-----/, name: '鍵や証明書（-----BEGIN …-----）' },
+  { re: /\bglpat-[A-Za-z0-9_-]{20,}/, name: 'GitLab のトークン' },
+  { re: /\bxox[abprs]-[A-Za-z0-9-]{10,}/, name: 'Slack のトークン' },
+  { re: /\bAKIA[0-9A-Z]{16}\b/, name: 'AWS の鍵' },
+  { re: /\bsk-[A-Za-z0-9_-]{20,}/, name: 'API の鍵（sk-）' },
+  { re: /\b(?:password|passwd|token|secret)\s*[=:]\s*\S{6,}/i, name: 'パスワードや合言葉らしい行' },
+  { re: /https?:\/\/[^/\s:@]+:[^/\s@]+@/, name: 'URL に埋め込まれたパスワード' },
+];
+
+/**
+ * 鍵らしい文字列を探す。見つかった種類の名前の一覧を返す（中身は返さない）
+ * @returns {string[]}
+ */
+export function detectSecrets(text) {
+  const found = [];
+  for (const p of SECRET_PATTERNS) {
+    if (p.re.test(text) && !found.includes(p.name)) found.push(p.name);
+  }
+  // 「鍵や証明書」は「秘密鍵」と重なるので、秘密鍵があれば片方だけにする
+  if (found.includes(SECRET_PATTERNS[2].name)) return found.filter((n) => n !== SECRET_PATTERNS[3].name);
+  return found;
+}
+
+/** 貼った文字を行に分ける（Windows の改行・色の印・前後の空白を取る） */
+export function cleanLines(text) {
+  return String(text ?? '')
+    .replace(/\x1b\[[0-9;]*m/g, '')
+    .split(/\r?\n/)
+    .map((l) => l.replace(/\s+$/, ''))
+    .filter((l) => l.trim());
+}
+
+/** プロンプトの行（$ git log … や PS C:\…> git log …）かどうか */
+const isPromptLine = (l) => /^\s*(\$|PS [^>]*>|[^\s]*[>$#]\s*git\s)/.test(l);
+
+// ------------------------------------------------------------
+// git config --global --list（0章）
+// ------------------------------------------------------------
+
+/** "user.name=…" の行を読んで { キー: 値 } にする（--show-origin の "file:…<TAB>" にも対応） */
+export function parseConfigList(text) {
+  const out = {};
+  for (let line of cleanLines(text)) {
+    if (isPromptLine(line)) continue;
+    line = line.replace(/^(file|command line|blob|standard input):[^\t]*\t/, '');
+    const m = line.match(/^\s*([A-Za-z][A-Za-z0-9-]*(?:\.[^=\s]+)*\.[A-Za-z][A-Za-z0-9-]*)=(.*)$/);
+    if (!m) continue;
+    out[normalizeKey(m[1])] = m[2].trim();
+  }
+  return out;
+}
+
+function normalizeKey(key) {
+  const parts = key.split('.');
+  return [parts[0].toLowerCase(), ...parts.slice(1, -1), parts[parts.length - 1].toLowerCase()].join('.');
+}
+
+/** GitHub の公開用メール（ID+名前@users.noreply.github.com か 名前@users.noreply.github.com） */
+export const isNoreplyEmail = (email) => /^[^@\s]+@users\.noreply\.github\.com$/i.test(email ?? '');
+
+/**
+ * 0章：設定の点検。
+ * 合格：名前・メール・既定のブランチ名が設定されている（点検できる状態になっている）。
+ * 公開用メールでない・既定のブランチ名が main でない、は「直すとよいこと」として出す（不合格にはしない）。
+ */
+export function checkConfig(text) {
+  const cfg = parseConfigList(text);
+  const items = [];
+  const name = cfg['user.name'];
+  const email = cfg['user.email'];
+  const branch = cfg['init.defaultbranch'];
+  items.push(name
+    ? { level: 'ok', text: '名前（user.name）が設定されています。' }
+    : { level: 'ng', text: '名前（user.name）がありません。', fix: 'git config --global user.name "あなたの名前（ローマ字でもよい）"' });
+  if (!email) {
+    items.push({ level: 'ng', text: 'メール（user.email）がありません。', fix: 'git config --global user.email "ID+ユーザー名@users.noreply.github.com"' });
+  } else if (isNoreplyEmail(email)) {
+    items.push({ level: 'ok', text: 'メールは GitHub の公開用メール（users.noreply.github.com）です。公開リポジトリに載っても大丈夫です。' });
+  } else {
+    items.push({
+      level: 'warn',
+      text: 'メールは公開用ではありません。コミットに刻まれ、公開リポジトリでは誰でも読めます。公開するリポジトリでは、GitHub の公開用メールに替えるのがおすすめです（GitHub の Settings → Emails に書いてあります）。',
+      fix: 'git config --global user.email "ID+ユーザー名@users.noreply.github.com"',
+    });
+  }
+  if (!branch) {
+    items.push({ level: 'ng', text: '既定のブランチ名（init.defaultBranch）が決まっていません。git init のたびに master になることがあります。', fix: 'git config --global init.defaultBranch main' });
+  } else if (branch !== 'main') {
+    items.push({ level: 'warn', text: `既定のブランチ名が ${branch} です。GitHub の既定（main）にそろえると混ざりません。`, fix: 'git config --global init.defaultBranch main' });
+  } else {
+    items.push({ level: 'ok', text: '既定のブランチ名は main です。' });
+  }
+  const recognized = Object.keys(cfg).length;
+  const pass = !!(name && email && branch);
+  return {
+    pass,
+    recognized,
+    items,
+    // セーブに残すのは、この要点だけ（名前やメールそのものは残さない）
+    facts: { emailPublic: isNoreplyEmail(email), defaultBranch: branch ?? null, hasName: !!name, hasEmail: !!email },
+  };
+}
+
+// ------------------------------------------------------------
+// git log --oneline（--graph 付きも）
+// ------------------------------------------------------------
+
+/**
+ * 1行1駅の出力を読む。--graph の記号（* | / \）は飛ばす。
+ * @returns {{ hash, refs: string[], subject, graph: string }[]}
+ */
+export function parseOneline(text) {
+  const out = [];
+  for (const line of cleanLines(text)) {
+    if (isPromptLine(line)) continue;
+    const m = line.match(/^([\s*|/\\_.-]*?)\b([0-9a-f]{7,40})\b(?:\s+\(([^)]*)\))?\s*(.*)$/);
+    if (!m) continue;
+    if (m[1].trim() && !m[1].includes('*')) continue; // 記号だけの行の続きなど
+    out.push({
+      hash: m[2],
+      refs: m[3] ? m[3].split(',').map((r) => r.trim()).filter(Boolean) : [],
+      subject: m[4],
+      graph: m[1],
+    });
+  }
+  return out;
+}
+
+/** 1章：駅が5つ以上ある */
+export function checkFiveCommits(text) {
+  const commits = parseOneline(text);
+  const items = [];
+  const n = commits.length;
+  const head = commits.find((c) => c.refs.some((r) => r.startsWith('HEAD')));
+  if (n >= 5) items.push({ level: 'ok', text: `駅（コミット）が ${n} 個あります。` });
+  else if (n > 0) items.push({ level: 'ng', text: `駅（コミット）は ${n} 個でした。あと ${5 - n} 個建ててから、もう一度貼ってください。` });
+  else items.push({ level: 'ng', text: 'コミットの行が見つかりませんでした。git log --oneline の出力をそのまま貼ってください。' });
+  if (head) items.push({ level: 'ok', text: `列車（HEAD）は ${head.refs[0].replace(/^HEAD -> /, '')} に乗っています。` });
+  const vague = commits.filter((c) => /^(update|fix|修正|更新|変更|wip|test|aaa+|\.)$/i.test(c.subject.trim()));
+  if (vague.length) {
+    items.push({ level: 'warn', text: `「${vague[0].subject}」のような短いメッセージが ${vague.length} 個あります。あとで読む自分のために、何をしたかが分かる言葉にするとよいです。` });
+  }
+  return { pass: n >= 5, recognized: n, items, facts: { commits: n } };
+}
+
+// ------------------------------------------------------------
+// git reflog（2章）
+// ------------------------------------------------------------
+
+/**
+ * reflog の行を読む（新しい順）。
+ * 例：a1b2c3d (HEAD -> main) HEAD@{0}: reset: moving to HEAD@{1}
+ * @returns {{ hash, index, action, message }[]}
+ */
+export function parseReflog(text) {
+  const out = [];
+  for (const line of cleanLines(text)) {
+    if (isPromptLine(line)) continue;
+    const m = line.match(/^\s*([0-9a-f]{7,40})\b(?:\s+\([^)]*\))?\s+\S*@\{(\d+)\}:\s*([^:]+?)(?:\s*\([^)]*\))?:\s*(.*)$/);
+    if (!m) continue;
+    out.push({ hash: m[1], index: Number(m[2]), action: m[3].trim(), message: m[4] });
+  }
+  return out;
+}
+
+/**
+ * 2章：わざと reset で駅を消し、運行記録（reflog）から救った跡がある。
+ * 判定：reset の行があり、その前の位置（reset する前に乗っていた駅）に、そのあとで戻っている。
+ */
+export function checkRescue(text) {
+  const entries = parseReflog(text);
+  const items = [];
+  if (!entries.length) {
+    return { pass: false, recognized: 0, items: [{ level: 'ng', text: 'reflog の行が見つかりませんでした。git reflog の出力をそのまま貼ってください。' }], facts: {} };
+  }
+  const same = (a, b) => a.startsWith(b) || b.startsWith(a);
+  let rescued = null;
+  let sawReset = false;
+  entries.forEach((e, k) => {
+    if (rescued || !/^reset$/.test(e.action)) return;
+    const before = entries[k + 1];
+    if (!before || same(before.hash, e.hash)) return;
+    sawReset = true;
+    // reset より新しい行（k より前）で、reset する前の駅に戻っているか
+    const back = entries.slice(0, k).find((x) => same(x.hash, before.hash));
+    if (back) rescued = { lost: before.hash, by: back };
+  });
+  if (rescued) {
+    items.push({ level: 'ok', text: `reset で ${rescued.lost.slice(0, 7)} から離れ、そのあと「${rescued.by.action}: ${rescued.by.message}」で同じ駅に戻っています。救出成功です。` });
+  } else if (sawReset) {
+    items.push({ level: 'ng', text: 'reset で駅から離れた跡はありますが、元の駅に戻った跡が見つかりません。git reflog で元の番号を探し、git reset --hard HEAD@{1} などで戻ってから、もう一度貼ってください。' });
+  } else {
+    items.push({ level: 'ng', text: 'reset の行が見つかりません。練習用のリポジトリで git reset --hard HEAD~1 を打ってから救い、git reflog を貼ってください。' });
+  }
+  return { pass: !!rescued, recognized: entries.length, items, facts: { rescued: !!rescued } };
+}
+
+// ------------------------------------------------------------
+// git log --oneline --graph --all（3章）
+// ------------------------------------------------------------
+
+/** 3章：合流駅（親が2つの駅）がある */
+export function checkMerge(text) {
+  const lines = cleanLines(text).filter((l) => !isPromptLine(l));
+  const commits = parseOneline(text);
+  const items = [];
+  // --graph で合流駅のすぐ下に出る「|\」や、「Merge branch …」のメッセージで見分ける
+  let merges = 0;
+  lines.forEach((l, k) => {
+    if (!/[0-9a-f]{7,40}/.test(l) || !l.includes('*')) return;
+    const next = lines[k + 1] ?? '';
+    const star = l.indexOf('*');
+    if (/^[\s|/\\]*$/.test(next) && next.slice(star, star + 3).includes('\\')) merges++;
+  });
+  const byMessage = commits.filter((c) => /^Merge (branch|remote-tracking branch|commit)/.test(c.subject)).length;
+  merges = Math.max(merges, byMessage);
+  const hasGraph = lines.some((l) => /^[\s]*[*|]/.test(l));
+  if (merges) items.push({ level: 'ok', text: `合流駅が ${merges} 個あります。` });
+  else items.push({ level: 'ng', text: '合流駅が見つかりません。ブランチを作って両方の線で駅を建て、git merge してから、もう一度貼ってください。' });
+  if (!hasGraph && commits.length) items.push({ level: 'warn', text: '--graph の記号（* や |）がありません。git log --oneline --graph --all の出力を貼ってください。' });
+  const branches = new Set(commits.flatMap((c) => c.refs).map((r) => r.replace(/^HEAD -> /, '')).filter((r) => r !== 'HEAD' && !r.startsWith('tag:')));
+  if (branches.size) items.push({ level: 'ok', text: `札：${[...branches].join('、')}` });
+  return { pass: merges > 0, recognized: commits.length, items, facts: { merges } };
+}
+
+/** 判定の名前 → 関数（章のデータの real.check で指定する） */
+export const REAL_CHECKS = {
+  config: checkConfig,
+  fiveCommits: checkFiveCommits,
+  rescue: checkRescue,
+  merge: checkMerge,
+};
+
+/**
+ * 貼った文字を判定する入口。鍵らしい文字列があれば、判定せずに止める。
+ * @returns {{ blocked: true, secrets: string[] } | { blocked: false, pass, items, facts, recognized }}
+ */
+export function judgePaste(kind, text) {
+  const secrets = detectSecrets(text);
+  if (secrets.length) return { blocked: true, secrets };
+  const fn = REAL_CHECKS[kind];
+  if (!fn) throw new Error(`判定 ${kind} がありません`);
+  return { blocked: false, ...fn(text) };
+}

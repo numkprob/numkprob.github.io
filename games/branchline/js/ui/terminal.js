@@ -12,11 +12,11 @@ const MAX_LINES = 600;
 
 const GIT_SUBCOMMANDS = [
   'add', 'branch', 'checkout', 'commit', 'config', 'diff', 'hash-object', 'help', 'init', 'log', 'merge',
-  'reflog', 'reset', 'restore', 'rm', 'show', 'status', 'switch',
+  'reflog', 'reset', 'restore', 'revert', 'rm', 'show', 'status', 'switch',
 ];
 const SHELL_COMMANDS = ['cat', 'cd', 'clear', 'echo', 'edit', 'git', 'help', 'ls', 'mkdir', 'mv', 'pwd', 'rm', 'touch'];
 // これらのあとはブランチの名前を補う
-const WANTS_BRANCH = new Set(['switch', 'checkout', 'merge', 'branch', 'log', 'reset', 'diff', 'show']);
+const WANTS_BRANCH = new Set(['switch', 'checkout', 'merge', 'branch', 'log', 'reset', 'diff', 'show', 'revert']);
 
 /**
  * @param {{ sandbox: import('../git/shell.js').Sandbox, onRan: (result, line) => Promise<void>|void }} o

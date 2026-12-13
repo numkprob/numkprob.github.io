@@ -18,15 +18,15 @@ export function createNewSave(now = Date.now()) {
     version: SAVE_VERSION,
     // 運行設計士（プレイヤー）。社員番号は見た目だけの番号で、誰かを特定するものではない
     player: { staffNo: '', joinedAt: now, visits: 0, lastVisit: 0 },
-    // 章ごとの進み具合（段階2から使う）。{ ch0: { cleared: false, goals: {} } }
+    // 章ごとの進み具合（段階2）。形は js/systems/progress.js の chapterRecord
     chapters: {},
-    // 事故対応（段階2から）。{ 問題ID: { cleared: true, best: 手数 } }
+    // 事故対応（段階2）。{ 問題ID: { cleared, best: 少ない手数, at, play: 途中の様子 } }
     incidents: {},
-    // 用語カードの間隔反復の記録（段階2から）。{ 用語ID: { stage, due, hist } }
+    // 用語カードの間隔反復の記録（段階2）。{ 用語ID: { meaning: { stage, due, hist }, command: {…} } }
     glossary: {},
     // 自分の路線網（段階4から）。start：最初に読み込んだもの（終章で比べる）、latest：最後に読み込んだもの
     netmap: { start: null, latest: null },
-    // 運用ルール帳（段階2から）。研究用と個人開発用の2冊
+    // 運用ルール帳（段階2）。研究用と個人開発用の2冊。{ 項目ID: { choice, note } }
     rulebook: { research: {}, dev: {} },
     // 練習場（段階1）：画面の中の PC の中身（ファイル・リポジトリ・打ったコマンド）。まだ入っていなければ null
     // 形は js/git/shell.js の Sandbox.toJSON()

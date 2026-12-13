@@ -1,0 +1,190 @@
+{
+  "id": "ch0",
+  "no": "0",
+  "name": "入社",
+  "lead": "Git と GitHub の違い、ターミナルの歩き方、自分の名前とメールの設定。",
+  "terms": ["git", "github", "terminal", "pwd-ls-cd", "git-config", "noreply", "default-branch"],
+  "clear": "入社の手続きは済んだ。名乗り方が決まれば、駅を建てる準備は万全だ。次は1章「最初の駅」だ。",
+  "scenes": [
+    {
+      "id": "ch0-1",
+      "kind": "talk",
+      "title": "入社の日",
+      "lines": [
+        "ようこそ、分岐線鉄道へ。今日から君は運行設計士だ。",
+        "我々の仕事は、路線（プロジェクトの歴史）を延ばし、分け、合流させ、本社の路線図と合わせておくこと。まずは道具の名前を覚えてもらう。"
+      ],
+      "body": [
+        "**Git**（ギット）と **GitHub**（ギットハブ）は、名前は似ているが別のものだ。",
+        { "table": {
+          "head": ["", "Git", "GitHub"],
+          "rows": [
+            ["何か", "自分の PC で動く道具（ソフト）", "インターネット上の置き場（サービス）"],
+            ["この会社では", "自分の路線網の台帳を付ける道具", "本社。台帳を預けて、ほかの人と共有する所"],
+            ["ネットがないと", "使える", "使えない"],
+            ["たとえば", "変更を記録する（コミット）", "作品を公開する・共同で作業する"]
+          ]
+        } },
+        "この会社では、Git の記録の1つ1つを **駅**、記録をつないだ歴史を **路線** と呼ぶ。右の「路線図」に、君が建てた駅が出る。",
+        { "note": "中央の黒い画面は **ターミナル**（文字でコンピューターに頼みごとをする窓）だ。ここで動くのは画面の中の模型で、君の本物の PC には触らない。安心して打ってみろ。" }
+      ]
+    },
+    {
+      "id": "ch0-2",
+      "kind": "quiz",
+      "title": "確認：Git と GitHub",
+      "lines": ["覚えたか、確かめよう。"],
+      "question": "インターネットにつながっていない電車の中で、作業の記録（コミット）を付けられるのはどちら？",
+      "choices": [
+        { "text": "Git", "correct": true, "why": "そのとおり。Git は自分の PC の中で動くので、ネットがなくても記録できる。本社（GitHub）へ届けるのは、あとでつながったときでよい。" },
+        { "text": "GitHub", "why": "GitHub はインターネット上の置き場なので、つながっていないと使えない。記録を付けるのは手元の Git の仕事だ。" },
+        { "text": "どちらも無理", "why": "記録は手元の Git が付ける。ネットがなくても大丈夫だ。" }
+      ]
+    },
+    {
+      "id": "ch0-3",
+      "kind": "task",
+      "title": "ターミナルで歩く",
+      "lines": [
+        "ターミナルでは、いつも「どこかのフォルダの中」にいる。今いる所を確かめ、中を見て、目当てのフォルダへ移る。この3つが歩き方の基本だ。"
+      ],
+      "body": [
+        { "table": {
+          "head": ["コマンド", "すること"],
+          "rows": [
+            ["`pwd`", "今いるフォルダを表示する（print working directory）"],
+            ["`ls`", "フォルダの中を見る（list）"],
+            ["`cd フォルダ`", "フォルダを移る（change directory）"]
+          ]
+        } },
+        "`~`（チルダ）は自分のホームフォルダ、`..` は1つ上のフォルダ。`cd ..` で1段上がり、`cd ~` でホームに帰る。",
+        "ターミナルの上に出ている `~/dev/site` のような文字が、今いる場所だ（プロンプトという）。"
+      ],
+      "setup": [
+        "mkdir -p ~/dev/site ~/research/theme-a",
+        { "write": "~/dev/site/index.html", "text": "<h1>作品の置き場</h1>\n" },
+        { "write": "~/research/theme-a/notes.md", "text": "# 研究メモ\n" },
+        { "cd": "~" }
+      ],
+      "carry": [
+        "mkdir -p ~/dev/site ~/research/theme-a",
+        { "write": "~/dev/site/index.html", "text": "<h1>作品の置き場</h1>\n" },
+        { "write": "~/research/theme-a/notes.md", "text": "# 研究メモ\n" },
+        { "cd": "~" }
+      ],
+      "cmds": [
+        { "cmd": "pwd", "note": "今いる所" },
+        { "cmd": "ls", "note": "中を見る" },
+        { "cmd": "cd dev", "note": "dev に入る" },
+        { "cmd": "ls", "note": "dev の中" },
+        { "cmd": "cd site", "note": "site に入る" },
+        { "cmd": "cd ..", "note": "1つ上へ" }
+      ],
+      "goals": [
+        { "type": "ran", "re": "^pwd$", "label": "pwd で今いる所を確かめる" },
+        { "type": "ran", "re": "^ls\\b", "label": "ls でフォルダの中を見る" },
+        { "type": "cwd", "path": "~/dev/site", "label": "~/dev/site に移る" }
+      ],
+      "hints": [
+        "今いる所（pwd）→ 中を見る（ls）→ 1段ずつ降りる（cd）の順に進む。",
+        "pwd、ls、cd dev、cd site の4つで着く。",
+        "pwd → ls → cd ~/dev/site（1回で移ることもできる）"
+      ],
+      "solution": ["pwd", "ls", "cd ~/dev/site"],
+      "done": "迷子にならずに歩けたな。どこにいるか分からなくなったら、まず pwd だ。"
+    },
+    {
+      "id": "ch0-4",
+      "kind": "task",
+      "title": "名乗る：名前とメール",
+      "lines": [
+        "駅を建てると、建てた人の名前とメールが駅に刻まれる。一度建てた駅は書き換えられない。だから、最初に名乗り方を決めておく。"
+      ],
+      "body": [
+        "`git config --global 項目 値` で、PC 全体の設定を決める。",
+        { "note": "**メールは公開される。** 公開リポジトリ（GitHub で誰でも見られる置き場）では、駅に刻まれたメールを誰でも読める。GitHub には、本物のメールを隠すための **公開用メール**（`ID+ユーザー名@users.noreply.github.com` の形）がある。" },
+        "練習なので、例の公開用メールを入れてみよう。本物の自分のメールは、実地ミッションで点検する。"
+      ],
+      "setup": [
+        "git config --global --unset user.name",
+        "git config --global --unset user.email"
+      ],
+      "carry": [
+        "git config --global --unset user.name",
+        "git config --global --unset user.email"
+      ],
+      "cmds": [
+        { "cmd": "git config --global user.name \"Trainee\"", "note": "名前を決める" },
+        { "cmd": "git config --global user.email \"12345678+trainee@users.noreply.github.com\"", "note": "公開用メールにする" },
+        { "cmd": "git config --global user.email", "note": "今の値を読む" }
+      ],
+      "goals": [
+        { "type": "config", "key": "user.name", "label": "名前（user.name）を決める" },
+        { "type": "config", "key": "user.email", "re": "@users\\.noreply\\.github\\.com$", "label": "メール（user.email）を公開用メールにする" }
+      ],
+      "hints": [
+        "名前とメールを、PC 全体（--global）の設定に書く。",
+        "git config --global user.name \"名前\" と git config --global user.email \"メール\"",
+        "git config --global user.name \"Trainee\" → git config --global user.email \"12345678+trainee@users.noreply.github.com\""
+      ],
+      "solution": [
+        "git config --global user.name \"Trainee\"",
+        "git config --global user.email \"12345678+trainee@users.noreply.github.com\""
+      ],
+      "done": "これで駅には公開用のメールが刻まれる。名乗りは計算機ごとに設定するので、研究室の計算機でも同じにしておくといい（6章でやる）。"
+    },
+    {
+      "id": "ch0-5",
+      "kind": "task",
+      "title": "既定のブランチ名をそろえる",
+      "lines": [
+        "新しい路線網を開くと、最初の路線名の札が1枚できる。その名前が計算機ごとにばらばらだと、本社と合わせるときに迷子が出る。"
+      ],
+      "body": [
+        "`git init`（台帳を作るコマンド）で最初にできる札の名前を、**既定のブランチ名** という。古い Git では `master`、GitHub では `main` が既定だ。",
+        "`init.defaultBranch` を `main` にしておけば、どの計算機で始めても `main` になる。",
+        "最後に `git config --global --list` で、決めた設定の一覧を見る。実地ミッションでは、自分の PC でこの一覧を出してもらう。",
+        { "note": "ほかに、エディタ（`core.editor`）と改行の扱い（`core.autocrlf`。Windows と Mac で改行の文字が違うのを直す設定）もある。実地ミッションの一覧に出ていたら、それだ。" }
+      ],
+      "setup": [
+        "git config --global user.name \"Trainee\"",
+        "git config --global user.email \"12345678+trainee@users.noreply.github.com\"",
+        "git config --global init.defaultBranch master"
+      ],
+      "carry": ["git config --global init.defaultBranch master"],
+      "cmds": [
+        { "cmd": "git config --global init.defaultBranch", "note": "今の値を読む" },
+        { "cmd": "git config --global init.defaultBranch main", "note": "main にする" },
+        { "cmd": "git config --global --list", "note": "設定の一覧" }
+      ],
+      "goals": [
+        { "type": "config", "key": "init.defaultBranch", "value": "main", "label": "既定のブランチ名を main にする" },
+        { "type": "ran", "re": "^git config\\b.*(--list|-l)\\b", "label": "git config --global --list で一覧を見る" }
+      ],
+      "hints": [
+        "設定の項目の名前は init.defaultBranch。",
+        "git config --global init.defaultBranch main のあと、--list で確かめる。",
+        "git config --global init.defaultBranch main → git config --global --list"
+      ],
+      "solution": ["git config --global init.defaultBranch main", "git config --global --list"],
+      "done": "設定の一覧は「user.name=…」の形で並ぶ。項目の名前は小文字で出るが、意味は同じだ。"
+    },
+    {
+      "id": "ch0-real",
+      "kind": "real",
+      "title": "実地：自分の設定を点検する",
+      "lines": [
+        "では本番だ。君の本物の PC で、設定を点検してもらう。ゲームは読むだけで、何も書き換えない。"
+      ],
+      "steps": [
+        { "text": "ターミナルを開く。Windows は「Git Bash」か「PowerShell」、Mac は「ターミナル」。" },
+        { "text": "Git が入っているか確かめる。版の番号が出れば入っている。出なければ、git-scm.com から入れる。", "cmd": "git --version" },
+        { "text": "PC 全体の設定の一覧を出す。出た文字を全部選んでコピーし、下の欄に貼る。", "cmd": "git config --global --list" }
+      ],
+      "command": "git config --global --list",
+      "check": "config",
+      "privacy": "この一覧には、あなたのメールアドレスが入っています。ゲームは貼った文字をこの画面で読むだけで、保存しません（残すのは「公開用メールかどうか」などの判定の結果だけ）。どこにも送りません。",
+      "after": "直すとよいことが出たら、横のコマンドを自分のターミナルで打ってから、もう一度一覧を貼って確かめよう。"
+    }
+  ]
+}

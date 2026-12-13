@@ -10,14 +10,26 @@ import { hqScreen } from './ui/hq.js';
 import { soonScreen } from './ui/soon.js';
 import { settingsScreen } from './ui/settings.js';
 import { practiceScreen } from './ui/practice.js';
-import { toast } from './ui/dom.js';
+import { chaptersScreen } from './ui/chapters.js';
+import { chapterScreen } from './ui/chapter.js';
+import { incidentsScreen, incidentScreen } from './ui/incidents.js';
+import { glossaryScreen } from './ui/glossary.js';
+import { rulebookScreen } from './ui/rulebook.js';
+import { loadData } from './core/data.js';
+import { toast, h } from './ui/dom.js';
 
 const SCREENS = {
   title: { render: titleScreen, label: null },
   hq: { render: hqScreen, label: '指令室', needsSave: true },
   soon: { render: soonScreen, label: '準備中', needsSave: true },
   settings: { render: settingsScreen, label: '設定' },
-  practice: { render: practiceScreen, label: '練習場', needsSave: true },
+  practice: { render: practiceScreen, label: '練習場', needsSave: true, wide: true },
+  chapters: { render: chaptersScreen, label: '章を選ぶ', needsSave: true },
+  chapter: { render: chapterScreen, label: '章', needsSave: true, wide: true },
+  incidents: { render: incidentsScreen, label: '事故対応', needsSave: true },
+  incident: { render: incidentScreen, label: '事故対応', needsSave: true, wide: true },
+  glossary: { render: glossaryScreen, label: '用語カード', needsSave: true },
+  rulebook: { render: rulebookScreen, label: '運用ルール帳', needsSave: true },
 };
 
 const app = document.getElementById('app');
@@ -36,7 +48,9 @@ const game = {
     this.current = screen;
 
     const def = SCREENS[screen];
-    app.dataset.screen = screen; // 練習場だけ横に広く使う（CSS）
+    app.dataset.screen = screen;
+    if (def.wide) app.dataset.wide = ''; // ターミナルと路線図のある画面は横に広く使う（CSS）
+    else delete app.dataset.wide;
     app.replaceChildren(def.render(this, params));
     document.title = def.label ? `${def.label} — Branch Line` : 'Branch Line — Git と GitHub を学ぶ路線図のゲーム';
     window.scrollTo(0, 0);
@@ -70,7 +84,13 @@ const game = {
 // ------------------------------------------------------------
 // 起動
 // ------------------------------------------------------------
-function boot() {
+async function boot() {
+  try {
+    await loadData();
+  } catch (e) {
+    app.replaceChildren(h('p', { class: 'notice notice--error' }, `ゲームのデータを読めませんでした。再読み込みしてください。（${e.message}）`));
+    return;
+  }
   const { state, error } = store.load();
   game.state = state;
   game.loadError = error;

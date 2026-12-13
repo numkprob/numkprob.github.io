@@ -1,0 +1,295 @@
+{
+  "id": "ch1",
+  "no": "1",
+  "name": "最初の駅",
+  "lead": "init・status・add・commit・log・diff、3つの場所、.gitignore、よいコミットの単位とメッセージ。",
+  "terms": ["repository", "commit", "three-areas", "staging", "git-status", "git-add", "git-commit", "git-log", "git-diff", "gitignore", "hash"],
+  "clear": "5駅の路線が開業した。駅を建てる・中を見る・入れないものを決める。これが毎日の仕事の芯だ。次は2章「時刻表を戻す」で、取り消し方を覚える。",
+  "scenes": [
+    {
+      "id": "ch1-1",
+      "kind": "talk",
+      "title": "3つの場所",
+      "lines": [
+        "駅を建てる前に、車両がどこを通って駅になるかを覚えてもらう。Git でいちばん大事な図だ。"
+      ],
+      "body": [
+        { "table": {
+          "head": ["場所", "この会社では", "本当の名前"],
+          "rows": [
+            ["ファイルを書き換える所", "車庫（組み立て中の車両）", "作業フォルダ（working tree）"],
+            ["次の駅に入れるものを選ぶ所", "発車を待つホーム", "ステージ（index・staging area）"],
+            ["建てた駅が並ぶ所", "線路", "リポジトリ（repository）"]
+          ]
+        } },
+        "`git add` で車両を **ホームに載せ**、`git commit` で **発車させると、次の駅が建つ**。ホームを通すのは、書き換えたファイルのうち「この駅に入れるもの」だけを選ぶためだ。",
+        "右の「3つの場所」の表は、ファイルごとに、車庫・ホーム・最新の駅（HEAD）での中身の番号を並べたものだ。番号が同じなら中身も同じ。"
+      ]
+    },
+    {
+      "id": "ch1-2",
+      "kind": "task",
+      "title": "台帳を作る：git init",
+      "lines": [
+        "ここ ~/practice は、まだただのフォルダだ。`git init` で台帳（.git フォルダ）を置くと、路線網（リポジトリ）になる。"
+      ],
+      "body": [
+        "`.git` は名前が `.` で始まるので、ふつうの `ls` では見えない。`ls -a`（all）で見える。",
+        "`git status` は、3つの場所の様子を教えてくれる。迷ったら、まず `git status`。"
+      ],
+      "setup": [],
+      "cmds": [
+        { "cmd": "git init", "note": "台帳を作る" },
+        { "cmd": "ls -a", "note": ".git が見える" },
+        { "cmd": "git status", "note": "様子を見る" }
+      ],
+      "goals": [
+        { "type": "repo", "path": "~/practice", "label": "~/practice で git init する" },
+        { "type": "ran", "re": "^ls\\s+-[a-zA-Z]*a", "label": "ls -a で .git を見つける" },
+        { "type": "ran", "re": "^git status\\b", "label": "git status で様子を見る" }
+      ],
+      "hints": [
+        "台帳を作り、隠れたフォルダまで見て、様子を聞く。",
+        "git init、ls -a、git status",
+        "git init → ls -a → git status"
+      ],
+      "solution": ["git init", "ls -a", "git status"],
+      "done": "「No commits yet」はまだ駅がないという意味だ。右の路線図も、まだ空だな。"
+    },
+    {
+      "id": "ch1-3",
+      "kind": "task",
+      "title": "ホームに載せる：git add",
+      "lines": [
+        "最初の車両を組み立てよう。README.md（この路線網の説明書き）を作り、ホームに載せる。"
+      ],
+      "body": [
+        "`echo \"文字\" > ファイル` で、文字を書いたファイルを作れる。中身は `cat ファイル` で見る。",
+        "作ったばかりのファイルは **未追跡**（Git がまだ見張っていない）だ。`git add` でホームに載せると、`git status` の表示が「Changes to be committed」（次の駅に入るもの）に変わる。",
+        "右の「3つの場所」で、ファイルが車庫からホームへ移るのを見よう。"
+      ],
+      "setup": ["git init"],
+      "carry": [],
+      "cmds": [
+        { "cmd": "echo \"# 練習の路線\" > README.md", "note": "ファイルを作る" },
+        { "cmd": "git status", "note": "未追跡と出る" },
+        { "cmd": "git add README.md", "note": "ホームに載せる" },
+        { "cmd": "git status", "note": "載ったか確かめる" }
+      ],
+      "goals": [
+        { "type": "exists", "path": "README.md", "label": "README.md を作る" },
+        { "type": "staged", "path": "README.md", "label": "README.md をホーム（ステージ）に載せる" }
+      ],
+      "hints": [
+        "ファイルを作ってから、git add で載せる。",
+        "echo \"# 練習の路線\" > README.md と git add README.md",
+        "echo \"# 練習の路線\" > README.md → git add README.md → git status"
+      ],
+      "solution": ["echo \"# 練習の路線\" > README.md", "git add README.md", "git status"],
+      "done": "ホームに載った。右の路線図に「工事中」の点線の駅が出ているはずだ。発車させれば本物の駅になる。"
+    },
+    {
+      "id": "ch1-4",
+      "kind": "task",
+      "title": "駅を建てる：git commit",
+      "lines": [
+        "発車だ。`git commit -m \"メッセージ\"` で、ホームに載せたものを駅にする。"
+      ],
+      "body": [
+        "メッセージは、あとで読む自分への伝言だ。「何をしたか」を1行で書く。",
+        "建った駅には **駅番号**（ハッシュ。40文字の英数字）が付く。`git log` で駅の一覧を見られる。`--oneline` を付けると1駅1行になり、番号は最初の7文字だけ出る。",
+        "駅番号は、駅の中身・親の駅・名前・時刻から計算される。だから一度建てた駅は、中身を変えたら別の番号の別の駅になる。"
+      ],
+      "setup": ["git init", "echo \"# 練習の路線\" > README.md", "git add README.md"],
+      "carry": [],
+      "cmds": [
+        { "cmd": "git commit -m \"最初の駅：README を置く\"", "note": "駅を建てる" },
+        { "cmd": "git log", "note": "駅の一覧（詳しく）" },
+        { "cmd": "git log --oneline", "note": "駅の一覧（1行ずつ）" }
+      ],
+      "goals": [
+        { "type": "commits", "min": 1, "label": "駅を1つ建てる" },
+        { "type": "clean", "label": "車庫とホームに残りがない（git status が clean）" },
+        { "type": "ran", "re": "^git log\\b", "label": "git log で駅を見る" }
+      ],
+      "hints": [
+        "ホームに載っているものを発車させ、そのあと駅の一覧を見る。",
+        "git commit -m \"メッセージ\" と git log",
+        "git commit -m \"最初の駅：README を置く\" → git log --oneline"
+      ],
+      "solution": ["git commit -m \"最初の駅：README を置く\"", "git log --oneline"],
+      "done": "最初の駅が建った。右の路線図の札「main」が、この駅を指している。駅を押すと中身が見られるぞ。"
+    },
+    {
+      "id": "ch1-5",
+      "kind": "task",
+      "title": "違いを見る：git diff",
+      "lines": [
+        "README に1行足して、2つめの駅を建てる。その前に、何を変えたかを確かめるくせをつけよう。"
+      ],
+      "body": [
+        "`git diff` は、**車庫とホームの違い**（まだ add していない変更）を見せる。`git diff --staged` は、**ホームと最新の駅の違い**（次の駅に入る変更）を見せる。",
+        "足した行は `+`、消した行は `-` で出る。",
+        "ファイルを書き換えるには、`echo \"文字\" >> README.md`（`>>` は最後に足す）か、`edit README.md` でエディタを開く。"
+      ],
+      "setup": ["git init", "echo \"# 練習の路線\" > README.md", "git add README.md", "git commit -m \"最初の駅：README を置く\""],
+      "carry": [],
+      "marks": { "start": "HEAD" },
+      "cmds": [
+        { "cmd": "echo \"Git の練習に使う路線網です。\" >> README.md", "note": "1行足す" },
+        { "cmd": "git diff", "note": "add 前の違い" },
+        { "cmd": "git add README.md", "note": "ホームへ" },
+        { "cmd": "git diff --staged", "note": "次の駅に入る違い" },
+        { "cmd": "git commit -m \"README に説明を足す\"", "note": "駅を建てる" }
+      ],
+      "goals": [
+        { "type": "ran", "re": "^git diff$", "label": "git diff で add 前の違いを見る" },
+        { "type": "ran", "re": "^git diff\\s+--(staged|cached)", "label": "git diff --staged で次の駅に入る違いを見る" },
+        { "type": "markMoved", "mark": "start", "branch": "HEAD", "label": "新しい駅を建てる" },
+        { "type": "clean", "label": "車庫とホームに残りがない" }
+      ],
+      "hints": [
+        "書き換える → git diff → add → git diff --staged → commit の順。",
+        "echo \"…\" >> README.md、git diff、git add README.md、git diff --staged、git commit -m \"…\"",
+        "「使うコマンド」を上から順に押して Enter。"
+      ],
+      "solution": [
+        "echo \"Git の練習に使う路線網です。\" >> README.md",
+        "git diff",
+        "git add README.md",
+        "git diff --staged",
+        "git commit -m \"README に説明を足す\""
+      ],
+      "done": "コミットする前に diff で中身を確かめる。これで「入れるつもりのないもの」を駅に入れずに済む。"
+    },
+    {
+      "id": "ch1-6",
+      "kind": "task",
+      "title": "入れないものを決める：.gitignore",
+      "lines": [
+        "車庫に、大きなデータと計算のログが届いた。だが、何でも駅に入れればいいわけではない。"
+      ],
+      "body": [
+        "Git に入れないほうがよいもの：大きなデータ、学習済みモデル、ログ、鍵やパスワード、他人の著作物（論文の PDF など）。入れると路線網が重くなり、公開すると困るものが漏れる。",
+        "`.gitignore` という名前のファイルに、入れないものの名前を1行ずつ書く。`data/` はフォルダごと、`*.log` は「.log で終わる全部」。",
+        "書いたら `git status` を見る。無視したものは一覧から消える。`.gitignore` 自体は駅に入れて、決まりを残しておく。"
+      ],
+      "setup": [
+        "git init",
+        "echo \"# 練習の路線\" > README.md", "git add README.md", "git commit -m \"最初の駅：README を置く\"",
+        "echo \"Git の練習に使う路線網です。\" >> README.md", "git commit -am \"README に説明を足す\"",
+        { "write": "data/raw.csv", "text": "time,passengers\n06:00,120\n06:30,340\n" },
+        { "write": "logs/run1.log", "text": "[06:00] 運行開始\n" }
+      ],
+      "carry": [
+        { "write": "data/raw.csv", "text": "time,passengers\n06:00,120\n06:30,340\n" },
+        { "write": "logs/run1.log", "text": "[06:00] 運行開始\n" }
+      ],
+      "cmds": [
+        { "cmd": "git status", "note": "data と logs が未追跡" },
+        { "cmd": "echo \"data/\" > .gitignore", "note": "data フォルダを無視" },
+        { "cmd": "echo \"*.log\" >> .gitignore", "note": "ログを無視" },
+        { "cmd": "git status", "note": ".gitignore だけが残る" },
+        { "cmd": "git add .gitignore", "note": "決まりを載せる" },
+        { "cmd": "git commit -m \"データとログを Git に入れない\"", "note": "駅を建てる" }
+      ],
+      "goals": [
+        { "type": "ignored", "path": "data/raw.csv", "label": "data/raw.csv を無視する" },
+        { "type": "ignored", "path": "logs/run1.log", "label": "logs/run1.log を無視する" },
+        { "type": "tracked", "path": ".gitignore", "label": ".gitignore を駅に入れる" },
+        { "type": "clean", "label": "git status に何も残らない" }
+      ],
+      "hints": [
+        ".gitignore に、無視するフォルダとファイルの形を書く。",
+        "echo \"data/\" > .gitignore と echo \"*.log\" >> .gitignore のあと、.gitignore を add して commit。",
+        "echo \"data/\" > .gitignore → echo \"*.log\" >> .gitignore → git add .gitignore → git commit -m \"データとログを Git に入れない\""
+      ],
+      "solution": [
+        "echo \"data/\" > .gitignore",
+        "echo \"*.log\" >> .gitignore",
+        "git add .gitignore",
+        "git commit -m \"データとログを Git に入れない\""
+      ],
+      "done": "データの置き場所は、README に「どこにあるか」を書いておけば、Git に入れなくても迷わない。"
+    },
+    {
+      "id": "ch1-7",
+      "kind": "quiz",
+      "title": "確認：よいメッセージ",
+      "lines": ["駅のメッセージは、半年後の自分が読む。"],
+      "question": "半年後に駅の一覧を読み返したとき、いちばん役に立つメッセージは？",
+      "choices": [
+        { "text": "修正", "why": "何を直したのかが分からない。同じ「修正」が10駅並ぶと、どれを戻せばいいか探せない。" },
+        { "text": "12月13日の作業", "why": "日付は駅に自動で刻まれる。メッセージには「何をしたか」を書こう。" },
+        { "text": "時刻表の読み込みで空の行を飛ばす", "correct": true, "why": "そのとおり。何をしたかが1行で分かる。1つの駅には1つの意味のまとまりを入れる、というのがよい単位の目安だ。" },
+        { "text": "いろいろ直した", "why": "いろいろを1駅に詰めると、あとで1つだけ取り消したいときに困る。意味のまとまりごとに駅を分けよう。" }
+      ]
+    },
+    {
+      "id": "ch1-8",
+      "kind": "task",
+      "title": "5駅まで延ばす",
+      "lines": [
+        "仕上げだ。路線を5駅まで延ばしてもらう。1駅には1つの意味のまとまり。メッセージは何をしたかが分かるように。"
+      ],
+      "body": [
+        "`git commit -am \"…\"` の `-a` は、追跡しているファイルの書き換えを全部ホームに載せてから発車する近道だ（新しいファイルは載らないので、最初は `git add` がいる）。",
+        "建て終えたら `git log --oneline` で、駅が5つ並んでいるか見る。実地ミッションでは、自分の PC で同じことをする。"
+      ],
+      "setup": [
+        "git init",
+        "echo \"# 練習の路線\" > README.md", "git add README.md", "git commit -m \"最初の駅：README を置く\"",
+        "echo \"Git の練習に使う路線網です。\" >> README.md", "git commit -am \"README に説明を足す\"",
+        "echo \"data/\" > .gitignore", "git add .gitignore", "git commit -m \"データとログを Git に入れない\""
+      ],
+      "carry": [],
+      "cmds": [
+        { "cmd": "echo \"中央\" > stations.txt", "note": "駅の一覧を作る" },
+        { "cmd": "git add stations.txt", "note": "ホームへ" },
+        { "cmd": "git commit -m \"駅の一覧を作る\"", "note": "4駅め" },
+        { "cmd": "echo \"川辺\" >> stations.txt", "note": "1行足す" },
+        { "cmd": "git commit -am \"駅の一覧に川辺を足す\"", "note": "5駅め" },
+        { "cmd": "git log --oneline", "note": "一覧を見る" }
+      ],
+      "goals": [
+        { "type": "commits", "min": 5, "label": "駅を5つ以上にする" },
+        { "type": "clean", "label": "git status に何も残らない" },
+        { "type": "ran", "re": "^git log\\b.*--oneline", "label": "git log --oneline で確かめる" }
+      ],
+      "hints": [
+        "新しいファイルを作って駅を1つ、書き足してもう1つ。",
+        "echo → git add → git commit を2回（2回めは git commit -am でもよい）。",
+        "「使うコマンド」を上から順に押して Enter。"
+      ],
+      "solution": [
+        "echo \"中央\" > stations.txt",
+        "git add stations.txt",
+        "git commit -m \"駅の一覧を作る\"",
+        "echo \"川辺\" >> stations.txt",
+        "git commit -am \"駅の一覧に川辺を足す\"",
+        "git log --oneline"
+      ],
+      "done": "5駅の路線ができた。"
+    },
+    {
+      "id": "ch1-real",
+      "kind": "real",
+      "title": "実地：練習用のリポジトリに5駅を建てる",
+      "lines": [
+        "本物の PC に、練習用の路線網を開いてもらう。名前は branchline-practice。2章から先の実地ミッションでも、危ない操作はここでしかやらない。"
+      ],
+      "steps": [
+        { "text": "ホームフォルダに練習用のフォルダを作って入る。", "cmd": "cd ~ && mkdir branchline-practice && cd branchline-practice" },
+        { "text": "台帳を作る。", "cmd": "git init" },
+        { "text": "README.md を作る。エディタ（VS Code なら code README.md、Windows のメモ帳なら notepad README.md）で1行書いて保存する。PowerShell の echo … > は文字の形（UTF-16）が Git と合わないことがあるので、エディタか Git Bash を使う。" },
+        { "text": "ホームに載せて、駅を建てる。", "cmd": "git add README.md && git commit -m \"最初の駅：README を置く\"" },
+        { "text": "ファイルを書き足すか新しく作り、駅を建てる。これを繰り返して5駅にする。メッセージは何をしたかが分かるように。", "cmd": "git add . && git commit -m \"何をしたか\"" },
+        { "text": "駅の一覧を出し、全部コピーして下に貼る。", "cmd": "git log --oneline" }
+      ],
+      "command": "git log --oneline",
+      "check": "fiveCommits",
+      "privacy": "貼った文字は、この画面で読むだけで保存しません。練習用のリポジトリには、本物のデータや鍵を入れないでください。",
+      "after": "このリポジトリは、2章と3章の実地ミッションでも使う。消さずに置いておこう。"
+    }
+  ]
+}
