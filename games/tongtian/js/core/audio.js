@@ -31,8 +31,9 @@ export const chineseVoices = () => voicesFor('zh');
 export const hasChineseVoice = () => chineseVoices().length > 0;
 
 // 声の名前から男性・女性を見分ける（Edge・Chrome・Windows・Mac のよくある声）
-const MALE = /yunxi|yunjian|yunyang|yunxia|yunye|yunze|yunfeng|yunhao|yunjie|yunjhe|kangkang|wanlung|li-mu|keita|daichi|naoki|ichiro|otoya|hattori/i;
-const FEMALE = /xiaoxiao|xiaoyi|xiaobei|xiaoni|xiaochen|xiaohan|xiaomo|xiaoqiu|xiaorui|xiaoshuang|xiaoxuan|xiaoyan|xiaoyou|xiaozhen|huihui|yaoyao|hsiaochen|hsiaoyu|hanhan|tingting|ting-ting|mei-jia|sin-ji|hiumaan|hiugaai|nanami|aoi|mayu|shiori|haruka|ayumi|sayaka|kyoko|google/i;
+// 日本語表示の Edge では「云希」「七海」のように漢字の名前になることがある
+const MALE = /云|雲|康康|圭太|大智|直紀|一郎|yunxi|yunjian|yunyang|yunxia|yunye|yunze|yunfeng|yunhao|yunjie|yunjhe|kangkang|wanlung|li-mu|keita|daichi|naoki|ichiro|otoya|hattori/i;
+const FEMALE = /晓|曉|慧慧|瑶瑶|七海|碧衣|真夕|志織|春香|歩美|xiaoxiao|xiaoyi|xiaobei|xiaoni|xiaochen|xiaohan|xiaomo|xiaoqiu|xiaorui|xiaoshuang|xiaoxuan|xiaoyan|xiaoyou|xiaozhen|huihui|yaoyao|hsiaochen|hsiaoyu|hanhan|tingting|ting-ting|mei-jia|sin-ji|hiumaan|hiugaai|nanami|aoi|mayu|shiori|haruka|ayumi|sayaka|kyoko|google/i;
 export const genderOf = (v) => (MALE.test(v.name) ? 'm' : FEMALE.test(v.name) ? 'f' : null);
 
 /** 学習の音（語・音節）に使う中国語の声：設定の声 → 中国（zh-CN）の声 → ほかの中国語の声 */
@@ -47,10 +48,15 @@ function narratorVoice() {
 /**
  * 人物に合う声を選ぶ。
  * profile：{ gender: 'm'|'f', prefer: [声の名前の一部…], pitch }
- * 戻り値：{ voice, pitch }（合う性別の声がなければ、ある声の高さを変える）
+ * chosen：設定で選んだ声（voiceURI）。あればそれを、高さを変えずに使う
+ * 戻り値：{ voice, pitch, auto }（合う性別の声がなければ、ある声の高さを変える。auto＝自動で選んだ）
  */
-export function pickVoice(lang, profile) {
+export function pickVoice(lang, profile, chosen = null) {
   const voices = voicesFor(lang);
+  if (chosen) {
+    const v = voices.find((x) => x.voiceURI === chosen);
+    if (v) return { voice: v, pitch: profile?.pitch ?? 1, auto: false };
+  }
   if (!profile) return { voice: lang === 'zh' ? narratorVoice() : voices[0] ?? null, pitch: 1 };
   const local = (list) => list.filter((v) => lang !== 'zh' || /zh[-_]CN/i.test(v.lang));
   for (const name of profile.prefer ?? []) {
@@ -87,7 +93,8 @@ export function stopSpeaking() {
 export function speak(text, { slow = false, lang = 'zh', profile = null } = {}) {
   return new Promise((resolve) => {
     if (!isSupported() || !text) { resolve(false); return; }
-    const { voice, pitch } = pickVoice(lang, profile?.[lang] ?? null);
+    const chosen = profile?.who ? settingsRef.castVoice?.[profile.who]?.[lang] ?? null : null;
+    const { voice, pitch } = pickVoice(lang, profile?.[lang] ?? null, chosen);
     if (!voice) { resolve(false); return; }
     speechSynthesis.cancel(); // 前の音を止める
     const u = new SpeechSynthesisUtterance(text);

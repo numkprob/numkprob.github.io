@@ -6,7 +6,7 @@
 
 import { h, confirmDialog, toast } from './dom.js';
 import { exportSave, importSave, deleteSave } from '../core/state.js';
-import { speak, useSettings, pickVoice, onVoicesChanged } from '../core/audio.js';
+import { speak, useSettings, pickVoice, onVoicesChanged, voicesFor, genderOf } from '../core/audio.js';
 import { setVolumes, sfx, unlock } from '../core/sound.js';
 import { CHARACTERS } from '../systems/companions.js';
 
@@ -92,7 +92,7 @@ function playSettings(game) {
       volume('声', 'voice', st, changed),
       toggle('場面のせりふを自動で読み上げる', st.autoVoice, (v) => { st.autoVoice = v; changed(); }),
       toggle('日本語のせりふも読み上げる', st.jaVoice, (v) => { st.jaVoice = v; changed(); }),
-      castVoices(),
+      castVoices(st, changed),
     ),
   );
 }
@@ -118,24 +118,52 @@ function volume(label, key, st, changed) {
   return h('div', {}, h('label', { class: 'field__label', for: id }, label), h('div', { class: 'range' }, range, outEl));
 }
 
-/** 人物ごとに使う声（ブラウザが持っている声から自動で選ぶ） */
-function castVoices() {
+/** 声の名前を短くする（「Microsoft Yunxi Online (Natural) - Chinese (Mainland)」→「Yunxi」） */
+const shortName = (v) => v.name.replace(/^Microsoft /, '').replace(/ Online \(Natural\)/, '').replace(/ - .*$/, '');
+const GENDER_LABEL = { m: '男性', f: '女性' };
+
+/** 試しに読む文 */
+const SAMPLE = {
+  zh: (c) => `你好，我是${c.name}。`,
+  ja: (c, id) => (id === 'bai' ? 'こんにちは。わたしは白です。' : `こんにちは。${c.reading.split('・').pop()}です。`),
+};
+
+/** 人物ごとに使う声。おまかせ（自動）か、ブラウザが持っている声から選ぶ */
+function castVoices(st, changed) {
   const list = h('ul', { class: 'cast' });
   const fill = () => {
     list.replaceChildren(...Object.entries(CHARACTERS).map(([id, c]) => {
-      const zhV = pickVoice('zh', c.voice.zh);
-      const jaV = pickVoice('ja', c.voice.ja);
-      const name = (x) => (x.voice ? x.voice.name.replace(/^Microsoft /, '').replace(/ Online \(Natural\)/, '').replace(/ - .*$/, '') + (x.pitch !== (c.voice.zh.pitch ?? 1) && x.pitch !== (c.voice.ja.pitch ?? 1) ? '（高さで代用）' : '') : 'なし');
-      return h('li', {},
-        h('span', { class: 'cast__who' }, c.name),
-        h('span', { class: 'cast__v' }, `中：${name(zhV)}／日：${name(jaV)}`),
-        h('button', { class: 'btn btn--small btn--ghost', onclick: async () => {
-          unlock();
-          const ok = id === 'bai'
-            ? await speak('こんにちは。わたしは白です。', { lang: 'ja', profile: c.voice })
-            : await speak(`你好，我是${c.name}。`, { profile: c.voice });
-          if (!ok) toast('この声はありません');
-        } }, '▶'));
+      const row = (lang, label) => {
+        const voices = voicesFor(lang);
+        const chosen = st.castVoice?.[id]?.[lang] ?? '';
+        const auto = pickVoice(lang, c.voice[lang]);
+        const autoName = auto.voice
+          ? shortName(auto.voice) + (auto.pitch !== (c.voice[lang].pitch ?? 1) ? '・高さで代用' : '')
+          : 'なし';
+        const sel = h('select', { class: 'field__input cast__sel', 'aria-label': `${c.name}の${label}の声`, disabled: voices.length === 0 },
+          h('option', { value: '' }, `おまかせ（${autoName}）`),
+          ...voices.map((v) => {
+            const g = GENDER_LABEL[genderOf(v)];
+            return h('option', { value: v.voiceURI, selected: v.voiceURI === chosen }, `${shortName(v)}${g ? `（${g}）` : ''}`);
+          }));
+        sel.addEventListener('change', () => {
+          st.castVoice ??= {};
+          st.castVoice[id] ??= {};
+          if (sel.value) st.castVoice[id][lang] = sel.value; else delete st.castVoice[id][lang];
+          useSettings(st);
+          changed();
+          speak(SAMPLE[lang](c, id), { lang, profile: c.voice });
+        });
+        return h('div', { class: 'cast__row' },
+          h('span', { class: 'cast__lang' }, label),
+          sel,
+          h('button', { type: 'button', class: 'btn btn--small btn--ghost', 'aria-label': `${c.name}の${label}の声を聞く`, onclick: async () => {
+            unlock();
+            useSettings(st);
+            if (!(await speak(SAMPLE[lang](c, id), { lang, profile: c.voice }))) toast('この声はありません');
+          } }, '▶'));
+      };
+      return h('li', {}, h('span', { class: 'cast__who' }, c.name), h('div', { class: 'cast__rows' }, row('zh', '中'), row('ja', '日')));
     }));
   };
   fill();
@@ -143,7 +171,7 @@ function castVoices() {
   return h('div', {},
     h('p', { class: 'field__label' }, '人物の声'),
     list,
-    h('p', { class: 'field__hint' }, 'ブラウザが持っている声から自動で選びます。Edge では男性の声（Yunxi・Keita など）が使えることが多いです。'));
+    h('p', { class: 'field__hint' }, '選ぶとすぐ試しに読みます。（男性）（女性）は名前からの見分けで、分からない声には付きません。中国語の男性の声がない場合は、Windows の「設定」→「時刻と言語」→「音声」で「中国語（簡体字、中国）」の音声を追加すると Kangkang（男性）が使えます。'));
 }
 
 /** 中国語の声を選ぶ（ブラウザが持っている声の中から） */

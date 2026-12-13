@@ -31,6 +31,7 @@ export function createNewSave() {
     settings: {
       newPerDay: 15, voice: null, rate: 1.0, showPinyin: true, showJa: true,
       sound: { bgm: 0.4, se: 0.6, voice: 1.0 }, autoVoice: true, jaVoice: true,
+      castVoice: {}, // 人物ごとに選んだ声 { xiaoyang: { zh: voiceURI, ja: voiceURI } }。なければ自動
     },
     createdAt: Date.now(),
     lastSaved: 0,
