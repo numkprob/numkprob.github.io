@@ -18,6 +18,7 @@ import {
   openChest, seeEvent, openSeal, solvePuzzle, travel, leave,
 } from '../systems/explore.js';
 import { questionView } from './quizview.js';
+import { monster, monsterImage } from './monsters.js';
 import { openScenes, currentChapter, ensureThreads } from '../systems/chat.js';
 import { faceIcon } from './portraits.js';
 import { playerLevel } from './base.js';
@@ -221,12 +222,32 @@ export function exploreScreen(game) {
     if (o.type === 'battle') {
       const enemy = data.enemies.get(o.enemy);
       const done = ex.cleared[o.id];
-      g.globalAlpha = done ? 0.35 : 1;
-      g.fillStyle = done ? '#4a4040' : '#7d2a22';
-      g.beginPath(); g.arc(cx, cy + bob, 12, 0, Math.PI * 2); g.fill();
-      g.strokeStyle = done ? '#776' : '#e0664f';
-      g.lineWidth = 2; g.stroke();
-      glyph(enemy?.name?.[0] ?? '敌', px, py + bob, '#f4e2c8', 14);
+      const img = enemy && monsterImage(enemy.id, enemy.name);
+      g.globalAlpha = done ? 0.3 : 1;
+      if (img) {
+        // 敵の姿（中ボスは少し大きく）。足もとに赤い輪
+        const size = enemy.boss ? 40 : 32;
+        if (!done) {
+          // 暗い床でも見えるよう、後ろをほんのり照らす
+          const glow = g.createRadialGradient(cx, T - size / 2, 2, cx, T - size / 2, size / 1.6);
+          glow.addColorStop(0, 'rgba(255,170,130,.38)');
+          glow.addColorStop(1, 'rgba(255,170,130,0)');
+          g.fillStyle = glow;
+          g.fillRect(cx - size, T - size * 1.2, size * 2, size * 1.3);
+          g.strokeStyle = 'rgba(224,102,79,.75)';
+          g.lineWidth = 1.5;
+          g.beginPath(); g.ellipse(cx, T - 4, size / 2.6, 3.5, 0, 0, Math.PI * 2); g.stroke();
+        }
+        if (done) g.filter = 'grayscale(1)';
+        g.drawImage(img, cx - size / 2, T - size - 1 + bob, size, size);
+        g.filter = 'none';
+      } else {
+        g.fillStyle = done ? '#4a4040' : '#7d2a22';
+        g.beginPath(); g.arc(cx, cy + bob, 12, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = done ? '#776' : '#e0664f';
+        g.lineWidth = 2; g.stroke();
+        glyph(enemy?.name?.[0] ?? '敌', px, py + bob, '#f4e2c8', 14);
+      }
       g.globalAlpha = 1;
     } else if (o.type === 'chest') {
       const open = ex.taken[o.id];
@@ -517,6 +538,7 @@ export function exploreScreen(game) {
     if (o.type === 'battle') {
       const enemy = data.enemies.get(o.enemy);
       body.push(...head(enemy.name, null),
+        monster(enemy.id, { name: enemy.name, cls: 'room__mon' }),
         h('p', { class: 'room__foe' }, '倒した敵の影が、まだ残っている。', ' ', ruby(enemy.name, enemy.pinyin, true), `（${enemy.ja}）`),
         h('div', { class: 'form__actions form__actions--start' },
           h('button', { class: 'btn', onclick: () => encounter(o) }, 'もう一度戦う（復習になる）')));

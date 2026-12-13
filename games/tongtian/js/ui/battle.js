@@ -8,6 +8,7 @@ import { h, zh, toast, reducedMotion } from './dom.js';
 import { hasChineseVoice } from '../core/audio.js';
 import { sfx } from '../core/sound.js';
 import { faceIcon } from './portraits.js';
+import { monster } from './monsters.js';
 import { makeQuestion } from '../systems/quiz.js';
 import { answerPractice, learnedItems } from '../systems/learning.js';
 import {
@@ -48,51 +49,144 @@ export function battleScreen(game, params = {}) {
   const pool = () => ({ learned: learnedItems(s, data.items), all: [...data.items.values()] });
 
   // ---------------- 表示の部品 ----------------
-  const bar = (value, max, cls) => h('div', {
-    class: `hpbar ${cls}`, role: 'meter', 'aria-valuemin': '0', 'aria-valuemax': String(max), 'aria-valuenow': String(value),
-  }, h('span', { style: `width:${Math.max(0, (value / max) * 100)}%` }));
+  // 敵の姿・体力・仲間の体力は最初に1回だけ作り、値だけを書きかえる（体力の減り方や動きを見せるため）
+  const motion = !reducedMotion();
+  const wait = (ms) => new Promise((r) => setTimeout(r, motion ? ms : 0));
+
+  const bar = (cls) => {
+    const el = h('div', { class: `hpbar ${cls}`, role: 'meter', 'aria-valuemin': '0' },
+      h('span', { class: 'hpbar__ghost' }), h('span', { class: 'hpbar__fill' }));
+    return el;
+  };
+  const setBar = (el, value, max) => {
+    const pct = `${Math.max(0, (value / max) * 100)}%`;
+    el.setAttribute('aria-valuemax', String(max));
+    el.setAttribute('aria-valuenow', String(value));
+    el.querySelector('.hpbar__fill').style.width = pct;
+    el.querySelector('.hpbar__ghost').style.width = pct;
+  };
 
   const element = (id) => id && h('span', { class: 'elem', style: `--elem:${ELEMENTS[id].color}`, title: `属性：${ELEMENTS[id].name}` }, zh(ELEMENTS[id].zh));
 
-  const enemyPanel = () => h('div', { class: 'foe card-panel' },
-    h('div', { class: 'foe__head' },
-      h('div', {},
-        h('ruby', { class: 'foe__name', lang: 'zh-CN' }, b.enemy.name, h('rt', { lang: 'zh-Latn' }, b.enemy.pinyin)),
-        h('span', { class: 'foe__ja' }, b.enemy.ja)),
-      element(b.enemy.element),
-    ),
-    bar(b.enemy.hp, b.enemy.maxHp, 'hpbar--foe'),
-    h('p', { class: 'foe__meta' }, `体力 ${b.enemy.hp} / ${b.enemy.maxHp}・出題：${b.enemy.question.label}`),
-  );
-
-  const partyPanel = () => h('div', { class: 'party' },
+  // 敵：名前・体力の帯と、姿の舞台（数字や斬撃はその上の fx に出す）
+  const foeBar = bar('hpbar--foe');
+  const foeMeta = h('p', { class: 'foe__meta' });
+  const foeArt = monster(enemyData.id, { name: enemyData.name, cls: 'bstage__mon' });
+  const foeFx = h('div', { class: 'fx', 'aria-hidden': 'true' });
+  // 味方
+  const partyBar = bar('');
+  const partyHp = h('span', { class: 'party__hp' });
+  const partyStatus = h('div', { class: 'party__row' });
+  const partyFx = h('div', { class: 'fx fx--party', 'aria-hidden': 'true' });
+  const party = h('div', { class: 'party bhud bhud--party' },
     h('div', { class: 'party__row' },
       h('span', { class: 'party__name' }, s.player.name, companions.map((c) => faceIcon(c.id, { fallback: CHARACTERS[c.id], cls: 'avatar--small' }))),
-      h('span', { class: 'party__hp' }, `体力 ${b.party.hp} / ${b.party.maxHp}`),
-    ),
-    bar(b.party.hp, b.party.maxHp, b.party.hp / b.party.maxHp < 0.3 ? 'hpbar--low' : ''),
-    h('div', { class: 'party__row' },
-      h('span', { class: 'combo', 'aria-label': `連撃ゲージ ${b.combo} / ${COMBO_MAX}` },
-        '連撃 ', Array.from({ length: COMBO_MAX }, (_, i) => h('i', { class: i < b.combo ? 'on' : '' }))),
-      b.atkUpTurns > 0 && h('span', { class: 'buff' }, `攻撃力アップ あと${b.atkUpTurns}`),
-    ),
+      partyHp),
+    partyBar, partyStatus);
+
+  // 舞台：敵の姿の上に、敵と味方の体力を重ねる（問題に答えている間も見えるよう、画面の上に留まる）
+  const stage = h('div', { class: `bstage${enemyData.boss ? ' bstage--boss' : ''}` },
+    h('div', { class: 'bstage__mon-wrap' }, foeArt),
+    foeFx,
+    h('div', { class: 'foe bhud bhud--foe' },
+      h('div', { class: 'foe__head' },
+        h('ruby', { class: 'foe__name', lang: 'zh-CN' }, b.enemy.name, h('rt', { lang: 'zh-Latn' }, b.enemy.pinyin)),
+        h('span', { class: 'foe__ja' }, b.enemy.ja),
+        element(b.enemy.element)),
+      foeBar, foeMeta),
+    party, partyFx,
   );
 
-  const logView = () => h('ul', { class: 'blog', 'aria-live': 'polite' },
-    b.log.slice(-3).map((line) => h('li', {}, line)));
+  const logBox = h('ul', { class: 'blog', 'aria-live': 'polite' });
+  const body = h('div', { class: 'battle__body' });
+  const flash = h('div', { class: 'battle__flash', 'aria-hidden': 'true' });
 
-  const frame = (...body) => {
-    root.replaceChildren(
-      h('h1', { class: 'sr-only', tabindex: '-1' }, `戦闘：${b.enemy.name}`),
-      enemyPanel(), logView(), partyPanel(), ...body,
+  const refresh = () => {
+    setBar(foeBar, b.enemy.hp, b.enemy.maxHp);
+    foeMeta.textContent = `体力 ${b.enemy.hp} / ${b.enemy.maxHp}・出題：${b.enemy.question.label}`;
+    setBar(partyBar, b.party.hp, b.party.maxHp);
+    partyBar.classList.toggle('hpbar--low', b.party.hp / b.party.maxHp < 0.3);
+    partyHp.textContent = `体力 ${b.party.hp} / ${b.party.maxHp}`;
+    partyStatus.replaceChildren(
+      h('span', { class: 'combo', 'aria-label': `連撃ゲージ ${b.combo} / ${COMBO_MAX}` },
+        '連撃 ', Array.from({ length: COMBO_MAX }, (_, i) => h('i', { class: i < b.combo ? 'on' : '' }))),
+      b.atkUpTurns > 0 ? h('span', { class: 'buff' }, `攻撃力アップ あと${b.atkUpTurns}`) : '',
     );
+    logBox.replaceChildren(...b.log.slice(-3).map((line) => h('li', {}, line)));
   };
 
-  const hitEffect = (cls) => {
-    if (reducedMotion()) return;
-    const el = root.querySelector(cls === 'foe' ? '.foe' : '.party');
-    el?.classList.add('hit');
+  root.append(h('h1', { class: 'sr-only', tabindex: '-1' }, `戦闘：${b.enemy.name}`), stage, logBox, body, flash);
+  refresh();
+
+  const frame = (...children) => {
+    refresh();
+    body.replaceChildren(...children);
   };
+
+  // ---------------- 動きと数字 ----------------
+  /** 一度だけ動かすクラス（同じクラスを続けて付けても、もう一度動く） */
+  const play = (el, cls, ms = 600) => {
+    if (!motion || !el) return;
+    el.classList.remove(cls);
+    void el.offsetWidth;
+    el.classList.add(cls);
+    setTimeout(() => el.classList.remove(cls), ms);
+  };
+  /** 飛び出す数字・文字。kind：dmg / crit / heal / guard / miss / hurt */
+  const pop = (layer, text, kind) => {
+    const el = h('span', { class: `pop pop--${kind}`, style: `--dx:${Math.round(Math.random() * 40 - 20)}px` }, text);
+    layer.append(el);
+    setTimeout(() => el.remove(), motion ? 1400 : 900);
+  };
+  /** 斬撃・技の光。kind：word / skill / combo / attack */
+  const slash = (kind) => {
+    if (!motion) return;
+    const paths = {
+      attack: ['M40,40 L160,160'],
+      word: ['M30,60 C80,70 120,120 170,150'],
+      skill: ['M100,20 C150,20 180,60 180,100 C180,150 140,180 100,180 C50,180 20,140 20,100 C20,60 50,20 100,20'],
+      combo: ['M30,50 C80,60 120,120 170,160', 'M170,40 C120,60 80,120 30,160'],
+    }[kind] ?? ['M40,40 L160,160'];
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 200 200');
+    svg.setAttribute('class', `slash slash--${kind}`);
+    svg.innerHTML = paths.map((d, i) => `<path d="${d}" pathLength="1" style="animation-delay:${i * 120}ms"/>`).join('');
+    foeFx.append(svg);
+    setTimeout(() => svg.remove(), 900);
+  };
+
+  /** 敵が受けた変化を見せる（体力の差から） */
+  const showFoeChange = (before, kind) => {
+    const dmg = before - b.enemy.hp;
+    if (dmg > 0) {
+      slash(kind);
+      setTimeout(() => {
+        play(foeArt, 'is-hurt', 500);
+        pop(foeFx, String(dmg), lastCrit ? 'crit' : 'dmg');
+        if (lastCrit) pop(foeFx, '会心！', 'crit-label');
+      }, motion ? 160 : 0);
+    } else if (kind !== 'heal') {
+      pop(foeFx, 'ミス', 'miss');
+    }
+  };
+  /** 味方が受けた変化を見せる */
+  const showPartyChange = (before, { guarded = false } = {}) => {
+    const diff = b.party.hp - before;
+    if (diff > 0) pop(partyFx, `+${diff}`, 'heal');
+    if (diff < 0) {
+      if (guarded) {
+        pop(partyFx, '守った！', 'guard-label');
+        pop(partyFx, String(-diff), 'guard');
+        play(party, 'is-guard', 500);
+      } else {
+        pop(partyFx, String(-diff), 'hurt');
+        play(party, 'is-hurt', 500);
+        play(root, 'is-shake', 400);
+        play(flash, 'is-on', 450);
+      }
+    }
+  };
+  let lastCrit = false;
 
   // ---------------- 流れ ----------------
   const save = () => {
@@ -113,12 +207,19 @@ export function battleScreen(game, params = {}) {
     root.querySelector('.act:not(:disabled)')?.focus({ preventScroll: true });
   };
 
-  const act = (id) => {
+  const act = async (id) => {
+    const foeBefore = b.enemy.hp;
+    const partyBefore = b.party.hp;
     const r = chooseAction(b, id);
     if (r.question) return ask(r.question, r.kind);
-    if (id === 'tea') sfx('heal');
-    if (id === 'attack') { sfx('hit'); hitEffect('foe'); }
+    if (r.ignored) return;
+    body.querySelectorAll('button').forEach((x) => { x.disabled = true; });
+    lastCrit = false;
+    if (id === 'tea') { sfx('heal'); showPartyChange(partyBefore); }
+    if (id === 'attack') { sfx('hit'); showFoeChange(foeBefore, 'attack'); }
     save();
+    refresh();
+    await wait(750);
     after(r);
   };
 
@@ -135,6 +236,10 @@ export function battleScreen(game, params = {}) {
     const q = makeQuestion(item, skill, pool());
     let result = null;
     const step = kind === 'combo' ? `（${b.pending.step} / 2）` : '';
+    const foeBefore = b.enemy.hp;
+    const partyBefore = b.party.hp;
+    // 敵の攻撃：構える（答えるまで）
+    foeArt.classList.toggle('is-windup', kind === 'defense' && motion);
     frame(questionView(q, item, {
       header: h('p', { class: `bq__label bq__label--${kind}` }, LABEL[kind] + step),
       timeLimit: kind === 'defense' ? DEFENSE_LIMIT_MS : TIME_LIMIT_MS,
@@ -143,12 +248,17 @@ export function battleScreen(game, params = {}) {
         const stage = answerPractice(s, item.id, skill, correct, ms, Date.now());
         result = kind === 'defense' ? resolveDefense(b, { correct }) : resolveAnswer(b, { correct, ms, stage });
         save();
-        // 答え合わせの間に、体力の変化を先に見せる
-        root.querySelector('.foe').replaceWith(enemyPanel());
-        root.querySelector('.party').replaceWith(partyPanel());
-        root.querySelector('.blog').replaceWith(logView());
-        if (result.damage && kind !== 'defense') hitEffect('foe');
-        if (kind === 'defense' && !correct) hitEffect('party');
+        // 答え合わせの間に、体力の変化と動きを先に見せる
+        lastCrit = (result.crit ?? 1) > 1;
+        refresh();
+        if (kind === 'defense') {
+          foeArt.classList.remove('is-windup');
+          play(foeArt, 'is-lunge', 520);
+          setTimeout(() => showPartyChange(partyBefore, { guarded: correct }), motion ? 220 : 0);
+        } else if (result.next !== 'question') {
+          if (b.enemy.hp < foeBefore || !result.heal) showFoeChange(foeBefore, kind === 'skill' ? 'skill' : kind === 'combo' ? 'combo' : 'word');
+          showPartyChange(partyBefore);
+        }
         // 正解・不正解の音のあとに、攻撃・守りの音
         setTimeout(() => {
           if (kind === 'defense') sfx(correct ? 'guard' : 'hurt');
@@ -184,7 +294,12 @@ export function battleScreen(game, params = {}) {
     return playerTurn();
   };
 
-  const won = () => {
+  const won = async () => {
+    body.replaceChildren();
+    if (motion) {
+      foeArt.classList.add('is-dead');
+      await wait(900);
+    }
     sfx('win');
     const reward = rewardOf(enemyData);
     const { firstTime } = winBattle(s, room, reward);

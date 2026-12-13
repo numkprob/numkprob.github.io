@@ -850,3 +850,125 @@ button.today__btn:hover { border-color: var(--bronze); }
 .puzzle__sign .room__note { flex: 1 1 100%; color: #5a4a36; }
 .puzzle__q { margin: 0; font-weight: 700; }
 .puzzle__choices { grid-template-columns: repeat(3, 1fr); }
+
+/* ---------- 戦闘の舞台（敵の姿・動き・数字） ---------- */
+.battle { position: relative; }
+.bstage {
+  position: sticky; top: 0; z-index: 5; height: clamp(230px, 38vh, 320px);
+  border: 1px solid var(--ink-3); border-radius: var(--radius); overflow: hidden;
+  background:
+    radial-gradient(ellipse 50% 14% at 50% 74%, rgba(0, 0, 0, .55), transparent 70%),
+    radial-gradient(ellipse 70% 80% at 50% 45%, #3a302a, #1c1715 75%);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, .45);
+}
+.bstage--boss { background:
+    radial-gradient(ellipse 55% 14% at 50% 74%, rgba(0, 0, 0, .6), transparent 70%),
+    radial-gradient(ellipse 75% 85% at 50% 45%, #3c2a2a, #170f10 78%); }
+.bstage::after { /* 床の線 */
+  content: ''; position: absolute; left: 8%; right: 8%; top: 76%; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(220, 190, 150, .25), transparent);
+}
+.bstage__mon-wrap { position: absolute; left: 0; right: 0; top: 46px; bottom: 58px; display: flex; justify-content: center; align-items: stretch; }
+.bstage--boss .bstage__mon-wrap { top: 30px; bottom: 50px; }
+.bstage__mon { height: 100%; width: auto; aspect-ratio: 1; overflow: visible; transform-origin: 50% 92%; }
+
+/* 体力などの重ね表示 */
+.bhud { position: absolute; left: 10px; right: 10px; z-index: 2; }
+.bhud--foe { top: 8px; display: flex; flex-direction: column; gap: 4px; padding: 0; }
+.bhud--foe .foe__head { display: flex; align-items: baseline; gap: 10px; }
+.bhud--foe .foe__name { font-size: 1.35rem; text-shadow: 0 1px 3px #000; }
+.bhud--foe .foe__ja { display: inline; font-size: .76rem; }
+.bhud--foe .elem { width: 26px; height: 26px; font-size: .8rem; margin-left: auto; align-self: center; }
+.bhud--foe .foe__meta { font-size: .72rem; text-shadow: 0 1px 2px #000; }
+.bhud--party {
+  bottom: 8px; padding: 6px 10px; gap: 4px; border: 1px solid rgba(255, 255, 255, .08);
+  background: rgba(16, 12, 11, .72); backdrop-filter: blur(2px);
+}
+.bhud--party .party__row { font-size: .8rem; }
+
+.mon .mon__body { animation: mon-idle 2.6s ease-in-out infinite alternate; transform-origin: 50% 92%; transform-box: view-box; }
+@keyframes mon-idle { from { transform: translateY(0) scale(1, 1); } to { transform: translateY(-4px) scale(1.01, .99); } }
+@keyframes mon-glow { from { opacity: .55; } to { opacity: 1; } }
+
+.bstage__mon.is-hurt { animation: mon-hurt .5s var(--ease); }
+@keyframes mon-hurt {
+  0% { transform: translateX(0); filter: none; }
+  15% { transform: translateX(-10px) rotate(-3deg); filter: brightness(2.6) saturate(0); }
+  40% { transform: translateX(8px) rotate(2deg); filter: brightness(1.6) sepia(1) hue-rotate(-30deg) saturate(3); }
+  70% { transform: translateX(-4px); filter: none; }
+  100% { transform: translateX(0); }
+}
+.bstage__mon.is-windup { animation: mon-windup .9s ease-in-out infinite alternate; }
+@keyframes mon-windup {
+  from { transform: translateY(0) scale(1); filter: drop-shadow(0 0 0 rgba(224, 80, 60, 0)); }
+  to { transform: translateY(-6px) scale(.96); filter: drop-shadow(0 0 10px rgba(224, 80, 60, .8)); }
+}
+.bstage__mon.is-lunge { animation: mon-lunge .52s cubic-bezier(.3, 1.4, .5, 1); }
+@keyframes mon-lunge {
+  0% { transform: translateY(0) scale(1); }
+  35% { transform: translateY(18px) scale(1.28); }
+  100% { transform: translateY(0) scale(1); }
+}
+.bstage__mon.is-dead { animation: mon-dead .9s ease-in forwards; }
+@keyframes mon-dead {
+  0% { transform: none; filter: brightness(2) saturate(0); opacity: 1; }
+  100% { transform: translateY(16px) scale(.85, .4); filter: brightness(.5) saturate(0) blur(3px); opacity: 0; }
+}
+
+/* 斬撃・技の光 */
+.fx { position: absolute; inset: 0; pointer-events: none; display: grid; place-items: center; }
+.slash { position: absolute; width: min(70%, 260px); height: 100%; overflow: visible; }
+.slash path { fill: none; stroke-width: 7; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: slash .42s ease-out forwards; }
+.slash--attack path { stroke: #f4ece0; stroke-width: 5; }
+.slash--word path { stroke: #e0664f; filter: drop-shadow(0 0 6px #e0664f); }
+.slash--skill path { stroke: #e3c27a; stroke-width: 5; filter: drop-shadow(0 0 8px #e3c27a); }
+.slash--combo path { stroke: #ffd36b; stroke-width: 9; filter: drop-shadow(0 0 10px #ffb84a); }
+@keyframes slash { 0% { stroke-dashoffset: 1; opacity: 1; } 70% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+
+/* 飛び出す数字 */
+.pop {
+  position: absolute; left: calc(50% + var(--dx, 0px)); top: 42%; transform: translate(-50%, 0);
+  font-weight: 800; font-size: 2.1rem; line-height: 1; letter-spacing: .02em; white-space: nowrap;
+  color: #fff4e6; -webkit-text-stroke: 1px rgba(0, 0, 0, .6); text-shadow: 0 2px 0 #000, 0 0 12px rgba(0, 0, 0, .8);
+  animation: pop 1.3s cubic-bezier(.2, 1.2, .4, 1) forwards;
+}
+.pop--crit { color: #ffd36b; font-size: 2.8rem; text-shadow: 0 2px 0 #000, 0 0 14px rgba(255, 170, 60, .9); }
+.pop--crit-label { top: 22%; font-size: 1.1rem; color: #ffd36b; }
+.pop--miss { color: var(--bone-dim); font-size: 1.4rem; }
+.pop--heal { color: #8fe0a4; }
+.pop--hurt { color: #ff6b57; }
+.pop--guard { color: #9cc8ff; font-size: 1.6rem; top: 52%; }
+.pop--guard-label { color: #9cc8ff; font-size: 1rem; top: 18%; }
+@keyframes pop {
+  0% { transform: translate(-50%, 10px) scale(.4); opacity: 0; }
+  18% { transform: translate(-50%, -14px) scale(1.25); opacity: 1; }
+  32% { transform: translate(-50%, -8px) scale(1); }
+  75% { transform: translate(-50%, -22px); opacity: 1; }
+  100% { transform: translate(-50%, -40px); opacity: 0; }
+}
+
+/* 体力の帯：減った分を少し遅れて消す */
+.hpbar { position: relative; }
+.hpbar .hpbar__fill, .hpbar .hpbar__ghost { position: absolute; left: 0; top: 0; bottom: 0; display: block; border-radius: inherit; }
+.hpbar .hpbar__fill { transition: width .35s var(--ease); }
+.hpbar .hpbar__ghost { background: #f1d9b0 !important; opacity: .7; transition: width .7s ease-in .45s; }
+
+/* 味方が受けたとき */
+.fx { z-index: 3; }
+.fx--party { top: auto; height: 70px; bottom: 0; }
+.fx--party .pop { top: -10px; font-size: 1.8rem; }
+.party.is-hurt { animation: party-hurt .5s var(--ease); }
+@keyframes party-hurt { 0%, 100% { transform: none; border-color: var(--ink-3); } 20% { transform: translateX(-8px); border-color: #e0664f; } 50% { transform: translateX(6px); border-color: #e0664f; } }
+.party.is-guard { animation: party-guard .5s var(--ease); }
+@keyframes party-guard { 0%, 100% { box-shadow: none; } 30% { box-shadow: 0 0 0 3px rgba(156, 200, 255, .6), 0 0 18px rgba(156, 200, 255, .5); } }
+.battle.is-shake { animation: shake .4s var(--ease); }
+@keyframes shake { 0%, 100% { transform: none; } 20% { transform: translate(-5px, 3px); } 40% { transform: translate(5px, -3px); } 60% { transform: translate(-3px, 2px); } 80% { transform: translate(2px, -1px); } }
+.battle__flash { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at center, transparent 40%, rgba(200, 30, 20, .55)); }
+.battle__flash.is-on { animation: flash .45s ease-out; }
+@keyframes flash { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .mon .mon__body, .mon .mon__glow { animation: none; }
+  .pop { animation-duration: .01s; animation-fill-mode: none; }
+}
+.room__mon { display: block; width: 96px; height: 96px; margin: 4px 0; filter: grayscale(.8) brightness(.8); }
