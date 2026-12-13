@@ -81,6 +81,46 @@
           </article>
         </li>
         <li>
+          <article class="card">
+            <a class="card__link" href="games/branchline/" aria-label="Branch Line を遊ぶ">
+              <div class="card__media" aria-hidden="true">
+                <!-- 本線から支線が分かれて合流する路線図（モノクロ）。駅＝コミット -->
+                <svg viewBox="0 0 200 150" class="railmap">
+                  <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20 48H180" stroke-width="1.5" stroke-dasharray="3 4"/>
+                    <path d="M20 96H180" stroke-width="4"/>
+                    <path d="M58 96C74 96 74 70 90 70H118C134 70 134 96 150 96" stroke-width="2.5"/>
+                    <path d="M96 96C108 96 108 122 120 122H164" stroke-width="2.5" stroke-dasharray="7 4"/>
+                  </g>
+                  <g fill="var(--white)" stroke="currentColor" stroke-width="2" class="railmap__stn">
+                    <circle cx="20" cy="96" r="5"/>
+                    <circle cx="58" cy="96" r="5"/>
+                    <circle cx="96" cy="96" r="5"/>
+                    <circle cx="90" cy="70" r="4.5"/>
+                    <circle cx="118" cy="70" r="4.5"/>
+                    <circle cx="120" cy="122" r="4.5"/>
+                    <circle cx="164" cy="122" r="4.5"/>
+                    <circle cx="180" cy="96" r="5"/>
+                    <circle cx="20" cy="48" r="3.5"/>
+                    <circle cx="180" cy="48" r="3.5"/>
+                  </g>
+                  <circle cx="150" cy="96" r="7" fill="currentColor"/>
+                </svg>
+                <span class="card__code">git log --graph</span>
+              </div>
+              <div class="card__body">
+                <p class="card__meta">Game / 2026 — 制作中</p>
+                <h3 class="card__title">Branch Line <span class="card__en">分岐線</span></h3>
+                <p class="card__desc">コミットの図を路線図にして、Git と GitHub を学ぶゲーム。</p>
+                <ul class="tags" aria-label="使った技術">
+                  <li>HTML</li><li>CSS</li><li>JavaScript</li><li>SVG</li><li>localStorage</li>
+                </ul>
+                <span class="card__cta">遊ぶ <span aria-hidden="true">→</span></span>
+              </div>
+            </a>
+          </article>
+        </li>
+        <li>
           <article class="card card--soon" aria-label="準備中の作品">
             <div class="card__media" aria-hidden="true">
               <span class="soon">Coming<br>soon</span>

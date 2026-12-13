@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ja" data-motion="auto">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Branch Line — Git と GitHub を学ぶ路線図のゲーム</title>
+  <meta name="description" content="コミットの図を路線図にして、Git と GitHub を学ぶブラウザゲーム。">
+  <meta name="theme-color" content="#0e131d">
+  <!-- 外部から読み込むのはフォントだけ（設計書 6.1）。日本語は Noto Sans JP、コマンドは等幅（設計書 4.10） -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/game.css">
+</head>
+<body>
+  <main id="app">
+    <p class="boot">読み込み中…</p>
+  </main>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- ファイルを直接開いたとき（file://）は ES モジュールが動かないので案内を出す -->
+  <script>
+    if (location.protocol === 'file:') {
+      document.getElementById('app').innerHTML =
+        '<p class="notice notice--error">このゲームは、ファイルを直接開くと動きません。' +
+        'リポジトリの一番上のフォルダで <code>python tools/serve.py</code> を実行し、' +
+        'ブラウザで http://localhost:8000/games/branchline/ を開いてください。</p>';
+    }
+  </script>
+  <noscript><p class="notice notice--error">このゲームを遊ぶには JavaScript を有効にしてください。</p></noscript>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

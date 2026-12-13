@@ -150,6 +150,16 @@ a { color: inherit; }
   font-size: clamp(1.4rem, 3vw, 1.9rem); writing-mode: vertical-rl; letter-spacing: .2em;
 }
 
+/* Branch Line の路線図。駅の白抜きは、反転したとき黒抜きになる */
+.railmap { width: 78%; height: auto; transition: transform .5s var(--ease); }
+.railmap__stn { transition: fill .35s var(--ease); }
+.card:hover .railmap__stn,
+.card:focus-within .railmap__stn { fill: var(--black); }
+.card__code {
+  position: absolute; right: 14px; bottom: 10px;
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: .78rem; letter-spacing: .02em;
+}
+
 .card__body { display: flex; flex-direction: column; gap: 10px; padding: 22px 22px 24px; flex: 1; }
 .card__meta {
   margin: 0; font-family: var(--font-en); font-size: .78rem;
@@ -184,6 +194,7 @@ a { color: inherit; }
 .card:not(.card--soon):hover .card__meta,
 .card:not(.card--soon):focus-within .card__meta { color: var(--gray-1); }
 .card:hover .tower { transform: translateY(-4px); }
+.card:hover .railmap { transform: translateX(4px); }
 .card:hover .card__cta span { transform: translateX(6px); }
 .card__link:focus-visible { outline-color: var(--white); outline-offset: -6px; }
 
