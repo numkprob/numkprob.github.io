@@ -7,7 +7,7 @@ import { h, zh, toast, formatTime } from './dom.js';
 import { hasChineseVoice } from '../core/audio.js';
 import { countMastered } from '../core/srs.js';
 import { today, newRemaining, reviewQueue, REVIEW_SESSION } from '../systems/learning.js';
-import { ensureThreads, unreadCount, openScenes, currentChapter } from '../systems/chat.js';
+import { ensureThreads, unreadCount, openScenes, currentChapter, pendingGoals } from '../systems/chat.js';
 import { backdrop } from './backdrops.js';
 import { faceIcon } from './portraits.js';
 import { CHARACTERS, joinedCompanions } from '../systems/companions.js';
@@ -53,6 +53,7 @@ export function baseScreen(game, params = {}) {
   const savedLabel = h('span', {}, `最終保存 ${formatTime(s.lastSaved)}`);
   const scenes = openScenes(s, chapter);
   const friends = joinedCompanions(s);
+  const goals = pendingGoals(s, chapter);
 
   return h('section', { class: 'screen base' },
     // 上の帯：名前・層・お金
@@ -76,6 +77,9 @@ export function baseScreen(game, params = {}) {
       h('p', {}, '物語の続きがある。'),
       h('button', { class: 'btn btn--primary', onclick: () => game.go('scene', { thread: scenes[0] }) },
         `${CHARACTERS[scenes[0]]?.name ?? ''}と話す`)),
+    goals.length > 0 && h('div', { class: 'story card-panel' },
+      h('p', {}, h('strong', {}, 'いまの目標　'), goals[0].text),
+      h('button', { class: 'btn btn--primary', onclick: () => game.go('explore') }, '探索へ')),
     params.welcome
       ? h('p', { class: 'lead' }, `ようこそ、${s.player.name}。ここは塔の第1層にある野営地。言葉の通じないこの塔で、まずは仲間を探そう。……传音に、誰かからメッセージが届いている。`)
       : h('p', { class: 'lead' }, '焚き火のそばで一息つく。今日は何をしよう？'),

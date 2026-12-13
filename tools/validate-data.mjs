@@ -86,6 +86,9 @@ function checkSimplified(where, zh) {
 
 function checkZh(where, zh, py) {
   if (!zh) return;
+  // 台本の {me}（プレイヤーの名前）は照合しない
+  zh = zh.replaceAll('{me}', '');
+  py = py?.replaceAll('{me}', '');
   checkSimplified(where, zh);
   if (py === undefined) { err(where, 'zh があるのに pinyin がない'); return; }
   checkPinyin(where, zh, py);
@@ -196,6 +199,8 @@ async function validateFloor(floorDir) {
   const loose = [...items.keys()].filter((id) => !inLesson.has(id));
   if (loose.length) info(`${name}/lessons`, `どの竹简にも入っていない項目 ${loose.length}件（${loose.slice(0, 8).join(' ')}${loose.length > 8 ? ' …' : ''}）`);
 
+  const flagsSet = new Set(['chapter0Done']);
+  const flagsNeeded = [];
   // 台本（floor.json の chapters の順に、number は 0, 1, 2 …）
   const dialogDir = path.join(floorDir, 'dialogues');
   const files = (await readdir(dialogDir)).filter((f) => f.endsWith('.json'));
@@ -228,6 +233,10 @@ async function validateFloor(floorDir) {
       if (node.zh && !node.ja) err(where, 'zh に日本語訳（ja）がない');
       checkZh(where, node.zh, node.pinyin);
       if (type === 'gate') for (const lid of node.requires ?? []) if (!lessonIds.has(lid)) err(where, `存在しない竹简 ${lid}`);
+      if (type === 'gate' && !node.requires?.length && !node.needFlags?.length) err(where, 'gate に requires も needFlags もない');
+      if (node.needFlags?.length && !node.hint) err(where, 'needFlags の gate に hint（何をすればよいか）がない');
+      for (const f of node.needFlags ?? []) flagsNeeded.push([where, f]);
+      if (node.flag) flagsSet.add(node.flag);
       if (node.unlock && !ch.threads[node.unlock]) err(where, `存在しないスレッド ${node.unlock} を開こうとしている`);
       for (const id of node.items ?? []) if (!items.has(id)) err(where, `存在しない項目 ${id}`);
       (node.choices ?? []).forEach((c, i) => {
@@ -269,7 +278,7 @@ async function validateFloor(floorDir) {
   }
 
   // 地図（2D のマス目）
-  const OBJECT_TYPES = new Set(['battle', 'chest', 'rest', 'event', 'seal', 'exit']);
+  const OBJECT_TYPES = new Set(['battle', 'chest', 'rest', 'event', 'seal', 'exit', 'puzzle']);
   const SEAL_KINDS = new Set(['accuracy', 'mastery', 'companionSkill', 'equipment', 'affinity']);
   const TILE_CHARS = new Set(['#', '.', ':', ' ']);
   const map = await readJson(path.join(floorDir, 'map.json'));
@@ -307,6 +316,15 @@ async function validateFloor(floorDir) {
         for (const id of o.seal?.items ?? []) if (!items.has(id)) err(where, `封印の条件に存在しない項目 ${id}`);
         if (o.seal?.skill && !skillIds.has(o.seal.skill)) err(where, `存在しない技 ${o.seal.skill}`);
       }
+      if (o.type === 'puzzle') {
+        if (!o.sign?.zh || !o.sign?.ja) err(where, '看板（sign）の zh か ja がない');
+        else checkZh(`${where} 看板`, o.sign.zh, o.sign.pinyin);
+        if (!o.question) err(where, 'question（問い）がない');
+        if (!Array.isArray(o.choices) || o.choices.length < 2) err(where, '選択肢（choices）は2つ以上');
+        if (!(o.answer >= 0 && o.answer < (o.choices?.length ?? 0))) err(where, `answer（${o.answer}）が選択肢の番号にない`);
+        for (const c of o.choices ?? []) checkSimplified(where, c.zh ?? '');
+        if (o.flag) flagsSet.add(o.flag);
+      }
       const rw = o.reward ?? {};
       for (const id of Object.keys(rw.items ?? {})) if (!consumableIds.has(id)) err(where, `存在しない道具 ${id}`);
       for (const id of Object.keys(rw.materials ?? {})) if (!materialIds.has(id)) err(where, `存在しない素材 ${id}`);
@@ -326,6 +344,8 @@ async function validateFloor(floorDir) {
     }
   }
 
+  for (const ch of floorInfo.chapters) flagsSet.add(`${ch}Done`);
+  for (const [where, f] of flagsNeeded) if (!flagsSet.has(f)) err(where, `フラグ「${f}」を立てるもの（台本の flag・地図の謎解き）がない`);
   return { items: items.size, words: vocab.length, hanzi: hanzi.length, grammar: grammar.length, syllables: syllables.length, chapters: floorInfo.chapters.length, lessons: lessons.length, enemies: enemies.length, rooms: map.areas.reduce((a, x) => a + (x.rooms?.length ?? 0), 0), objects: objectCount };
 }
 

@@ -189,7 +189,7 @@ export function sceneScreen(game, params = {}) {
   function nodeLine(node) {
     const type = node.type ?? 'message';
     if (type === 'narration' || type === 'close' || type === 'end') return { kind: 'narr', ja: node.ja };
-    if (type === 'gate') return { kind: 'system', ja: '✓ 竹简で学んだ' };
+    if (type === 'gate') return { kind: 'system', ja: node.needFlags?.length ? `✓ ${node.doneText ?? '達成した'}` : '✓ 竹简で学んだ' };
     const c = CHARACTERS[node.speaker];
     return {
       kind: 'line', who: node.speaker, name: c?.name ?? '', face: node.face ?? 'normal',
@@ -235,7 +235,7 @@ export function sceneScreen(game, params = {}) {
         }
         continue;
       }
-      if (r.kind === 'gate') { showGate(r.node, r.missing); return; }
+      if (r.kind === 'gate') { showGate(r.node, r.missing, r.missingFlags); return; }
       showFinished();
       return;
     }
@@ -263,9 +263,17 @@ export function sceneScreen(game, params = {}) {
     });
   }
 
-  async function showGate(node, missing) {
+  async function showGate(node, missing, flags = []) {
     await say({ kind: 'system', ja: node.ja });
     nextMark.hidden = true;
+    if (!missing.length && flags.length) {
+      gateEl.replaceChildren(
+        node.hint && h('p', { class: 'field__hint' }, node.hint),
+        h('button', { class: 'btn btn--primary', onclick: (e) => { e.stopPropagation(); game.go('explore'); } }, '探索へ'));
+      gateEl.hidden = false;
+      gateEl.querySelector('button').focus({ preventScroll: true });
+      return;
+    }
     const titles = missing.map((id) => `「${game.data.lessonById.get(id).title}」`).join('');
     gateEl.replaceChildren(
       h('p', { class: 'field__hint' }, `学ぶ束：${titles}`),

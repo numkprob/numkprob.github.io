@@ -154,7 +154,7 @@ function talkView(game, chapter, tid) {
         continue;
       }
       if (r.kind === 'choices') { showChoices(r.node); return; }
-      if (r.kind === 'gate') { showGate(r.node, r.missing); return; }
+      if (r.kind === 'gate') { showGate(r.node, r.missing, r.missingFlags); return; }
       showFinished();
       return;
     }
@@ -192,7 +192,17 @@ function talkView(game, chapter, tid) {
     }
   }
 
-  function showGate(node, missing) {
+  function showGate(node, missing, flags = []) {
+    if (!missing.length && flags.length) {
+      // 探索で何かをするまで待つ
+      dock.replaceChildren(h('div', { class: 'gate' },
+        h('p', {}, node.ja),
+        node.hint && h('p', { class: 'field__hint' }, node.hint),
+        h('button', { class: 'btn btn--primary', onclick: () => game.go('explore') }, '探索へ'),
+      ));
+      scrollDown();
+      return;
+    }
     const titles = missing.map((id) => `「${game.data.lessonById.get(id).title}」`).join('');
     dock.replaceChildren(h('div', { class: 'gate' },
       h('p', {}, node.ja),
@@ -219,7 +229,7 @@ function talkView(game, chapter, tid) {
     dock.replaceChildren(h('div', { class: 'gate gate--end' },
       h('p', { class: 'result__big' }, `${chapter.title} クリア！`),
       end.reward?.coins ? h('p', {}, zh('铜钱'), ` +${end.reward.coins}`) : null,
-      h('p', { class: 'field__hint' }, '第1章は次のアップデートで追加されます。それまでは竹简と复习で語を育てましょう。'),
+      h('p', { class: 'field__hint' }, allChaptersDone(s, game.data) ? '続きは次のアップデートで追加されます。それまでは竹简と复习で語を育てましょう。' : '野営地へ戻ると、次の章が始まります。'),
       h('button', { class: 'btn btn--primary', onclick: () => game.go('base') }, '野営地へ'),
     ));
     scrollDown();
@@ -255,7 +265,7 @@ function entryView(chapter, tid, entry) {
     return [h('p', { class: 'msg msg--narration' }, node.ja)];
   }
   if (type === 'gate') {
-    return [h('p', { class: 'msg msg--system' }, '✓ 竹简で学んだ')];
+    return [h('p', { class: 'msg msg--system' }, node.needFlags?.length ? `✓ ${node.doneText ?? '達成した'}` : '✓ 竹简で学んだ')];
   }
 
   // 相手の発言

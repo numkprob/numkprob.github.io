@@ -29,13 +29,17 @@ function lessonList(game, params) {
   const now = Date.now();
   const required = requiredLessons(s, chapterOf(game));
   const left = newRemaining(s, now);
+  // 今の章までの束だけ出す（先の章の束は、その章になってから）
+  const order = game.data.chapterOrder ?? [];
+  const cur = order.indexOf(chapterOf(game)?.id);
+  const visible = game.data.lessons.filter((l) => isLessonLearned(s, l.id) || order.indexOf(l.chapter) <= cur || cur < 0);
 
   return h('section', { class: 'screen learn' },
     topBar(game, params),
     h('h1', { class: 'screen__title', tabindex: '-1' }, zh('竹简'), ' ', h('small', {}, '新しい語を学ぶ')),
     h('p', { class: 'lead' }, `今日はあと ${left} 語学べます（1日 ${s.settings.newPerDay} 語。設定で変えられます）。物語に必要な束は、上限を超えても学べます。`),
     h('ul', { class: 'lessons' },
-      game.data.lessons.map((l) => {
+      visible.map((l) => {
         const learned = isLessonLearned(s, l.id);
         const isRequired = required.has(l.id);
         const { ok, reason } = canLearn(s, l, now, isRequired);

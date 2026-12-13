@@ -838,3 +838,13 @@ button.today__btn:hover { border-color: var(--bronze); }
   #app[data-screen="explore"] { padding-left: 10px; padding-right: 10px; }
   .tmap__keys { display: none; }
 }
+
+/* 謎解き（看板を読んで答える） */
+.puzzle { display: flex; flex-direction: column; gap: 10px; }
+.puzzle__sign { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; background: #d8cbb0; color: #2a2016; border-radius: var(--radius); padding: 12px 14px; }
+.puzzle__zh { font-size: 1.35rem; font-weight: 700; line-height: 1.6; flex: 1 1 100%; }
+.puzzle__py { margin: 0; flex: 1 1 100%; font-size: .9rem; color: #5a4a36; }
+.puzzle__ja { margin: 0; flex: 1 1 100%; font-size: .9rem; color: #3a2e20; }
+.puzzle__sign .room__note { flex: 1 1 100%; color: #5a4a36; }
+.puzzle__q { margin: 0; font-weight: 700; }
+.puzzle__choices { grid-template-columns: repeat(3, 1fr); }

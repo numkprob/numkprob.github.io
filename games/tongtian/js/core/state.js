@@ -20,7 +20,7 @@ export function createNewSave() {
     inventory: { coins: 0, materials: {}, equipment: [], equipped: {}, items: { tea: 3 } },
     // 探索：区域・いるマス・倒した敵・開けた封印・取った宝箱・見た出来事・体力
     // pos：いるマス（null＝区域の入口）、face：向き、fog：見えたマス（区域ごとに '0'/'1' の列）
-    explore: { area: '', pos: null, face: 'up', fog: {}, cleared: {}, opened: {}, taken: {}, seen: {}, hp: null, run: { coins: 0 } },
+    explore: { area: '', pos: null, face: 'up', fog: {}, cleared: {}, opened: {}, taken: {}, seen: {}, solved: {}, tries: {}, hp: null, run: { coins: 0 } },
     minigames: { toneFarm: {}, glyphForge: {} },
     story: { chapter: 0, flags: {} },
     // 竹简で学んだ束（束ID → 学んだ時刻）と、その日の数（新しい語・復習）

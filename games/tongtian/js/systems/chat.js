@@ -6,11 +6,13 @@
 // ノードの種類（type）
 //   message（省略時）：speaker の発言。zh（中国語）か ja（日本語だけ）を持つ。choices があれば返信を選ぶ
 //   narration：地の文（日本語）
-//   gate：requires の竹简を学ぶまで先へ進めない
+//   gate：requires の竹简を学ぶまで、needFlags の物語のフラグ（探索の謎解きなどで立つ）がそろうまで先へ進めない。
+//         フラグ待ちのときは hint（何をすればよいか）を出す
 //   close：このスレッドの話が終わる
 //   end：章が終わる（報酬を受け取り、次の章へ）
 // 共通：next（次のノード）、unlock（別のスレッドを開く）、flag（物語のフラグを立てる。例：suyunJoined＝苏云が仲間に）
 // 章の欄：open（章の始めに開くスレッド。省略時は最初のスレッド）
+// 文の中の {me} は、プレイヤーの名前に置きかえる（setPlayerName）
 // 場面で使う欄：face（立ち絵の表情。ui/portraits.js の FACES）。スレッドの bg（背景。ui/backdrops.js）
 //
 // セーブ（state.chat.threads[スレッドID]）
@@ -62,7 +64,26 @@ function unlockThread(state, chapter, tid) {
   if (!state.chat.threads[tid]) state.chat.threads[tid] = newThread(chapter, tid);
 }
 
-export const nodeOf = (chapter, tid, nid) => chapter.threads[tid]?.nodes[nid];
+let meName = 'わたし';
+/** 台本の {me} に入れる名前（画面を切り替えるたびに main.js が渡す） */
+export function setPlayerName(name) {
+  meName = name || 'わたし';
+}
+
+/** ノードの文の {me} を名前に置きかえる（置きかえるものがなければ元のまま） */
+function personalize(node) {
+  if (!node) return node;
+  const text = JSON.stringify(node);
+  if (!text.includes('{me}')) return node;
+  return JSON.parse(text.replaceAll('{me}', JSON.stringify(meName).slice(1, -1)));
+}
+
+export const nodeOf = (chapter, tid, nid) => personalize(chapter.threads[tid]?.nodes[nid]);
+
+/** gate の物語のフラグのうち、まだ立っていないもの */
+export function missingFlags(state, node) {
+  return (node.needFlags ?? []).filter((f) => !state.story.flags[f]);
+}
 
 /** gate の竹简のうち、まだ学んでいないもの */
 export function missingLessons(state, node) {
@@ -74,7 +95,7 @@ export function missingLessons(state, node) {
  * 戻り値：
  *   { kind: 'shown', node }      … ノードを1つ表示した（log に入れた）。続けて next を呼べる
  *   { kind: 'choices', node }    … 返信を選ぶ番（choose を呼ぶ）
- *   { kind: 'gate', node, missing } … 竹简を学ぶまで止まる
+ *   { kind: 'gate', node, missing, missingFlags } … 竹简を学ぶ・フラグがそろうまで止まる
  *   { kind: 'finished' }         … このスレッドは終わっている
  *   end ノードを表示したときは { kind: 'shown', node, chapterEnd: { reward } }
  */
@@ -89,7 +110,8 @@ export function next(state, chapter, tid) {
 
   if (type === 'gate') {
     const missing = missingLessons(state, node);
-    if (missing.length) return { kind: 'gate', node, missing };
+    const flags = missingFlags(state, node);
+    if (missing.length || flags.length) return { kind: 'gate', node, missing, missingFlags: flags };
   }
 
   th.log.push({ n: th.at });
@@ -148,10 +170,23 @@ export function unreadCount(state, chapter) {
   for (const [tid, th] of Object.entries(state.chat.threads)) {
     if (th.done || isScene(chapter, tid)) continue;
     const node = th.at && nodeOf(chapter, tid, th.at);
-    const gateOpened = node?.type === 'gate' && missingLessons(state, node).length === 0;
+    const gateOpened = node?.type === 'gate' && missingLessons(state, node).length === 0 && missingFlags(state, node).length === 0;
     if (th.unread || gateOpened || th.awaiting) n++;
   }
   return n;
+}
+
+/** 探索などで達成を待っている gate の案内（hint）。竹简がまだのものは出さない */
+export function pendingGoals(state, chapter) {
+  if (!chapter) return [];
+  const out = [];
+  for (const [tid, th] of Object.entries(state.chat.threads)) {
+    const node = !th.done && th.at && nodeOf(chapter, tid, th.at);
+    if (node?.type === 'gate' && !missingLessons(state, node).length && missingFlags(state, node).length) {
+      out.push({ thread: tid, text: node.hint ?? node.ja });
+    }
+  }
+  return out;
 }
 
 /** 物語で今必要な竹简（開いているスレッドの gate が求めているもの） */

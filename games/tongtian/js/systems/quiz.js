@@ -47,7 +47,9 @@ export function makeQuestion(item, skill, pool, rand = Math.random) {
       prompt = { kind: 'hanzi', text: item.hanzi };
       correct = { label: item.pinyin, kind: 'pinyin' };
       // 声調だけ違うまぎらわしい読みを優先し、足りなければほかの語の読み
+      // 区切り（xièxie・bù kèqi など）と大文字を正解に合わせる（形で正解が分からないように）
       const variants = toneVariants(item.pinyinNum, CHOICE_COUNT - 1, rand)
+        .map((p) => sameGrouping(p, item.pinyin))
         .filter((p) => p.replace(/\s/g, '') !== item.pinyin.replace(/\s/g, ''));
       const fill = others((it) => it.pinyin).filter((p) => !variants.includes(p));
       wrong = [...variants, ...fill].slice(0, CHOICE_COUNT - 1).map((label) => ({ label, kind: 'pinyin' }));
@@ -181,4 +183,34 @@ function moveOne(tokens, rand) {
   do { to = Math.floor(rand() * (a.length + 1)); } while (to === from && a.length > 0);
   a.splice(to, 0, t);
   return a;
+}
+
+// ------------------------------------------------------------
+// ピンインの区切りを正解にそろえる
+// ------------------------------------------------------------
+
+const bare = (t) => t.normalize('NFD').replace(/[\u0300-\u036f']/g, '').toLowerCase();
+
+/**
+ * 1音節ずつ空白で区切ったピンイン（例：xiè xiē）を、手本（例：xièxie）と同じ区切り・大文字にする。
+ * 区切りが合わせられないときは、そのまま返す。
+ */
+export function sameGrouping(spaced, model) {
+  const sylls = spaced.split(' ');
+  const groups = model.split(' ');
+  const out = [];
+  let i = 0;
+  for (const g of groups) {
+    const need = bare(g).length;
+    let got = '';
+    let len = 0;
+    while (i < sylls.length && len < need) {
+      got += sylls[i];
+      len += bare(sylls[i]).length;
+      i++;
+    }
+    if (len !== need) return spaced;
+    out.push(/^[A-ZĀÁǍÀĒÉĚÈŌÓǑÒ]/.test(g) ? got[0].toUpperCase() + got.slice(1) : got);
+  }
+  return i === sylls.length ? out.join(' ') : spaced;
 }

@@ -15,7 +15,7 @@ import { evaluateSeal } from '../systems/seals.js';
 import { CHARACTERS, joinedCompanions } from '../systems/companions.js';
 import {
   ensureExplore, step, tileAt, isWall, objectAt, roomAt, isRevealed, width, height, facing,
-  openChest, seeEvent, openSeal, leave,
+  openChest, seeEvent, openSeal, solvePuzzle, leave,
 } from '../systems/explore.js';
 import { questionView } from './quizview.js';
 import { faceIcon } from './portraits.js';
@@ -29,6 +29,7 @@ const TYPES = {
   event: { mark: '言', ja: '出来事' },
   seal: { mark: '封', ja: '封印の扉' },
   exit: { mark: '梯', ja: '上への階段' },
+  puzzle: { mark: '谜', ja: '謎解き' },
 };
 const TILE = 40;       // 1マスの大きさ（画面上の px）
 const S = TILE / 32;   // 人や物は 32px の大きさで描いて、拡大する
@@ -241,6 +242,14 @@ export function exploreScreen(game) {
       g.beginPath(); g.arc(cx, cy, 11 + (seen || reducedMotion() ? 0 : Math.sin(now / 250) * 2), 0, Math.PI * 2); g.fill();
       glyph('言', px, py, '#9fd3c2', 14);
       g.globalAlpha = 1;
+    } else if (o.type === 'puzzle') {
+      // 字の刻まれた骨の看板
+      const done = ex.solved?.[o.id];
+      g.fillStyle = '#d8cbb0';
+      g.beginPath(); g.ellipse(cx, cy, 13, 10, 0, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = done ? '#5f9c8a' : reducedMotion() ? '#c9a24a' : `rgba(201,162,74,${0.6 + Math.sin(now / 350) * 0.35})`;
+      g.lineWidth = 2; g.stroke();
+      glyph(done ? '解' : '谜', px, py, '#4a3a28', 13);
     } else if (o.type === 'exit') {
       for (let i = 0; i < 4; i++) {
         g.fillStyle = i % 2 ? '#6d6259' : '#857a6f';
@@ -518,7 +527,44 @@ export function exploreScreen(game) {
     }
     if (o.type === 'seal') body.push(...head(o.name, o.text), sealView(o));
     if (o.type === 'exit') body.push(...head(o.name, o.text));
+    if (o.type === 'puzzle') body.push(...head(o.name, o.text), puzzleView(o));
     panel.replaceChildren(...body.filter(Boolean));
+  }
+
+  /**
+   * 謎解き：看板の中国語を読んで答える。看板は古い字なので、訳（加護）は解くまで出ない。
+   * 1回まちがえるとピンイン、2回で字ごとのヒントが出る。
+   */
+  function puzzleView(o) {
+    const solved = ex.solved?.[o.id];
+    const tries = ex.tries?.[o.id] ?? 0;
+    const sign = h('div', { class: 'puzzle__sign' },
+      zh(o.sign.zh, 'puzzle__zh'),
+      playButton(() => speak(o.sign.zh)),
+      (solved || tries >= 1) && h('p', { class: 'puzzle__py', lang: 'zh-Latn' }, o.sign.pinyin),
+      solved && h('p', { class: 'puzzle__ja' }, o.sign.ja),
+      !solved && tries >= 2 && o.hint && h('p', { class: 'room__note' }, `ヒント：${o.hint}`));
+    if (solved) {
+      return h('div', { class: 'puzzle' }, sign, h('p', { class: 'room__got' }, o.solvedText ?? '謎は解けている。'));
+    }
+    const msg = h('p', { class: 'room__note', 'aria-live': 'polite' });
+    const buttons = o.choices.map((c, i) => h('button', { class: 'choice choice--zh puzzle__choice', lang: 'zh-CN', onclick: () => {
+      const r = solvePuzzle(s, o, i);
+      game.save();
+      if (!r.correct) {
+        sfx('wrong');
+        showObject(o);
+        toast(o.wrongText ?? '何も起きない。もう一度、看板を読んでみよう。');
+        return;
+      }
+      sfx('correct');
+      if (r.reward) { sfx('chest'); drawHud(); }
+      showObject(o);
+      if (r.reward) panel.append(h('p', { class: 'room__got' }, rewardText(r.reward)));
+    } }, h('span', { class: 'choice__label' }, c.zh), c.label && h('span', { class: 'choice__sub' }, c.label)));
+    return h('div', { class: 'puzzle' }, sign,
+      h('p', { class: 'puzzle__q' }, o.question),
+      h('div', { class: 'q__choices puzzle__choices', 'data-sfx': 'none' }, buttons), msg);
   }
 
   const lineView = (ln) => {

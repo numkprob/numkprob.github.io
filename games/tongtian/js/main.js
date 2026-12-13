@@ -15,6 +15,7 @@ import { exploreScreen } from './ui/explore.js';
 import { battleScreen } from './ui/battle.js';
 import { loadFloor } from './core/data.js';
 import { useSettings, stopSpeaking } from './core/audio.js';
+import { setPlayerName } from './systems/chat.js';
 import { unlock, setVolumes, playBgm, sfx } from './core/sound.js';
 import { sceneScreen } from './ui/scene.js';
 
@@ -56,6 +57,7 @@ const game = {
     this.current = name;
     if (this.state) {
       useSettings(this.state.settings); // 読み上げの声と速さ
+      setPlayerName(this.state.player.name); // 台本の {me}
       setVolumes(this.state.settings.sound);
     }
     stopSpeaking();

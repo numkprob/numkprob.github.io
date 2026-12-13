@@ -3,16 +3,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createNewSave } from '../games/tongtian/js/core/state.js';
-import { ensureThreads, next, choose, unreadCount, requiredLessons, openScenes, currentChapter, allChaptersDone } from '../games/tongtian/js/systems/chat.js';
+import { buildItems } from '../games/tongtian/js/core/data.js';
+import { ensureThreads, next, choose, unreadCount, requiredLessons, openScenes, currentChapter, allChaptersDone, nodeOf, setPlayerName } from '../games/tongtian/js/systems/chat.js';
 import { finishLesson, isLessonLearned, today, reviewQueue } from '../games/tongtian/js/systems/learning.js';
 
 const load = (f) => JSON.parse(readFileSync(new URL(`../games/tongtian/data/floor1/${f}`, import.meta.url), 'utf8'));
 const chapter = load('dialogues/chapter0.json');
 const lessons = load('lessons.json');
-const items = new Map([
-  ...load('syllables.json').map((it) => [it.id, { ...it, kind: 'syllable' }]),
-  ...load('vocab.json').map((it) => [it.id, { ...it, kind: 'word' }]),
-]);
+const items = buildItems({ vocab: load('vocab.json'), syllables: load('syllables.json'), hanzi: load('hanzi.json'), grammar: load('grammar.json') });
 const NOW = Date.UTC(2026, 11, 12, 3, 0, 0);
 
 /** スレッドを止まるところまで進める。pick：選択肢をどう選ぶか */
@@ -119,4 +117,43 @@ test('章が終わると次の章になり、前の章のスレッドは履歴�
   state.story.chapter = 2;
   assert.equal(currentChapter(state, data).id, 'c1'); // 最後の章のまま
   assert.equal(allChaptersDone(state, data), true);
+});
+
+test('第1章：竹简と看板の謎（フラグ）で進み、{me} は名前になり、最後まで遊べる', () => {
+  const ch1 = load('dialogues/chapter1.json');
+  const run = (state, tid, pick) => {
+    for (let guard = 0; guard < 300; guard++) {
+      const r = next(state, ch1, tid);
+      if (r.kind === 'choices') choose(state, ch1, tid, pick(r.node));
+      else if (r.kind !== 'shown') return r;
+    }
+    throw new Error('進行が止まらない');
+  };
+  const state = createNewSave();
+  state.story.chapter = 1;
+  state.story.flags.chapter0Done = true;
+  ensureThreads(state, ch1);
+  assert.deepEqual(openScenes(state, ch1), ['xiaoyang']);
+  setPlayerName('ハル');
+  assert.equal(nodeOf(ch1, 'xiaoyang', 'x104').choices[0].zh, '我叫ハル。');
+
+  let r = run(state, 'xiaoyang', natural);
+  assert.equal(r.kind, 'gate');
+  // 竹简をすべて学ぶと、晓阳の場面は最後まで進み、白先生の传音が開く
+  for (const l of lessons.filter((x) => x.chapter === 'chapter1')) learn(state, l.id);
+  r = run(state, 'xiaoyang', natural);
+  assert.equal(r.kind, 'finished');
+  assert.ok(state.chat.threads.bai);
+  assert.ok(state.companions.xiaoyang.affinity >= 12);
+
+  // 看板の謎（a1Sign）を解くまで止まる
+  r = run(state, 'bai', natural);
+  assert.equal(r.kind, 'gate');
+  assert.deepEqual(r.missingFlags, ['a1Sign']);
+  assert.equal(unreadCount(state, ch1), state.chat.threads.bai.unread ? 1 : 0);
+  state.story.flags.a1Sign = true;
+  r = run(state, 'bai', natural);
+  assert.equal(r.kind, 'finished');
+  assert.equal(state.story.chapter, 2);
+  setPlayerName('');
 });

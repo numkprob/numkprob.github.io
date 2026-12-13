@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { makeQuestion } from '../games/tongtian/js/systems/quiz.js';
+import { makeQuestion, sameGrouping } from '../games/tongtian/js/systems/quiz.js';
 import { skillsOf, buildItems } from '../games/tongtian/js/core/data.js';
 
 const load = (f) => JSON.parse(readFileSync(new URL(`../games/tongtian/data/floor1/${f}`, import.meta.url), 'utf8'));
@@ -106,4 +106,18 @@ test('漢字：意味と書き分けを鍛え、語と同じ字でも選択肢�
   const q = makeQuestion(h, 'writing', { learned: all, all }, rand);
   assert.equal(q.choices[q.answer].label, '好');
   assert.equal(new Set(q.choices.map((c) => c.label)).size, 4);
+});
+
+test('読みの選択肢は、正解と同じ区切り・大文字になる（形で答えが分からない）', () => {
+  assert.equal(sameGrouping('xiè xiē', 'xièxie'), 'xièxiē');
+  assert.equal(sameGrouping('bú kè qì', 'bù kèqi'), 'bú kèqì');
+  assert.equal(sameGrouping('nǐ hǎo', 'nǐ hǎo'), 'nǐ hǎo');
+  assert.equal(sameGrouping('zhòng guó', 'Zhōngguó'), 'Zhòngguó');
+  for (const item of words.filter((w) => w.pinyin.includes(' ') || w.pinyinNum.includes(' '))) {
+    const q = makeQuestion(item, 'reading', { learned: words, all }, rand);
+    const shape = (p) => p.split(' ').length;
+    for (const c of q.choices.filter((c) => c.label !== item.pinyin)) {
+      if (c.label.replace(/\s/g, '').length === item.pinyin.replace(/\s/g, '').length) assert.equal(shape(c.label), shape(item.pinyin), `${item.hanzi}: ${c.label}`);
+    }
+  }
 });

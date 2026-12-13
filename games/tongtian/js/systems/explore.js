@@ -81,7 +81,7 @@ export function blocker(state, area, x, y) {
   if (!obj) return null;
   if (obj.type === 'battle' && !state.explore.cleared[obj.id]) return { kind: 'enemy', obj };
   if (obj.type === 'seal' && !state.explore.opened[obj.id]) return { kind: 'seal', obj };
-  if (obj.type === 'chest' || obj.type === 'rest') return { kind: obj.type, obj };
+  if (obj.type === 'chest' || obj.type === 'rest' || obj.type === 'puzzle') return { kind: obj.type, obj };
   return null;
 }
 
@@ -135,7 +135,7 @@ export function reachable(area, state = null) {
       if (isWall(tileAt(area, x, y))) continue;
       seen.add(key);
       const obj = objectAt(area, x, y);
-      if (obj && (obj.type === 'chest' || obj.type === 'rest')) continue;
+      if (obj && (obj.type === 'chest' || obj.type === 'rest' || obj.type === 'puzzle')) continue;
       if (state && blocker(state, area, x, y)) continue;
       queue.push({ x, y });
     }
@@ -165,6 +165,24 @@ export function seeEvent(state, obj) {
   const first = !state.explore.seen[obj.id];
   state.explore.seen[obj.id] = true;
   return first ? grant(state, obj.reward) : null;
+}
+
+/**
+ * 謎解き（中国語の看板などを読んで答える）。正解すると flag が立ち、報酬は最初の1回だけ。
+ * 戻り値：{ correct, tries（まちがえた回数）, reward（初めて解いたときだけ） }
+ */
+export function solvePuzzle(state, obj, index) {
+  const ex = state.explore;
+  ex.solved ??= {};
+  ex.tries ??= {};
+  if (index !== obj.answer) {
+    ex.tries[obj.id] = (ex.tries[obj.id] ?? 0) + 1;
+    return { correct: false, tries: ex.tries[obj.id], reward: null };
+  }
+  const first = !ex.solved[obj.id];
+  ex.solved[obj.id] = true;
+  if (obj.flag) state.story.flags[obj.flag] = true;
+  return { correct: true, tries: ex.tries[obj.id] ?? 0, reward: first ? grant(state, obj.reward) : null };
 }
 
 /** 戦闘に勝った */

@@ -1,174 +1,37 @@
 [
-  {
-    "id": "f1-w-0001",
-    "hanzi": "你",
-    "pinyin": "nǐ",
-    "pinyinNum": "ni3",
-    "meaning": ["あなた", "きみ"],
-    "pos": "pron",
-    "category": "person",
-    "hsk": 1,
-    "chars": ["你"],
-    "falseFriend": null,
-    "examples": [
-      { "zh": "你好！", "pinyin": "Nǐ hǎo!", "ja": "こんにちは！（あなた＋よい）" }
-    ],
-    "introducedIn": "chapter0",
-    "reviewed": false
-  },
-  {
-    "id": "f1-w-0002",
-    "hanzi": "好",
-    "pinyin": "hǎo",
-    "pinyinNum": "hao3",
-    "meaning": ["よい", "（返事で）いいよ"],
-    "pos": "adj",
-    "category": "adjective",
-    "hsk": 1,
-    "chars": ["好"],
-    "falseFriend": null,
-    "examples": [
-      { "zh": "好，谢谢！", "pinyin": "Hǎo, xièxie!", "ja": "いいね、ありがとう！" }
-    ],
-    "introducedIn": "chapter0",
-    "reviewed": false
-  },
-  {
-    "id": "f1-w-0003",
-    "hanzi": "你好",
-    "pinyin": "nǐ hǎo",
-    "pinyinNum": "ni3 hao3",
-    "meaning": ["こんにちは"],
-    "pos": "phrase",
-    "category": "greeting",
-    "hsk": 1,
-    "chars": ["你", "好"],
-    "falseFriend": null,
-    "examples": [
-      { "zh": "你好！我是林晓阳。", "pinyin": "Nǐ hǎo! Wǒ shì Lín Xiǎoyáng.", "ja": "こんにちは！ぼくは林晓阳。" }
-    ],
-    "introducedIn": "chapter0",
-    "reviewed": false
-  },
-  {
-    "id": "f1-w-0004",
-    "hanzi": "谢谢",
-    "pinyin": "xièxie",
-    "pinyinNum": "xie4 xie5",
-    "meaning": ["ありがとう"],
-    "pos": "verb",
-    "category": "greeting",
-    "hsk": 1,
-    "chars": ["谢", "谢"],
-    "falseFriend": null,
-    "examples": [
-      { "zh": "谢谢你！", "pinyin": "Xièxie nǐ!", "ja": "ありがとう！" }
-    ],
-    "introducedIn": "chapter0",
-    "reviewed": false
-  },
-  {
-    "id": "f1-w-0005",
-    "hanzi": "再见",
-    "pinyin": "zàijiàn",
-    "pinyinNum": "zai4 jian4",
-    "meaning": ["さようなら", "またね"],
-    "pos": "phrase",
-    "category": "greeting",
-    "hsk": 1,
-    "chars": ["再", "见"],
-    "falseFriend": null,
-    "examples": [
-      { "zh": "老师，再见！", "pinyin": "Lǎoshī, zàijiàn!", "ja": "先生、さようなら！" }
-    ],
-    "introducedIn": "chapter0",
-    "reviewed": false
-  },
-  {
-    "id": "f1-w-0006",
-    "hanzi": "我",
-    "pinyin": "wǒ",
-    "pinyinNum": "wo3",
-    "meaning": ["わたし", "ぼく"],
-    "pos": "pron",
-    "category": "person",
-    "hsk": 1,
-    "chars": ["我"],
-    "falseFriend": null,
-    "examples": [
-      { "zh": "我是日本人。", "pinyin": "Wǒ shì Rìběnrén.", "ja": "わたしは日本人です。" }
-    ],
-    "introducedIn": "chapter0",
-    "reviewed": false
-  },
-  {
-    "id": "f1-w-0007",
-    "hanzi": "不客气",
-    "pinyin": "bù kèqi",
-    "pinyinNum": "bu4 ke4 qi5",
-    "meaning": ["どういたしまして"],
-    "pos": "phrase",
-    "category": "greeting",
-    "hsk": 1,
-    "chars": ["不", "客", "气"],
-    "falseFriend": null,
-    "note": "「不」は後ろが4声なので、実際は2声（bú）で発音する。表記は元の声調のまま。",
-    "examples": [
-      { "zh": "谢谢！——不客气！", "pinyin": "Xièxie! —— Bù kèqi!", "ja": "ありがとう！——どういたしまして！" }
-    ],
-    "introducedIn": "chapter0",
-    "reviewed": false
-  },
-  {
-    "id": "f1-w-0008",
-    "hanzi": "对不起",
-    "pinyin": "duìbuqǐ",
-    "pinyinNum": "dui4 bu5 qi3",
-    "meaning": ["ごめんなさい", "すみません"],
-    "pos": "phrase",
-    "category": "greeting",
-    "hsk": 1,
-    "chars": ["对", "不", "起"],
-    "falseFriend": null,
-    "examples": [
-      { "zh": "对不起，我发错了。", "pinyin": "Duìbuqǐ, wǒ fā cuò le.", "ja": "ごめん、送り間違えた。" }
-    ],
-    "introducedIn": "chapter0",
-    "reviewed": false
-  },
-  {
-    "id": "f1-w-0009",
-    "hanzi": "没关系",
-    "pinyin": "méi guānxi",
-    "pinyinNum": "mei2 guan1 xi5",
-    "meaning": ["大丈夫", "気にしないで"],
-    "pos": "phrase",
-    "category": "greeting",
-    "hsk": 1,
-    "chars": ["没", "关", "系"],
-    "falseFriend": null,
-    "examples": [
-      { "zh": "对不起！——没关系！", "pinyin": "Duìbuqǐ! —— Méi guānxi!", "ja": "ごめんなさい！——大丈夫だよ！" }
-    ],
-    "introducedIn": "chapter0",
-    "reviewed": false
-  },
-  {
-    "id": "f1-w-0010",
-    "hanzi": "在吗",
-    "pinyin": "zài ma",
-    "pinyinNum": "zai4 ma5",
-    "meaning": ["いる？（チャットの呼びかけ）"],
-    "pos": "phrase",
-    "category": "chat",
-    "hsk": null,
-    "chars": ["在", "吗"],
-    "falseFriend": null,
-    "note": "チャットで最初に送る呼びかけ。返事は「在！」（いるよ）。",
-    "examples": [
-      { "zh": "在吗？我是林晓阳。", "pinyin": "Zài ma? Wǒ shì Lín Xiǎoyáng.", "ja": "いる？ぼく、林晓阳だよ。" }
-    ],
-    "introducedIn": "chapter0",
-    "reviewed": false
-  }
+  {"id": "f1-w-0001", "hanzi": "你", "pinyin": "nǐ", "pinyinNum": "ni3", "meaning": ["あなた", "きみ"], "pos": "pron", "category": "person", "hsk": 1, "chars": ["你"], "falseFriend": null, "examples": [{"zh": "你好！", "pinyin": "Nǐ hǎo!", "ja": "こんにちは！（あなた＋よい）"}], "introducedIn": "chapter0", "reviewed": false},
+  {"id": "f1-w-0002", "hanzi": "好", "pinyin": "hǎo", "pinyinNum": "hao3", "meaning": ["よい", "（返事で）いいよ"], "pos": "adj", "category": "adjective", "hsk": 1, "chars": ["好"], "falseFriend": null, "examples": [{"zh": "好，谢谢！", "pinyin": "Hǎo, xièxie!", "ja": "いいね、ありがとう！"}], "introducedIn": "chapter0", "reviewed": false},
+  {"id": "f1-w-0003", "hanzi": "你好", "pinyin": "nǐ hǎo", "pinyinNum": "ni3 hao3", "meaning": ["こんにちは"], "pos": "phrase", "category": "greeting", "hsk": 1, "chars": ["你", "好"], "falseFriend": null, "examples": [{"zh": "你好！我是林晓阳。", "pinyin": "Nǐ hǎo! Wǒ shì Lín Xiǎoyáng.", "ja": "こんにちは！ぼくは林晓阳。"}], "introducedIn": "chapter0", "reviewed": false},
+  {"id": "f1-w-0004", "hanzi": "谢谢", "pinyin": "xièxie", "pinyinNum": "xie4 xie5", "meaning": ["ありがとう"], "pos": "verb", "category": "greeting", "hsk": 1, "chars": ["谢", "谢"], "falseFriend": null, "examples": [{"zh": "谢谢你！", "pinyin": "Xièxie nǐ!", "ja": "ありがとう！"}], "introducedIn": "chapter0", "reviewed": false},
+  {"id": "f1-w-0005", "hanzi": "再见", "pinyin": "zàijiàn", "pinyinNum": "zai4 jian4", "meaning": ["さようなら", "またね"], "pos": "phrase", "category": "greeting", "hsk": 1, "chars": ["再", "见"], "falseFriend": null, "examples": [{"zh": "老师，再见！", "pinyin": "Lǎoshī, zàijiàn!", "ja": "先生、さようなら！"}], "introducedIn": "chapter0", "reviewed": false},
+  {"id": "f1-w-0006", "hanzi": "我", "pinyin": "wǒ", "pinyinNum": "wo3", "meaning": ["わたし", "ぼく"], "pos": "pron", "category": "person", "hsk": 1, "chars": ["我"], "falseFriend": null, "examples": [{"zh": "我是日本人。", "pinyin": "Wǒ shì Rìběnrén.", "ja": "わたしは日本人です。"}], "introducedIn": "chapter0", "reviewed": false},
+  {"id": "f1-w-0007", "hanzi": "不客气", "pinyin": "bù kèqi", "pinyinNum": "bu4 ke4 qi5", "meaning": ["どういたしまして"], "pos": "phrase", "category": "greeting", "hsk": 1, "chars": ["不", "客", "气"], "falseFriend": null, "note": "「不」は後ろが4声なので、実際は2声（bú）で発音する。表記は元の声調のまま。", "examples": [{"zh": "谢谢！——不客气！", "pinyin": "Xièxie! —— Bù kèqi!", "ja": "ありがとう！——どういたしまして！"}], "introducedIn": "chapter0", "reviewed": false},
+  {"id": "f1-w-0008", "hanzi": "对不起", "pinyin": "duìbuqǐ", "pinyinNum": "dui4 bu5 qi3", "meaning": ["ごめんなさい", "すみません"], "pos": "phrase", "category": "greeting", "hsk": 1, "chars": ["对", "不", "起"], "falseFriend": null, "examples": [{"zh": "对不起，我发错了。", "pinyin": "Duìbuqǐ, wǒ fā cuò le.", "ja": "ごめん、送り間違えた。"}], "introducedIn": "chapter0", "reviewed": false},
+  {"id": "f1-w-0009", "hanzi": "没关系", "pinyin": "méi guānxi", "pinyinNum": "mei2 guan1 xi5", "meaning": ["大丈夫", "気にしないで"], "pos": "phrase", "category": "greeting", "hsk": 1, "chars": ["没", "关", "系"], "falseFriend": null, "examples": [{"zh": "对不起！——没关系！", "pinyin": "Duìbuqǐ! —— Méi guānxi!", "ja": "ごめんなさい！——大丈夫だよ！"}], "introducedIn": "chapter0", "reviewed": false},
+  {"id": "f1-w-0010", "hanzi": "在吗", "pinyin": "zài ma", "pinyinNum": "zai4 ma5", "meaning": ["いる？（チャットの呼びかけ）"], "pos": "phrase", "category": "chat", "hsk": null, "chars": ["在", "吗"], "falseFriend": null, "note": "チャットで最初に送る呼びかけ。返事は「在！」（いるよ）。", "examples": [{"zh": "在吗？我是林晓阳。", "pinyin": "Zài ma? Wǒ shì Lín Xiǎoyáng.", "ja": "いる？ぼく、林晓阳だよ。"}], "introducedIn": "chapter0", "reviewed": false},
+  {"id": "f1-w-0011", "hanzi": "他", "pinyin": "tā", "pinyinNum": "ta1", "meaning": ["彼"], "pos": "pron", "category": "person", "hsk": 1, "chars": ["他"], "falseFriend": null, "examples": [{"zh": "他是我朋友。", "pinyin": "Tā shì wǒ péngyou.", "ja": "彼はわたしの友だちです。"}], "introducedIn": "chapter1", "reviewed": false, "note": "「她（彼女）」と音は同じ tā。字だけが違う。"},
+  {"id": "f1-w-0012", "hanzi": "她", "pinyin": "tā", "pinyinNum": "ta1", "meaning": ["彼女"], "pos": "pron", "category": "person", "hsk": 1, "chars": ["她"], "falseFriend": null, "examples": [{"zh": "她是老师。", "pinyin": "Tā shì lǎoshī.", "ja": "彼女は先生です。"}], "introducedIn": "chapter1", "reviewed": false},
+  {"id": "f1-w-0013", "hanzi": "我们", "pinyin": "wǒmen", "pinyinNum": "wo3 men5", "meaning": ["わたしたち"], "pos": "pron", "category": "person", "hsk": 1, "chars": ["我", "们"], "falseFriend": null, "examples": [{"zh": "我们是同学。", "pinyin": "Wǒmen shì tóngxué.", "ja": "わたしたちはクラスメートです。"}], "introducedIn": "chapter1", "reviewed": false, "note": "「们（men）」を付けると複数になる。"},
+  {"id": "f1-w-0014", "hanzi": "你们", "pinyin": "nǐmen", "pinyinNum": "ni3 men5", "meaning": ["あなたたち"], "pos": "pron", "category": "person", "hsk": 1, "chars": ["你", "们"], "falseFriend": null, "examples": [{"zh": "你们好！", "pinyin": "Nǐmen hǎo!", "ja": "みなさん、こんにちは！"}], "introducedIn": "chapter1", "reviewed": false},
+  {"id": "f1-w-0015", "hanzi": "他们", "pinyin": "tāmen", "pinyinNum": "ta1 men5", "meaning": ["彼ら"], "pos": "pron", "category": "person", "hsk": 1, "chars": ["他", "们"], "falseFriend": null, "examples": [{"zh": "他们是中国人。", "pinyin": "Tāmen shì Zhōngguórén.", "ja": "彼らは中国人です。"}], "introducedIn": "chapter1", "reviewed": false},
+  {"id": "f1-w-0016", "hanzi": "叫", "pinyin": "jiào", "pinyinNum": "jiao4", "meaning": ["（名前を）〜という", "呼ぶ"], "pos": "verb", "category": "action", "hsk": 1, "chars": ["叫"], "falseFriend": null, "examples": [{"zh": "我叫林晓阳。", "pinyin": "Wǒ jiào Lín Xiǎoyáng.", "ja": "ぼくは林晓阳といいます。"}], "introducedIn": "chapter1", "reviewed": false},
+  {"id": "f1-w-0017", "hanzi": "名字", "pinyin": "míngzi", "pinyinNum": "ming2 zi5", "meaning": ["名前"], "pos": "noun", "category": "person", "hsk": 1, "chars": ["名", "字"], "falseFriend": null, "examples": [{"zh": "你叫什么名字？", "pinyin": "Nǐ jiào shénme míngzi?", "ja": "あなたの名前は何ですか？"}], "introducedIn": "chapter1", "reviewed": false},
+  {"id": "f1-w-0018", "hanzi": "什么", "pinyin": "shénme", "pinyinNum": "shen2 me5", "meaning": ["何", "どんな"], "pos": "pron", "category": "question", "hsk": 1, "chars": ["什", "么"], "falseFriend": null, "examples": [{"zh": "这是什么？", "pinyin": "Zhè shì shénme?", "ja": "これは何？"}], "introducedIn": "chapter1", "reviewed": false},
+  {"id": "f1-w-0019", "hanzi": "认识", "pinyin": "rènshi", "pinyinNum": "ren4 shi5", "meaning": ["知り合う", "知っている"], "pos": "verb", "category": "action", "hsk": 1, "chars": ["认", "识"], "falseFriend": null, "examples": [{"zh": "很高兴认识你。", "pinyin": "Hěn gāoxìng rènshi nǐ.", "ja": "知り合えてうれしいです。"}], "introducedIn": "chapter1", "reviewed": false},
+  {"id": "f1-w-0020", "hanzi": "高兴", "pinyin": "gāoxìng", "pinyinNum": "gao1 xing4", "meaning": ["うれしい"], "pos": "adj", "category": "adjective", "hsk": 1, "chars": ["高", "兴"], "falseFriend": null, "examples": [{"zh": "我很高兴。", "pinyin": "Wǒ hěn gāoxìng.", "ja": "わたしはうれしい。"}], "introducedIn": "chapter1", "reviewed": false},
+  {"id": "f1-w-0021", "hanzi": "人", "pinyin": "rén", "pinyinNum": "ren2", "meaning": ["人"], "pos": "noun", "category": "person", "hsk": 1, "chars": ["人"], "falseFriend": null, "examples": [{"zh": "他是好人。", "pinyin": "Tā shì hǎo rén.", "ja": "彼はいい人です。"}], "introducedIn": "chapter1", "reviewed": false},
+  {"id": "f1-w-0022", "hanzi": "中国", "pinyin": "zhōngguó", "pinyinNum": "zhong1 guo2", "meaning": ["中国"], "pos": "noun", "category": "place", "hsk": 1, "chars": ["中", "国"], "falseFriend": null, "examples": [{"zh": "我是中国人，不是日本人。", "pinyin": "Wǒ shì Zhōngguórén, bù shì Rìběnrén.", "ja": "ぼくは中国人で、日本人ではありません。"}], "introducedIn": "chapter1", "reviewed": false},
+  {"id": "f1-w-0023", "hanzi": "日本", "pinyin": "rìběn", "pinyinNum": "ri4 ben3", "meaning": ["日本"], "pos": "noun", "category": "place", "hsk": 1, "chars": ["日", "本"], "falseFriend": null, "examples": [{"zh": "你是日本人吗？", "pinyin": "Nǐ shì Rìběnrén ma?", "ja": "あなたは日本人ですか？"}], "introducedIn": "chapter1", "reviewed": false},
+  {"id": "f1-w-0024", "hanzi": "中国人", "pinyin": "zhōngguórén", "pinyinNum": "zhong1 guo2 ren2", "meaning": ["中国人"], "pos": "noun", "category": "person", "hsk": 1, "chars": ["中", "国", "人"], "falseFriend": null, "examples": [{"zh": "他们是中国人。", "pinyin": "Tāmen shì Zhōngguórén.", "ja": "彼らは中国人です。"}], "introducedIn": "chapter1", "reviewed": false, "note": "国の名前＋人で「〜の国の人」。"},
+  {"id": "f1-w-0025", "hanzi": "日本人", "pinyin": "rìběnrén", "pinyinNum": "ri4 ben3 ren2", "meaning": ["日本人"], "pos": "noun", "category": "person", "hsk": 1, "chars": ["日", "本", "人"], "falseFriend": null, "examples": [{"zh": "我是日本人。", "pinyin": "Wǒ shì Rìběnrén.", "ja": "わたしは日本人です。"}], "introducedIn": "chapter1", "reviewed": false},
+  {"id": "f1-w-0026", "hanzi": "学生", "pinyin": "xuésheng", "pinyinNum": "xue2 sheng5", "meaning": ["学生"], "pos": "noun", "category": "school", "hsk": 1, "chars": ["学", "生"], "falseFriend": null, "examples": [{"zh": "我是学生。", "pinyin": "Wǒ shì xuésheng.", "ja": "わたしは学生です。"}], "introducedIn": "chapter1", "reviewed": false},
+  {"id": "f1-w-0027", "hanzi": "老师", "pinyin": "lǎoshī", "pinyinNum": "lao3 shi1", "meaning": ["先生（教師）"], "pos": "noun", "category": "school", "hsk": 1, "chars": ["老", "师"], "falseFriend": null, "examples": [{"zh": "她是我们的老师。", "pinyin": "Tā shì wǒmen de lǎoshī.", "ja": "彼女はわたしたちの先生です。"}], "introducedIn": "chapter1", "reviewed": false, "note": "教える人は「老师」。中国語の「先生」は「〜さん（男性）」の意味になることが多い。"},
+  {"id": "f1-w-0028", "hanzi": "同学", "pinyin": "tóngxué", "pinyinNum": "tong2 xue2", "meaning": ["クラスメート", "同級生"], "pos": "noun", "category": "school", "hsk": 1, "chars": ["同", "学"], "falseFriend": null, "examples": [{"zh": "他是我的同学。", "pinyin": "Tā shì wǒ de tóngxué.", "ja": "彼はわたしのクラスメートです。"}], "introducedIn": "chapter1", "reviewed": false, "note": "日本語の「同学（同じ学校）」より身近で、同じクラスの仲間を指すことが多い。"},
+  {"id": "f1-w-0029", "hanzi": "朋友", "pinyin": "péngyou", "pinyinNum": "peng2 you5", "meaning": ["友だち"], "pos": "noun", "category": "person", "hsk": 1, "chars": ["朋", "友"], "falseFriend": null, "examples": [{"zh": "我们是朋友。", "pinyin": "Wǒmen shì péngyou.", "ja": "わたしたちは友だちです。"}], "introducedIn": "chapter1", "reviewed": false},
+  {"id": "f1-w-0030", "hanzi": "大学生", "pinyin": "dàxuéshēng", "pinyinNum": "da4 xue2 sheng1", "meaning": ["大学生"], "pos": "noun", "category": "school", "hsk": 1, "chars": ["大", "学", "生"], "falseFriend": null, "examples": [{"zh": "我是大学生。", "pinyin": "Wǒ shì dàxuéshēng.", "ja": "わたしは大学生です。"}], "introducedIn": "chapter1", "reviewed": false},
+  {"id": "f1-w-0031", "hanzi": "很", "pinyin": "hěn", "pinyinNum": "hen3", "meaning": ["とても"], "pos": "adv", "category": "adjective", "hsk": 1, "chars": ["很"], "falseFriend": null, "examples": [{"zh": "我很好。", "pinyin": "Wǒ hěn hǎo.", "ja": "わたしは元気です。"}], "introducedIn": "chapter1", "reviewed": false, "note": "形容詞の前によく付く。強く読まなければ「とても」の意味は弱い。"},
+  {"id": "f1-w-0032", "hanzi": "也", "pinyin": "yě", "pinyinNum": "ye3", "meaning": ["〜も"], "pos": "adv", "category": "other", "hsk": 1, "chars": ["也"], "falseFriend": null, "examples": [{"zh": "我也是学生。", "pinyin": "Wǒ yě shì xuésheng.", "ja": "わたしも学生です。"}], "introducedIn": "chapter1", "reviewed": false, "note": "「也」は動詞（是など）の前に置く。"},
+  {"id": "f1-w-0033", "hanzi": "不", "pinyin": "bù", "pinyinNum": "bu4", "meaning": ["〜ない（否定）"], "pos": "adv", "category": "other", "hsk": 1, "chars": ["不"], "falseFriend": null, "examples": [{"zh": "我不是老师。", "pinyin": "Wǒ bù shì lǎoshī.", "ja": "わたしは先生ではありません。"}], "introducedIn": "chapter1", "reviewed": false, "note": "後ろが4声のときは2声（bú）で発音する。ピンインは元の声調で書く。"},
+  {"id": "f1-w-0034", "hanzi": "哪", "pinyin": "nǎ", "pinyinNum": "na3", "meaning": ["どの", "どれ"], "pos": "pron", "category": "question", "hsk": 1, "chars": ["哪"], "falseFriend": null, "examples": [{"zh": "你是哪国人？", "pinyin": "Nǐ shì nǎ guó rén?", "ja": "あなたはどこの国の人ですか？"}], "introducedIn": "chapter1", "reviewed": false},
+  {"id": "f1-w-0035", "hanzi": "国", "pinyin": "guó", "pinyinNum": "guo2", "meaning": ["国"], "pos": "noun", "category": "place", "hsk": 1, "chars": ["国"], "falseFriend": null, "examples": [{"zh": "你是哪国人？", "pinyin": "Nǐ shì nǎ guó rén?", "ja": "あなたはどこの国の人ですか？"}], "introducedIn": "chapter1", "reviewed": false}
 ]

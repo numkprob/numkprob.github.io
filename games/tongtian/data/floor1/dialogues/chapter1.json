@@ -1,0 +1,88 @@
+{
+  "id": "chapter1",
+  "number": 1,
+  "title": "第1章 はじめまして",
+  "open": ["xiaoyang"],
+  "threads": {
+    "xiaoyang": {
+      "name": "林晓阳",
+      "style": "scene",
+      "bg": "camp",
+      "start": "x101",
+      "nodes": {
+        "x101": { "type": "narration", "ja": "野営地の焚き火の前で待っていると、パーカー姿の背の高い青年が、手を振りながら走ってきた。传音の向こうにいた、あの声だ。", "next": "x102" },
+        "x102": { "speaker": "xiaoyang", "face": "laugh", "zh": "你好！你好！", "pinyin": "Nǐ hǎo! Nǐ hǎo!", "ja": "こんにちは！こんにちは！", "next": "x103" },
+        "x103": { "speaker": "xiaoyang", "face": "smile", "zh": "我是林晓阳！", "pinyin": "Wǒ shì Lín Xiǎoyáng!", "ja": "ぼくが林晓阳だよ！", "next": "g101" },
+        "g101": { "type": "gate", "requires": ["f1-l-03"], "ja": "晓阳は何かをたずねている。どうやら名前を聞かれているようだ。竹简で「名前をたずねる」を学ぼう。", "next": "x104" },
+        "x104": {
+          "speaker": "xiaoyang", "face": "normal", "zh": "你叫什么名字？", "pinyin": "Nǐ jiào shénme míngzi?", "ja": "きみの名前は？",
+          "items": ["f1-w-0016", "f1-w-0017", "f1-w-0018"],
+          "choices": [
+            { "zh": "我叫{me}。", "pinyin": "Wǒ jiào {me}.", "ja": "わたしは{me}といいます。", "grade": "natural", "affinity": 3, "next": "x105" },
+            { "zh": "我是{me}。", "pinyin": "Wǒ shì {me}.", "ja": "わたしは{me}です。", "grade": "ok", "affinity": 1, "feedback": "「我是〇〇」でも通じるよ！名前を言うときは「我叫〇〇」のほうが自然かな。", "next": "x105" },
+            { "zh": "你叫什么名字？", "pinyin": "Nǐ jiào shénme míngzi?", "ja": "あなたの名前は？", "grade": "wrong", "affinity": 0, "feedback": "あはは、ぼくの名前はもう言ったよ！聞かれたら「我叫〇〇」で答えてね。", "next": "x105" }
+          ]
+        },
+        "x105": { "speaker": "xiaoyang", "face": "laugh", "zh": "{me}！好名字！", "pinyin": "{me}! Hǎo míngzi!", "ja": "{me}！いい名前だね！", "next": "x106" },
+        "x106": {
+          "speaker": "xiaoyang", "face": "smile", "zh": "很高兴认识你！", "pinyin": "Hěn gāoxìng rènshi nǐ!", "ja": "知り合えてうれしいよ！",
+          "items": ["f1-w-0019", "f1-w-0020"],
+          "choices": [
+            { "zh": "很高兴认识你！", "pinyin": "Hěn gāoxìng rènshi nǐ!", "ja": "知り合えてうれしいです！", "grade": "natural", "affinity": 3, "next": "x107" },
+            { "zh": "谢谢！", "pinyin": "Xièxie!", "ja": "ありがとう！", "grade": "ok", "affinity": 1, "feedback": "お礼でも大丈夫！でもこういうときは、同じ「很高兴认识你」を返すのが定番だよ。", "next": "x107" },
+            { "zh": "再见！", "pinyin": "Zàijiàn!", "ja": "さようなら！", "grade": "wrong", "affinity": 0, "feedback": "えっ、もう行っちゃうの？「再见」は別れるときのあいさつだよ。", "next": "x107" }
+          ]
+        },
+        "x107": { "type": "narration", "ja": "晓阳は焚き火のそばに腰を下ろした。話はまだまだ続きそうだ。", "next": "g102" },
+        "g102": { "type": "gate", "requires": ["f1-l-04", "f1-l-05"], "ja": "今度は国の話になりそうだ。竹简で「国と人」と「「是」と「吗」」を学ぼう。", "next": "x108" },
+        "x108": { "speaker": "xiaoyang", "face": "smile", "zh": "我是中国人，北京人。", "pinyin": "Wǒ shì Zhōngguórén, Běijīngrén.", "ja": "ぼくは中国人。北京の人だよ。", "next": "x109" },
+        "x109": {
+          "speaker": "xiaoyang", "face": "think", "zh": "你是日本人吗？", "pinyin": "Nǐ shì Rìběnrén ma?", "ja": "きみは日本人？",
+          "items": ["f1-w-0025", "f1-g-01", "f1-g-04"],
+          "choices": [
+            { "zh": "是，我是日本人。", "pinyin": "Shì, wǒ shì Rìběnrén.", "ja": "はい、わたしは日本人です。", "grade": "natural", "affinity": 3, "next": "x110" },
+            { "zh": "是，我日本人。", "pinyin": "Shì, wǒ Rìběnrén.", "ja": "はい、わたし日本人。", "grade": "wrong", "affinity": 0, "feedback": "おしい！「是」が抜けているよ。「我是日本人」だね。", "next": "x110" },
+            { "zh": "我是日本人吗？", "pinyin": "Wǒ shì Rìběnrén ma?", "ja": "わたしは日本人ですか？", "grade": "wrong", "affinity": 0, "feedback": "「吗」を付けると質問になっちゃうよ。自分のことなら「我是日本人」でいいんだ。", "next": "x110" }
+          ]
+        },
+        "x110": { "speaker": "xiaoyang", "face": "surprise", "ja": "日本の人なんだ！ぼく、日本のアニメが大好きなんだよ。今度いっしょに話そう！", "next": "x111" },
+        "x111": { "type": "narration", "ja": "晓阳は自分を指さして、また何か言おうとしている。", "next": "g103" },
+        "g103": { "type": "gate", "requires": ["f1-l-06", "f1-l-07", "f1-l-08", "f1-l-09"], "ja": "まだ知らない言葉が多い。竹简で「人を指す言葉」「学校の人」「小さな言葉」「「呢」で聞き返す」を学ぼう。", "next": "x112" },
+        "x112": {
+          "speaker": "xiaoyang", "face": "smile", "zh": "我是大学生。你呢？", "pinyin": "Wǒ shì dàxuéshēng. Nǐ ne?", "ja": "ぼくは大学生。きみは？",
+          "items": ["f1-w-0030", "f1-w-0032", "f1-g-05"],
+          "choices": [
+            { "zh": "我也是学生。", "pinyin": "Wǒ yě shì xuésheng.", "ja": "わたしも学生です。", "grade": "natural", "affinity": 3, "next": "x113" },
+            { "zh": "我是也学生。", "pinyin": "Wǒ shì yě xuésheng.", "ja": "（わたしは、も学生）", "grade": "wrong", "affinity": 0, "feedback": "「也」は「是」の前に置くんだ。「我也是学生」だよ。", "next": "x113" },
+            { "zh": "你是学生吗？", "pinyin": "Nǐ shì xuésheng ma?", "ja": "あなたは学生ですか？", "grade": "wrong", "affinity": 0, "feedback": "ぼくは大学生だって、今言ったよ！今度はきみのことを教えて。「我也是学生」みたいにね。", "next": "x113" }
+          ]
+        },
+        "x113": { "speaker": "xiaoyang", "face": "laugh", "zh": "我们是同学！", "pinyin": "Wǒmen shì tóngxué!", "ja": "ぼくたち、学生仲間だね！", "next": "x114" },
+        "x114": { "speaker": "xiaoyang", "face": "normal", "ja": "そうだ、白先生から传音があったんだ。塔の入口の奥、骨のかけらが敷き詰められた部屋に、古い看板があるんだって。いっしょに見に行こう！", "unlock": "bai", "next": "x115" },
+        "x115": { "speaker": "xiaoyang", "face": "smile", "zh": "走吧！", "pinyin": "Zǒu ba!", "ja": "行こう！", "next": "x116" },
+        "x116": { "type": "close", "ja": "晓阳と自己紹介をし合った。" }
+      }
+    },
+    "bai": {
+      "name": "白先生",
+      "start": "b101",
+      "nodes": {
+        "b101": { "speaker": "bai", "ja": "晓阳と会えたようですね。……ところで、塔の入口の「甲骨の床」に、古い字が刻まれた骨の看板があります。", "next": "b102" },
+        "b102": { "speaker": "bai", "ja": "看板の字は古く、通訳の加護が届きません。けれど今のあなたなら、きっと読めるはずです。", "next": "b103" },
+        "b103": { "type": "gate", "needFlags": ["a1Sign"], "ja": "探索で、甲骨の床にある骨の看板を読もう。", "hint": "野営地の「探索」から、塔の入口の「甲骨の床」（骨のかけらが敷かれた部屋）へ。看板にぶつかると調べられる。", "doneText": "骨の看板を読んだ", "next": "b104" },
+        "b104": { "speaker": "bai", "zh": "很好！", "pinyin": "Hěn hǎo!", "ja": "とてもいいですね！", "next": "b105" },
+        "b105": { "speaker": "bai", "ja": "看板に刻まれていたのは、あなたが学んだばかりの言葉でした。塔は、覚えた言葉に応えてくれるのです。", "next": "b106" },
+        "b106": { "speaker": "bai", "ja": "この先には、鐘の音で守られた道があります。音の扱いに長けた人の力が要るでしょう。……では、また传音で。", "next": "b107" },
+        "b107": {
+          "speaker": "bai", "zh": "再见！", "pinyin": "Zàijiàn!", "ja": "またね！",
+          "choices": [
+            { "zh": "再见！", "pinyin": "Zàijiàn!", "ja": "またね！", "grade": "natural", "next": "b108" },
+            { "zh": "谢谢！", "pinyin": "Xièxie!", "ja": "ありがとう！", "grade": "ok", "feedback": "お礼も素敵です。別れのあいさつなら「再见」ですよ。", "next": "b108" },
+            { "zh": "你好！", "pinyin": "Nǐ hǎo!", "ja": "こんにちは！", "grade": "wrong", "feedback": "「你好」は会ったときのあいさつ。別れるときは「再见」です。", "next": "b108" }
+          ]
+        },
+        "b108": { "type": "end", "ja": "自己紹介ができるようになり、骨の看板の謎も解いた。", "reward": { "coins": 50 } }
+      }
+    }
+  }
+}

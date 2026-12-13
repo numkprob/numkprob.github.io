@@ -266,3 +266,19 @@ test('負けると、探索で拾った銅銭の半分を失って入口へ戻�
   assert.equal(state.inventory.coins, 85);
   assert.deepEqual(state.explore.pos, area.start);
 });
+
+test('謎解き：まちがえると回数が増え、正解でフラグと報酬（1回だけ）', async () => {
+  const { solvePuzzle } = await import('../games/tongtian/js/systems/explore.js');
+  const state = createNewSave();
+  const p01 = area.objects.find((o) => o.id === 'p01');
+  const coins = state.inventory.coins;
+  let r = solvePuzzle(state, p01, 0);
+  assert.equal(r.correct, false);
+  assert.equal(r.tries, 1);
+  r = solvePuzzle(state, p01, p01.answer);
+  assert.equal(r.correct, true);
+  assert.equal(state.story.flags.a1Sign, true);
+  assert.equal(state.inventory.coins, coins + p01.reward.coins);
+  r = solvePuzzle(state, p01, p01.answer);
+  assert.equal(r.reward, null);
+});
