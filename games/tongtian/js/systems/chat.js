@@ -157,10 +157,14 @@ export function choose(state, chapter, tid, index) {
 /** 場面（会って話す。"style": "scene"）のスレッドか。传音の一覧には出さない */
 export const isScene = (chapter, tid) => chapter?.threads[tid]?.style === 'scene';
 
-/** まだ終わっていない場面（拠点の「物語の続き」に出す） */
+/** まだ終わっていない場面（拠点の「物語の続き」に出す）。探索での達成を待っている場面は出さない */
 export function openScenes(state, chapter) {
   if (!chapter) return [];
-  return Object.entries(state.chat.threads).filter(([tid, th]) => !th.done && isScene(chapter, tid)).map(([tid]) => tid);
+  return Object.entries(state.chat.threads).filter(([tid, th]) => {
+    if (th.done || !isScene(chapter, tid)) return false;
+    const node = th.at && nodeOf(chapter, tid, th.at);
+    return !(node?.type === 'gate' && missingFlags(state, node).length);
+  }).map(([tid]) => tid);
 }
 
 /** 新しい知らせがある传音のスレッドの数（未読、または学んだことで gate を越えられるようになった） */

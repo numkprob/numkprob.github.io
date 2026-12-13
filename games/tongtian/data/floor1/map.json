@@ -246,7 +246,8 @@
             "companion": "suyun",
             "skill": "qingyin"
           },
-          "openText": "澄んだ音が鐘の響きを打ち消し、結界がほどけた。"
+          "openText": "澄んだ音が鐘の響きを打ち消し、結界がほどけた。",
+          "flag": "a1BellOpen"
         },
         {
           "id": "r11",
@@ -293,6 +294,26 @@
               "jiaguPian": 1
             }
           }
+        },
+        {
+          "id": "r12",
+          "type": "event",
+          "name": "大きな鐘の前",
+          "x": 10,
+          "y": 4,
+          "flag": "a1BellSeen",
+          "text": "見上げるほど大きな青銅の鐘。ゆがんだ音が、頭の中で鳴り響く。",
+          "lines": [
+            {
+              "ja": "これ以上は近づけない。言葉が、音の渦に飲み込まれていく……。"
+            },
+            {
+              "speaker": "xiaoyang",
+              "zh": "怎么办？",
+              "pinyin": "Zěnme bàn?",
+              "ja": "どうしよう？"
+            }
+          ]
         }
       ]
     }

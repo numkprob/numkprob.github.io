@@ -157,3 +157,35 @@ test('第1章：竹简と看板の謎（フラグ）で進み、{me} は名前�
   assert.equal(state.story.chapter, 2);
   setPlayerName('');
 });
+
+test('第2章：鐘の前（出来事のフラグ）で苏云の場面が開き、苏云が仲間になり、鐘の結界を開けると章が終わる', async () => {
+  const { seeEvent, openSeal } = await import('../games/tongtian/js/systems/explore.js');
+  const { isJoined } = await import('../games/tongtian/js/systems/companions.js');
+  const ch2 = load('dialogues/chapter2.json');
+  const area = load('map.json').areas[0];
+  const run = (state, tid) => {
+    for (let guard = 0; guard < 300; guard++) {
+      const r = next(state, ch2, tid);
+      if (r.kind === 'choices') choose(state, ch2, tid, natural(r.node));
+      else if (r.kind !== 'shown') return r;
+    }
+    throw new Error('進行が止まらない');
+  };
+  const state = createNewSave();
+  state.story.chapter = 2;
+  ensureThreads(state, ch2);
+  // 苏云の場面は、鐘の前に行くまで「物語の続き」に出ない
+  assert.deepEqual(openScenes(state, ch2), []);
+  assert.equal(run(state, 'xiaoyang').kind, 'finished');
+  seeEvent(state, area.objects.find((o) => o.id === 'r12'));
+  assert.deepEqual(openScenes(state, ch2), ['suyun']);
+  for (const l of lessons.filter((x) => x.chapter === 'chapter2')) learn(state, l.id);
+  assert.equal(run(state, 'suyun').kind, 'finished');
+  assert.ok(isJoined(state, 'suyun'));
+  let r = run(state, 'bai');
+  assert.deepEqual(r.missingFlags, ['a1BellOpen']);
+  openSeal(state, area.objects.find((o) => o.id === 'r10'));
+  r = run(state, 'bai');
+  assert.equal(r.kind, 'finished');
+  assert.equal(state.story.chapter, 3);
+});

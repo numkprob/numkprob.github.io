@@ -688,6 +688,8 @@ button.today__btn:hover { border-color: var(--bronze); }
 .camp__friends { position: absolute; right: 16px; bottom: 12px; display: flex; gap: 6px; }
 .camp__friend { width: 44px; height: 44px; box-shadow: 0 0 0 2px rgba(255, 200, 120, .55), 0 4px 10px rgba(0, 0, 0, .5); }
 .story { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; border-color: var(--cinnabar); }
+.story--inline { margin-top: 12px; padding: 10px 12px; border: 1px solid var(--cinnabar); border-radius: var(--radius); }
+.story--inline p { margin: 0; }
 .story p { margin: 0; }
 
 /* 背景の動き */

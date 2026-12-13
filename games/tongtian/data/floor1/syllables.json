@@ -5,7 +5,9 @@
     "pinyin": "mā",
     "pinyinNum": "ma1",
     "tone": 1,
-    "meaning": ["お母さん"],
+    "meaning": [
+      "お母さん"
+    ],
     "note": "1声：高く平らに伸ばす",
     "introducedIn": "chapter0",
     "reviewed": false
@@ -16,7 +18,10 @@
     "pinyin": "má",
     "pinyinNum": "ma2",
     "tone": 2,
-    "meaning": ["麻（あさ）", "しびれる"],
+    "meaning": [
+      "麻（あさ）",
+      "しびれる"
+    ],
     "note": "2声：下から上へ、問い返すように上げる",
     "introducedIn": "chapter0",
     "reviewed": false
@@ -27,7 +32,9 @@
     "pinyin": "mǎ",
     "pinyinNum": "ma3",
     "tone": 3,
-    "meaning": ["馬"],
+    "meaning": [
+      "馬"
+    ],
     "note": "3声：低く抑える（最後に少し上がることもある）",
     "introducedIn": "chapter0",
     "reviewed": false
@@ -38,9 +45,472 @@
     "pinyin": "mà",
     "pinyinNum": "ma4",
     "tone": 4,
-    "meaning": ["ののしる", "しかる"],
+    "meaning": [
+      "ののしる",
+      "しかる"
+    ],
     "note": "4声：上から一気に下げる",
     "introducedIn": "chapter0",
+    "reviewed": false
+  },
+  {
+    "id": "f1-s-0101",
+    "hanzi": "知",
+    "pinyin": "zhī",
+    "pinyinNum": "zhi1",
+    "tone": 1,
+    "meaning": [
+      "知る"
+    ],
+    "note": "zh：舌先を上あごの奥へ反らせて「ヂ」。z（ズ）と比べよう。",
+    "confuse": [
+      "zi1",
+      "ji1"
+    ],
+    "introducedIn": "chapter2",
+    "reviewed": false
+  },
+  {
+    "id": "f1-s-0102",
+    "hanzi": "吃",
+    "pinyin": "chī",
+    "pinyinNum": "chi1",
+    "tone": 1,
+    "meaning": [
+      "食べる"
+    ],
+    "note": "ch：zh の形で、息を強く出す。c（ツ）とは舌の位置が違う。",
+    "confuse": [
+      "ci1",
+      "qi1"
+    ],
+    "introducedIn": "chapter2",
+    "reviewed": false
+  },
+  {
+    "id": "f1-s-0103",
+    "hanzi": "诗",
+    "pinyin": "shī",
+    "pinyinNum": "shi1",
+    "tone": 1,
+    "meaning": [
+      "詩"
+    ],
+    "note": "sh：舌を反らせて「シ」。s（ス）や x（シ）と聞き比べよう。",
+    "confuse": [
+      "si1",
+      "xi1"
+    ],
+    "introducedIn": "chapter2",
+    "reviewed": false
+  },
+  {
+    "id": "f1-s-0104",
+    "hanzi": "日",
+    "pinyin": "rì",
+    "pinyinNum": "ri4",
+    "tone": 4,
+    "meaning": [
+      "日",
+      "太陽"
+    ],
+    "note": "r：舌を反らせたまま声を出す。日本語のラ行とは違う。",
+    "confuse": [
+      "li4",
+      "yi4"
+    ],
+    "introducedIn": "chapter2",
+    "reviewed": false
+  },
+  {
+    "id": "f1-s-0105",
+    "hanzi": "字",
+    "pinyin": "zì",
+    "pinyinNum": "zi4",
+    "tone": 4,
+    "meaning": [
+      "字"
+    ],
+    "note": "z：舌先を下の歯の裏に付けて「ズ」。口を横に引く。",
+    "confuse": [
+      "zhi4",
+      "ji4"
+    ],
+    "introducedIn": "chapter2",
+    "reviewed": false
+  },
+  {
+    "id": "f1-s-0106",
+    "hanzi": "爸",
+    "pinyin": "bà",
+    "pinyinNum": "ba4",
+    "tone": 4,
+    "meaning": [
+      "お父さん"
+    ],
+    "note": "b：息を出さずに「パ」に近い音。日本語の「バ」より濁らない。",
+    "confuse": [
+      "pa4"
+    ],
+    "introducedIn": "chapter2",
+    "reviewed": false
+  },
+  {
+    "id": "f1-s-0107",
+    "hanzi": "怕",
+    "pinyin": "pà",
+    "pinyinNum": "pa4",
+    "tone": 4,
+    "meaning": [
+      "こわがる"
+    ],
+    "note": "p：息を強く出す「パッ」。口の前の紙が揺れるくらい。",
+    "confuse": [
+      "ba4"
+    ],
+    "introducedIn": "chapter2",
+    "reviewed": false
+  },
+  {
+    "id": "f1-s-0108",
+    "hanzi": "大",
+    "pinyin": "dà",
+    "pinyinNum": "da4",
+    "tone": 4,
+    "meaning": [
+      "大きい"
+    ],
+    "note": "d：息を出さない「タ」。",
+    "confuse": [
+      "ta4"
+    ],
+    "introducedIn": "chapter2",
+    "reviewed": false
+  },
+  {
+    "id": "f1-s-0109",
+    "hanzi": "他",
+    "pinyin": "tā",
+    "pinyinNum": "ta1",
+    "tone": 1,
+    "meaning": [
+      "彼"
+    ],
+    "note": "t：息を強く出す「タッ」。",
+    "confuse": [
+      "da1"
+    ],
+    "introducedIn": "chapter2",
+    "reviewed": false
+  },
+  {
+    "id": "f1-s-0110",
+    "hanzi": "哥",
+    "pinyin": "gē",
+    "pinyinNum": "ge1",
+    "tone": 1,
+    "meaning": [
+      "兄"
+    ],
+    "note": "g：息を出さない「カ」に近い音。e は口を半開きにした「ウ」と「オ」の間。",
+    "confuse": [
+      "ke1"
+    ],
+    "introducedIn": "chapter2",
+    "reviewed": false
+  },
+  {
+    "id": "f1-s-0111",
+    "hanzi": "课",
+    "pinyin": "kè",
+    "pinyinNum": "ke4",
+    "tone": 4,
+    "meaning": [
+      "授業"
+    ],
+    "note": "k：息を強く出す「カッ」。",
+    "confuse": [
+      "ge4"
+    ],
+    "introducedIn": "chapter2",
+    "reviewed": false
+  },
+  {
+    "id": "f1-s-0112",
+    "hanzi": "三",
+    "pinyin": "sān",
+    "pinyinNum": "san1",
+    "tone": 1,
+    "meaning": [
+      "3"
+    ],
+    "note": "-n：舌先を上の歯ぐきに付けて終わる（「案内」の「ン」）。",
+    "confuse": [
+      "sang1",
+      "shan1"
+    ],
+    "introducedIn": "chapter2",
+    "reviewed": false
+  },
+  {
+    "id": "f1-s-0113",
+    "hanzi": "上",
+    "pinyin": "shàng",
+    "pinyinNum": "shang4",
+    "tone": 4,
+    "meaning": [
+      "上"
+    ],
+    "note": "-ng：舌の奥を上げて、口を開けたまま終わる（「案外」の「ン」）。",
+    "confuse": [
+      "shan4",
+      "sang4"
+    ],
+    "introducedIn": "chapter2",
+    "reviewed": false
+  },
+  {
+    "id": "f1-s-0114",
+    "hanzi": "心",
+    "pinyin": "xīn",
+    "pinyinNum": "xin1",
+    "tone": 1,
+    "meaning": [
+      "心"
+    ],
+    "note": "-in：舌先で終わる短い「イン」。",
+    "confuse": [
+      "xing1"
+    ],
+    "introducedIn": "chapter2",
+    "reviewed": false
+  },
+  {
+    "id": "f1-s-0115",
+    "hanzi": "星",
+    "pinyin": "xīng",
+    "pinyinNum": "xing1",
+    "tone": 1,
+    "meaning": [
+      "星"
+    ],
+    "note": "-ing：口の奥で響かせる「イン（グ）」。",
+    "confuse": [
+      "xin1"
+    ],
+    "introducedIn": "chapter2",
+    "reviewed": false
+  },
+  {
+    "id": "f1-s-0116",
+    "hanzi": "门",
+    "pinyin": "mén",
+    "pinyinNum": "men2",
+    "tone": 2,
+    "meaning": [
+      "門",
+      "ドア"
+    ],
+    "note": "-en：舌先で終わる。",
+    "confuse": [
+      "meng2"
+    ],
+    "introducedIn": "chapter2",
+    "reviewed": false
+  },
+  {
+    "id": "f1-s-0117",
+    "hanzi": "朋",
+    "pinyin": "péng",
+    "pinyinNum": "peng2",
+    "tone": 2,
+    "meaning": [
+      "友"
+    ],
+    "note": "-eng：口の奥で終わる。",
+    "confuse": [
+      "pen2"
+    ],
+    "introducedIn": "chapter2",
+    "reviewed": false
+  },
+  {
+    "id": "f1-s-0118",
+    "hanzi": "女",
+    "pinyin": "nǚ",
+    "pinyinNum": "nü3",
+    "tone": 3,
+    "meaning": [
+      "女"
+    ],
+    "note": "ü：「ユ」の口で「イ」と言う。nu（ヌ）と聞き比べよう。",
+    "confuse": [
+      "nu3"
+    ],
+    "introducedIn": "chapter2",
+    "reviewed": false
+  },
+  {
+    "id": "f1-s-0119",
+    "hanzi": "绿",
+    "pinyin": "lǜ",
+    "pinyinNum": "lü4",
+    "tone": 4,
+    "meaning": [
+      "緑"
+    ],
+    "note": "ü：唇をすぼめたまま「イ」。",
+    "confuse": [
+      "lu4"
+    ],
+    "introducedIn": "chapter2",
+    "reviewed": false
+  },
+  {
+    "id": "f1-s-0120",
+    "hanzi": "鱼",
+    "pinyin": "yú",
+    "pinyinNum": "yu2",
+    "tone": 2,
+    "meaning": [
+      "魚"
+    ],
+    "note": "yu は ü の音（y が付くと点を書かない）。",
+    "confuse": [
+      "wu2",
+      "you2"
+    ],
+    "introducedIn": "chapter2",
+    "reviewed": false
+  },
+  {
+    "id": "f1-s-0121",
+    "hanzi": "去",
+    "pinyin": "qù",
+    "pinyinNum": "qu4",
+    "tone": 4,
+    "meaning": [
+      "行く"
+    ],
+    "note": "j・q・x のあとの u は ü の音（点を書かない）。",
+    "confuse": [
+      "chu4",
+      "ci4"
+    ],
+    "introducedIn": "chapter2",
+    "reviewed": false
+  },
+  {
+    "id": "f1-s-0122",
+    "hanzi": "喝",
+    "pinyin": "hē",
+    "pinyinNum": "he1",
+    "tone": 1,
+    "meaning": [
+      "飲む"
+    ],
+    "note": "e：口を半開きにして、のどの奥で「ウ」と「オ」の間。",
+    "confuse": [
+      "hu1",
+      "ha1"
+    ],
+    "introducedIn": "chapter2",
+    "reviewed": false
+  },
+  {
+    "id": "f1-s-0201",
+    "hanzi": "中国",
+    "pinyin": "zhōngguó",
+    "pinyinNum": "zhong1 guo2",
+    "tones": [
+      1,
+      2
+    ],
+    "meaning": [
+      "中国"
+    ],
+    "note": "1声＋2声：高く平らに、それから上げる。",
+    "introducedIn": "chapter2",
+    "reviewed": false
+  },
+  {
+    "id": "f1-s-0202",
+    "hanzi": "老师",
+    "pinyin": "lǎoshī",
+    "pinyinNum": "lao3 shi1",
+    "tones": [
+      3,
+      1
+    ],
+    "meaning": [
+      "先生"
+    ],
+    "note": "3声＋1声：前の3声は低く抑えたまま（半3声）、後ろを高く。",
+    "introducedIn": "chapter2",
+    "reviewed": false
+  },
+  {
+    "id": "f1-s-0203",
+    "hanzi": "再见",
+    "pinyin": "zàijiàn",
+    "pinyinNum": "zai4 jian4",
+    "tones": [
+      4,
+      4
+    ],
+    "meaning": [
+      "さようなら"
+    ],
+    "note": "4声＋4声：前の4声は少し短く、後ろでしっかり下げる。",
+    "introducedIn": "chapter2",
+    "reviewed": false
+  },
+  {
+    "id": "f1-s-0204",
+    "hanzi": "学生",
+    "pinyin": "xuésheng",
+    "pinyinNum": "xue2 sheng5",
+    "tones": [
+      2,
+      5
+    ],
+    "meaning": [
+      "学生"
+    ],
+    "note": "2声＋軽声：上げたあと、軽く短く添える。",
+    "introducedIn": "chapter2",
+    "reviewed": false
+  },
+  {
+    "id": "f1-s-0205",
+    "hanzi": "日本",
+    "pinyin": "rìběn",
+    "pinyinNum": "ri4 ben3",
+    "tones": [
+      4,
+      3
+    ],
+    "meaning": [
+      "日本"
+    ],
+    "note": "4声＋3声：上から下げて、低く抑える。",
+    "introducedIn": "chapter2",
+    "reviewed": false
+  },
+  {
+    "id": "f1-s-0206",
+    "hanzi": "你好",
+    "pinyin": "nǐ hǎo",
+    "pinyinNum": "ni3 hao3",
+    "tones": [
+      3,
+      3
+    ],
+    "meaning": [
+      "こんにちは"
+    ],
+    "note": "3声＋3声：前の3声は2声のように上げて発音する（声調の変化）。表記は元の3声のまま。",
+    "introducedIn": "chapter2",
     "reviewed": false
   }
 ]

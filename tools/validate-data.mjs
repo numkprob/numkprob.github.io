@@ -323,7 +323,10 @@ async function validateFloor(floorDir) {
         if (!Array.isArray(o.choices) || o.choices.length < 2) err(where, '選択肢（choices）は2つ以上');
         if (!(o.answer >= 0 && o.answer < (o.choices?.length ?? 0))) err(where, `answer（${o.answer}）が選択肢の番号にない`);
         for (const c of o.choices ?? []) checkSimplified(where, c.zh ?? '');
-        if (o.flag) flagsSet.add(o.flag);
+      }
+      if (o.flag) {
+        if (!['puzzle', 'event', 'seal'].includes(o.type)) err(where, 'flag を立てられるのは謎解き・出来事・封印だけ');
+        flagsSet.add(o.flag);
       }
       const rw = o.reward ?? {};
       for (const id of Object.keys(rw.items ?? {})) if (!consumableIds.has(id)) err(where, `存在しない道具 ${id}`);

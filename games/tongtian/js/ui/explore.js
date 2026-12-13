@@ -18,6 +18,7 @@ import {
   openChest, seeEvent, openSeal, solvePuzzle, leave,
 } from '../systems/explore.js';
 import { questionView } from './quizview.js';
+import { openScenes, currentChapter, ensureThreads } from '../systems/chat.js';
 import { faceIcon } from './portraits.js';
 import { playerLevel } from './base.js';
 
@@ -528,6 +529,16 @@ export function exploreScreen(game) {
     if (o.type === 'seal') body.push(...head(o.name, o.text), sealView(o));
     if (o.type === 'exit') body.push(...head(o.name, o.text));
     if (o.type === 'puzzle') body.push(...head(o.name, o.text), puzzleView(o));
+    // 謎解き・出来事・封印で物語が進んだら、その場から場面へ
+    const chapterNow = currentChapter(s, data);
+    if (chapterNow) ensureThreads(s, chapterNow);
+    const scenes = openScenes(s, chapterNow);
+    if (scenes.length) {
+      body.push(h('div', { class: 'story story--inline' },
+        h('p', {}, '物語の続きがある。'),
+        h('button', { class: 'btn btn--primary', onclick: () => { game.save(); game.go('scene', { thread: scenes[0] }); } },
+          `${CHARACTERS[scenes[0]]?.name ?? ''}と話す`)));
+    }
     panel.replaceChildren(...body.filter(Boolean));
   }
 

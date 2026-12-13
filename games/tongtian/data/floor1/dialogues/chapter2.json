@@ -1,0 +1,90 @@
+{
+  "id": "chapter2",
+  "number": 2,
+  "title": "第2章 音の結界",
+  "open": ["xiaoyang", "suyun"],
+  "threads": {
+    "xiaoyang": {
+      "name": "林晓阳",
+      "start": "x201",
+      "nodes": {
+        "x201": {
+          "speaker": "xiaoyang", "zh": "在吗？", "pinyin": "Zài ma?", "ja": "いる？",
+          "choices": [
+            { "zh": "在！", "pinyin": "Zài!", "ja": "いるよ！", "grade": "natural", "affinity": 1, "next": "x202" },
+            { "zh": "再见！", "pinyin": "Zàijiàn!", "ja": "さようなら！", "grade": "wrong", "affinity": 0, "feedback": "まだ話し始めたばかりだよ〜！呼ばれたら「在！」って答えてね。", "next": "x202" }
+          ]
+        },
+        "x202": { "speaker": "xiaoyang", "zh": "我在上面！", "pinyin": "Wǒ zài shàngmiàn!", "ja": "ぼく、上の階にいるよ！", "next": "x203" },
+        "x203": { "speaker": "xiaoyang", "ja": "焚き火の間の奥に、すっごく大きな鐘があるんだ。近づくと耳がキーンとして、前に進めない……。きみも見に来て！", "next": "x204" },
+        "x204": { "type": "narration", "ja": "传音から、耳をふさぐパンダのスタンプが届いた。", "next": "x205" },
+        "x205": { "type": "close", "ja": "晓阳が鐘を見つけた。" }
+      }
+    },
+    "suyun": {
+      "name": "苏云",
+      "style": "scene",
+      "bg": "towerHall",
+      "start": "s201",
+      "nodes": {
+        "s201": { "type": "gate", "needFlags": ["a1BellSeen"], "ja": "晓阳が見つけた大きな鐘を見に行こう。", "hint": "探索で、焚き火の間の奥にある大きな鐘の前へ行こう。", "doneText": "鐘の前に着いた", "next": "s202" },
+        "s202": { "type": "narration", "ja": "鐘の前に立つと、ゆがんだ音が頭の中で鳴り響いた。言葉が、音の渦に飲み込まれていく……。", "next": "s203" },
+        "s203": { "type": "narration", "ja": "そのとき、澄んだギターの音がひとつ鳴った。耳鳴りがすっと引いていく。振り向くと、ギターを抱えた色白の青年が立っていた。", "next": "s204" },
+        "s204": { "speaker": "suyun", "face": "smile", "zh": "你好～", "pinyin": "Nǐ hǎo～", "ja": "こんにちは〜", "next": "s205" },
+        "s205": { "speaker": "suyun", "face": "normal", "zh": "我叫苏云。", "pinyin": "Wǒ jiào Sū Yún.", "ja": "ぼくは苏云。", "next": "s206" },
+        "s206": { "speaker": "suyun", "face": "think", "ja": "この鐘は、声の高さ……声調をゆがめて、言葉を通じなくしているんだ。声調を聞き分けられれば、惑わされずにすむよ。少し練習してみよう〜。", "next": "g201" },
+        "g201": { "type": "gate", "requires": ["f1-l-10"], "ja": "苏云が、2つの音の声調を練習しようと言っている。竹简で「2つの音の声調」を学ぼう。", "next": "s207" },
+        "s207": { "speaker": "suyun", "face": "smile", "zh": "很好～", "pinyin": "Hěn hǎo～", "ja": "いいね〜", "next": "s208" },
+        "s208": { "speaker": "suyun", "face": "normal", "ja": "日本語にない音もあるんだ。舌を反らせて出す音と、息を強く出す音。聞き比べてみて。", "next": "g202" },
+        "g202": { "type": "gate", "requires": ["f1-l-11", "f1-l-12"], "ja": "竹简で「そり舌の音」と「息を出す音・出さない音」を学ぼう。", "next": "s209" },
+        "s209": {
+          "speaker": "suyun", "face": "laugh", "zh": "你很棒！", "pinyin": "Nǐ hěn bàng!", "ja": "きみ、すごいね！",
+          "choices": [
+            { "zh": "谢谢！", "pinyin": "Xièxie!", "ja": "ありがとう！", "grade": "natural", "affinity": 3, "next": "s210" },
+            { "zh": "不客气！", "pinyin": "Bù kèqi!", "ja": "どういたしまして！", "grade": "wrong", "affinity": 0, "feedback": "それは「どういたしまして」だよ〜。ほめられたら「谢谢」だね。", "next": "s210" },
+            { "zh": "对不起！", "pinyin": "Duìbuqǐ!", "ja": "ごめんなさい！", "grade": "wrong", "affinity": 0, "feedback": "謝らなくていいよ〜。ほめられたら「谢谢」。", "next": "s210" }
+          ]
+        },
+        "s210": { "speaker": "suyun", "face": "smile", "ja": "音楽は、数を数えるところから始まるんだ。いっしょに数えてみよう。一、二、三……", "next": "g203" },
+        "g203": { "type": "gate", "requires": ["f1-l-13", "f1-l-14"], "ja": "竹简で数字を学ぼう。", "next": "s211" },
+        "s211": {
+          "speaker": "suyun", "face": "smile", "zh": "一、二、三、四、五！", "pinyin": "Yī, èr, sān, sì, wǔ!", "ja": "いち、に、さん、し、ご！",
+          "items": ["f1-w-0036", "f1-w-0037", "f1-w-0038", "f1-w-0039", "f1-w-0040"],
+          "choices": [
+            { "zh": "六、七、八、九、十！", "pinyin": "Liù, qī, bā, jiǔ, shí!", "ja": "ろく、しち、はち、きゅう、じゅう！", "grade": "natural", "affinity": 3, "next": "s212" },
+            { "zh": "六、八、七、九、十！", "pinyin": "Liù, bā, qī, jiǔ, shí!", "ja": "ろく、はち、しち、きゅう、じゅう！", "grade": "wrong", "affinity": 0, "feedback": "おしい、七と八が逆だよ〜。六、七、八、九、十。", "next": "s212" },
+            { "zh": "四、五、六、七、八！", "pinyin": "Sì, wǔ, liù, qī, bā!", "ja": "し、ご、ろく、しち、はち！", "grade": "wrong", "affinity": 0, "feedback": "ぼくは五まで数えたから、続きは六からだよ〜。", "next": "s212" }
+          ]
+        },
+        "s212": { "speaker": "suyun", "face": "laugh", "zh": "慢慢来～", "pinyin": "Mànmàn lái～", "ja": "ゆっくりでいいよ〜", "next": "s213" },
+        "s213": { "speaker": "suyun", "face": "troubled", "ja": "……ぼくね、昔、大事な舞台で声が出なくなってから、ずっと音から逃げていたんだ。", "next": "s214" },
+        "s214": { "speaker": "suyun", "face": "smile", "ja": "でも、きみが一つずつ音を覚えていくのを見ていたら、もう一度弾いてみたくなった。ぼくも、塔を登りたい。", "next": "s215" },
+        "s215": { "speaker": "suyun", "face": "smile", "zh": "我们一起走吧！", "pinyin": "Wǒmen yīqǐ zǒu ba!", "ja": "いっしょに行こう！", "next": "s216" },
+        "s216": { "type": "narration", "ja": "苏云が仲間になった！ 鐘の結界は、苏云の技「清音」で崩せるかもしれない。", "flag": "suyunJoined", "unlock": "bai", "next": "s217" },
+        "s217": { "type": "close", "ja": "苏云と出会った。" }
+      }
+    },
+    "bai": {
+      "name": "白先生",
+      "start": "b201",
+      "nodes": {
+        "b201": { "speaker": "bai", "ja": "苏云と出会えたのですね。彼の澄んだ音なら、鐘の結界を崩せるでしょう。", "next": "b202" },
+        "b202": { "type": "gate", "needFlags": ["a1BellOpen"], "ja": "鐘の結界を開けよう。", "hint": "探索で鐘の結界にぶつかり、苏云の技「清音」の問題（声調）に答えよう。", "doneText": "鐘の結界を開けた", "next": "b203" },
+        "b203": { "speaker": "bai", "zh": "很好！", "pinyin": "Hěn hǎo!", "ja": "とてもいいですね！", "next": "b204" },
+        "b204": { "speaker": "bai", "ja": "音の聞き分けは、これからもずっと大切です。苏云は、声調を育てる修行場「声調ファーム」を作りたいそうです。準備ができたら案内してくれるでしょう。", "next": "b205" },
+        "b205": { "type": "narration", "ja": "（修行場は、のちのアップデートで開きます）", "next": "b206" },
+        "b206": { "speaker": "bai", "ja": "竹简に、まだ音と数の束が残っています。上の区域へ行く前に、学んでおきましょう。", "next": "g2b" },
+        "g2b": { "type": "gate", "requires": ["f1-l-15", "f1-l-16", "f1-l-17"], "ja": "竹简で「大きな数とふたつ」「-n と -ng」「ü と e」を学ぼう。", "next": "b207" },
+        "b207": {
+          "speaker": "bai", "zh": "加油！", "pinyin": "Jiāyóu!", "ja": "がんばって！",
+          "choices": [
+            { "zh": "谢谢！", "pinyin": "Xièxie!", "ja": "ありがとう！", "grade": "natural", "next": "b208" },
+            { "zh": "再见！", "pinyin": "Zàijiàn!", "ja": "さようなら！", "grade": "ok", "feedback": "別れのあいさつもいいですね。励まされたら「谢谢」と返せます。", "next": "b208" },
+            { "zh": "对不起！", "pinyin": "Duìbuqǐ!", "ja": "ごめんなさい！", "grade": "wrong", "feedback": "謝ることはありませんよ。励まされたら「谢谢」です。", "next": "b208" }
+          ]
+        },
+        "b208": { "type": "end", "ja": "苏云が仲間になり、鐘の結界を越えた。声調の修行が始まった。", "reward": { "coins": 60 } }
+      }
+    }
+  }
+}

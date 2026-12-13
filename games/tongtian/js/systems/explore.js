@@ -160,10 +160,11 @@ export function openChest(state, obj) {
   return grant(state, obj.reward);
 }
 
-/** 出来事を見る（報酬は最初の1回だけ） */
+/** 出来事を見る（報酬は最初の1回だけ）。flag があれば物語のフラグを立てる */
 export function seeEvent(state, obj) {
   const first = !state.explore.seen[obj.id];
   state.explore.seen[obj.id] = true;
+  if (obj.flag) state.story.flags[obj.flag] = true;
   return first ? grant(state, obj.reward) : null;
 }
 
@@ -196,6 +197,7 @@ export function winBattle(state, obj, reward) {
 /** 封印を開ける */
 export function openSeal(state, obj) {
   state.explore.opened[obj.id] = true;
+  if (obj.flag) state.story.flags[obj.flag] = true;
 }
 
 /** 負けた：拠点へ戻る。探索中に拾った銅銭の半分を失い、次は区域の入口から */
