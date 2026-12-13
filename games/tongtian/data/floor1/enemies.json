@@ -412,5 +412,114 @@
         "rate": 0.6
       }
     ]
+  },
+  {
+    "id": "taotiejuanshu",
+    "name": "饕餮眷属",
+    "pinyin": "tāotiè juànshǔ",
+    "ja": "饕餮の眷属",
+    "desc": "饕餮の小さな分身。体の半分が口で、覚えた言葉を何でも問いかけてくる。",
+    "area": "a5",
+    "element": "fire",
+    "hp": 96,
+    "atk": 17,
+    "def": 3,
+    "question": {
+      "label": "総復習",
+      "skills": [
+        "meaning",
+        "reading",
+        "listening",
+        "order"
+      ]
+    },
+    "coins": [
+      18,
+      26
+    ],
+    "drops": [
+      {
+        "id": "jiaguPian",
+        "rate": 0.5
+      }
+    ]
+  },
+  {
+    "id": "taotiewending",
+    "name": "饕餮纹鼎",
+    "pinyin": "tāotiè wén dǐng",
+    "ja": "饕餮文の鼎",
+    "boss": true,
+    "desc": "饕餮の文様が刻まれた大きな鼎。晓阳から食べた言葉を腹にためている。第7章までの総復習を問う。",
+    "area": "a4",
+    "element": "earth",
+    "hp": 230,
+    "atk": 17,
+    "def": 3,
+    "question": {
+      "label": "総復習（7章まで）",
+      "skills": [
+        "meaning",
+        "reading",
+        "listening",
+        "order"
+      ]
+    },
+    "coins": [
+      60,
+      80
+    ],
+    "drops": [
+      {
+        "id": "qingtongPian",
+        "rate": 1
+      },
+      {
+        "id": "jiaguPian",
+        "rate": 1,
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "taotie",
+    "name": "饕餮",
+    "pinyin": "tāotiè",
+    "ja": "饕餮（とうてつ）",
+    "boss": true,
+    "desc": "何でも食べる神話の怪物。言葉を食べ、第1層の「言葉の欠片」を腹に抱えている。大きな口は顾墨の破字で崩さないと、攻撃がほとんど飲み込まれる。（仮の姿。本当の戦いは今後のアップデートで）",
+    "area": "a5",
+    "element": "earth",
+    "hp": 340,
+    "atk": 19,
+    "def": 4,
+    "question": {
+      "label": "全種類",
+      "skills": [
+        "meaning",
+        "reading",
+        "listening",
+        "tone",
+        "order"
+      ]
+    },
+    "ward": {
+      "skill": "pozi",
+      "mult": 0.35,
+      "name": "大口",
+      "hint": "顾墨の「破字」で崩せる",
+      "breakText": "顾墨の破字が饕餮の大口を打ち砕いた！ もう攻撃は飲み込まれない。"
+    },
+    "coins": [
+      150,
+      150
+    ],
+    "drops": [
+      {
+        "id": "jiaguPian",
+        "rate": 1,
+        "count": 4
+      }
+    ]
   }
 ]

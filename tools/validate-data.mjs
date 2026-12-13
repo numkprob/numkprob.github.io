@@ -53,7 +53,9 @@ function letterTones(text) {
  */
 function checkPinyin(where, zh, py) {
   const ours = letterTones(py);
-  const theirs = dict(zh, { type: 'array', toneType: 'num', toneSandhi: false, nonZh: 'removed' })
+  // 1字だけでは辞書が別の読みを返す字（助詞の「了」は le。辞書は liǎo）
+  const SOLO = { 了: ['le0'] };
+  const theirs = (SOLO[zh] ?? dict(zh, { type: 'array', toneType: 'num', toneSandhi: false, nonZh: 'removed' }))
     .map((s) => ({ base: s.replace(/[0-5]$/, '').replace('v', 'ü'), tone: Number(s.match(/[0-5]$/)?.[0] ?? 0) }));
   const oursLetters = ours.map((x) => x.ch).join('');
   const theirLetters = theirs.map((x) => x.base).join('');
@@ -351,6 +353,7 @@ async function validateFloor(floorDir) {
         if (!toArea) info(where, `行き先の区域 ${o.to} はまだない（階段は説明だけになる）`);
         else if (o.arrive && (isWall(tileAt(toArea, o.arrive.x, o.arrive.y)) || (toArea.objects ?? []).some((t) => t.x === o.arrive.x && t.y === o.arrive.y))) err(where, `着く場所 (${o.arrive.x}, ${o.arrive.y}) が ${o.to} の空いた床ではない`);
       }
+      if (o.needFlag) flagsNeeded.push([where, o.needFlag]);
       if (o.flag) {
         if (!['puzzle', 'event', 'seal', 'battle', 'shop'].includes(o.type)) err(where, 'flag を立てられるのは謎解き・出来事・封印・戦闘・屋台（最初に買ったとき）だけ');
         flagsSet.add(o.flag);

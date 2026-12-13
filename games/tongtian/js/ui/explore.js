@@ -15,7 +15,7 @@ import { evaluateSeal } from '../systems/seals.js';
 import { CHARACTERS, joinedCompanions } from '../systems/companions.js';
 import {
   ensureExplore, step, tileAt, isWall, objectAt, roomAt, isRevealed, width, height, facing,
-  openChest, seeEvent, openSeal, solvePuzzle, travel, leave,
+  openChest, seeEvent, openSeal, solvePuzzle, travel, leave, isPresent,
 } from '../systems/explore.js';
 import { questionView } from './quizview.js';
 import { monster, monsterImage } from './monsters.js';
@@ -390,7 +390,7 @@ export function exploreScreen(game) {
       }
     }
     for (const o of area.objects) {
-      if (!isRevealed(s, area, o.x, o.y)) continue;
+      if (!isRevealed(s, area, o.x, o.y) || !isPresent(s, o)) continue;
       drawObject(o, o.x * TILE - camX + shake, o.y * TILE - camY, now);
     }
     if (follower && (tx !== px || ty !== py)) {
@@ -496,7 +496,7 @@ export function exploreScreen(game) {
     // Enter・スペース：向いている先のもの・足もとのものを調べる（ボタンの上では押したボタンが優先）
     if ((e.key === 'Enter' || e.key === ' ') && !target.closest('button')) {
       const f = facing(s);
-      const o = objectAt(area, f.x, f.y) ?? objectAt(area, ex.pos.x, ex.pos.y);
+      const o = objectAt(area, f.x, f.y, s) ?? objectAt(area, ex.pos.x, ex.pos.y, s);
       if (o) { e.preventDefault(); showObject(o); }
     }
   };
@@ -804,7 +804,7 @@ export function exploreScreen(game) {
 
   // ---------------- 始める ----------------
   drawHud();
-  const under = objectAt(area, ex.pos.x, ex.pos.y);
+  const under = objectAt(area, ex.pos.x, ex.pos.y, s);
   if (under && under.type === 'battle') showObject(under);
   else showRoom();
   queueMicrotask(() => { resize(); requestAnimationFrame(loop); });

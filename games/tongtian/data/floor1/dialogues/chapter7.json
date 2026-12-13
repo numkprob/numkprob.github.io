@@ -1,0 +1,114 @@
+{
+  "id": "chapter7",
+  "number": 7,
+  "title": "第7章 言葉を食べる者",
+  "open": ["bai"],
+  "threads": {
+    "bai": {
+      "name": "白先生",
+      "start": "b701",
+      "nodes": {
+        "b701": { "speaker": "bai", "ja": "市場に、不穏な気配があります。奥の市で、何かが言葉を食べているようです。見回ってください。", "next": "b702" },
+        "b702": { "type": "gate", "needFlags": ["a4Eaten"], "ja": "奥の市の様子を見に行こう。", "hint": "探索で区域4の奥の市（門番の門の先）の真ん中に現れた「空っぽの屋台」を調べよう。", "doneText": "晓阳の言葉が食べられた", "next": "b703" },
+        "b703": { "speaker": "bai", "ja": "……晓阳の言葉が食べられましたね。あれは饕餮の手下、「饕餮纹鼎」。食べた言葉を、腹の中にためこんでいます。", "next": "b704" },
+        "b704": { "speaker": "bai", "ja": "でも、言葉は晓阳の心の中にも残っています。あなたが覚えた中国語で話しかければ、思い出すきっかけになるはずです。", "next": "b705" },
+        "b705": { "speaker": "bai", "ja": "そのために、もう少しだけ言葉を学びましょう。行く・来る・話す、それに気持ちを表す小さな言葉です。", "next": "g701" },
+        "g701": { "type": "gate", "requires": ["f1-l-39", "f1-l-40"], "ja": "竹简で「行く・来る・話す」「場所と気持ち」を学ぼう。", "next": "b706" },
+        "b706": { "speaker": "bai", "ja": "晓阳は野営地にいます。行ってあげてください。", "unlock": "xiaoyang", "next": "b707" },
+        "b707": { "type": "close", "ja": "晓阳に話しかけに行こう。" }
+      }
+    },
+    "xiaoyang": {
+      "name": "林晓阳",
+      "style": "scene",
+      "bg": "camp",
+      "start": "x701",
+      "nodes": {
+        "x701": { "type": "narration", "ja": "野営地。晓阳は焚き火のそばで、黙ってうつむいている。いつもの「在吗？」も、笑い声もない。", "next": "x702" },
+        "x702": { "speaker": "suyun", "face": "troubled", "ja": "晓阳、ずっとしゃべれないままなんだ……。{me}、話しかけてあげて。きみが覚えた中国語で。", "next": "x703" },
+        "x703": {
+          "speaker": "xiaoyang", "face": "troubled", "ja": "（晓阳が顔を上げた。まずは、何と声をかける？）",
+          "items": ["f1-w-0003"],
+          "choices": [
+            { "zh": "你好！", "pinyin": "Nǐ hǎo!", "ja": "こんにちは！", "grade": "natural", "affinity": 2, "next": "x704" },
+            { "zh": "再见！", "pinyin": "Zàijiàn!", "ja": "さようなら！", "grade": "wrong", "feedback": "それは別れのあいさつだね〜。会ったときは「你好」だよ。", "next": "x704" }
+          ]
+        },
+        "x704": { "type": "narration", "ja": "晓阳の口から、光る字「你好」がこぼれ落ちた。", "next": "x705" },
+        "x705": { "speaker": "xiaoyang", "face": "troubled", "zh": "你……好。", "pinyin": "Nǐ…… hǎo.", "ja": "こん……にちは。", "next": "x706" },
+        "x706": {
+          "speaker": "xiaoyang", "face": "think", "ja": "（晓阳は首をかしげている。自分の名前も思い出せないようだ。名前を教えてあげよう）",
+          "items": ["f1-w-0016"],
+          "choices": [
+            { "zh": "你叫林晓阳。", "pinyin": "Nǐ jiào Lín Xiǎoyáng.", "ja": "きみの名前は林晓阳。", "grade": "natural", "affinity": 2, "next": "x707" },
+            { "zh": "我叫林晓阳。", "pinyin": "Wǒ jiào Lín Xiǎoyáng.", "ja": "わたしの名前は林晓阳。", "grade": "wrong", "feedback": "「我」だと自分のことになっちゃう。目の前の晓阳には「你」だよ。", "next": "x707" }
+          ]
+        },
+        "x707": { "speaker": "xiaoyang", "face": "normal", "zh": "我……叫林晓阳。", "pinyin": "Wǒ…… jiào Lín Xiǎoyáng.", "ja": "ぼくは……林晓阳。", "next": "x708" },
+        "x708": {
+          "speaker": "gumo", "face": "normal", "ja": "……いいぞ。次は、晓阳がどこの人か教えてやれ。",
+          "items": ["f1-w-0024"],
+          "choices": [
+            { "zh": "你是中国人。", "pinyin": "Nǐ shì Zhōngguórén.", "ja": "きみは中国人。", "grade": "natural", "affinity": 2, "next": "x709" },
+            { "zh": "你是日本人。", "pinyin": "Nǐ shì Rìběnrén.", "ja": "きみは日本人。", "grade": "wrong", "feedback": "……晓阳は北京から来た中国人だ。", "next": "x709" }
+          ]
+        },
+        "x709": { "speaker": "xiaoyang", "face": "normal", "zh": "我是中国人……北京人！", "pinyin": "Wǒ shì Zhōngguórén…… Běijīngrén!", "ja": "ぼくは中国人……北京の人！", "next": "x710" },
+        "x710": {
+          "speaker": "suyun", "face": "smile", "ja": "顔が明るくなってきた〜！ 晓阳の好きな食べ物、覚えてる？",
+          "items": ["f1-w-0110", "f1-w-0100"],
+          "choices": [
+            { "zh": "你喜欢吃烤鸭。", "pinyin": "Nǐ xǐhuan chī kǎoyā.", "ja": "きみは北京ダックが好き。", "grade": "natural", "affinity": 3, "next": "x711" },
+            { "zh": "你喜欢喝烤鸭。", "pinyin": "Nǐ xǐhuan hē kǎoyā.", "ja": "きみは北京ダックを飲むのが好き。", "grade": "wrong", "feedback": "あはは、烤鸭は飲めないよ〜。食べるは「吃」。", "next": "x711" }
+          ]
+        },
+        "x711": { "speaker": "xiaoyang", "face": "smile", "zh": "烤鸭！很好吃！", "pinyin": "Kǎoyā! Hěn hǎochī!", "ja": "北京ダック！ おいしい！", "next": "x712" },
+        "x712": {
+          "speaker": "xiaoyang", "face": "think", "ja": "（晓阳が、何かを思い出そうとしている。家族のことだ）",
+          "items": ["f1-w-0108", "f1-w-0107"],
+          "choices": [
+            { "zh": "你有一个妹妹。", "pinyin": "Nǐ yǒu yī gè mèimei.", "ja": "きみには妹がひとりいる。", "grade": "natural", "affinity": 3, "next": "x713" },
+            { "zh": "你有一个哥哥。", "pinyin": "Nǐ yǒu yī gè gēge.", "ja": "きみには兄がひとりいる。", "grade": "wrong", "feedback": "晓阳にいるのは、口の達者な妹だったね。妹は「妹妹」。", "next": "x713" }
+          ]
+        },
+        "x713": { "type": "narration", "ja": "晓阳の目に、涙が光った。口から、光る字がいくつもこぼれ落ちていく。", "next": "x714" },
+        "x714": { "speaker": "xiaoyang", "face": "laugh", "zh": "谢谢你！太好了！", "pinyin": "Xièxie nǐ! Tài hǎo le!", "ja": "ありがとう！ よかったー！", "next": "x715" },
+        "x715": { "speaker": "xiaoyang", "face": "troubled", "ja": "でも……まだ思い出せない言葉が、たくさんあるんだ。残りは、あの鼎のおなかの中だと思う。", "next": "x716" },
+        "x716": { "speaker": "gumo", "face": "normal", "ja": "……鼎は、奥の市の先の扉の前に陣取った。倒して、取り返すぞ。その前に、文の形を整えておけ。", "next": "g702" },
+        "g702": { "type": "gate", "requires": ["f1-l-41"], "ja": "竹简で「了・太〜了・吧・去＋場所」を学ぼう。", "next": "x717" },
+        "x717": {
+          "speaker": "xiaoyang", "face": "smile", "zh": "我们去打饕餮纹鼎吧！", "pinyin": "Wǒmen qù dǎ tāotiè wén dǐng ba!", "ja": "饕餮纹鼎をやっつけに行こう！",
+          "items": ["f1-w-0136", "f1-w-0127"],
+          "choices": [
+            { "zh": "好，我们一起去吧！", "pinyin": "Hǎo, wǒmen yīqǐ qù ba!", "ja": "うん、いっしょに行こう！", "grade": "natural", "affinity": 3, "next": "x718" },
+            { "zh": "走吧！", "pinyin": "Zǒu ba!", "ja": "行こう！", "grade": "natural", "affinity": 2, "next": "x718" },
+            { "zh": "我们吧去。", "pinyin": "Wǒmen ba qù.", "ja": "行こう。", "grade": "wrong", "feedback": "「吧」は文の最後だよ。我们去吧！", "next": "x718" }
+          ]
+        },
+        "x718": { "type": "narration", "ja": "4人は立ち上がった。奥の市の先、錆びた扉の前で、饕餮纹鼎が待っている。", "flag": "xiaoyangVoice", "unlock": "gumo", "next": "x719" },
+        "x719": { "type": "close", "ja": "晓阳の言葉が少し戻った。" }
+      }
+    },
+    "gumo": {
+      "name": "顾墨",
+      "start": "m701",
+      "nodes": {
+        "m701": { "speaker": "gumo", "ja": "鼎は錆びた扉の前だ。あの鼎は、晓阳から食べた言葉で問いかけてくる。これまで覚えたことの総ざらいになる。", "next": "m702" },
+        "m702": { "type": "gate", "needFlags": ["dingDefeated"], "ja": "錆びた扉の前の饕餮纹鼎を倒そう。", "hint": "探索で区域4の奥の市から上（北）へ進み、扉の前の饕餮纹鼎と戦おう。苦手な言葉は、先に复习で整えておくと楽になる。", "doneText": "饕餮纹鼎を倒した", "next": "m703" },
+        "m703": { "speaker": "xiaoyang", "zh": "我的话都回来了！", "pinyin": "Wǒ de huà dōu huílái le!", "ja": "ぼくの言葉、ぜんぶ戻ってきた！", "next": "m704" },
+        "m704": {
+          "speaker": "xiaoyang", "zh": "谢谢你们！", "pinyin": "Xièxie nǐmen!", "ja": "みんな、ありがとう！",
+          "choices": [
+            { "zh": "太好了！", "pinyin": "Tài hǎo le!", "ja": "よかった！", "grade": "natural", "next": "m705" },
+            { "zh": "太好！", "pinyin": "Tài hǎo!", "ja": "よかった！", "grade": "ok", "feedback": "「太」と「了」は一組で、「太好了！」だよ〜。", "next": "m705" }
+          ]
+        },
+        "m705": { "speaker": "gumo", "ja": "……鼎のかけら「青铜片」を拾ったな。筆墨の屋台に持っていけ。甲骨片と合わせて、青銅の筆「青铜笔」を作ってもらえる。", "next": "m706" },
+        "m706": { "speaker": "gumo", "ja": "錆びた扉は、青銅の筆で字を書けば開く。殷の人は、青銅に字を刻んだ。金文という。", "next": "m707" },
+        "m707": { "type": "gate", "needFlags": ["a4DoorOpen"], "ja": "青铜笔を手に入れて、錆びた扉を開けよう。", "hint": "探索で区域4の「筆墨の屋台」で青铜笔を買い（青铜片1・甲骨片4・150銅銭）、錆びた扉にぶつかろう。甲骨片が足りなければ、敵や謎解きで集めよう。", "doneText": "錆びた扉が開いた", "next": "m708" },
+        "m708": { "speaker": "gumo", "ja": "……扉の先が、饕餮の祭殿だ。あいつを倒せば、第1層の言葉の欠片が戻る。", "next": "m709" },
+        "m709": { "type": "end", "ja": "晓阳の言葉を取り戻し、饕餮の祭殿への扉が開いた。", "reward": { "coins": 120 } }
+      }
+    }
+  }
+}

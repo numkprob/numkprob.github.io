@@ -16,6 +16,11 @@
     "yinZhong": {
       "name": "音の種",
       "ja": "音の種。声調ファームで育てる。"
+    },
+    "qingtongPian": {
+      "name": "青铜片",
+      "pinyin": "qīngtóng piàn",
+      "ja": "饕餮纹鼎のかけら。青銅の筆の材料になる。"
     }
   },
   "gifts": {

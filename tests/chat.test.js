@@ -324,3 +324,74 @@ test('第5・6章：市場で買い物→値札→晓阳の場面、家族の場
   assert.equal(run(state, ch6, 'bai').kind, 'finished');
   assert.equal(state.story.chapter, 7);
 });
+
+test('第7・8章と後日談：晓阳の言葉→鼎（青铜片）→青铜笔で錆びた扉→饕餮→後日談で話が終わる', async () => {
+  const { seeEvent, winBattle, openSeal, blocker, isPresent } = await import('../games/tongtian/js/systems/explore.js');
+  const { evaluateSeal } = await import('../games/tongtian/js/systems/seals.js');
+  const { buy, goodsOf } = await import('../games/tongtian/js/systems/equipment.js');
+  const { rewardOf } = await import('../games/tongtian/js/systems/battle.js');
+  const { allChaptersDone } = await import('../games/tongtian/js/systems/chat.js');
+  const map = load('map.json');
+  const a4 = map.areas.find((a) => a.id === 'a4');
+  const a5 = map.areas.find((a) => a.id === 'a5');
+  const obj = (area, id) => area.objects.find((o) => o.id === id);
+  const enemies = load('enemies.json');
+  const data = {
+    equipment: new Map(JSON.parse(readFileSync(new URL('../games/tongtian/data/common/equipment.json', import.meta.url), 'utf8')).map((e) => [e.id, e])),
+    itemDefs: load('items.json'),
+  };
+  const ch = (f) => load(`dialogues/${f}.json`);
+  const run = (state, c, tid) => {
+    for (let guard = 0; guard < 300; guard++) {
+      const r = next(state, c, tid);
+      if (r.kind === 'choices') choose(state, c, tid, natural(r.node));
+      else if (r.kind !== 'shown') return r;
+    }
+    throw new Error('進行が止まらない');
+  };
+  const state = createNewSave();
+  state.story.chapter = 7;
+  state.story.flags.chapter6Done = true;
+  for (const l of lessons) learn(state, l.id);
+  const c7 = ch('chapter7');
+  ensureThreads(state, c7);
+  // 空っぽの屋台は第6章を終えると現れる。鼎は晓阳の場面のあとで現れる
+  assert.ok(isPresent(state, obj(a4, 'a4-r14')));
+  assert.equal(isPresent(state, obj(a4, 'a4-r15')), false);
+  assert.equal(blocker(state, a4, 12, 4), null, '鼎が現れる前は、扉の前の通路はふさがれていない');
+  assert.deepEqual(run(state, c7, 'bai').missingFlags, ['a4Eaten']);
+  seeEvent(state, obj(a4, 'a4-r14'));
+  assert.equal(run(state, c7, 'bai').kind, 'finished');
+  assert.equal(run(state, c7, 'xiaoyang').kind, 'finished');
+  assert.ok(isPresent(state, obj(a4, 'a4-r15')));
+  assert.equal(blocker(state, a4, 12, 4).kind, 'enemy');
+  assert.deepEqual(run(state, c7, 'gumo').missingFlags, ['dingDefeated']);
+  const ding = enemies.find((e) => e.id === 'taotiewending');
+  winBattle(state, obj(a4, 'a4-r15'), rewardOf(ding, () => 0));
+  assert.equal(state.inventory.materials.qingtongPian, 1);
+  assert.deepEqual(run(state, c7, 'gumo').missingFlags, ['a4DoorOpen']);
+  const door = obj(a4, 'a4-r13');
+  assert.equal(evaluateSeal(state, door.seal, {}).ok, false);
+  state.inventory.coins = 300;
+  state.inventory.materials.jiaguPian = 4;
+  assert.ok(buy(state, goodsOf('qingtongbi', data)).ok);
+  assert.ok(evaluateSeal(state, door.seal, {}).ok);
+  openSeal(state, door);
+  assert.equal(run(state, c7, 'gumo').kind, 'finished');
+  assert.equal(state.story.chapter, 8);
+  // 第8章
+  const c8 = ch('chapter8');
+  ensureThreads(state, c8);
+  assert.deepEqual(run(state, c8, 'bai').missingFlags, ['a5Arrived']);
+  seeEvent(state, obj(a5, 'a5-r02'));
+  assert.deepEqual(run(state, c8, 'bai').missingFlags, ['taotieDefeated']);
+  assert.equal(isPresent(state, obj(a5, 'a5-r09')), false, '第2層への階段は饕餮を倒すまで見えない');
+  winBattle(state, obj(a5, 'a5-r08'), { coins: 0 });
+  assert.ok(isPresent(state, obj(a5, 'a5-r09')));
+  assert.equal(run(state, c8, 'bai').kind, 'finished');
+  // 後日談
+  const ep = ch('epilogue');
+  ensureThreads(state, ep);
+  assert.equal(run(state, ep, 'xiaoyang').kind, 'finished');
+  assert.ok(allChaptersDone(state, { chapterOrder: load('floor.json').chapters }));
+});

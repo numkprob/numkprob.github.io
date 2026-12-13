@@ -33,7 +33,9 @@ export const tileAt = (area, x, y) => area.tiles[y]?.[x] ?? ' ';
 export const isWall = (ch) => ch === '#' || ch === ' ' || ch === '~';
 
 export const objectOf = (area, id) => area.objects.find((o) => o.id === id);
-export const objectAt = (area, x, y) => area.objects.find((o) => o.x === x && o.y === y) ?? null;
+/** 地図の上のものが今見えるか（needFlag：その物語のフラグが立つまでは現れない） */
+export const isPresent = (state, o) => !o.needFlag || !state || !!state.story.flags[o.needFlag];
+export const objectAt = (area, x, y, state = null) => area.objects.find((o) => o.x === x && o.y === y && isPresent(state, o)) ?? null;
 
 /** そのマスがどの部屋か（部屋の外の通路なら null） */
 export function roomAt(area, x, y) {
@@ -78,7 +80,7 @@ export const isRevealed = (state, area, x, y) => state.explore.fog[area.id]?.[y 
  */
 export function blocker(state, area, x, y) {
   if (isWall(tileAt(area, x, y))) return { kind: 'wall' };
-  const obj = objectAt(area, x, y);
+  const obj = objectAt(area, x, y, state);
   if (!obj) return null;
   if (obj.type === 'battle' && !state.explore.cleared[obj.id]) return { kind: 'enemy', obj };
   if (obj.type === 'seal' && !state.explore.opened[obj.id]) return { kind: 'seal', obj };
@@ -108,7 +110,7 @@ export function step(state, area, dir) {
   ex.pos = { x, y };
   reveal(state, area, x, y);
   const room = roomAt(area, x, y);
-  return { result: 'moved', obj: objectAt(area, x, y), room, newRoom: room && room !== before ? room : null };
+  return { result: 'moved', obj: objectAt(area, x, y, state), room, newRoom: room && room !== before ? room : null };
 }
 
 /** 向いている先のマス */
