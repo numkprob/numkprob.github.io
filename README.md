@@ -16,6 +16,18 @@
 
 設計は [docs/design.md](docs/design.md) にあります。
 
+### Branch Line（分岐線）— Git と GitHub を学ぶ路線図のゲーム
+
+コミットの図を路線図（コミット＝駅、ブランチ＝路線名の札、HEAD＝乗っている列車）にして、Git と GitHub を入門から実践まで学ぶブラウザゲームです。
+画面の中のターミナルで Git を動かして図で確かめ、章の終わりには自分の PC と GitHub で同じことを本当にやります。
+現在は骨組み（タイトル・指令室・設定・セーブ）ができたところで、章の中身は制作中です。
+
+- 静的サイト（HTML・CSS・素の JavaScript）。ビルド作業やフレームワークは使いません
+- セーブはブラウザの localStorage に保存されます（設定画面から書き出し・読み込みができます）
+- 鍵・トークン・パスワードは受け取りません
+
+設計は [docs/branchline-design.md](docs/branchline-design.md) にあります。
+
 ## ローカルで開く
 
 ES モジュールを使っているため、HTML ファイルをダブルクリックで直接開くと動きません。
@@ -29,6 +41,7 @@ python tools/serve.py
 
 - ポートフォリオ：http://localhost:8000/
 - 通天塔：http://localhost:8000/games/tongtian/
+- Branch Line：http://localhost:8000/games/branchline/
 
 ## テストとデータの検証
 
@@ -36,7 +49,7 @@ python tools/serve.py
 
 ```sh
 npm install        # 最初に1回（ピンイン照合用の pinyin-pro を入れる）
-npm test           # 間隔反復・ピンイン・出題・チャット進行・戦闘・封印・マップのテスト
+npm test           # 間隔反復・ピンイン・出題・チャット進行・戦闘・封印・マップ、Branch Line のセーブのテスト
 npm run validate   # 語彙・竹简・台本・敵・地図の検証（ID・参照切れ・ピンイン・簡体字・表情・地図の通り道）
 ```
 
@@ -54,8 +67,15 @@ games/tongtian/       通天塔
   js/ui/              画面ごとの部品（場面・立ち絵・背景・2D の地図など）
   data/common/        仲間の技など、層に共通のデータ
   data/floor1/        第1層の語彙・音節・竹简の束・チャット台本・敵・地図・道具
-tests/                計算部分のテスト
+games/branchline/     Branch Line
+  index.html          ゲームの入口
+  css/                ゲームの見た目
+  js/main.js          画面の切り替え
+  js/core/            セーブの中身・効果音・指令室に並べるもの
+  js/ui/              画面ごとの部品（タイトル・指令室・設定など）
+games/_shared/        ゲームどうしで共有する部品（セーブ・効果音）
+tests/                計算部分のテスト（tests/branchline/ は Branch Line）
 tools/validate-data.mjs  データの検証
 tools/serve.py        開発用の簡易サーバー
-docs/                 設計書
+docs/                 設計書（design.md＝通天塔、branchline-design.md＝Branch Line）
 ```
