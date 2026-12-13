@@ -32,7 +32,7 @@ async function getJson(url) {
 export async function loadFloor(n) {
   const base = `data/floor${n}/`;
   const floor = await getJson(base + 'floor.json');
-  const [vocab, syllables, hanzi, grammar, lessons, enemies, map, itemDefs, skills, ...chapterList] = await Promise.all([
+  const [vocab, syllables, hanzi, grammar, lessons, enemies, map, itemDefs, skills, equipment, ...chapterList] = await Promise.all([
     getJson(base + 'vocab.json'),
     getJson(base + 'syllables.json'),
     getJson(base + 'hanzi.json'),
@@ -42,6 +42,7 @@ export async function loadFloor(n) {
     getJson(base + 'map.json'),
     getJson(base + 'items.json'),
     getJson('data/common/skills.json'),
+    getJson('data/common/equipment.json'),
     ...floor.chapters.map((id) => getJson(`${base}dialogues/${id}.json`)),
   ]);
   return {
@@ -56,6 +57,7 @@ export async function loadFloor(n) {
     firstArea: map.areas[0].id,
     itemDefs,
     skills: Object.fromEntries(skills.map((sk) => [sk.id, sk])),
+    equipment: new Map(equipment.map((e) => [e.id, e])),
   };
 }
 

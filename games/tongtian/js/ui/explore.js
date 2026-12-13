@@ -19,6 +19,7 @@ import {
 } from '../systems/explore.js';
 import { questionView } from './quizview.js';
 import { monster, monsterImage } from './monsters.js';
+import { SLOTS, goodsOf, canBuy, buy, equip } from '../systems/equipment.js';
 import { openScenes, currentChapter, ensureThreads } from '../systems/chat.js';
 import { faceIcon } from './portraits.js';
 import { playerLevel } from './base.js';
@@ -32,6 +33,7 @@ const TYPES = {
   seal: { mark: '封', ja: '封印の扉' },
   exit: { mark: '梯', ja: '上への階段' },
   puzzle: { mark: '谜', ja: '謎解き' },
+  shop: { mark: '店', ja: '屋台' },
 };
 const TILE = 40;       // 1マスの大きさ（画面上の px）
 const S = TILE / 32;   // 人や物は 32px の大きさで描いて、拡大する
@@ -285,6 +287,20 @@ export function exploreScreen(game) {
       g.beginPath(); g.arc(cx, cy, 11 + (seen || reducedMotion() ? 0 : Math.sin(now / 250) * 2), 0, Math.PI * 2); g.fill();
       glyph('言', px, py, '#9fd3c2', 14);
       g.globalAlpha = 1;
+    } else if (o.type === 'shop') {
+      // 屋台：布の日よけと台
+      g.fillStyle = '#5a3b26';
+      g.fillRect(px + 5, py + 18, T - 10, 10);
+      g.fillStyle = '#8a5a34';
+      g.fillRect(px + 4, py + 16, T - 8, 4);
+      for (let i = 0; i < 4; i++) {
+        g.fillStyle = i % 2 ? '#e8d8b8' : '#b8402e';
+        g.fillRect(px + 3 + i * 6.5, py + 4, 6.5, 8);
+      }
+      g.fillStyle = '#3a2a1e';
+      g.fillRect(px + 5, py + 12, 2, 6); g.fillRect(px + T - 7, py + 12, 2, 6);
+      g.fillStyle = '#d9b25f';
+      g.beginPath(); g.arc(cx - 4, py + 15, 2.5, 0, Math.PI * 2); g.arc(cx + 4, py + 15, 2.5, 0, Math.PI * 2); g.fill();
     } else if (o.type === 'puzzle') {
       // 字の刻まれた骨の看板
       const done = ex.solved?.[o.id];
@@ -584,6 +600,7 @@ export function exploreScreen(game) {
       }
     }
     if (o.type === 'puzzle') body.push(...head(o.name, o.text), puzzleView(o));
+    if (o.type === 'shop') body.push(...head(o.name, o.text), shopView(o));
     // 謎解き・出来事・封印で物語が進んだら、その場から場面へ
     const chapterNow = currentChapter(s, data);
     if (chapterNow) ensureThreads(s, chapterNow);
@@ -651,6 +668,50 @@ export function exploreScreen(game) {
     for (const [id, n] of Object.entries(r.items ?? {})) parts.push(`${data.itemDefs.items[id]?.name ?? id} ×${n}`);
     for (const [id, n] of Object.entries(r.materials ?? {})) parts.push(`${data.itemDefs.materials[id]?.name ?? id} ×${n}`);
     return `手に入れた：${parts.join('・')}`;
+  };
+
+  // ---------------- 屋台 ----------------
+  const shopView = (o) => {
+    const wrap = h('div', { class: 'shop' });
+    if (o.keeper) wrap.append(lineView(o.keeper));
+    const list = h('ul', { class: 'shop__list' });
+    for (const id of o.goods ?? []) {
+      const def = goodsOf(id, data);
+      if (!def) continue;
+      const owned = def.slot && s.inventory.equipment.includes(def.id);
+      const worn = def.slot && s.inventory.equipped[def.slot] === def.id;
+      const can = canBuy(s, def);
+      const mats = Object.entries(def.materials ?? {}).map(([m, n]) => `${data.itemDefs.materials[m]?.name ?? m} ×${n}`);
+      const kind = def.slot ? `装備・${SLOTS[def.slot]}` : def.gift ? `贈り物（${CHARACTERS[def.gift].name}へ）` : `道具（持っている：${s.inventory.items[def.id] ?? 0}）`;
+      let action;
+      if (owned) {
+        action = worn
+          ? h('span', { class: 'shop__worn' }, '付けている')
+          : h('button', { class: 'btn btn--small', onclick: () => { equip(s, def.slot, def.id); game.save(); sfx('select'); toast(`${def.name}を付けた。`); showObject(o); } }, '付ける');
+      } else {
+        action = h('button', { class: 'btn btn--small btn--primary', disabled: !can.ok, onclick: () => {
+          const r = buy(s, def);
+          if (!r.ok) return;
+          if (o.flag) s.story.flags[o.flag] = true;
+          game.save();
+          sfx('coin');
+          drawHud();
+          if (def.gift) toast(`${CHARACTERS[def.gift].name}に${def.name}を渡した。親密度 +${def.affinity}${r.affinity?.leveledUp ? `（Lv${r.affinity.level} に上がった！）` : ''}`);
+          else toast(`${def.name}を買った。${def.slot && s.inventory.equipped[def.slot] === def.id ? '装備した。' : ''}`);
+          showObject(o);
+        } }, can.ok ? '買う' : can.material ? `${data.itemDefs.materials[can.material]?.name ?? can.material}が足りない` : can.reason);
+      }
+      list.append(h('li', { class: 'shop__item' },
+        h('div', { class: 'shop__head' },
+          ruby(def.name, def.pinyin ?? '', true),
+          h('span', { class: 'shop__kind' }, kind)),
+        h('p', { class: 'shop__desc' }, def.desc ?? def.ja ?? ''),
+        h('div', { class: 'shop__foot' },
+          h('span', { class: 'shop__price' }, owned ? '' : `${def.price} 铜钱${mats.length ? `＋${mats.join('・')}` : ''}`),
+          action)));
+    }
+    wrap.append(list, h('p', { class: 'room__note' }, `持っている铜钱：${s.inventory.coins}`));
+    return wrap;
   };
 
   // ---------------- 封印 ----------------

@@ -1,0 +1,73 @@
+// ============================================================
+// 装備と贈り物（設計書 4.7）
+// 装備は筆（攻撃力）・硯（答える時間と守り）・墨（攻撃の属性）。紙と印章は修行場（段階4）で作る。
+// 市場の屋台で、銅銭と素材を払って買う。買った装備は枠ごとに1つ付けられる。
+// 贈り物は買うとすぐ仲間に渡り、親密度が上がる。
+// ============================================================
+
+import { addAffinity } from './companions.js';
+
+export const SLOTS = { brush: '筆', inkstone: '硯', ink: '墨' };
+
+/** 買えるか：{ ok, reason } */
+export function canBuy(state, def) {
+  if (def.slot && state.inventory.equipment.includes(def.id)) return { ok: false, reason: '持っている' };
+  if (state.inventory.coins < def.price) return { ok: false, reason: `铜钱が足りない（あと ${def.price - state.inventory.coins}）` };
+  for (const [id, n] of Object.entries(def.materials ?? {})) {
+    const have = state.inventory.materials[id] ?? 0;
+    if (have < n) return { ok: false, reason: `素材が足りない（${id} ${have}/${n}）`, material: id };
+  }
+  return { ok: true };
+}
+
+/** 買う。装備は持ち物に入れ、その枠が空なら付ける。贈り物は仲間に渡す。戻り値：{ ok, affinity? } */
+export function buy(state, def) {
+  const can = canBuy(state, def);
+  if (!can.ok) return can;
+  state.inventory.coins -= def.price;
+  for (const [id, n] of Object.entries(def.materials ?? {})) state.inventory.materials[id] -= n;
+  if (def.gift) return { ok: true, affinity: addAffinity(state, def.gift, def.affinity ?? 3) };
+  if (def.consumable) {
+    state.inventory.items[def.id] = (state.inventory.items[def.id] ?? 0) + 1;
+    return { ok: true };
+  }
+  state.inventory.equipment.push(def.id);
+  if (!state.inventory.equipped[def.slot]) state.inventory.equipped[def.slot] = def.id;
+  return { ok: true };
+}
+
+/**
+ * 屋台の品の ID から、売り物の中身を引く：装備・贈り物・道具（price のある道具）。
+ * 戻り値：{ id, name, pinyin, ja/desc, price, materials?, slot? | gift? | consumable? } または null
+ */
+export function goodsOf(id, data) {
+  const eq = data.equipment?.get(id);
+  if (eq) return eq;
+  const gift = data.itemDefs?.gifts?.[id];
+  if (gift) return { id, ...gift };
+  const item = data.itemDefs?.items?.[id];
+  if (item?.price) return { id, ...item, consumable: true };
+  return null;
+}
+
+/** 付ける（同じ枠のものと入れかえ）。id が null なら外す */
+export function equip(state, slot, id) {
+  if (id && !state.inventory.equipment.includes(id)) return false;
+  if (id) state.inventory.equipped[slot] = id;
+  else delete state.inventory.equipped[slot];
+  return true;
+}
+
+/** 付けている装備の効果の合計：{ atk, timeMs, guard, element } */
+export function equipStats(state, defs) {
+  const out = { atk: 0, timeMs: 0, guard: 0, element: null };
+  for (const id of Object.values(state.inventory.equipped ?? {})) {
+    const e = defs.get(id)?.effect;
+    if (!e) continue;
+    out.atk += e.atk ?? 0;
+    out.timeMs += e.timeMs ?? 0;
+    out.guard += e.guard ?? 0;
+    if (e.element) out.element = e.element;
+  }
+  return out;
+}

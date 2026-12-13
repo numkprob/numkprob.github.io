@@ -1,9 +1,47 @@
 {
   "items": {
-    "tea": { "name": "热茶", "pinyin": "rè chá", "ja": "熱いお茶。戦闘中に体力を40%回復する。" }
+    "tea": {
+      "name": "热茶",
+      "pinyin": "rè chá",
+      "ja": "熱いお茶。戦闘中に体力を40%回復する。",
+      "price": 20
+    }
   },
   "materials": {
-    "jiaguPian": { "name": "甲骨片", "pinyin": "jiǎgǔ piàn", "ja": "文字が刻まれた骨のかけら。装備や修行場に使う。" },
-    "yinZhong": { "name": "音の種", "ja": "音の種。声調ファームで育てる。" }
+    "jiaguPian": {
+      "name": "甲骨片",
+      "pinyin": "jiǎgǔ piàn",
+      "ja": "文字が刻まれた骨のかけら。装備や修行場に使う。"
+    },
+    "yinZhong": {
+      "name": "音の種",
+      "ja": "音の種。声調ファームで育てる。"
+    }
+  },
+  "gifts": {
+    "tanghulu": {
+      "name": "糖葫芦",
+      "pinyin": "tánghúlu",
+      "ja": "サンザシの飴がけ。北京の冬の名物。",
+      "price": 30,
+      "gift": "xiaoyang",
+      "affinity": 4
+    },
+    "longjing": {
+      "name": "龙井茶",
+      "pinyin": "lóngjǐng chá",
+      "ja": "杭州の名産の緑茶。",
+      "price": 30,
+      "gift": "suyun",
+      "affinity": 4
+    },
+    "liangpi": {
+      "name": "凉皮",
+      "pinyin": "liángpí",
+      "ja": "西安名物の冷たい麺。ごまだれと酢でさっぱり食べる。",
+      "price": 30,
+      "gift": "gumo",
+      "affinity": 4
+    }
   }
 }

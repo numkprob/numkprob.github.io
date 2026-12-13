@@ -40,7 +40,7 @@ export function evaluateSeal(state, cond, ctx) {
     }
     case 'affinity': {
       const c = state.companions[cond.companion];
-      const lv = c?.level ?? 0;
+      const lv = c?.level ?? 1;
       const ok = lv >= cond.level;
       const who = CHARACTERS[cond.companion]?.name ?? cond.companion;
       return { ok, progress: Math.min(1, lv / cond.level), lines: [{ label: `${who}の親密度`, ok, detail: `Lv${lv} / Lv${cond.level}` }], summary: `${who}の親密度 Lv${cond.level} 以上` };

@@ -271,3 +271,56 @@ test('第4章：工房に着く→鋳型→書の間で顾墨が仲間に→霧�
   assert.equal(state.story.chapter, 5);
   setPlayerName('');
 });
+
+test('第5・6章：市場で買い物→値札→晓阳の場面、家族の場面→門番（親密度）→家族の札で章が終わる', async () => {
+  const { seeEvent, solvePuzzle, openSeal } = await import('../games/tongtian/js/systems/explore.js');
+  const { evaluateSeal } = await import('../games/tongtian/js/systems/seals.js');
+  const { buy, goodsOf } = await import('../games/tongtian/js/systems/equipment.js');
+  const ch5 = load('dialogues/chapter5.json');
+  const ch6 = load('dialogues/chapter6.json');
+  const a4 = load('map.json').areas.find((a) => a.id === 'a4');
+  const obj = (id) => a4.objects.find((o) => o.id === id);
+  const data = {
+    equipment: new Map(JSON.parse(readFileSync(new URL('../games/tongtian/data/common/equipment.json', import.meta.url), 'utf8')).map((e) => [e.id, e])),
+    itemDefs: load('items.json'),
+  };
+  const run = (state, ch, tid) => {
+    for (let guard = 0; guard < 300; guard++) {
+      const r = next(state, ch, tid);
+      if (r.kind === 'choices') choose(state, ch, tid, natural(r.node));
+      else if (r.kind !== 'shown') return r;
+    }
+    throw new Error('進行が止まらない');
+  };
+  const state = createNewSave();
+  state.story.chapter = 5;
+  state.companions.xiaoyang = { affinity: 38, level: 3 };
+  ensureThreads(state, ch5);
+  assert.deepEqual(run(state, ch5, 'bai').missingFlags, ['a4Arrived']);
+  seeEvent(state, obj('a4-r02'));
+  for (const l of lessons.filter((x) => x.chapter === 'chapter5' || x.chapter === 'chapter6')) learn(state, l.id);
+  assert.deepEqual(run(state, ch5, 'bai').missingFlags, ['a4Bought']);
+  // 屋台で热茶を買う（屋台の flag は UI が立てる）
+  state.inventory.coins = 100;
+  assert.ok(buy(state, goodsOf('tea', data)).ok);
+  state.story.flags[obj('a4-s02').flag] = true;
+  assert.equal(state.inventory.items.tea, 4);
+  assert.deepEqual(run(state, ch5, 'bai').missingFlags, ['a4Price']);
+  const p = obj('a4-p04');
+  solvePuzzle(state, p, p.answer);
+  assert.equal(run(state, ch5, 'bai').kind, 'finished');
+  assert.equal(run(state, ch5, 'xiaoyang').kind, 'finished');
+  assert.equal(state.story.chapter, 6);
+  // 第6章
+  ensureThreads(state, ch6);
+  assert.equal(run(state, ch6, 'xiaoyang').kind, 'finished');
+  // 自然な返事を選んでいれば、晓阳の親密度は Lv4（門番の条件）に届いている
+  assert.ok(evaluateSeal(state, obj('a4-r09').seal, {}).ok, `晓阳の親密度 ${state.companions.xiaoyang.affinity}`);
+  assert.deepEqual(run(state, ch6, 'bai').missingFlags, ['a4GateOpen']);
+  openSeal(state, obj('a4-r09'));
+  assert.deepEqual(run(state, ch6, 'bai').missingFlags, ['a4Family']);
+  const f = obj('a4-p05');
+  solvePuzzle(state, f, f.answer);
+  assert.equal(run(state, ch6, 'bai').kind, 'finished');
+  assert.equal(state.story.chapter, 7);
+});

@@ -1,0 +1,77 @@
+{
+  "id": "chapter5",
+  "number": 5,
+  "title": "第5章 殷墟の市場",
+  "open": ["bai"],
+  "threads": {
+    "bai": {
+      "name": "白先生",
+      "start": "b501",
+      "nodes": {
+        "b501": { "speaker": "bai", "ja": "青銅の工房の上は、区域4「殷墟の市場」です。殷の都の市場の記憶が、塔の中で今も開かれています。", "next": "b502" },
+        "b502": { "type": "gate", "needFlags": ["a4Arrived"], "ja": "工房の奥の階段を上り、殷墟の市場へ行こう。", "hint": "探索で区域3の夔の先の階段を上り、着いた広場の「市場の入口」を調べよう。", "doneText": "殷墟の市場に着いた", "next": "b503" },
+        "b503": { "speaker": "bai", "ja": "市場では、食べ物の名前と値段が言えないと何も買えません。まずは食べ物と飲み物の言葉を学びましょう。", "next": "g501" },
+        "g501": { "type": "gate", "requires": ["f1-l-30", "f1-l-31"], "ja": "竹简で「食べ物」「飲み物と果物」を学ぼう。", "next": "b504" },
+        "b504": {
+          "speaker": "bai", "zh": "你想吃什么？", "pinyin": "Nǐ xiǎng chī shénme?", "ja": "何が食べたいですか？",
+          "choices": [
+            { "zh": "我想吃饺子。", "pinyin": "Wǒ xiǎng chī jiǎozi.", "ja": "ギョーザが食べたいです。", "grade": "natural", "next": "b505" },
+            { "zh": "饺子。", "pinyin": "Jiǎozi.", "ja": "ギョーザ。", "grade": "ok", "feedback": "通じます。「我想吃〜」と言うと、ていねいになります。", "next": "b505" },
+            { "zh": "我想喝饺子。", "pinyin": "Wǒ xiǎng hē jiǎozi.", "ja": "ギョーザが飲みたいです。", "grade": "wrong", "feedback": "ギョーザは飲めませんね。食べるは「吃」、飲むは「喝」です。", "next": "b505" }
+          ]
+        },
+        "b505": { "speaker": "bai", "ja": "次はお金と、数え方の言葉です。中国語では、ものを数えるときに「量詞」を使います。", "next": "g502" },
+        "g502": { "type": "gate", "requires": ["f1-l-32", "f1-l-33"], "ja": "竹简で「お金」「これ・あれと数え方」を学ぼう。", "next": "b506" },
+        "b506": { "speaker": "bai", "ja": "大通りには屋台があります。筆や墨を買えば、戦いが楽になるでしょう。仲間への贈り物も売っています。何か一つ、買ってごらんなさい。", "next": "b507" },
+        "b507": { "type": "gate", "needFlags": ["a4Bought"], "ja": "市場の屋台で、何か一つ買おう。", "hint": "探索で市場の大通りの屋台「店」にぶつかり、品物を選んで「買う」を押そう。热茶でも、贈り物でもいい。", "doneText": "屋台で買い物をした", "next": "b508" },
+        "b508": { "speaker": "bai", "ja": "上手に買えましたね。果物の屋台の前に、値段の謎が立っているそうです。値段の言葉を使って、解いてごらんなさい。", "next": "b509" },
+        "b509": { "type": "gate", "needFlags": ["a4Price"], "ja": "市場の大通りの「値札の謎」を解こう。", "hint": "探索で市場の大通りにある値札「谜」を調べよう。", "doneText": "値札の謎を解いた", "next": "b510" },
+        "b510": { "speaker": "bai", "ja": "見事です。晓阳が、北京の食べ物の話をしたがっていましたよ。", "unlock": "xiaoyang", "next": "b511" },
+        "b511": { "type": "close", "ja": "値札の謎を解いた。" }
+      }
+    },
+    "xiaoyang": {
+      "name": "林晓阳",
+      "style": "scene",
+      "bg": "camp",
+      "start": "x501",
+      "nodes": {
+        "x501": { "type": "narration", "ja": "野営地。市場で買ってきた肉まんを、みんなで分けて食べている。", "next": "x502" },
+        "x502": { "speaker": "xiaoyang", "face": "laugh", "zh": "好吃！", "pinyin": "Hǎochī!", "ja": "おいしい！", "next": "x503" },
+        "x503": { "speaker": "xiaoyang", "face": "smile", "ja": "でもね、北京にはもっとおいしいものがあるんだ。北京烤鸭（北京ダック）に、冬の糖葫芦（サンザシの飴）！ 注文の仕方、教えてあげる！", "next": "g503" },
+        "g503": { "type": "gate", "requires": ["f1-l-34"], "ja": "竹简で「量詞・想と要・値段」を学ぼう。", "next": "x504" },
+        "x504": {
+          "speaker": "xiaoyang", "face": "normal", "zh": "你要几个包子？", "pinyin": "Nǐ yào jǐ gè bāozi?", "ja": "肉まん、いくつ欲しい？",
+          "items": ["f1-w-0080", "f1-w-0091"],
+          "choices": [
+            { "zh": "我要两个包子。", "pinyin": "Wǒ yào liǎng gè bāozi.", "ja": "肉まん2つちょうだい。", "grade": "natural", "affinity": 3, "next": "x505" },
+            { "zh": "我要二个包子。", "pinyin": "Wǒ yào èr gè bāozi.", "ja": "肉まん2つちょうだい。", "grade": "wrong", "affinity": 0, "feedback": "おしい！ ものの数の2は「两」だよ。两个包子。", "next": "x505" },
+            { "zh": "我要两包子。", "pinyin": "Wǒ yào liǎng bāozi.", "ja": "肉まん2ちょうだい。", "grade": "wrong", "affinity": 0, "feedback": "数と名詞のあいだに量詞「个」が要るよ。两个包子。", "next": "x505" }
+          ]
+        },
+        "x505": { "speaker": "suyun", "face": "smile", "zh": "我要一杯茶。", "pinyin": "Wǒ yào yī bēi chá.", "ja": "ぼくはお茶を1杯〜。", "next": "x506" },
+        "x506": { "speaker": "gumo", "face": "normal", "zh": "我要一碗面条。", "pinyin": "Wǒ yào yī wǎn miàntiáo.", "ja": "……麺を一杯。", "next": "x507" },
+        "x507": {
+          "speaker": "xiaoyang", "face": "think", "zh": "北京烤鸭很贵。一只两百块！", "pinyin": "Běijīng kǎoyā hěn guì. Yī zhī liǎng bǎi kuài!", "ja": "北京ダックは高いんだ。1羽200元！",
+          "choices": [
+            { "zh": "太贵了！", "pinyin": "Tài guì le!", "ja": "高すぎる！", "grade": "natural", "affinity": 3, "feedback": "あはは、でもその値段の価値はあるんだよ〜！", "next": "x508" },
+            { "zh": "很便宜！", "pinyin": "Hěn piányi!", "ja": "安い！", "grade": "ok", "affinity": 2, "feedback": "えっ、お金持ち！？ 「便宜」は安い、「贵」は高いだよ。", "next": "x508" },
+            { "zh": "我不吃。", "pinyin": "Wǒ bù chī.", "ja": "食べない。", "grade": "ok", "affinity": 0, "feedback": "えー、もったいない！ いつか一緒に食べようよ。", "next": "x508" }
+          ]
+        },
+        "x508": { "speaker": "xiaoyang", "face": "smile", "ja": "塔を出たら、みんなで北京に来てよ。ぼくが案内する！ 烤鸭のおいしい店、知ってるんだ。", "next": "x509" },
+        "x509": {
+          "speaker": "xiaoyang", "face": "laugh", "zh": "你想去吗？", "pinyin": "Nǐ xiǎng qù ma?", "ja": "行きたい？",
+          "choices": [
+            { "zh": "我想去！", "pinyin": "Wǒ xiǎng qù!", "ja": "行きたい！", "grade": "natural", "affinity": 3, "next": "x510" },
+            { "zh": "我要去！", "pinyin": "Wǒ yào qù!", "ja": "絶対行く！", "grade": "natural", "affinity": 3, "feedback": "「要」だと、もっと強い気持ちだね。うれしい！", "next": "x510" },
+            { "zh": "不想。", "pinyin": "Bù xiǎng.", "ja": "行きたくない。", "grade": "ok", "affinity": 0, "feedback": "そ、そっか……。気が変わったら言ってね。", "next": "x510" }
+          ]
+        },
+        "x510": { "speaker": "gumo", "face": "smile", "ja": "……俺も、西安を案内する。凉皮がうまい。", "next": "x511" },
+        "x511": { "speaker": "suyun", "face": "laugh", "ja": "じゃあ杭州で龙井茶だね〜。塔を出たあとの約束、いっぱいだ。", "next": "x512" },
+        "x512": { "type": "end", "ja": "市場で買い物をし、仲間と食べ物の話をした。", "reward": { "coins": 100 } }
+      }
+    }
+  }
+}

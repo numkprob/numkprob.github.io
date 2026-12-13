@@ -974,3 +974,14 @@ button.today__btn:hover { border-color: var(--bronze); }
 .room__mon { display: block; width: 96px; height: 96px; margin: 4px 0; filter: grayscale(.8) brightness(.8); }
 .foe__meta .ward { display: inline-block; margin-left: 8px; padding: 0 6px; border-radius: 4px; background: rgba(255, 227, 107, .18); color: #ffe36b; }
 .bstage--warded .bstage__mon { filter: drop-shadow(0 0 10px rgba(255, 227, 107, .65)); }
+
+/* 屋台 */
+.shop__list { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.shop__item { padding: 8px 10px; border: 1px solid var(--ink-3); border-radius: var(--radius); background: rgba(255, 255, 255, .02); }
+.shop__head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.shop__head ruby { font-size: 1.15rem; font-weight: 700; }
+.shop__kind { font-size: .72rem; color: var(--bone-dim); }
+.shop__desc { margin: 4px 0; font-size: .8rem; color: var(--bone-dim); }
+.shop__foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.shop__price { font-size: .82rem; color: var(--bronze); }
+.shop__worn { font-size: .78rem; color: var(--patina); }

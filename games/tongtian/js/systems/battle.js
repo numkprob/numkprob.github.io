@@ -105,7 +105,8 @@ export function pickBattleItem(srs, items, spec, { now, rand = Math.random, audi
 export function createBattle(enemy, p) {
   return {
     enemy: { ...enemy, hp: enemy.hp, maxHp: enemy.hp },
-    party: { hp: p.hp, maxHp: p.maxHp, lv: p.lv, element: p.element ?? null },
+    // 装備：atkBonus（筆）・timeMs（硯で延びる答える時間）・guard（硯の守り）・element（墨の属性）
+    party: { hp: p.hp, maxHp: p.maxHp, lv: p.lv, element: p.element ?? null, atkBonus: p.atkBonus ?? 0, timeMs: p.timeMs ?? 0, guard: p.guard ?? 0 },
     companions: p.companions,
     tea: p.tea ?? 0,
     combo: 0,
@@ -182,7 +183,7 @@ function findSkill(b, skillId) {
   throw new Error(`技 ${skillId} がない`);
 }
 
-const currentAtk = (b) => Math.round(playerAtk(b.party.lv) * (b.atkUpTurns > 0 ? 1.3 : 1));
+const currentAtk = (b) => Math.round((playerAtk(b.party.lv) + (b.party.atkBonus ?? 0)) * (b.atkUpTurns > 0 ? 1.3 : 1));
 
 function hitEnemy(b, dmg, label, skillId = null) {
   const ward = b.enemy.ward;
@@ -212,7 +213,7 @@ function countCombo(b, correct) {
 export function resolveAnswer(b, { correct, ms, stage = 0 }) {
   if (b.phase !== 'question') throw new Error('問題に答える番ではない');
   const p = b.pending;
-  const speed = speedMult(ms, TIME_LIMIT_MS);
+  const speed = speedMult(ms, TIME_LIMIT_MS + (b.party.timeMs ?? 0));
   const crit = correct && stage < MASTERED_STAGE ? CRIT : 1;
   countCombo(b, correct);
 
@@ -294,7 +295,8 @@ export function enemyTurn(b) {
 export function resolveDefense(b, { correct }) {
   if (b.phase !== 'defense') throw new Error('守りの番ではない');
   countCombo(b, correct);
-  const dmg = correct ? Math.round(b.enemy.atk * GUARD_RATE) : b.enemy.atk;
+  const raw = Math.max(1, b.enemy.atk - (b.party.guard ?? 0));
+  const dmg = correct ? Math.max(1, Math.round(raw * GUARD_RATE)) : raw;
   b.party.hp = Math.max(0, b.party.hp - dmg);
   b.log.push(correct ? `守った！ ダメージは ${dmg} だけ。` : `守れなかった。${dmg} のダメージ。`);
   b.pending = null;

@@ -82,7 +82,7 @@ export function blocker(state, area, x, y) {
   if (!obj) return null;
   if (obj.type === 'battle' && !state.explore.cleared[obj.id]) return { kind: 'enemy', obj };
   if (obj.type === 'seal' && !state.explore.opened[obj.id]) return { kind: 'seal', obj };
-  if (obj.type === 'chest' || obj.type === 'rest' || obj.type === 'puzzle') return { kind: obj.type, obj };
+  if (obj.type === 'chest' || obj.type === 'rest' || obj.type === 'puzzle' || obj.type === 'shop') return { kind: obj.type, obj };
   return null;
 }
 
@@ -136,7 +136,7 @@ export function reachable(area, state = null) {
       if (isWall(tileAt(area, x, y))) continue;
       seen.add(key);
       const obj = objectAt(area, x, y);
-      if (obj && (obj.type === 'chest' || obj.type === 'rest' || obj.type === 'puzzle')) continue;
+      if (obj && (obj.type === 'chest' || obj.type === 'rest' || obj.type === 'puzzle' || obj.type === 'shop')) continue;
       if (state && blocker(state, area, x, y)) continue;
       queue.push({ x, y });
     }

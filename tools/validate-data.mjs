@@ -261,6 +261,23 @@ async function validateFloor(floorDir) {
   }
   const materialIds = new Set(Object.keys(itemDefs.materials ?? {}));
   const consumableIds = new Set(Object.keys(itemDefs.items ?? {}));
+  // 装備（共通）と贈り物。屋台で売れるもの
+  const equipment = await readJson(path.join(DATA, 'common/equipment.json'));
+  const SLOT_IDS = new Set(['brush', 'inkstone', 'ink']);
+  for (const e of equipment) {
+    const where = `common/equipment ${e.id}`;
+    if (!SLOT_IDS.has(e.slot)) err(where, `slot「${e.slot}」が不明`);
+    if (!(e.price >= 0)) err(where, 'price がない');
+    if (e.pinyin) checkZh(where, e.name, e.pinyin);
+    for (const m of Object.keys(e.materials ?? {})) if (!materialIds.has(m)) err(where, `素材 ${m} がない`);
+    if (e.effect?.element && !['wood', 'fire', 'earth', 'metal', 'water'].includes(e.effect.element)) err(where, '属性が不明');
+  }
+  for (const [id, g] of Object.entries(itemDefs.gifts ?? {})) {
+    if (!['xiaoyang', 'suyun', 'gumo'].includes(g.gift)) err(`${name}/items gifts.${id}`, `渡す相手「${g.gift}」が不明`);
+    if (!(g.price >= 0)) err(`${name}/items gifts.${id}`, 'price がない');
+  }
+  const goodsIds = new Set([...equipment.map((e) => e.id), ...Object.keys(itemDefs.gifts ?? {}),
+    ...Object.entries(itemDefs.items ?? {}).filter(([, d]) => d.price).map(([id]) => id)]);
 
   // 敵
   const QUESTION_SKILLS = new Set(['meaning', 'writing', 'listening', 'reading', 'tone', 'hear', 'order']);
@@ -278,7 +295,7 @@ async function validateFloor(floorDir) {
   }
 
   // 地図（2D のマス目）
-  const OBJECT_TYPES = new Set(['battle', 'chest', 'rest', 'event', 'seal', 'exit', 'puzzle']);
+  const OBJECT_TYPES = new Set(['battle', 'chest', 'rest', 'event', 'seal', 'exit', 'puzzle', 'shop']);
   const SEAL_KINDS = new Set(['accuracy', 'mastery', 'companionSkill', 'equipment', 'affinity']);
   const TILE_CHARS = new Set(['#', '.', ':', ' ', ',', '~']);
   const map = await readJson(path.join(floorDir, 'map.json'));
@@ -324,13 +341,18 @@ async function validateFloor(floorDir) {
         if (!(o.answer >= 0 && o.answer < (o.choices?.length ?? 0))) err(where, `answer（${o.answer}）が選択肢の番号にない`);
         for (const c of o.choices ?? []) checkSimplified(where, c.zh ?? '');
       }
+      if (o.type === 'shop') {
+        if (!o.goods?.length) err(where, '売り物（goods）がない');
+        for (const g of o.goods ?? []) if (!goodsIds.has(g)) err(where, `売り物 ${g} が装備・贈り物・道具にない`);
+        if (o.keeper?.zh) checkZh(where, o.keeper.zh, o.keeper.pinyin);
+      }
       if (o.type === 'exit' && o.to) {
         const toArea = map.areas.find((x) => x.id === o.to);
         if (!toArea) info(where, `行き先の区域 ${o.to} はまだない（階段は説明だけになる）`);
         else if (o.arrive && (isWall(tileAt(toArea, o.arrive.x, o.arrive.y)) || (toArea.objects ?? []).some((t) => t.x === o.arrive.x && t.y === o.arrive.y))) err(where, `着く場所 (${o.arrive.x}, ${o.arrive.y}) が ${o.to} の空いた床ではない`);
       }
       if (o.flag) {
-        if (!['puzzle', 'event', 'seal', 'battle'].includes(o.type)) err(where, 'flag を立てられるのは謎解き・出来事・封印・戦闘だけ');
+        if (!['puzzle', 'event', 'seal', 'battle', 'shop'].includes(o.type)) err(where, 'flag を立てられるのは謎解き・出来事・封印・戦闘・屋台（最初に買ったとき）だけ');
         flagsSet.add(o.flag);
       }
       const rw = o.reward ?? {};

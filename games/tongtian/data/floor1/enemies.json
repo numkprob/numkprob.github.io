@@ -309,5 +309,108 @@
         "rate": 1
       }
     ]
+  },
+  {
+    "id": "tanshishu",
+    "name": "贪食鼠",
+    "pinyin": "tānshí shǔ",
+    "ja": "食いしん坊の鼠",
+    "desc": "市場の食べ物を食べ荒らす鼠。食べ物や値段の言葉で惑わせる。",
+    "area": "a4",
+    "element": "earth",
+    "hp": 72,
+    "atk": 14,
+    "def": 2,
+    "question": {
+      "label": "食べ物・値段",
+      "skills": [
+        "meaning",
+        "listening"
+      ],
+      "categories": [
+        "food",
+        "shopping"
+      ]
+    },
+    "coins": [
+      12,
+      18
+    ],
+    "drops": [
+      {
+        "id": "jiaguPian",
+        "rate": 0.4
+      }
+    ]
+  },
+  {
+    "id": "suanchoujing",
+    "name": "算筹精",
+    "pinyin": "suànchóu jīng",
+    "ja": "算筹の精",
+    "desc": "数を数える竹の棒（算筹）が集まった精。数と数え方の言葉を問う。",
+    "area": "a4",
+    "element": "metal",
+    "hp": 76,
+    "atk": 14,
+    "def": 3,
+    "question": {
+      "label": "数＋量詞",
+      "skills": [
+        "meaning",
+        "reading"
+      ],
+      "categories": [
+        "number"
+      ]
+    },
+    "coins": [
+      12,
+      18
+    ],
+    "drops": [
+      {
+        "id": "jiaguPian",
+        "rate": 0.4
+      }
+    ]
+  },
+  {
+    "id": "luanyuwu",
+    "name": "乱语雾",
+    "pinyin": "luànyǔ wù",
+    "ja": "乱語の霧",
+    "desc": "言葉の順序が崩れた霧。語順の問題で惑わせる。顾墨の破字で霧を晴らさなければ、ほとんど傷つかない。",
+    "area": "a4",
+    "element": "water",
+    "hp": 80,
+    "atk": 15,
+    "def": 2,
+    "question": {
+      "label": "語順の並べ替え",
+      "skills": [
+        "order"
+      ],
+      "kinds": [
+        "grammar"
+      ]
+    },
+    "ward": {
+      "skill": "pozi",
+      "mult": 0.15,
+      "name": "霧の体",
+      "hint": "顾墨の「破字」で晴らせる",
+      "breakText": "顾墨の破字が霧を切り裂いた！ 字が元の順に戻り、霧の体が消えた。"
+    },
+    "coins": [
+      16,
+      24
+    ],
+    "drops": [
+      {
+        "id": "jiaguPian",
+        "rate": 0.6
+      }
+    ]
   }
 ]

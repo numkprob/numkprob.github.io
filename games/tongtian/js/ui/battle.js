@@ -9,6 +9,7 @@ import { hasChineseVoice } from '../core/audio.js';
 import { sfx } from '../core/sound.js';
 import { faceIcon } from './portraits.js';
 import { monster } from './monsters.js';
+import { equipStats } from '../systems/equipment.js';
 import { makeQuestion } from '../systems/quiz.js';
 import { answerPractice, learnedItems } from '../systems/learning.js';
 import {
@@ -41,8 +42,10 @@ export function battleScreen(game, params = {}) {
     element: ELEMENT_OF[id],
     skills: Object.values(data.skills).filter((sk) => sk.owner === id),
   }));
+  const gear = equipStats(s, data.equipment);
   const b = createBattle(enemyData, {
     lv, maxHp, hp: s.explore.hp ?? maxHp, companions, tea: s.inventory.items.tea ?? 0,
+    atkBonus: gear.atk, timeMs: gear.timeMs, guard: gear.guard, element: gear.element,
   });
 
   const root = h('section', { class: 'screen battle' });
@@ -80,7 +83,7 @@ export function battleScreen(game, params = {}) {
   const partyFx = h('div', { class: 'fx fx--party', 'aria-hidden': 'true' });
   const party = h('div', { class: 'party bhud bhud--party' },
     h('div', { class: 'party__row' },
-      h('span', { class: 'party__name' }, s.player.name, companions.map((c) => faceIcon(c.id, { fallback: CHARACTERS[c.id], cls: 'avatar--small' }))),
+      h('span', { class: 'party__name' }, s.player.name, companions.map((c) => faceIcon(c.id, { fallback: CHARACTERS[c.id], cls: 'avatar--small' })), gear.element ? element(gear.element) : ''),
       partyHp),
     partyBar, partyStatus);
 
@@ -244,7 +247,7 @@ export function battleScreen(game, params = {}) {
     foeArt.classList.toggle('is-windup', kind === 'defense' && motion);
     frame(questionView(q, item, {
       header: h('p', { class: `bq__label bq__label--${kind}` }, LABEL[kind] + step),
-      timeLimit: kind === 'defense' ? DEFENSE_LIMIT_MS : TIME_LIMIT_MS,
+      timeLimit: (kind === 'defense' ? DEFENSE_LIMIT_MS : TIME_LIMIT_MS) + gear.timeMs,
       showPinyin: s.settings.showPinyin,
       onAnswer: (correct, ms) => {
         const stage = answerPractice(s, item.id, skill, correct, ms, Date.now());

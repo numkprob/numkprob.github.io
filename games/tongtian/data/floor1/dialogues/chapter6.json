@@ -1,0 +1,85 @@
+{
+  "id": "chapter6",
+  "number": 6,
+  "title": "第6章 家族と好きなもの",
+  "open": ["xiaoyang"],
+  "threads": {
+    "xiaoyang": {
+      "name": "林晓阳",
+      "style": "scene",
+      "bg": "camp",
+      "start": "x601",
+      "nodes": {
+        "x601": { "type": "narration", "ja": "焚き火を囲んで、塔に来る前の話になった。", "next": "x602" },
+        "x602": { "speaker": "xiaoyang", "face": "smile", "ja": "ねえ、みんなの家族の話、聞かせてよ！ 家族の言い方、覚えてる？", "next": "g601" },
+        "g601": { "type": "gate", "requires": ["f1-l-35", "f1-l-36"], "ja": "竹简で「家族」「有と好き」を学ぼう。", "next": "x603" },
+        "x603": { "speaker": "xiaoyang", "face": "normal", "zh": "我家有四口人：爸爸、妈妈、妹妹和我。", "pinyin": "Wǒ jiā yǒu sì kǒu rén: bàba, māma, mèimei hé wǒ.", "ja": "ぼくの家は4人家族。父さん、母さん、妹とぼく。", "next": "x604" },
+        "x604": {
+          "speaker": "xiaoyang", "face": "smile", "zh": "你家有几口人？", "pinyin": "Nǐ jiā yǒu jǐ kǒu rén?", "ja": "きみの家は何人家族？",
+          "items": ["f1-w-0101", "f1-w-0108", "f1-w-0121"],
+          "choices": [
+            { "zh": "我家有三口人。", "pinyin": "Wǒ jiā yǒu sān kǒu rén.", "ja": "3人家族だよ。", "grade": "natural", "affinity": 3, "next": "x605" },
+            { "zh": "我家有五口人。", "pinyin": "Wǒ jiā yǒu wǔ kǒu rén.", "ja": "5人家族だよ。", "grade": "natural", "affinity": 3, "next": "x605" },
+            { "zh": "我家是三个人。", "pinyin": "Wǒ jiā shì sān gè rén.", "ja": "家は3人です。", "grade": "ok", "affinity": 1, "feedback": "通じるよ！ 家族の人数は「有〜口人」と言うのがふつうだよ。", "next": "x605" }
+          ]
+        },
+        "x605": { "speaker": "xiaoyang", "face": "laugh", "ja": "妹はね、まだ中学生で、ぼくより口が達者なんだ〜。苏云は？", "next": "x606" },
+        "x606": { "speaker": "suyun", "face": "smile", "zh": "我没有哥哥，也没有姐姐。", "pinyin": "Wǒ méiyǒu gēge, yě méiyǒu jiějie.", "ja": "ぼくは兄も姉もいないんだ〜。一人っ子。", "next": "x607" },
+        "x607": { "speaker": "suyun", "face": "normal", "ja": "家族はみんな音楽をやっていてね。小さいころから、家の中はいつも音でいっぱいだった。", "next": "x608" },
+        "x608": { "speaker": "gumo", "face": "normal", "ja": "……。", "next": "x609" },
+        "x609": { "speaker": "xiaoyang", "face": "think", "ja": "顾墨くんは？", "next": "x610" },
+        "x610": { "speaker": "gumo", "face": "think", "zh": "我有一个弟弟。", "pinyin": "Wǒ yǒu yī gè dìdi.", "ja": "……弟が一人いる。", "next": "x611" },
+        "x611": { "speaker": "gumo", "face": "troubled", "ja": "弟は、俺が古い字を研究するのを、ずっと応援してくれていた。周りに「役に立たない」と言われても、弟だけは「兄さんの字はかっこいい」と言った。", "next": "x612" },
+        "x612": {
+          "speaker": "gumo", "face": "normal", "zh": "你有弟弟吗？", "pinyin": "Nǐ yǒu dìdi ma?", "ja": "……お前は、弟がいるか。",
+          "items": ["f1-w-0106", "f1-w-0109"],
+          "choices": [
+            { "zh": "有，我有一个弟弟。", "pinyin": "Yǒu, wǒ yǒu yī gè dìdi.", "ja": "いるよ、弟が一人。", "grade": "natural", "affinity": 3, "next": "x613" },
+            { "zh": "没有。", "pinyin": "Méiyǒu.", "ja": "いない。", "grade": "natural", "affinity": 3, "next": "x613" },
+            { "zh": "不有。", "pinyin": "Bù yǒu.", "ja": "いない。", "grade": "wrong", "affinity": 0, "feedback": "……「有」の否定は「没有」だ。", "next": "x613" }
+          ]
+        },
+        "x613": { "speaker": "gumo", "face": "smile", "ja": "……そうか。話したら、少し楽になった。", "next": "x614" },
+        "x614": { "speaker": "suyun", "face": "laugh", "ja": "顾墨がこんなに話すの、はじめて聞いたよ〜。じゃあ次は、好きなものの話！", "next": "g602" },
+        "g602": { "type": "gate", "requires": ["f1-l-37"], "ja": "竹简で「好きなこと」を学ぼう。", "next": "x615" },
+        "x615": {
+          "speaker": "suyun", "face": "smile", "zh": "我喜欢音乐。你喜欢什么？", "pinyin": "Wǒ xǐhuan yīnyuè. Nǐ xǐhuan shénme?", "ja": "ぼくは音楽が好き。きみは何が好き？",
+          "items": ["f1-w-0110", "f1-w-0118"],
+          "choices": [
+            { "zh": "我也喜欢音乐。", "pinyin": "Wǒ yě xǐhuan yīnyuè.", "ja": "わたしも音楽が好き。", "grade": "natural", "affinity": 3, "next": "x616" },
+            { "zh": "我喜欢看书。", "pinyin": "Wǒ xǐhuan kàn shū.", "ja": "本を読むのが好き。", "grade": "natural", "affinity": 2, "next": "x616" },
+            { "zh": "我喜欢也音乐。", "pinyin": "Wǒ xǐhuan yě yīnyuè.", "ja": "わたしも音楽が好き。", "grade": "wrong", "affinity": 0, "feedback": "「也」は動詞の前だよ〜。我也喜欢音乐。", "next": "x616" }
+          ]
+        },
+        "x616": { "speaker": "gumo", "face": "normal", "zh": "我喜欢写字。", "pinyin": "Wǒ xǐhuan xiě zì.", "ja": "俺は字を書くのが好きだ。", "next": "x617" },
+        "x617": { "speaker": "xiaoyang", "face": "laugh", "zh": "我们都喜欢说话！", "pinyin": "Wǒmen dōu xǐhuan shuōhuà!", "ja": "ぼくたち、みんなおしゃべりが好き！", "next": "x618" },
+        "x618": { "speaker": "gumo", "face": "troubled", "ja": "……俺は違う。", "next": "x619" },
+        "x619": { "type": "narration", "ja": "みんなが笑った。顾墨も、少しだけ口もとをゆるめた。", "unlock": "bai", "next": "x620" },
+        "x620": { "type": "close", "ja": "仲間の家族と好きなものの話をした。" }
+      }
+    },
+    "bai": {
+      "name": "白先生",
+      "start": "b601",
+      "nodes": {
+        "b601": { "speaker": "bai", "ja": "市場の奥に、もう一つの市があります。門番が立っていて、知らない顔は通さないそうです。", "next": "b602" },
+        "b602": { "speaker": "bai", "ja": "門番は北京の出身だとか。晓阳と仲がよければ、話を聞いてくれるでしょう。親密度は、会話の返事や、市場の贈り物で上がります。", "next": "b603" },
+        "b603": { "type": "gate", "needFlags": ["a4GateOpen"], "ja": "市場の門番に、奥の市への門を開けてもらおう。", "hint": "探索で市場の大通りの奥（上）の門番にぶつかろう。晓阳の親密度が Lv4 なら開く。足りなければ、食べ物の屋台の「糖葫芦」を晓阳に贈ると親密度が上がる。", "doneText": "奥の市への門が開いた", "next": "b604" },
+        "b604": { "speaker": "bai", "ja": "奥の市には、言葉の順序が崩れた霧「乱語雾」が漂っています。霧は顾墨の破字でしか晴れません。そして、語順の力が試されます。", "next": "g603" },
+        "g603": { "type": "gate", "requires": ["f1-l-38"], "ja": "竹简で「有・喜欢・也と都・的」を学ぼう。", "next": "b605" },
+        "b605": { "speaker": "bai", "ja": "奥の市の古い家に、家族の札が残っているそうです。読んでごらんなさい。", "next": "b606" },
+        "b606": { "type": "gate", "needFlags": ["a4Family"], "ja": "奥の市の古い家の「家族の札」の謎を解こう。", "hint": "探索で奥の市の西（左）の小部屋「古い家」の札「谜」を調べよう。", "doneText": "家族の札を解いた", "next": "b607" },
+        "b607": { "speaker": "bai", "zh": "很好！", "pinyin": "Hěn hǎo!", "ja": "とてもいいですね！", "next": "b608" },
+        "b608": { "speaker": "bai", "ja": "奥の市の先には、錆びた青銅の大扉があります。その向こうが、饕餮の祭殿です。……ただ、市場に、不穏な気配が近づいています。気をつけて。", "next": "b609" },
+        "b609": {
+          "speaker": "bai", "zh": "你们都很好。", "pinyin": "Nǐmen dōu hěn hǎo.", "ja": "あなたたちは、みんなすばらしいです。",
+          "choices": [
+            { "zh": "谢谢老师！", "pinyin": "Xièxie lǎoshī!", "ja": "ありがとうございます、先生！", "grade": "natural", "next": "b610" },
+            { "zh": "老师也很好！", "pinyin": "Lǎoshī yě hěn hǎo!", "ja": "先生もすばらしいです！", "grade": "natural", "next": "b610" }
+          ]
+        },
+        "b610": { "type": "end", "ja": "仲間の家族と好きなものを知り、奥の市への門が開いた。", "reward": { "coins": 120 } }
+      }
+    }
+  }
+}

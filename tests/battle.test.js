@@ -298,3 +298,27 @@ test('夔の「雷の咆哮」：清音で破るまでダメージが減り、�
   assert.equal(b.wardUp, false);
   assert.ok(b.log.some((l) => l.includes('打ち返した')));
 });
+
+test('装備：屋台で買うと付き、筆で攻撃力・硯で答える時間と守り・墨で属性が変わる。贈り物で親密度が上がる', async () => {
+  const { buy, canBuy, equip, equipStats, goodsOf } = await import('../games/tongtian/js/systems/equipment.js');
+  const equipment = new Map(load('common/equipment.json').map((e) => [e.id, e]));
+  const data = { equipment, itemDefs: load('floor1/items.json') };
+  const s = createNewSave();
+  s.inventory.coins = 1000;
+  assert.equal(canBuy(s, goodsOf('langhaobi', data)).ok, false, '素材がないと買えない');
+  assert.ok(buy(s, goodsOf('zhubi', data)).ok);
+  assert.ok(buy(s, goodsOf('shiyan', data)).ok);
+  assert.ok(buy(s, goodsOf('zhumo', data)).ok);
+  assert.equal(canBuy(s, goodsOf('zhubi', data)).ok, false, '同じ装備は2つ買えない');
+  assert.deepEqual(equipStats(s, equipment), { atk: 2, timeMs: 2000, guard: 1, element: 'fire' });
+  assert.ok(buy(s, goodsOf('qingmo', data)).ok);
+  equip(s, 'ink', 'qingmo');
+  assert.equal(equipStats(s, equipment).element, 'water');
+  const g = buy(s, goodsOf('tanghulu', data));
+  assert.equal(g.ok, true);
+  assert.equal(s.companions.xiaoyang.affinity, 4);
+  // 戦闘：攻撃力と守りに効く
+  const b = createBattle(mizi, { lv: 1, hp: 60, maxHp: 60, companions: [], atkBonus: 2, guard: 1, element: 'water' });
+  chooseAction(b, 'attack');
+  assert.equal(b.enemy.hp, mizi.hp - calcDamage({ atk: playerAtk(1) + 2, mult: 0.4, def: mizi.def }));
+});

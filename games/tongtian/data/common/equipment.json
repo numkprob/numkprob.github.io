@@ -1,0 +1,8 @@
+[
+  { "id": "zhubi", "slot": "brush", "name": "竹笔", "pinyin": "zhú bǐ", "ja": "竹の筆", "desc": "竹の軸の筆。言葉の力が少し強くなる。", "price": 120, "effect": { "atk": 2 } },
+  { "id": "langhaobi", "slot": "brush", "name": "狼毫笔", "pinyin": "lángháo bǐ", "ja": "狼毫の筆", "desc": "イタチの毛の、しなやかで強い筆。", "price": 280, "materials": { "jiaguPian": 4 }, "effect": { "atk": 4 } },
+  { "id": "shiyan", "slot": "inkstone", "name": "石砚", "pinyin": "shí yàn", "ja": "石の硯", "desc": "どっしりした石の硯。答える時間が2秒延び、守りも少し固くなる。", "price": 150, "effect": { "timeMs": 2000, "guard": 1 } },
+  { "id": "zhumo", "slot": "ink", "name": "朱墨", "pinyin": "zhū mò", "ja": "朱の墨", "desc": "朱砂で作った赤い墨。言葉の攻撃が火の属性になる（金に強く、水に弱い）。", "price": 200, "effect": { "element": "fire" } },
+  { "id": "qingmo", "slot": "ink", "name": "青墨", "pinyin": "qīng mò", "ja": "青の墨", "desc": "青みがかった墨。言葉の攻撃が水の属性になる（火に強く、土に弱い）。", "price": 200, "effect": { "element": "water" } },
+  { "id": "songyanmo", "slot": "ink", "name": "松烟墨", "pinyin": "sōngyān mò", "ja": "松煙の墨", "desc": "松を燃やした煤の墨。言葉の攻撃が木の属性になる（土に強く、金に弱い）。", "price": 200, "effect": { "element": "wood" } }
+]
