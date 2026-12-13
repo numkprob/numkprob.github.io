@@ -114,7 +114,9 @@ export function createBattle(enemy, p) {
     turn: 1,
     phase: 'player', // player → (question) → enemy → (defense) → player … / won / lost
     pending: null,
-    log: [`${enemy.name}が現れた！`],
+    // 守り（夔の「雷の咆哮」など）：決まった技で破るまで、受けるダメージが減る
+    wardUp: !!enemy.ward,
+    log: enemy.ward ? [`${enemy.name}が現れた！`, `${enemy.ward.name}が言葉の力を打ち消している。${enemy.ward.hint}。`] : [`${enemy.name}が現れた！`],
   };
 }
 
@@ -182,7 +184,17 @@ function findSkill(b, skillId) {
 
 const currentAtk = (b) => Math.round(playerAtk(b.party.lv) * (b.atkUpTurns > 0 ? 1.3 : 1));
 
-function hitEnemy(b, dmg, label) {
+function hitEnemy(b, dmg, label, skillId = null) {
+  const ward = b.enemy.ward;
+  if (ward && b.wardUp) {
+    if (skillId === ward.skill) {
+      b.wardUp = false;
+      b.log.push(ward.breakText);
+    } else {
+      dmg = Math.max(1, Math.round(dmg * ward.mult));
+      b.log.push(`${ward.name}に阻まれ、力が弱まった。`);
+    }
+  }
   b.enemy.hp = Math.max(0, b.enemy.hp - dmg);
   b.log.push(`${label}！ ${b.enemy.name}に ${dmg} のダメージ。`);
   return dmg;
@@ -207,8 +219,8 @@ export function resolveAnswer(b, { correct, ms, stage = 0 }) {
   if (p.kind === 'word') {
     if (!correct) { b.log.push('言灵は届かなかった……'); return afterPlayer(b); }
     const dmg = calcDamage({ atk: currentAtk(b), mult: WORD_MULT, speed, element: elementMult(b.party.element, b.enemy.element), crit, def: b.enemy.def });
-    hitEnemy(b, dmg, crit > 1 ? '言灵・会心' : '言灵');
-    return { ...afterPlayer(b), damage: dmg, speed, crit };
+    const dealt = hitEnemy(b, dmg, crit > 1 ? '言灵・会心' : '言灵');
+    return { ...afterPlayer(b), damage: dealt, speed, crit };
   }
 
   if (p.kind === 'skill') {
@@ -230,8 +242,8 @@ export function resolveAnswer(b, { correct, ms, stage = 0 }) {
     const avg = p.speeds.reduce((a, s) => a + s, 0) / p.speeds.length;
     const atk = currentAtk(b) + companionAtk(p.companion.level);
     const dmg = calcDamage({ atk, mult: COMBO_MULT * p.correct, speed: avg, element: elementMult(p.companion.element, b.enemy.element), def: b.enemy.def });
-    hitEnemy(b, dmg, `合体技（${p.correct}/2）`);
-    return { ...afterPlayer(b), damage: dmg };
+    const dealt = hitEnemy(b, dmg, `合体技（${p.correct}/2）`);
+    return { ...afterPlayer(b), damage: dealt };
   }
   throw new Error('不明な行動');
 }
@@ -253,8 +265,8 @@ function applySkill(b, skill, companion, speed, crit) {
     atk: companionAtk(companion.level), mult: e.mult ?? 1.5, speed, crit,
     element: elementMult(companion.element, b.enemy.element), def: e.ignoreDef ? 0 : b.enemy.def,
   });
-  hitEnemy(b, dmg, `${companion.name}の${skill.name}`);
-  return { damage: dmg };
+  const dealt = hitEnemy(b, dmg, `${companion.name}の${skill.name}`, skill.id);
+  return { damage: dealt };
 }
 
 /** プレイヤーの行動のあと：勝ったか、敵の番か */

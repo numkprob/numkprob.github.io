@@ -1,6 +1,480 @@
 [
-  { "id": "f1-h-0001", "hanzi": "你", "pinyin": "nǐ", "pinyinNum": "ni3", "meaning": ["あなた"], "parts": ["亻", "尔"], "partsNote": "人べん＋尔（なんじ）", "jp": null, "words": ["f1-w-0001", "f1-w-0003"], "introducedIn": "chapter0" },
-  { "id": "f1-h-0002", "hanzi": "好", "pinyin": "hǎo", "pinyinNum": "hao3", "meaning": ["よい"], "parts": ["女", "子"], "partsNote": "女の人が子を抱いて「よい」", "jp": null, "words": ["f1-w-0002", "f1-w-0003"], "introducedIn": "chapter0" },
-  { "id": "f1-h-0003", "hanzi": "谢", "pinyin": "xiè", "pinyinNum": "xie4", "meaning": ["感謝する"], "parts": ["讠", "射"], "partsNote": "言べん（讠）＋射", "jp": "謝", "jpNote": "言べんが「讠」になる", "words": ["f1-w-0004"], "introducedIn": "chapter0" },
-  { "id": "f1-h-0004", "hanzi": "见", "pinyin": "jiàn", "pinyinNum": "jian4", "meaning": ["見る", "会う"], "parts": ["见"], "partsNote": "「見」をくずした形", "jp": "見", "jpNote": "見→见", "words": ["f1-w-0005"], "introducedIn": "chapter0" }
+  {
+    "id": "f1-h-0001",
+    "hanzi": "你",
+    "pinyin": "nǐ",
+    "pinyinNum": "ni3",
+    "meaning": [
+      "あなた"
+    ],
+    "parts": [
+      "亻",
+      "尔"
+    ],
+    "partsNote": "人べん＋尔（なんじ）",
+    "jp": null,
+    "words": [
+      "f1-w-0001",
+      "f1-w-0003"
+    ],
+    "introducedIn": "chapter0"
+  },
+  {
+    "id": "f1-h-0002",
+    "hanzi": "好",
+    "pinyin": "hǎo",
+    "pinyinNum": "hao3",
+    "meaning": [
+      "よい"
+    ],
+    "parts": [
+      "女",
+      "子"
+    ],
+    "partsNote": "女の人が子を抱いて「よい」",
+    "jp": null,
+    "words": [
+      "f1-w-0002",
+      "f1-w-0003"
+    ],
+    "introducedIn": "chapter0"
+  },
+  {
+    "id": "f1-h-0003",
+    "hanzi": "谢",
+    "pinyin": "xiè",
+    "pinyinNum": "xie4",
+    "meaning": [
+      "感謝する"
+    ],
+    "parts": [
+      "讠",
+      "射"
+    ],
+    "partsNote": "言べん（讠）＋射",
+    "jp": "謝",
+    "jpNote": "言べんが「讠」になる",
+    "words": [
+      "f1-w-0004"
+    ],
+    "introducedIn": "chapter0"
+  },
+  {
+    "id": "f1-h-0004",
+    "hanzi": "见",
+    "pinyin": "jiàn",
+    "pinyinNum": "jian4",
+    "meaning": [
+      "見る",
+      "会う"
+    ],
+    "parts": [
+      "见"
+    ],
+    "partsNote": "「見」をくずした形",
+    "jp": "見",
+    "jpNote": "見→见",
+    "words": [
+      "f1-w-0005"
+    ],
+    "introducedIn": "chapter0"
+  },
+  {
+    "id": "f1-h-0005",
+    "hanzi": "他",
+    "pinyin": "tā",
+    "pinyinNum": "ta1",
+    "meaning": [
+      "彼"
+    ],
+    "parts": [
+      "亻",
+      "也"
+    ],
+    "partsNote": "人べん＋也",
+    "jp": null,
+    "words": [
+      "f1-w-0011",
+      "f1-w-0015"
+    ],
+    "introducedIn": "chapter4"
+  },
+  {
+    "id": "f1-h-0006",
+    "hanzi": "们",
+    "pinyin": "men",
+    "pinyinNum": "men5",
+    "meaning": [
+      "〜たち（複数）"
+    ],
+    "parts": [
+      "亻",
+      "门"
+    ],
+    "partsNote": "人べん＋门（門の簡体字）。音を表す门（mén）",
+    "jp": "們",
+    "words": [
+      "f1-w-0013",
+      "f1-w-0014",
+      "f1-w-0015"
+    ],
+    "introducedIn": "chapter4"
+  },
+  {
+    "id": "f1-h-0007",
+    "hanzi": "什",
+    "pinyin": "shén",
+    "pinyinNum": "shen2",
+    "meaning": [
+      "なに（什么）"
+    ],
+    "parts": [
+      "亻",
+      "十"
+    ],
+    "partsNote": "人べん＋十",
+    "jp": null,
+    "words": [
+      "f1-w-0018"
+    ],
+    "introducedIn": "chapter4"
+  },
+  {
+    "id": "f1-h-0008",
+    "hanzi": "个",
+    "pinyin": "gè",
+    "pinyinNum": "ge4",
+    "meaning": [
+      "〜個（数える言葉）"
+    ],
+    "parts": [
+      "人",
+      "丨"
+    ],
+    "partsNote": "人の形＋縦の棒",
+    "jp": "個",
+    "words": [
+      "f1-w-0050"
+    ],
+    "introducedIn": "chapter4"
+  },
+  {
+    "id": "f1-h-0009",
+    "hanzi": "叫",
+    "pinyin": "jiào",
+    "pinyinNum": "jiao4",
+    "meaning": [
+      "呼ぶ",
+      "〜という名前だ"
+    ],
+    "parts": [
+      "口",
+      "丩"
+    ],
+    "partsNote": "口へん＋丩。口で呼ぶ",
+    "jp": null,
+    "words": [
+      "f1-w-0016"
+    ],
+    "introducedIn": "chapter4"
+  },
+  {
+    "id": "f1-h-0010",
+    "hanzi": "名",
+    "pinyin": "míng",
+    "pinyinNum": "ming2",
+    "meaning": [
+      "名前"
+    ],
+    "parts": [
+      "夕",
+      "口"
+    ],
+    "partsNote": "夕（夕方）＋口。暗くて見えない夕方に、口で名のる",
+    "jp": null,
+    "words": [
+      "f1-w-0017"
+    ],
+    "introducedIn": "chapter4"
+  },
+  {
+    "id": "f1-h-0011",
+    "hanzi": "号",
+    "pinyin": "hào",
+    "pinyinNum": "hao4",
+    "meaning": [
+      "番号",
+      "日（日付）"
+    ],
+    "parts": [
+      "口",
+      "丂"
+    ],
+    "partsNote": "口＋丂",
+    "jp": null,
+    "words": [
+      "f1-w-0058"
+    ],
+    "introducedIn": "chapter4"
+  },
+  {
+    "id": "f1-h-0012",
+    "hanzi": "哪",
+    "pinyin": "nǎ",
+    "pinyinNum": "na3",
+    "meaning": [
+      "どの",
+      "どこ"
+    ],
+    "parts": [
+      "口",
+      "那"
+    ],
+    "partsNote": "口へん＋那（あれ）",
+    "jp": null,
+    "words": [
+      "f1-w-0034"
+    ],
+    "introducedIn": "chapter4"
+  },
+  {
+    "id": "f1-h-0013",
+    "hanzi": "认",
+    "pinyin": "rèn",
+    "pinyinNum": "ren4",
+    "meaning": [
+      "見分ける",
+      "認める"
+    ],
+    "parts": [
+      "讠",
+      "人"
+    ],
+    "partsNote": "言べん（讠）＋人",
+    "jp": "認",
+    "words": [
+      "f1-w-0019"
+    ],
+    "introducedIn": "chapter4"
+  },
+  {
+    "id": "f1-h-0014",
+    "hanzi": "识",
+    "pinyin": "shí",
+    "pinyinNum": "shi2",
+    "meaning": [
+      "知る",
+      "見分ける"
+    ],
+    "parts": [
+      "讠",
+      "只"
+    ],
+    "partsNote": "言べん（讠）＋只",
+    "jp": "識",
+    "words": [
+      "f1-w-0019"
+    ],
+    "introducedIn": "chapter4"
+  },
+  {
+    "id": "f1-h-0015",
+    "hanzi": "时",
+    "pinyin": "shí",
+    "pinyinNum": "shi2",
+    "meaning": [
+      "時",
+      "時間"
+    ],
+    "parts": [
+      "日",
+      "寸"
+    ],
+    "partsNote": "日へん＋寸",
+    "jp": "時",
+    "words": [
+      "f1-w-0074"
+    ],
+    "introducedIn": "chapter4"
+  },
+  {
+    "id": "f1-h-0016",
+    "hanzi": "现",
+    "pinyin": "xiàn",
+    "pinyinNum": "xian4",
+    "meaning": [
+      "現れる",
+      "今"
+    ],
+    "parts": [
+      "王",
+      "见"
+    ],
+    "partsNote": "王へん（玉）＋见（見）",
+    "jp": "現",
+    "words": [
+      "f1-w-0061"
+    ],
+    "introducedIn": "chapter4"
+  },
+  {
+    "id": "f1-h-0017",
+    "hanzi": "明",
+    "pinyin": "míng",
+    "pinyinNum": "ming2",
+    "meaning": [
+      "明るい",
+      "（明天の）明"
+    ],
+    "parts": [
+      "日",
+      "月"
+    ],
+    "partsNote": "日＋月。太陽と月で明るい",
+    "jp": null,
+    "words": [
+      "f1-w-0052"
+    ],
+    "introducedIn": "chapter4"
+  },
+  {
+    "id": "f1-h-0018",
+    "hanzi": "星",
+    "pinyin": "xīng",
+    "pinyinNum": "xing1",
+    "meaning": [
+      "星"
+    ],
+    "parts": [
+      "日",
+      "生"
+    ],
+    "partsNote": "日＋生。音を表す生（shēng）",
+    "jp": null,
+    "words": [
+      "f1-w-0054"
+    ],
+    "introducedIn": "chapter4"
+  },
+  {
+    "id": "f1-h-0019",
+    "hanzi": "早",
+    "pinyin": "zǎo",
+    "pinyinNum": "zao3",
+    "meaning": [
+      "朝",
+      "早い"
+    ],
+    "parts": [
+      "日",
+      "十"
+    ],
+    "partsNote": "日＋十。地平線から日がのぼる形",
+    "jp": null,
+    "words": [
+      "f1-w-0066"
+    ],
+    "introducedIn": "chapter4"
+  },
+  {
+    "id": "f1-h-0020",
+    "hanzi": "晚",
+    "pinyin": "wǎn",
+    "pinyinNum": "wan3",
+    "meaning": [
+      "夜",
+      "遅い"
+    ],
+    "parts": [
+      "日",
+      "免"
+    ],
+    "partsNote": "日へん＋免",
+    "jp": "晩",
+    "words": [
+      "f1-w-0070"
+    ],
+    "introducedIn": "chapter4"
+  },
+  {
+    "id": "f1-h-0021",
+    "hanzi": "她",
+    "pinyin": "tā",
+    "pinyinNum": "ta1",
+    "meaning": [
+      "彼女"
+    ],
+    "parts": [
+      "女",
+      "也"
+    ],
+    "partsNote": "女へん＋也。他（彼）の人べんを女へんにした字",
+    "jp": null,
+    "words": [
+      "f1-w-0012"
+    ],
+    "introducedIn": "chapter4"
+  },
+  {
+    "id": "f1-h-0022",
+    "hanzi": "字",
+    "pinyin": "zì",
+    "pinyinNum": "zi4",
+    "meaning": [
+      "字"
+    ],
+    "parts": [
+      "宀",
+      "子"
+    ],
+    "partsNote": "宀（屋根）＋子。家の中で子が生まれ、増えていくもの",
+    "jp": null,
+    "words": [
+      "f1-w-0017"
+    ],
+    "introducedIn": "chapter4"
+  },
+  {
+    "id": "f1-h-0023",
+    "hanzi": "学",
+    "pinyin": "xué",
+    "pinyinNum": "xue2",
+    "meaning": [
+      "学ぶ"
+    ],
+    "parts": [
+      "⺍",
+      "冖",
+      "子"
+    ],
+    "partsNote": "⺍＋冖＋子。屋根の下で子が学ぶ",
+    "jp": null,
+    "words": [
+      "f1-w-0026",
+      "f1-w-0028",
+      "f1-w-0030"
+    ],
+    "introducedIn": "chapter4"
+  },
+  {
+    "id": "f1-h-0024",
+    "hanzi": "本",
+    "pinyin": "běn",
+    "pinyinNum": "ben3",
+    "meaning": [
+      "もと",
+      "本"
+    ],
+    "parts": [
+      "木",
+      "一"
+    ],
+    "partsNote": "木＋一。木の根もとに印をつけた字",
+    "jp": null,
+    "words": [
+      "f1-w-0023",
+      "f1-w-0025"
+    ],
+    "introducedIn": "chapter4"
+  }
 ]

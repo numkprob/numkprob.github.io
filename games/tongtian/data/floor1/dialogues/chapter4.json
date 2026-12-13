@@ -1,0 +1,96 @@
+{
+  "id": "chapter4",
+  "number": 4,
+  "title": "第4章 青銅の工房",
+  "open": ["bai"],
+  "threads": {
+    "bai": {
+      "name": "白先生",
+      "start": "b401",
+      "nodes": {
+        "b401": { "speaker": "bai", "ja": "占いの庭の上は、区域3「青銅の工房」です。殷の職人たちが、青銅で祭りの器を作った場所の記憶です。", "next": "b402" },
+        "b402": { "type": "gate", "needFlags": ["a3Arrived"], "ja": "占いの庭の奥の階段を上り、青銅の工房へ行こう。", "hint": "探索で区域2の玄龟の先の階段を上り、着いた間の「青銅の扉」を調べよう。", "doneText": "青銅の工房に着いた", "next": "b403" },
+        "b403": { "speaker": "bai", "ja": "工房には、字の形をした鋳型がたくさん残っています。字は、部品の組み合わせでできています。まずは「人べん」と「口へん」から学びましょう。", "next": "g401" },
+        "g401": { "type": "gate", "requires": ["f1-l-25", "f1-l-26"], "ja": "竹简で「人べん（亻）」「口へん（口）」を学ぼう。", "next": "b404" },
+        "b404": {
+          "speaker": "bai", "zh": "「他」和「她」，哪个是女的？", "pinyin": "「Tā」 hé 「tā」, nǎge shì nǚ de?", "ja": "「他」と「她」、女性はどっち？",
+          "choices": [
+            { "zh": "她。", "pinyin": "Tā.", "ja": "她（女へんの方）。", "grade": "natural", "next": "b405" },
+            { "zh": "他。", "pinyin": "Tā.", "ja": "他（人べんの方）。", "grade": "wrong", "feedback": "「他」は人べん（亻）です。女性は女へん（女）の「她」。読みはどちらも tā です。", "next": "b405" }
+          ]
+        },
+        "b405": { "speaker": "bai", "ja": "そう、部品を見れば意味の見当がつきます。鋳造の間に、部品を組み合わせる鋳型があるはずです。", "next": "b406" },
+        "b406": { "type": "gate", "needFlags": ["a3Mold"], "ja": "鋳造の間の「字の鋳型」の謎を解こう。", "hint": "探索で鋳造の間（溝の流れる広い部屋）の鋳型「谜」を調べよう。", "doneText": "字の鋳型を解いた", "next": "b407" },
+        "b407": { "speaker": "bai", "ja": "見事です。……工房の西の小部屋に、字に詳しい人がいるようです。会いに行ってごらんなさい。", "unlock": "gumo", "next": "b408" },
+        "b408": { "type": "close", "ja": "字の鋳型を解いた。" }
+      }
+    },
+    "gumo": {
+      "name": "顾墨",
+      "style": "scene",
+      "bg": "towerHall",
+      "start": "m401",
+      "nodes": {
+        "m401": { "type": "gate", "needFlags": ["a3GumoSeen"], "ja": "工房の西の小部屋「書の間」へ行こう。", "hint": "探索で鋳造の間の西（左）の小部屋に入り、「書の机」を調べよう。", "doneText": "書の間に着いた", "next": "m402" },
+        "m402": { "type": "narration", "ja": "背の高い青年は、筆を置いて、ようやくこちらを見た。切れ長の目が、値踏みするように細くなる。", "next": "m403" },
+        "m403": { "speaker": "gumo", "face": "normal", "zh": "你是……？", "pinyin": "Nǐ shì……?", "ja": "……誰だ。", "next": "m404" },
+        "m404": {
+          "speaker": "gumo", "face": "serious", "zh": "你叫什么名字？", "pinyin": "Nǐ jiào shénme míngzi?", "ja": "名前は。",
+          "choices": [
+            { "zh": "我叫{me}。你呢？", "pinyin": "Wǒ jiào {me}. Nǐ ne?", "ja": "{me}といいます。あなたは？", "grade": "natural", "affinity": 3, "next": "m405" },
+            { "zh": "我叫{me}。", "pinyin": "Wǒ jiào {me}.", "ja": "{me}といいます。", "grade": "ok", "affinity": 1, "feedback": "「你呢？（あなたは？）」と聞き返すと、会話が続く。", "next": "m405" },
+            { "zh": "我是学生。", "pinyin": "Wǒ shì xuésheng.", "ja": "わたしは学生です。", "grade": "wrong", "affinity": 0, "feedback": "……名前を聞いた。「我叫〇〇」だ。", "next": "m405" }
+          ]
+        },
+        "m405": { "speaker": "gumo", "face": "normal", "zh": "我叫顾墨。", "pinyin": "Wǒ jiào Gù Mò.", "ja": "顾墨だ。", "next": "m406" },
+        "m406": { "speaker": "xiaoyang", "face": "laugh", "ja": "顾墨くん、何を書いてたの？ 見たことない字ばっかり！", "next": "m407" },
+        "m407": { "speaker": "gumo", "face": "think", "ja": "……甲骨文と金文。今の字の、ずっと前の形だ。大学院で研究している。", "next": "m408" },
+        "m408": { "speaker": "gumo", "face": "serious", "ja": "今の中国の字は「簡体字」。昔の字を簡単にしたものだ。日本の字と比べれば、仕組みがわかる。……知りたいなら、教える。", "next": "g402" },
+        "g402": { "type": "gate", "requires": ["f1-l-27"], "ja": "竹简で「簡体字のしくみ」を学ぼう。", "next": "m409" },
+        "m409": {
+          "speaker": "gumo", "face": "normal", "zh": "简体字是什么？", "pinyin": "Jiǎntǐzì shì shénme?", "ja": "（紙に「見」と書いて）……この字の簡体字は。",
+          "choices": [
+            { "zh": "见", "pinyin": "jiàn", "ja": "见", "grade": "natural", "affinity": 3, "next": "m410" },
+            { "zh": "贝", "pinyin": "bèi", "ja": "贝（貝の簡体字）", "grade": "wrong", "affinity": 0, "feedback": "それは「貝」だ。見→见。下が「儿」になる。", "next": "m410" },
+            { "zh": "现", "pinyin": "xiàn", "ja": "现（現の簡体字）", "grade": "ok", "affinity": 1, "feedback": "惜しい。それは「現」。右側の部品が见だ。", "next": "m410" }
+          ]
+        },
+        "m410": { "speaker": "gumo", "face": "smile", "zh": "不错。", "pinyin": "Bùcuò.", "ja": "……悪くない。", "next": "m411" },
+        "m411": { "speaker": "suyun", "face": "smile", "ja": "顾墨、今ちょっと笑ったよね〜？", "next": "m412" },
+        "m412": { "speaker": "gumo", "face": "troubled", "ja": "……笑っていない。", "next": "m413" },
+        "m413": { "speaker": "gumo", "face": "serious", "ja": "古い字の研究は「役に立たない」と、何度も言われた。だが、この塔では、古い字が道を開く。……奥の通路を、字の崩れた霧がふさいでいる。俺の筆なら払える。", "next": "m414" },
+        "m414": { "speaker": "gumo", "face": "normal", "zh": "我们一起走。", "pinyin": "Wǒmen yīqǐ zǒu.", "ja": "一緒に行く。", "next": "m415" },
+        "m415": { "type": "narration", "ja": "顾墨が仲間になった！ 乱語の霧は、顾墨の技「破字」で払えるかもしれない。", "flag": "gumoJoined", "unlock": "xiaoyang", "next": "m416" },
+        "m416": { "type": "close", "ja": "顾墨と出会った。" }
+      }
+    },
+    "xiaoyang": {
+      "name": "林晓阳",
+      "start": "x401",
+      "nodes": {
+        "x401": { "speaker": "xiaoyang", "zh": "顾墨很酷！", "pinyin": "Gù Mò hěn kù!", "ja": "顾墨くん、かっこいい！", "next": "x402" },
+        "x402": { "speaker": "xiaoyang", "ja": "あんまりしゃべらないけど、いい人だよね。さっそく霧を払ってもらおう！", "next": "x403" },
+        "x403": { "type": "gate", "needFlags": ["a3FogCleared"], "ja": "乱語の霧を払おう。", "hint": "探索で鋳造の間の奥（上）の通路へ行き、霧にぶつかって顾墨の技「破字」の問題（漢字）に答えよう。", "doneText": "乱語の霧を払った", "next": "x404" },
+        "x404": { "speaker": "gumo", "ja": "霧の先は、雷の祭壇だ。夔がいる。", "next": "x405" },
+        "x405": { "speaker": "suyun", "ja": "夔……一本足で、吼えると雷が鳴るっていう獣だよね。昔の皇帝は、その皮で太鼓を作ったって話があるよ〜。", "next": "x406" },
+        "x406": { "speaker": "gumo", "ja": "雷の咆哮は、言葉の力を打ち消す。打ち返せるのは、澄んだ音だけだ。", "next": "x407" },
+        "x407": { "speaker": "suyun", "face": "smile", "ja": "ぼくの「清音」の出番だね〜。戦いが始まったら、まず清音で咆哮を返すよ。", "next": "x408" },
+        "x408": { "speaker": "gumo", "ja": "その前に、残りの部品を覚えておけ。「日」と「女・子」だ。", "next": "g403" },
+        "g403": { "type": "gate", "requires": ["f1-l-28", "f1-l-29"], "ja": "竹简で「日へん（日）」「女と子」を学ぼう。", "next": "x409" },
+        "x409": { "type": "gate", "needFlags": ["kuiDefeated"], "ja": "雷の祭壇の夔を倒そう。", "hint": "探索で霧の先の雷の祭壇へ進み、階段の前の夔と戦おう。まず苏云の「清音」（声調の問題）で雷の咆哮を破ると、ダメージが通るようになる。", "doneText": "夔を倒した", "next": "x410" },
+        "x410": { "speaker": "xiaoyang", "zh": "太好了！", "pinyin": "Tài hǎo le!", "ja": "やったー！", "next": "x411" },
+        "x411": { "speaker": "gumo", "ja": "……いい連携だった。", "next": "x412" },
+        "x412": { "speaker": "gumo", "ja": "工房の炉が、まだ生きている。字の部品を集めて、新しい字を「錬成」する場所を作りたい。準備ができたら、教える。", "next": "x413" },
+        "x413": { "type": "narration", "ja": "（漢字錬成工房は、のちのアップデートで開きます）", "next": "x414" },
+        "x414": {
+          "speaker": "gumo", "zh": "谢谢。", "pinyin": "Xièxie.", "ja": "……ありがとう。",
+          "choices": [
+            { "zh": "不客气！", "pinyin": "Bù kèqi!", "ja": "どういたしまして！", "grade": "natural", "next": "x415" },
+            { "zh": "谢谢！", "pinyin": "Xièxie!", "ja": "ありがとう！", "grade": "ok", "feedback": "お礼にお礼で返すのもいい。「不客气（どういたしまして）」とも言える。", "next": "x415" }
+          ]
+        },
+        "x415": { "type": "end", "ja": "顾墨が仲間になり、夔を倒して青銅の工房を越えた。", "reward": { "coins": 100 } }
+      }
+    }
+  }
+}

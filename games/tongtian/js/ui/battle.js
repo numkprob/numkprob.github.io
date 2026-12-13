@@ -104,6 +104,8 @@ export function battleScreen(game, params = {}) {
   const refresh = () => {
     setBar(foeBar, b.enemy.hp, b.enemy.maxHp);
     foeMeta.textContent = `体力 ${b.enemy.hp} / ${b.enemy.maxHp}・出題：${b.enemy.question.label}`;
+    if (b.enemy.ward && b.wardUp) foeMeta.append(h('span', { class: 'ward', title: b.enemy.ward.hint }, `⚡ ${b.enemy.ward.name}`));
+    stage.classList.toggle('bstage--warded', !!(b.enemy.ward && b.wardUp));
     setBar(partyBar, b.party.hp, b.party.maxHp);
     partyBar.classList.toggle('hpbar--low', b.party.hp / b.party.maxHp < 0.3);
     partyHp.textContent = `体力 ${b.party.hp} / ${b.party.maxHp}`;

@@ -282,3 +282,19 @@ test('謎解き：まちがえると回数が増え、正解でフラグと報�
   r = solvePuzzle(state, p01, p01.answer);
   assert.equal(r.reward, null);
 });
+
+test('夔の「雷の咆哮」：清音で破るまでダメージが減り、清音で破ると元に戻る', () => {
+  const kui = enemies.find((e) => e.id === 'kui');
+  const suyun = { id: 'suyun', name: '苏云', level: 1, element: 'water', skills: [skills.qingyin] };
+  const b = createBattle(kui, { lv: 1, hp: 60, maxHp: 60, companions: [suyun], tea: 0 });
+  assert.equal(b.wardUp, true);
+  chooseAction(b, 'word');
+  const weak = resolveAnswer(b, { correct: true, ms: 10000 });
+  const full = calcDamage({ atk: playerAtk(1), mult: 1.0, speed: speedMult(10000), element: elementMult(null, 'metal'), def: kui.def });
+  assert.ok(weak.damage < full, `守りでダメージが減る（${weak.damage} < ${full}）`);
+  enemyTurn(b); resolveDefense(b, { correct: true });
+  chooseAction(b, 'skill:qingyin');
+  resolveAnswer(b, { correct: true, ms: 10000 });
+  assert.equal(b.wardUp, false);
+  assert.ok(b.log.some((l) => l.includes('打ち返した')));
+});

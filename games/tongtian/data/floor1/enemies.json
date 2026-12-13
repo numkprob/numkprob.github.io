@@ -180,5 +180,134 @@
         "rate": 1
       }
     ]
+  },
+  {
+    "id": "qingtongwei",
+    "name": "青铜卫",
+    "pinyin": "qīngtóng wèi",
+    "ja": "青銅の衛兵",
+    "desc": "饕餮の面を胸に付けた青銅の衛兵。言葉を告げて、その意味を問う。",
+    "area": "a3",
+    "element": "metal",
+    "hp": 70,
+    "atk": 13,
+    "def": 3,
+    "question": {
+      "label": "聞き取り",
+      "skills": [
+        "listening"
+      ]
+    },
+    "coins": [
+      9,
+      14
+    ],
+    "drops": [
+      {
+        "id": "jiaguPian",
+        "rate": 0.4
+      }
+    ]
+  },
+  {
+    "id": "dingling",
+    "name": "鼎灵",
+    "pinyin": "dǐng líng",
+    "ja": "鼎の霊",
+    "desc": "饕餮文の鼎に宿った霊。湯気で字を描き、その意味を問う。",
+    "area": "a3",
+    "element": "metal",
+    "hp": 64,
+    "atk": 12,
+    "def": 2,
+    "question": {
+      "label": "字→意味",
+      "skills": [
+        "meaning"
+      ],
+      "kinds": [
+        "hanzi"
+      ]
+    },
+    "coins": [
+      9,
+      14
+    ],
+    "drops": [
+      {
+        "id": "jiaguPian",
+        "rate": 0.4
+      }
+    ]
+  },
+  {
+    "id": "kuiwenshe",
+    "name": "夔纹蛇",
+    "pinyin": "kuíwén shé",
+    "ja": "夔文の蛇",
+    "desc": "青銅器の夔の文様から抜け出した蛇。2つの音の声調で惑わせる。",
+    "area": "a3",
+    "element": "wood",
+    "hp": 60,
+    "atk": 13,
+    "def": 1,
+    "question": {
+      "label": "声調（2音節）",
+      "skills": [
+        "tone"
+      ],
+      "kinds": [
+        "syllable"
+      ]
+    },
+    "coins": [
+      9,
+      15
+    ],
+    "drops": [
+      {
+        "id": "yinZhong",
+        "rate": 0.4
+      }
+    ]
+  },
+  {
+    "id": "kui",
+    "name": "夔",
+    "pinyin": "kuí",
+    "ja": "夔（中ボス）",
+    "desc": "一本足の雷獣。吼えると雷が鳴り、言葉の力を打ち消す。苏云の清音で雷の咆哮を返さなければ、ほとんど傷つかない。",
+    "area": "a3",
+    "element": "metal",
+    "hp": 190,
+    "atk": 16,
+    "def": 3,
+    "boss": true,
+    "question": {
+      "label": "声調",
+      "skills": [
+        "tone"
+      ],
+      "kinds": [
+        "syllable"
+      ]
+    },
+    "ward": {
+      "skill": "qingyin",
+      "mult": 0.25,
+      "name": "雷の咆哮",
+      "hint": "苏云の「清音」で破れる",
+      "breakText": "苏云の清音が雷の咆哮を打ち返した！ 夔の守りが消えた。"
+    },
+    "coins": [
+      50,
+      70
+    ],
+    "drops": [
+      {
+        "id": "yinZhong",
+        "rate": 1
+      }
+    ]
   }
 ]

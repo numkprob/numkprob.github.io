@@ -227,3 +227,47 @@ test('第3章：庭に着く→日付の石碑→晓阳の場面→玄龟を倒�
   assert.equal(state.story.chapter, 4);
   setPlayerName('');
 });
+
+test('第4章：工房に着く→鋳型→書の間で顾墨が仲間に→霧を破字で払う→夔を倒すと章が終わる', async () => {
+  const { seeEvent, solvePuzzle, winBattle, openSeal, travel } = await import('../games/tongtian/js/systems/explore.js');
+  const { isJoined } = await import('../games/tongtian/js/systems/companions.js');
+  const ch4 = load('dialogues/chapter4.json');
+  const map = load('map.json');
+  const a2 = map.areas.find((a) => a.id === 'a2');
+  const a3 = map.areas.find((a) => a.id === 'a3');
+  const obj = (area, id) => area.objects.find((o) => o.id === id);
+  const run = (state, tid) => {
+    for (let guard = 0; guard < 300; guard++) {
+      const r = next(state, ch4, tid);
+      if (r.kind === 'choices') choose(state, ch4, tid, natural(r.node));
+      else if (r.kind !== 'shown') return r;
+    }
+    throw new Error('進行が止まらない');
+  };
+  const state = createNewSave();
+  state.story.chapter = 4;
+  setPlayerName('ハル');
+  ensureThreads(state, ch4);
+  travel(state, obj(a2, 'a2-r12'), a3);
+  assert.equal(state.explore.area, 'a3');
+  assert.deepEqual(run(state, 'bai').missingFlags, ['a3Arrived']);
+  seeEvent(state, obj(a3, 'a3-r02'));
+  for (const l of lessons.filter((x) => x.chapter === 'chapter4')) learn(state, l.id);
+  assert.deepEqual(run(state, 'bai').missingFlags, ['a3Mold']);
+  const p = obj(a3, 'a3-p03');
+  solvePuzzle(state, p, p.answer);
+  assert.equal(run(state, 'bai').kind, 'finished');
+  // 顾墨の場面は、書の間に行くまで「物語の続き」に出ない
+  assert.deepEqual(openScenes(state, ch4), []);
+  seeEvent(state, obj(a3, 'a3-r06'));
+  assert.deepEqual(openScenes(state, ch4), ['gumo']);
+  assert.equal(run(state, 'gumo').kind, 'finished');
+  assert.ok(isJoined(state, 'gumo'));
+  assert.deepEqual(run(state, 'xiaoyang').missingFlags, ['a3FogCleared']);
+  openSeal(state, obj(a3, 'a3-r11'));
+  assert.deepEqual(run(state, 'xiaoyang').missingFlags, ['kuiDefeated']);
+  winBattle(state, obj(a3, 'a3-r12'), { coins: 0 });
+  assert.equal(run(state, 'xiaoyang').kind, 'finished');
+  assert.equal(state.story.chapter, 5);
+  setPlayerName('');
+});

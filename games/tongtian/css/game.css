@@ -972,3 +972,5 @@ button.today__btn:hover { border-color: var(--bronze); }
   .pop { animation-duration: .01s; animation-fill-mode: none; }
 }
 .room__mon { display: block; width: 96px; height: 96px; margin: 4px 0; filter: grayscale(.8) brightness(.8); }
+.foe__meta .ward { display: inline-block; margin-left: 8px; padding: 0 6px; border-radius: 4px; background: rgba(255, 227, 107, .18); color: #ffe36b; }
+.bstage--warded .bstage__mon { filter: drop-shadow(0 0 10px rgba(255, 227, 107, .65)); }
