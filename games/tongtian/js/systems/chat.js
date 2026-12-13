@@ -9,7 +9,8 @@
 //   gate：requires の竹简を学ぶまで先へ進めない
 //   close：このスレッドの話が終わる
 //   end：章が終わる（報酬を受け取り、次の章へ）
-// 共通：next（次のノード）、unlock（別のスレッドを開く）
+// 共通：next（次のノード）、unlock（別のスレッドを開く）、flag（物語のフラグを立てる。例：suyunJoined＝苏云が仲間に）
+// 章の欄：open（章の始めに開くスレッド。省略時は最初のスレッド）
 // 場面で使う欄：face（立ち絵の表情。ui/portraits.js の FACES）。スレッドの bg（背景。ui/backdrops.js）
 //
 // セーブ（state.chat.threads[スレッドID]）
@@ -19,15 +20,37 @@
 import { addAffinity } from './companions.js';
 import { isLessonLearned } from './learning.js';
 
-/** 章のスレッドを用意する（最初のスレッドだけ開いた状態で始まる） */
+/**
+ * 今の章の台本。章を終えると state.story.chapter が1つ進み、次の章になる。
+ * 最後の章を終えたあとは、最後の章のまま（話はすべて終わっている）。
+ */
+export function currentChapter(state, data) {
+  const order = data.chapterOrder ?? Object.keys(data.chapters);
+  const i = Math.min(state.story.chapter ?? 0, order.length - 1);
+  return data.chapters[order[i]] ?? null;
+}
+
+/** すべての章を終えたか */
+export const allChaptersDone = (state, data) => (state.story.chapter ?? 0) >= (data.chapterOrder ?? Object.keys(data.chapters)).length;
+
+/**
+ * 章のスレッドを用意する（章の始めは open のスレッド、なければ最初のスレッドだけ開く）。
+ * 章が変わったら、前の章のスレッドは state.chat.past に移す（履歴として残す）。
+ */
 export function ensureThreads(state, chapter) {
-  const threads = state.chat.threads;
   if (state.chat.chapter !== chapter.id) {
+    const old = state.chat.chapter;
+    if (old && Object.keys(state.chat.threads).length) {
+      state.chat.past ??= {};
+      state.chat.past[old] = state.chat.threads;
+      state.chat.threads = {};
+    }
     state.chat.chapter = chapter.id;
-    const first = Object.keys(chapter.threads)[0];
-    if (!threads[first]) threads[first] = newThread(chapter, first);
+    for (const tid of chapter.open ?? [Object.keys(chapter.threads)[0]]) {
+      if (!state.chat.threads[tid]) state.chat.threads[tid] = newThread(chapter, tid);
+    }
   }
-  return threads;
+  return state.chat.threads;
 }
 
 function newThread(chapter, tid) {
@@ -71,6 +94,7 @@ export function next(state, chapter, tid) {
 
   th.log.push({ n: th.at });
   if (node.unlock) unlockThread(state, chapter, node.unlock);
+  if (node.flag) state.story.flags[node.flag] = true;
 
   if (type === 'close' || type === 'end') {
     th.done = true;

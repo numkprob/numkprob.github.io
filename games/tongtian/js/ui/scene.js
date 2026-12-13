@@ -9,7 +9,7 @@ import { h, zh, ruby, sleep, reducedMotion, toast } from './dom.js';
 import { speak, stopSpeaking } from '../core/audio.js';
 import { sfx } from '../core/sound.js';
 import { CHARACTERS } from '../systems/companions.js';
-import { ensureThreads, next, choose, nodeOf } from '../systems/chat.js';
+import { ensureThreads, next, choose, nodeOf, currentChapter } from '../systems/chat.js';
 import { portrait, hasPortrait } from './portraits.js';
 import { backdrop } from './backdrops.js';
 
@@ -18,7 +18,7 @@ const TYPE_MS = 28; // 1字を出す間隔
 export function sceneScreen(game, params = {}) {
   const s = game.state;
   const st = s.settings;
-  const chapter = game.data.chapters[s.chat.chapter ?? 'chapter0'];
+  const chapter = currentChapter(s, game.data);
   ensureThreads(s, chapter);
   const tid = params.thread;
   const thread = chapter.threads[tid];

@@ -3,12 +3,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { makeQuestion } from '../games/tongtian/js/systems/quiz.js';
-import { skillsOf } from '../games/tongtian/js/core/data.js';
+import { skillsOf, buildItems } from '../games/tongtian/js/core/data.js';
 
 const load = (f) => JSON.parse(readFileSync(new URL(`../games/tongtian/data/floor1/${f}`, import.meta.url), 'utf8'));
-const words = load('vocab.json').map((it) => ({ ...it, kind: 'word' }));
-const sylls = load('syllables.json').map((it) => ({ ...it, kind: 'syllable' }));
-const all = [...sylls, ...words];
+const built = buildItems({ vocab: load('vocab.json'), syllables: load('syllables.json'), hanzi: load('hanzi.json'), grammar: load('grammar.json') });
+const words = [...built.values()].filter((it) => it.kind === 'word');
+const sylls = [...built.values()].filter((it) => it.kind === 'syllable');
+const all = [...built.values()];
 
 let seed = 7;
 const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -56,4 +57,53 @@ test('学んだ項目が3つ以上あれば、まちがいの選択肢は学ん�
     const q = makeQuestion(target, 'writing', { learned, all }, rand);
     for (const c of q.choices) assert.ok(labels.has(c.label), c.label);
   }
+});
+
+// ------------------------------------------------------------
+// 段階3で足した問題の形
+// ------------------------------------------------------------
+
+test('2音節の声調：正しい組み合わせが1つ。3声＋3声と2声＋3声は同じ問題に並ばない', () => {
+  const pair = { id: 'p33', kind: 'syllable', hanzi: '你好', pinyin: 'nǐ hǎo', pinyinNum: 'ni3 hao3', tones: [3, 3], meaning: ['こんにちは'] };
+  const pair23 = { ...pair, id: 'p23', hanzi: '没有', pinyin: 'méi yǒu', pinyinNum: 'mei2 you3', tones: [2, 3] };
+  for (let k = 0; k < 50; k++) {
+    for (const it of [pair, pair23]) {
+      const q = makeQuestion(it, 'tone', { learned: [], all: [] }, rand);
+      assert.equal(q.choices.length, 4);
+      assert.deepEqual(q.choices[q.answer].tones, it.tones);
+      const keys = q.choices.map((c) => c.tones.join('-'));
+      assert.equal(new Set(keys).size, 4);
+      assert.ok(!(keys.includes('3-3') && keys.includes('2-3')), keys.join(' '));
+    }
+  }
+});
+
+test('聞き分け：まぎらわしい音（confuse）が選択肢に入る', () => {
+  const zhi = { id: 'zhi', kind: 'syllable', hanzi: '知', pinyin: 'zhī', pinyinNum: 'zhi1', tone: 1, meaning: ['知る'], confuse: ['zi1', 'chi1', 'ci1'] };
+  assert.ok(skillsOf(zhi).includes('hear'));
+  const q = makeQuestion(zhi, 'hear', { learned: [], all: [] }, rand);
+  assert.equal(q.choices[q.answer].label, 'zhī');
+  assert.deepEqual(q.choices.map((c) => c.label).sort(), ['chī', 'cī', 'zhī', 'zī'].sort());
+});
+
+test('語順：正しい並びが1つ、まちがいは同じ語の並べ替え。答え合わせは練習文を見せる', () => {
+  const g = built.get('f1-g-01');
+  assert.deepEqual(skillsOf(g), ['order']);
+  for (let k = 0; k < 30; k++) {
+    const q = makeQuestion(g, 'order', { learned: [], all: [] }, rand);
+    const drill = g.drills.find((d) => d.ja === q.prompt.text);
+    assert.ok(drill);
+    assert.equal(q.choices[q.answer].label, drill.tokens.join(' '));
+    assert.equal(new Set(q.choices.map((c) => c.label)).size, 4);
+    for (const c of q.choices) assert.deepEqual(c.label.split(' ').sort(), [...drill.tokens].sort());
+    assert.equal(q.reveal.hanzi, drill.zh);
+  }
+});
+
+test('漢字：意味と書き分けを鍛え、語と同じ字でも選択肢が重ならない', () => {
+  const h = built.get('f1-h-0002');
+  assert.deepEqual(skillsOf(h), ['meaning', 'writing']);
+  const q = makeQuestion(h, 'writing', { learned: all, all }, rand);
+  assert.equal(q.choices[q.answer].label, '好');
+  assert.equal(new Set(q.choices.map((c) => c.label)).size, 4);
 });

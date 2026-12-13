@@ -7,7 +7,7 @@ import { h, zh, toast, formatTime } from './dom.js';
 import { hasChineseVoice } from '../core/audio.js';
 import { countMastered } from '../core/srs.js';
 import { today, newRemaining, reviewQueue, REVIEW_SESSION } from '../systems/learning.js';
-import { ensureThreads, unreadCount, openScenes } from '../systems/chat.js';
+import { ensureThreads, unreadCount, openScenes, currentChapter } from '../systems/chat.js';
 import { backdrop } from './backdrops.js';
 import { faceIcon } from './portraits.js';
 import { CHARACTERS, joinedCompanions } from '../systems/companions.js';
@@ -43,7 +43,7 @@ export function baseScreen(game, params = {}) {
   game.save(); // 拠点に来たら保存しておく
 
   const now = Date.now();
-  const chapter = game.data.chapters[s.chat.chapter ?? 'chapter0'];
+  const chapter = currentChapter(s, game.data);
   if (chapter) ensureThreads(s, chapter);
   const dueNow = reviewQueue(s, now, { audio: hasChineseVoice() }).length;
   const daily = today(s, now);

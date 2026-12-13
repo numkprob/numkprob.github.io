@@ -8,7 +8,7 @@ import { skillsOf } from '../core/data.js';
 
 export const REVIEW_DAILY_CAP = 150; // 1日の復習の上限（設計書 4.2）
 export const REVIEW_SESSION = 20;    // 1回の復习で出す数
-export const AUDIO_SKILLS = new Set(['listening', 'tone']);
+export const AUDIO_SKILLS = new Set(['listening', 'tone', 'hear']);
 
 /** その日の数（日付が変わっていたら 0 に戻す） */
 export function today(state, now) {

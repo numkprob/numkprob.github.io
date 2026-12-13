@@ -3,11 +3,20 @@
 // data/floorN/ の JSON を読んで、ID で引ける形にする
 // ============================================================
 
-/** 項目の種類ごとに、鍛えるスキル（設計書 4.2） */
+/**
+ * 項目の種類ごとに、鍛えるスキル（設計書 4.2）
+ * syllable：音節（1音節、または tones を持つ2音節の声調の組み合わせ）
+ * word：語・表現　hanzi：漢字1字　grammar：文法（語順）
+ */
 export const SKILLS_BY_KIND = {
   syllable: ['tone', 'reading'],
   word: ['meaning', 'writing', 'listening', 'reading'],
+  hanzi: ['meaning', 'writing'],
+  grammar: ['order'],
 };
+
+/** 項目の種類の名前（画面に出す） */
+export const KIND_LABELS = { syllable: '音', word: '語', hanzi: '字', grammar: '文法' };
 
 async function getJson(url) {
   const res = await fetch(url);
@@ -16,31 +25,32 @@ async function getJson(url) {
 }
 
 /**
- * 層のデータを読む。
- * 戻り値：{ items: Map(ID→項目), lessons: [束], lessonById: Map, chapters: { chapter0: 台本 },
+ * 層のデータを読む。floor.json に、その層の章（台本のファイル）の順番を書いておく。
+ * 戻り値：{ items: Map(ID→項目), lessons: [束], lessonById: Map, chapters: { chapter0: 台本 }, chapterOrder,
  *          enemies: Map, areas: Map（区域）, itemDefs（道具・素材の名前）, skills（技：ID→データ）}
  */
 export async function loadFloor(n) {
   const base = `data/floor${n}/`;
-  const [vocab, syllables, lessons, chapter0, enemies, map, itemDefs, skills] = await Promise.all([
+  const floor = await getJson(base + 'floor.json');
+  const [vocab, syllables, hanzi, grammar, lessons, enemies, map, itemDefs, skills, ...chapterList] = await Promise.all([
     getJson(base + 'vocab.json'),
     getJson(base + 'syllables.json'),
+    getJson(base + 'hanzi.json'),
+    getJson(base + 'grammar.json'),
     getJson(base + 'lessons.json'),
-    getJson(base + 'dialogues/chapter0.json'),
     getJson(base + 'enemies.json'),
     getJson(base + 'map.json'),
     getJson(base + 'items.json'),
     getJson('data/common/skills.json'),
+    ...floor.chapters.map((id) => getJson(`${base}dialogues/${id}.json`)),
   ]);
-  const items = new Map();
-  for (const it of syllables) items.set(it.id, { ...it, kind: 'syllable' });
-  for (const it of vocab) items.set(it.id, { ...it, kind: 'word' });
   return {
     floor: n,
-    items,
+    items: buildItems({ vocab, syllables, hanzi, grammar }),
     lessons,
     lessonById: new Map(lessons.map((l) => [l.id, l])),
-    chapters: { [chapter0.id]: chapter0 },
+    chapters: Object.fromEntries(chapterList.map((c) => [c.id, c])),
+    chapterOrder: floor.chapters,
     enemies: new Map(enemies.map((e) => [e.id, e])),
     areas: new Map(map.areas.map((a) => [a.id, a])),
     firstArea: map.areas[0].id,
@@ -49,9 +59,27 @@ export async function loadFloor(n) {
   };
 }
 
+/**
+ * 種類ごとのデータを、ID で引ける1つの Map にまとめる（kind を付ける）。
+ * 文法は画面に出すときの字・読み・意味（hanzi・pinyin・meaning）を、最初の例文から作る。
+ */
+export function buildItems({ vocab = [], syllables = [], hanzi = [], grammar = [] }) {
+  const items = new Map();
+  for (const it of syllables) items.set(it.id, { ...it, kind: 'syllable' });
+  for (const it of vocab) items.set(it.id, { ...it, kind: 'word' });
+  for (const it of hanzi) items.set(it.id, { ...it, kind: 'hanzi' });
+  for (const it of grammar) {
+    const ex = it.examples?.[0] ?? {};
+    items.set(it.id, { ...it, kind: 'grammar', hanzi: ex.zh ?? it.pattern, pinyin: ex.pinyin ?? '', meaning: [it.title] });
+  }
+  return items;
+}
+
 /** 項目のスキルの一覧 */
 export function skillsOf(item) {
-  return SKILLS_BY_KIND[item.kind] ?? [];
+  const base = SKILLS_BY_KIND[item.kind] ?? [];
+  // 似た音の聞き分け（confuse を持つ音節）は「聞き分け」も鍛える
+  return item.kind === 'syllable' && item.confuse?.length ? [...base, 'hear'] : base;
 }
 
 /** 意味の短い表示（最初の2つまで） */

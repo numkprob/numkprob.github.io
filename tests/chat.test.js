@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createNewSave } from '../games/tongtian/js/core/state.js';
-import { ensureThreads, next, choose, unreadCount, requiredLessons, openScenes } from '../games/tongtian/js/systems/chat.js';
+import { ensureThreads, next, choose, unreadCount, requiredLessons, openScenes, currentChapter, allChaptersDone } from '../games/tongtian/js/systems/chat.js';
 import { finishLesson, isLessonLearned, today, reviewQueue } from '../games/tongtian/js/systems/learning.js';
 
 const load = (f) => JSON.parse(readFileSync(new URL(`../games/tongtian/data/floor1/${f}`, import.meta.url), 'utf8'));
@@ -97,4 +97,26 @@ test('竹简で学ぶと全スキルの記録ができ、今日の数が増え�
   const later = NOW + 10 * 60 * 1000;
   assert.equal(reviewQueue(state, later).length, 20, '1回は20問まで');
   assert.equal(reviewQueue(state, later, { audio: false }).every((q) => q.skill !== 'listening'), true);
+});
+
+test('章が終わると次の章になり、前の章のスレッドは履歴（past）に移る。flag で物語のフラグが立つ', () => {
+  const ch1 = { id: 'c1', number: 1, title: '1', open: ['a', 'b'], threads: {
+    a: { start: 'a1', nodes: { a1: { speaker: 'xiaoyang', zh: '你好！', pinyin: 'Nǐ hǎo!', ja: 'やあ', next: 'a2', flag: 'testFlag' }, a2: { type: 'close' } } },
+    b: { start: 'b1', nodes: { b1: { type: 'close' } } },
+  } };
+  const data = { chapters: { chapter0: chapter, c1: ch1 }, chapterOrder: ['chapter0', 'c1'] };
+  const state = createNewSave();
+  assert.equal(currentChapter(state, data).id, 'chapter0');
+  ensureThreads(state, chapter);
+  state.story.chapter = 1; // 序章を終えた
+  assert.equal(currentChapter(state, data).id, 'c1');
+  ensureThreads(state, ch1);
+  assert.deepEqual(Object.keys(state.chat.threads).sort(), ['a', 'b']);
+  assert.ok(state.chat.past.chapter0.bai);
+  next(state, ch1, 'a');
+  assert.equal(state.story.flags.testFlag, true);
+  assert.equal(allChaptersDone(state, data), false);
+  state.story.chapter = 2;
+  assert.equal(currentChapter(state, data).id, 'c1'); // 最後の章のまま
+  assert.equal(allChaptersDone(state, data), true);
 });

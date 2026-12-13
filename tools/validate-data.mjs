@@ -99,8 +99,12 @@ async function validateFloor(floorDir) {
   const name = path.basename(floorDir);
   const vocab = await readJson(path.join(floorDir, 'vocab.json'));
   const syllables = await readJson(path.join(floorDir, 'syllables.json'));
+  const hanzi = await readJson(path.join(floorDir, 'hanzi.json'));
+  const grammar = await readJson(path.join(floorDir, 'grammar.json'));
   const lessons = await readJson(path.join(floorDir, 'lessons.json'));
+  const floorInfo = await readJson(path.join(floorDir, 'floor.json'));
   const items = new Map();
+  const PINYIN_NUM = /^[a-zü]+[1-5](\s[a-zü]+[1-5])*$/;
 
   // 語と音節
   for (const [file, list] of [['vocab', vocab], ['syllables', syllables]]) {
@@ -118,6 +122,12 @@ async function validateFloor(floorDir) {
       checkZh(where, it.hanzi, it.pinyin);
       if (it.chars && it.chars.join('') !== it.hanzi) err(where, `chars（${it.chars.join('')}）が hanzi と違う`);
       if (file === 'syllables' && it.tone && !it.pinyinNum.endsWith(String(it.tone))) err(where, 'tone が pinyinNum と違う');
+      if (file === 'syllables' && !it.tone && !it.tones) err(where, 'tone（1音節）か tones（2音節）がない');
+      if (file === 'syllables' && it.tones) {
+        const nums = it.pinyinNum.split(' ').map((x) => Number(x.slice(-1)));
+        if (it.tones.length !== 2 || nums.join() !== it.tones.join()) err(where, `tones（${it.tones}）が pinyinNum と違う`);
+      }
+      for (const n of it.confuse ?? []) if (!PINYIN_NUM.test(n)) err(where, `confuse「${n}」は数字つきピンイン（zhi1 など）にする`);
       (it.examples ?? []).forEach((ex, i) => {
         if (!ex.ja) err(`${where} 例文${i + 1}`, 'ja がない');
         checkZh(`${where} 例文${i + 1}`, ex.zh, ex.pinyin);
@@ -125,7 +135,53 @@ async function validateFloor(floorDir) {
     }
   }
 
+  // 漢字
+  for (const it of hanzi) {
+    const where = `${name}/hanzi ${it.id ?? '(IDなし)'} ${it.hanzi ?? ''}`;
+    for (const key of ['id', 'hanzi', 'pinyin', 'pinyinNum', 'meaning']) if (it[key] === undefined) err(where, `${key} がない`);
+    if (items.has(it.id)) err(where, 'ID が重複している');
+    items.set(it.id, it);
+    if ([...(it.hanzi ?? '')].length !== 1) err(where, 'hanzi は1字にする');
+    if (it.pinyin && it.pinyinNum && numToMarked(it.pinyinNum) !== it.pinyin.normalize('NFC')) err(where, `pinyin と pinyinNum が食い違う`);
+    checkZh(where, it.hanzi, it.pinyin);
+    if (it.jp && it.jp === it.hanzi) err(where, 'jp（日本の字）が簡体字と同じ。違うときだけ書く');
+  }
+  const hanziIds = new Set(hanzi.map((x) => x.id));
+  for (const it of hanzi) {
+    for (const id of it.words ?? []) if (!items.has(id) || hanziIds.has(id)) err(`${name}/hanzi ${it.id}`, `words に語でない・存在しない ${id}`);
+    for (const id of it.words ?? []) if (items.get(id) && !items.get(id).hanzi.includes(it.hanzi)) err(`${name}/hanzi ${it.id}`, `${id}（${items.get(id).hanzi}）にこの字がない`);
+  }
+
+  // 文法
+  const stripPunct = (t) => t.replace(/[，。？！、：；“”‘’（）…\s,.?!]/g, '');
+  for (const g of grammar) {
+    const where = `${name}/grammar ${g.id ?? '(IDなし)'}`;
+    for (const key of ['id', 'title', 'explain', 'examples', 'drills']) if (g[key] === undefined) err(where, `${key} がない`);
+    if (items.has(g.id)) err(where, 'ID が重複している');
+    items.set(g.id, { ...g, hanzi: g.examples?.[0]?.zh });
+    (g.examples ?? []).forEach((ex, i) => {
+      if (!ex.ja) err(`${where} 例文${i + 1}`, 'ja がない');
+      checkZh(`${where} 例文${i + 1}`, ex.zh, ex.pinyin);
+    });
+    if (!g.drills?.length) err(where, '練習文（drills）がない');
+    (g.drills ?? []).forEach((d, i) => {
+      const w = `${where} 練習${i + 1}`;
+      if (!d.ja) err(w, 'ja がない');
+      checkZh(w, d.zh, d.pinyin);
+      if (!Array.isArray(d.tokens) || d.tokens.length < 2) { err(w, 'tokens（語のカード）は2つ以上'); return; }
+      if (d.tokens.join('') !== stripPunct(d.zh)) err(w, `tokens をつなげた「${d.tokens.join('')}」が zh「${d.zh}」と違う`);
+      const sorted = (a) => [...a].sort().join('|');
+      for (const wr of d.wrong ?? []) {
+        if (sorted(wr) !== sorted(d.tokens)) err(w, `wrong「${wr.join(' ')}」は tokens の並べ替えにする`);
+        if (wr.join(' ') === d.tokens.join(' ')) err(w, 'wrong が正しい並びと同じ');
+      }
+      const distinct = new Set(d.tokens).size;
+      if (distinct < 3 && !(d.wrong?.length >= 1)) warn(w, '語のカードが少なく、まちがいの並びが3つ作れないかもしれない');
+    });
+  }
+
   // 竹简の束
+  const LESSON_KINDS = new Set(['tone', 'sounds', 'words', 'chat', 'hanzi', 'grammar']);
   const lessonIds = new Set();
   for (const l of lessons) {
     const where = `${name}/lessons ${l.id}`;
@@ -133,12 +189,23 @@ async function validateFloor(floorDir) {
     lessonIds.add(l.id);
     for (const id of l.items ?? []) if (!items.has(id)) err(where, `存在しない項目 ${id}`);
     if (!l.items?.length) err(where, '項目がない');
+    if (!LESSON_KINDS.has(l.kind)) err(where, `kind「${l.kind}」が不明（${[...LESSON_KINDS].join('・')}）`);
+    if (!floorInfo.chapters.includes(l.chapter)) err(where, `chapter「${l.chapter}」が floor.json にない`);
   }
+  const inLesson = new Set(lessons.flatMap((l) => l.items));
+  const loose = [...items.keys()].filter((id) => !inLesson.has(id));
+  if (loose.length) info(`${name}/lessons`, `どの竹简にも入っていない項目 ${loose.length}件（${loose.slice(0, 8).join(' ')}${loose.length > 8 ? ' …' : ''}）`);
 
-  // 台本
+  // 台本（floor.json の chapters の順に、number は 0, 1, 2 …）
   const dialogDir = path.join(floorDir, 'dialogues');
-  for (const file of (await readdir(dialogDir)).filter((f) => f.endsWith('.json'))) {
+  const files = (await readdir(dialogDir)).filter((f) => f.endsWith('.json'));
+  for (const id of floorInfo.chapters) if (!files.includes(`${id}.json`)) err(`${name}/floor.json`, `台本 ${id}.json がない`);
+  for (const file of files.filter((f) => !floorInfo.chapters.includes(f.replace('.json', '')))) warn(`${name}/dialogues ${file}`, 'floor.json の chapters に入っていない（読み込まれない）');
+  for (const file of files.filter((f) => floorInfo.chapters.includes(f.replace('.json', '')))) {
     const ch = await readJson(path.join(dialogDir, file));
+    if (ch.id !== file.replace('.json', '')) err(`${name}/${file}`, `id「${ch.id}」がファイル名と違う`);
+    if (ch.number !== floorInfo.chapters.indexOf(ch.id)) err(`${name}/${file}`, `number（${ch.number}）が floor.json の順番（${floorInfo.chapters.indexOf(ch.id)}）と違う`);
+    for (const tid of ch.open ?? []) if (!ch.threads[tid]) err(`${name}/${file}`, `open のスレッド ${tid} がない`);
     const allNodes = new Map();
     for (const [tid, thread] of Object.entries(ch.threads)) {
       for (const [nid, node] of Object.entries(thread.nodes)) {
@@ -187,7 +254,7 @@ async function validateFloor(floorDir) {
   const consumableIds = new Set(Object.keys(itemDefs.items ?? {}));
 
   // 敵
-  const QUESTION_SKILLS = new Set(['meaning', 'writing', 'listening', 'reading', 'tone']);
+  const QUESTION_SKILLS = new Set(['meaning', 'writing', 'listening', 'reading', 'tone', 'hear', 'order']);
   const enemies = await readJson(path.join(floorDir, 'enemies.json'));
   const enemyIds = new Set();
   for (const e of enemies) {
@@ -259,7 +326,7 @@ async function validateFloor(floorDir) {
     }
   }
 
-  return { items: items.size, lessons: lessons.length, enemies: enemies.length, rooms: map.areas.reduce((a, x) => a + (x.rooms?.length ?? 0), 0), objects: objectCount };
+  return { items: items.size, words: vocab.length, hanzi: hanzi.length, grammar: grammar.length, syllables: syllables.length, chapters: floorInfo.chapters.length, lessons: lessons.length, enemies: enemies.length, rooms: map.areas.reduce((a, x) => a + (x.rooms?.length ?? 0), 0), objects: objectCount };
 }
 
 // 共通データ（技）
@@ -283,7 +350,7 @@ const floors = (await readdir(DATA, { withFileTypes: true }))
 
 for (const f of floors) {
   const r = await validateFloor(f);
-  console.log(`${path.basename(f)}：項目 ${r.items}・竹简 ${r.lessons}・敵 ${r.enemies}・部屋 ${r.rooms}・地図の上のもの ${r.objects}`);
+  console.log(`${path.basename(f)}：語 ${r.words}・字 ${r.hanzi}・文法 ${r.grammar}・音 ${r.syllables}（項目 ${r.items}）・竹简 ${r.lessons}・章 ${r.chapters}・敵 ${r.enemies}・部屋 ${r.rooms}・地図の上のもの ${r.objects}`);
 }
 if (neutralChars.size) {
   info('軽声', '辞書では声調があるが、軽声にしている字（回数）：'

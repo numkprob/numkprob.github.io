@@ -65,7 +65,7 @@ export const partyMaxHp = (lv) => 60 + 5 * (lv - 1);
 // ------------------------------------------------------------
 
 /** 音声がないときの置き換え（声調→読み、聞き取り→意味） */
-const NO_AUDIO = { tone: 'reading', listening: 'meaning' };
+const NO_AUDIO = { tone: 'reading', listening: 'meaning', hear: 'reading' };
 
 /**
  * 戦闘で出す1問の項目を選ぶ。期限が来たもの・弱点を優先する（戦闘＝復習）。

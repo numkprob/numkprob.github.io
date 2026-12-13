@@ -26,6 +26,8 @@ export const SKILLS = {
   listening: { name: '聞き取り', desc: '音を聞いて意味が分かる' },
   tone: { name: '声調', desc: '音を聞いて声調が分かる' },
   reading: { name: '読み', desc: '字を見てピンインが分かる' },
+  hear: { name: '聞き分け', desc: '似た音を聞き分けて、ピンインが分かる' },
+  order: { name: '語順', desc: '文を正しい順に並べられる' },
 };
 
 /** 竹简で覚えたばかりの記録（最初の復習は10分後） */

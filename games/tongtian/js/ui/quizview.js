@@ -14,6 +14,8 @@ const ASK = {
   listening: '聞こえた中国語の意味は？',
   reading: 'この中国語の読み方は？',
   tone: '聞こえた音の声調は？',
+  hear: '聞こえた音のピンインは？',
+  order: 'この意味になる、正しい語順は？',
 };
 
 /**
@@ -55,7 +57,7 @@ export function questionView(q, item, opts) {
   }
   const buttons = q.choices.map((c, i) => h('button', {
     class: `choice choice--${c.kind}`,
-    lang: c.kind === 'zh' ? 'zh-CN' : (c.kind === 'pinyin' ? 'zh-Latn' : null),
+    lang: c.kind === 'zh' || c.kind === 'sentence' ? 'zh-CN' : (c.kind === 'pinyin' ? 'zh-Latn' : null),
     onclick: () => answer(i),
   },
     h('span', { class: 'choice__label' }, c.label),
@@ -80,19 +82,21 @@ export function questionView(q, item, opts) {
     sfx(correct ? 'correct' : timedOut ? 'timeout' : 'wrong');
     opts.onAnswer?.(correct, ms, timedOut);
 
-    // 答え合わせ：字・読み・意味と音
+    // 答え合わせ：字・読み・意味と音（文法は練習文そのもの）
+    const shown = q.reveal ?? { hanzi: item.hanzi, pinyin: item.pinyin, ja: meaningLabel(item) };
     feedback.replaceChildren(
       h('p', { class: correct ? 'q__result q__result--ok' : 'q__result q__result--ng' },
         correct ? '○ 正解！' : timedOut ? '× 時間切れ。正しい答えはこちら' : '× 惜しい。正しい答えはこちら'),
-      opts.extra?.(correct),
+      opts.extra?.(correct) ?? '',
       h('div', { class: 'q__answer' },
-        ruby(item.hanzi, item.pinyin, true, 'q__answer-zh'),
-        playButton(() => speak(item.hanzi)),
-        h('span', { class: 'q__answer-ja' }, meaningLabel(item)),
+        q.reveal ? zh(shown.hanzi, 'q__answer-zh') : ruby(shown.hanzi, shown.pinyin, true, 'q__answer-zh'),
+        playButton(() => speak(shown.hanzi)),
+        q.reveal && shown.pinyin && h('span', { class: 'q__answer-py', lang: 'zh-Latn' }, shown.pinyin),
+        h('span', { class: 'q__answer-ja' }, shown.ja),
       ),
       h('button', { class: 'btn btn--primary q__next', onclick: () => opts.onNext?.() }, opts.nextLabel ?? '次へ'),
     );
-    if (q.prompt.kind !== 'audio') speak(item.hanzi);
+    if (q.prompt.kind !== 'audio') speak(shown.hanzi);
     feedback.querySelector('.q__next').focus();
   }
 

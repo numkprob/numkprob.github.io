@@ -1,0 +1,6 @@
+[
+  { "id": "f1-h-0001", "hanzi": "你", "pinyin": "nǐ", "pinyinNum": "ni3", "meaning": ["あなた"], "parts": ["亻", "尔"], "partsNote": "人べん＋尔（なんじ）", "jp": null, "words": ["f1-w-0001", "f1-w-0003"], "introducedIn": "chapter0" },
+  { "id": "f1-h-0002", "hanzi": "好", "pinyin": "hǎo", "pinyinNum": "hao3", "meaning": ["よい"], "parts": ["女", "子"], "partsNote": "女の人が子を抱いて「よい」", "jp": null, "words": ["f1-w-0002", "f1-w-0003"], "introducedIn": "chapter0" },
+  { "id": "f1-h-0003", "hanzi": "谢", "pinyin": "xiè", "pinyinNum": "xie4", "meaning": ["感謝する"], "parts": ["讠", "射"], "partsNote": "言べん（讠）＋射", "jp": "謝", "jpNote": "言べんが「讠」になる", "words": ["f1-w-0004"], "introducedIn": "chapter0" },
+  { "id": "f1-h-0004", "hanzi": "见", "pinyin": "jiàn", "pinyinNum": "jian4", "meaning": ["見る", "会う"], "parts": ["见"], "partsNote": "「見」をくずした形", "jp": "見", "jpNote": "見→见", "words": ["f1-w-0005"], "introducedIn": "chapter0" }
+]

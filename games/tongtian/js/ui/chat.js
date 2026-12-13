@@ -6,13 +6,13 @@
 import { h, zh, playButton, toast, sleep, reducedMotion } from './dom.js';
 import { speak } from '../core/audio.js';
 import { CHARACTERS } from '../systems/companions.js';
-import { ensureThreads, next, choose, nodeOf, unreadCount, isScene } from '../systems/chat.js';
+import { ensureThreads, next, choose, nodeOf, unreadCount, isScene, currentChapter, allChaptersDone } from '../systems/chat.js';
 import { faceIcon } from './portraits.js';
 
-const currentChapter = (game) => game.data.chapters[game.state.chat.chapter ?? 'chapter0'];
+const chapterOf = (game) => currentChapter(game.state, game.data);
 
 export function chatScreen(game, params = {}) {
-  const chapter = currentChapter(game);
+  const chapter = chapterOf(game);
   ensureThreads(game.state, chapter);
   if (params.thread && isScene(chapter, params.thread)) {
     queueMicrotask(() => game.go('scene', { thread: params.thread }));
@@ -50,7 +50,7 @@ function threadList(game, chapter) {
           ));
       }),
     ),
-    s.story.chapter >= 1 && h('p', { class: 'notice' }, '序章はここまで。第1章は次のアップデートで追加されます。'),
+    allChaptersDone(s, game.data) && h('p', { class: 'notice' }, '今ある話はここまで。続きは次のアップデートで追加されます。'),
   );
 }
 

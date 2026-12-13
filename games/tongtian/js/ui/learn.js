@@ -6,10 +6,11 @@
 import { h, zh, ruby, playButton } from './dom.js';
 import { speak, hasChineseVoice } from '../core/audio.js';
 import { meaningLabel } from '../core/data.js';
+import { SKILLS } from '../core/srs.js';
 import { TONE_LABELS } from '../core/pinyin.js';
 import { makeQuestion } from '../systems/quiz.js';
 import { canLearn, finishLesson, isLessonLearned, newRemaining, learnedItems } from '../systems/learning.js';
-import { requiredLessons } from '../systems/chat.js';
+import { requiredLessons, currentChapter } from '../systems/chat.js';
 import { questionView } from './quizview.js';
 
 export function learnScreen(game, params = {}) {
@@ -18,7 +19,7 @@ export function learnScreen(game, params = {}) {
 }
 
 /** 今の章の台本 */
-const currentChapter = (game) => game.data.chapters[game.state.chat.chapter ?? 'chapter0'];
+const chapterOf = (game) => currentChapter(game.state, game.data);
 
 // ------------------------------------------------------------
 // 束の一覧
@@ -26,7 +27,7 @@ const currentChapter = (game) => game.data.chapters[game.state.chat.chapter ?? '
 function lessonList(game, params) {
   const s = game.state;
   const now = Date.now();
-  const required = requiredLessons(s, currentChapter(game));
+  const required = requiredLessons(s, chapterOf(game));
   const left = newRemaining(s, now);
 
   return h('section', { class: 'screen learn' },
@@ -49,7 +50,7 @@ function lessonList(game, params) {
           },
             zh(l.zhTitle, 'lesson__zh'),
             h('span', { class: 'lesson__title' }, l.title),
-            h('span', { class: 'lesson__meta' }, `${l.items.length}語`),
+            h('span', { class: 'lesson__meta' }, countLabel(l)),
             h('span', { class: 'lesson__state' },
               learned ? '学習済み（見直す）' : isRequired ? '物語に必要' : ok ? '学べる' : reason),
           ));
@@ -58,6 +59,10 @@ function lessonList(game, params) {
     h('p', { class: 'field__hint' }, '束は物語が進むと増えます。'),
   );
 }
+
+/** 束の中身の数（語・字・音・文法） */
+const UNIT = { words: '語', chat: '語', tone: '音', sounds: '音', hanzi: '字', grammar: '項目' };
+const countLabel = (l) => `${l.items.length}${UNIT[l.kind] ?? '語'}`;
 
 // 竹简から戻る先（物語の途中で学びに来たとき）
 const RETURN_LABEL = { chat: '传音', scene: '物語' };
@@ -109,7 +114,7 @@ function lessonFlow(game, params) {
             params.reviewOnly ? 'カードを見直す' : 'はじめる')),
       );
     }
-    if (phase === 'card') return wordCard(items[index], () => {
+    if (phase === 'card') return card(items[index], game.data.items, () => {
       index++;
       if (index >= items.length) {
         if (params.reviewOnly) { game.go('learn', { returnTo: params.returnTo }); return; }
@@ -121,10 +126,10 @@ function lessonFlow(game, params) {
     return result();
   };
 
-  // 小テスト：語は「意味」、音節は「声調」（音声がなければ「読み」）
+  // 小テスト：語・字は「意味」、文法は「語順」、音節は「声調」か「聞き分け」（音声がなければ「読み」）
   const testQuestion = () => {
     const item = items[index];
-    const skill = item.kind === 'syllable' ? (hasChineseVoice() ? 'tone' : 'reading') : 'meaning';
+    const skill = testSkill(item);
     const pool = { learned: [...learnedItems(s, game.data.items), ...items], all: [...game.data.items.values()] };
     const q = makeQuestion(item, skill, pool);
     return h('div', {},
@@ -149,7 +154,7 @@ function lessonFlow(game, params) {
     const ok = tested.filter((t) => t.correct).length;
     return h('div', { class: 'card-panel result' },
       h('p', { class: 'result__big' }, `${ok} / ${tested.length} 正解`),
-      h('p', {}, `「${lesson.title}」の ${items.length} 語を竹简に記しました。10分後から复习（復習）に出てきます。`),
+      h('p', {}, `「${lesson.title}」の ${countLabel(lesson)}を竹简に記しました。10分後から复习（復習）に出てきます。`),
       ok < tested.length && h('p', { class: 'field__hint' }, '間違えた語は、复习で多めに出ます。'),
       h('div', { class: 'form__actions' },
         RETURN_LABEL[params.returnTo]
@@ -163,8 +168,51 @@ function lessonFlow(game, params) {
   return root;
 }
 
-/** 1語のカード */
-function wordCard(item, onNext, index, total) {
+/** 小テストで出すスキル */
+function testSkill(item) {
+  const voice = hasChineseVoice();
+  if (item.kind === 'syllable') return !voice ? 'reading' : item.confuse?.length ? 'hear' : 'tone';
+  if (item.kind === 'grammar') return 'order';
+  return 'meaning';
+}
+
+/** 1つのカード（種類で見せ方を変える） */
+function card(item, all, onNext, index, total) {
+  if (item.kind === 'grammar') return grammarCard(item, onNext, index, total);
+  return wordCard(item, all, onNext, index, total);
+}
+
+const nextButton = (onNext, index, total) => h('div', { class: 'form__actions' },
+  h('button', { class: 'btn btn--primary learn__next', onclick: onNext }, index + 1 < total ? '次へ' : '小テストへ'));
+
+const exampleList = (examples) => examples.length > 0 && h('div', { class: 'examples' },
+  examples.map((ex) => h('div', { class: 'example' },
+    h('div', { class: 'example__zh' }, zh(ex.zh), playButton(() => speak(ex.zh), '例文を聞く')),
+    h('p', { class: 'example__py', lang: 'zh-Latn' }, ex.pinyin),
+    h('p', { class: 'example__ja' }, ex.ja),
+  )));
+
+/** 文法のカード：白先生の説明・形・例文 */
+function grammarCard(item, onNext, index, total) {
+  return h('div', { class: 'wordcard card-panel grammar' },
+    h('p', { class: 'learn__step' }, `${index + 1} / ${total}　${SKILLS.order.name}`),
+    h('h2', { class: 'grammar__title' }, item.title),
+    item.pattern && h('p', { class: 'grammar__pattern', lang: 'zh-CN' }, item.pattern),
+    (item.explain ?? []).map((p) => h('p', {}, p)),
+    exampleList(item.examples ?? []),
+    item.note && h('p', { class: 'wordcard__note' }, item.note),
+    nextButton(onNext, index, total),
+  );
+}
+
+/** 声調の表示（1音節、または2音節の組み合わせ） */
+function toneLine(item) {
+  if (item.tones) return `${item.tones.map((t) => TONE_LABELS[t].name).join('＋')}　${item.tones.map((t) => TONE_LABELS[t].shape).join(' ')}（${item.pinyinNum}）`;
+  return `${TONE_LABELS[item.tone].name} ${TONE_LABELS[item.tone].shape}（${item.pinyinNum}）`;
+}
+
+/** 1語（音節・字）のカード */
+function wordCard(item, all, onNext, index, total) {
   const showPinyin = true; // 竹简では読み方を必ず見せる
   const examples = item.examples ?? [];
   queueMicrotask(() => speak(item.hanzi));
@@ -177,20 +225,30 @@ function wordCard(item, onNext, index, total) {
         playButton(() => speak(item.hanzi, { slow: true }), 'ゆっくり聞く', 'play--slow'),
       ),
     ),
-    item.kind === 'syllable' && h('p', { class: 'wordcard__tone' },
-      `${TONE_LABELS[item.tone].name} ${TONE_LABELS[item.tone].shape}（${item.pinyinNum}）`),
+    item.kind === 'syllable' && (item.tone || item.tones) && h('p', { class: 'wordcard__tone' }, toneLine(item)),
+    item.kind === 'syllable' && item.confuse?.length > 0 && h('p', { class: 'wordcard__confuse' },
+      '聞き比べ：', item.confuse.map((n) => {
+        const near = [...all.values()].find((x) => x.pinyinNum === n);
+        return near
+          ? h('button', { type: 'button', class: 'chip', onclick: () => speak(near.hanzi) }, `▶ ${near.pinyin}`)
+          : h('span', { class: 'chip chip--plain', lang: 'zh-Latn' }, n);
+      })),
     h('p', { class: 'wordcard__meaning' }, meaningLabel(item)),
+    item.kind === 'hanzi' && hanziInfo(item, all),
     item.note && h('p', { class: 'wordcard__note' }, item.note),
-    examples.length > 0 && h('div', { class: 'examples' },
-      examples.map((ex) => h('div', { class: 'example' },
-        h('div', { class: 'example__zh' }, zh(ex.zh), playButton(() => speak(ex.zh), '例文を聞く')),
-        h('p', { class: 'example__py', lang: 'zh-Latn' }, ex.pinyin),
-        h('p', { class: 'example__ja' }, ex.ja),
-      )),
-    ),
-    h('div', { class: 'form__actions' },
-      h('button', { class: 'btn btn--primary learn__next', onclick: onNext }, index + 1 < total ? '次の語' : '次へ'),
-    ),
+    exampleList(examples),
+    nextButton(onNext, index, total),
+  );
+}
+
+/** 漢字の部品・日本の字形・この字を使う語 */
+function hanziInfo(item, all) {
+  const words = (item.words ?? []).map((id) => all.get(id)).filter(Boolean);
+  return h('div', { class: 'hanzi-info' },
+    item.parts?.length > 0 && h('p', {}, h('span', { class: 'hanzi-info__k' }, '部品'), zh(item.parts.join(' ＋ ')), item.partsNote && `　${item.partsNote}`),
+    item.jp && h('p', {}, h('span', { class: 'hanzi-info__k' }, '日本の字'), h('span', { class: 'hanzi-info__jp', lang: 'ja' }, item.jp), item.jpNote && `　${item.jpNote}`),
+    words.length > 0 && h('p', {}, h('span', { class: 'hanzi-info__k' }, 'この字の語'),
+      words.map((w) => h('button', { type: 'button', class: 'chip', lang: 'zh-CN', onclick: () => speak(w.hanzi) }, `${w.hanzi} ${meaningLabel(w)}`))),
   );
 }
 
