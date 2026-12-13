@@ -1,0 +1,101 @@
+{
+  "id": "chapter3",
+  "number": 3,
+  "title": "第3章 甲骨の占い",
+  "open": ["bai"],
+  "threads": {
+    "bai": {
+      "name": "白先生",
+      "start": "b301",
+      "nodes": {
+        "b301": { "speaker": "bai", "ja": "鐘の結界の先は、区域2「占いの庭」です。殷の人々が、骨や亀の甲羅で占いをした場所の記憶が残っています。", "next": "b302" },
+        "b302": { "type": "gate", "needFlags": ["a2Arrived"], "ja": "鐘の先の階段を上り、占いの庭へ行こう。", "hint": "探索で区域1のいちばん奥の階段を上り、着いた広間の「刻まれた骨」を調べよう。", "doneText": "占いの庭に着いた", "next": "b303" },
+        "b303": { "speaker": "bai", "ja": "庭の骨には、占った日付が刻まれています。日付を読めなければ、先へは進めません。まずは「今日・明日」と曜日、そして年・月・日の言い方を学びましょう。", "next": "g301" },
+        "g301": { "type": "gate", "requires": ["f1-l-18", "f1-l-19"], "ja": "竹简で「今日・明日・曜日」「年・月・日」を学ぼう。", "next": "b304" },
+        "b304": {
+          "speaker": "bai", "zh": "今天星期几？", "pinyin": "Jīntiān xīngqī jǐ?", "ja": "今日は何曜日ですか？",
+          "items": ["f1-w-0051", "f1-w-0054", "f1-w-0065"],
+          "choices": [
+            { "zh": "今天星期三。", "pinyin": "Jīntiān xīngqīsān.", "ja": "今日は水曜日です。", "grade": "natural", "next": "b305" },
+            { "zh": "今天三号。", "pinyin": "Jīntiān sān hào.", "ja": "今日は3日です。", "grade": "ok", "feedback": "それは日付ですね。曜日は「星期＋数字」で答えます。", "next": "b305" },
+            { "zh": "今天是星期几。", "pinyin": "Jīntiān shì xīngqī jǐ.", "ja": "今日は何曜日。", "grade": "wrong", "feedback": "「几」は「いくつ？」と聞く言葉です。答えるときは数字に置きかえます（今天星期三。）。", "next": "b305" }
+          ]
+        },
+        "b305": { "speaker": "bai", "ja": "よくできました。日付や曜日の文では、ふつう「是」を省きます。疑問詞の「几」は、答えの数字が入る場所にそのまま置くのです。", "next": "b306" },
+        "b306": { "speaker": "bai", "ja": "庭の隅に、日付の謎を刻んだ石碑があるはずです。読み解いてごらんなさい。", "next": "b307" },
+        "b307": { "type": "gate", "needFlags": ["a2Date"], "ja": "占いの庭の「日付の石碑」の謎を解こう。", "hint": "探索で占いの庭（苔の広い部屋）の隅にある石碑「谜」を調べよう。", "doneText": "日付の石碑を解いた", "next": "b308" },
+        "b308": { "speaker": "bai", "zh": "很好！", "pinyin": "Hěn hǎo!", "ja": "とてもいいですね！", "next": "b309" },
+        "b309": { "speaker": "bai", "ja": "晓阳が、あなたに話があるそうです。野営地に戻ったら、声をかけてあげてください。", "unlock": "xiaoyang", "next": "b310" },
+        "b310": { "type": "close", "ja": "日付の石碑を解いた。" }
+      }
+    },
+    "xiaoyang": {
+      "name": "林晓阳",
+      "style": "scene",
+      "bg": "camp",
+      "start": "x301",
+      "nodes": {
+        "x301": { "type": "narration", "ja": "野営地の焚き火のそばで、晓阳がそわそわしている。苏云はギターの弦を張り替えている。", "next": "x302" },
+        "x302": { "speaker": "xiaoyang", "face": "smile", "zh": "{me}，现在几点？", "pinyin": "{me}, xiànzài jǐ diǎn?", "ja": "{me}、今何時？", "next": "x303" },
+        "x303": { "speaker": "suyun", "face": "normal", "ja": "時刻の言い方、まだだったよね〜。いっしょに覚えよう。", "next": "g302" },
+        "g302": { "type": "gate", "requires": ["f1-l-20", "f1-l-21"], "ja": "竹简で「時刻」「一日の時間」を学ぼう。", "next": "x304" },
+        "x304": {
+          "speaker": "xiaoyang", "face": "normal", "zh": "现在几点？", "pinyin": "Xiànzài jǐ diǎn?", "ja": "今、何時？",
+          "items": ["f1-w-0061", "f1-w-0062", "f1-w-0064", "f1-w-0070"],
+          "choices": [
+            { "zh": "现在晚上八点半。", "pinyin": "Xiànzài wǎnshang bā diǎn bàn.", "ja": "今、夜の8時半だよ。", "grade": "natural", "affinity": 2, "next": "x305" },
+            { "zh": "现在晚上八点三十分。", "pinyin": "Xiànzài wǎnshang bā diǎn sānshí fēn.", "ja": "今、夜の8時30分だよ。", "grade": "ok", "affinity": 1, "feedback": "正しいよ！ 30分は「半」とも言えるんだ。", "next": "x305" },
+            { "zh": "现在晚上二点。", "pinyin": "Xiànzài wǎnshang èr diǎn.", "ja": "今、夜の2時。", "grade": "wrong", "affinity": 0, "feedback": "2時は「两点」って言うんだ。それに夜の2時は寝てる時間だよ〜！", "next": "x305" }
+          ]
+        },
+        "x305": { "speaker": "xiaoyang", "face": "laugh", "zh": "太好了！还有三个小时！", "pinyin": "Tài hǎo le! Hái yǒu sān gè xiǎoshí!", "ja": "よかった！あと3時間ある！", "next": "x306" },
+        "x306": { "speaker": "suyun", "face": "think", "ja": "あと3時間？ 何かあるの〜？", "next": "x307" },
+        "x307": { "speaker": "xiaoyang", "face": "smile", "ja": "えへへ、それはまだ秘密！ ……そうだ、二人とも何歳？ 年齢の聞き方も覚えよう！", "next": "g303" },
+        "g303": { "type": "gate", "requires": ["f1-l-22", "f1-l-23", "f1-l-24"], "ja": "竹简で「年齢と長さ」「日付と時刻の文」「疑問詞の質問」を学ぼう。", "next": "x308" },
+        "x308": { "speaker": "xiaoyang", "face": "normal", "zh": "我今年二十二岁。你多大？", "pinyin": "Wǒ jīnnián èrshí'èr suì. Nǐ duō dà?", "ja": "ぼくは今年22歳。きみは何歳？",
+          "items": ["f1-w-0059", "f1-w-0071", "f1-w-0072"],
+          "choices": [
+            { "zh": "我今年二十一岁。", "pinyin": "Wǒ jīnnián èrshíyī suì.", "ja": "わたしは今年21歳。", "grade": "natural", "affinity": 2, "next": "x309" },
+            { "zh": "我二十一。", "pinyin": "Wǒ èrshíyī.", "ja": "21だよ。", "grade": "ok", "affinity": 1, "feedback": "話し言葉なら「岁」を省いても通じるよ！", "next": "x309" },
+            { "zh": "我是二十一点。", "pinyin": "Wǒ shì èrshíyī diǎn.", "ja": "わたしは21時です。", "grade": "wrong", "affinity": 0, "feedback": "「点」は時刻だよ〜。年齢は「岁」！", "next": "x309" }
+          ]
+        },
+        "x309": { "speaker": "suyun", "face": "smile", "zh": "我二十岁。", "pinyin": "Wǒ èrshí suì.", "ja": "ぼくは20歳〜。", "next": "x310" },
+        "x310": { "speaker": "xiaoyang", "face": "laugh", "ja": "じゃあ苏云がいちばん年下だね！ {me}は苏云のお兄さん、お姉さんだ〜。", "next": "x311" },
+        "x311": { "speaker": "xiaoyang", "face": "smile", "zh": "明天是我生日！", "pinyin": "Míngtiān shì wǒ shēngrì!", "ja": "明日は、ぼくの誕生日なんだ！",
+          "choices": [
+            { "zh": "生日快乐！", "pinyin": "Shēngrì kuàilè!", "ja": "誕生日おめでとう！", "grade": "natural", "affinity": 3, "feedback": "「生日快乐」は「誕生日おめでとう」。まだ日付が変わってないけど、うれしい！", "next": "x312" },
+            { "zh": "几月几号？", "pinyin": "Jǐ yuè jǐ hào?", "ja": "何月何日？", "grade": "ok", "affinity": 1, "feedback": "明日だってば〜！ お祝いの言葉は「生日快乐」だよ。", "next": "x312" },
+            { "zh": "再见！", "pinyin": "Zàijiàn!", "ja": "さようなら！", "grade": "wrong", "affinity": 0, "feedback": "ひどい〜！ こういうときは「生日快乐（誕生日おめでとう）」！", "next": "x312" }
+          ]
+        },
+        "x312": { "speaker": "xiaoyang", "face": "smile", "ja": "でもね、誕生日の前に、やっつけたいやつがいるんだ。占いの庭の奥の池に、大きな亀がいるでしょ？", "next": "x313" },
+        "x313": { "speaker": "suyun", "face": "troubled", "ja": "玄龟だね……。甲羅に、日付と時刻の問いを無数に刻んでいるんだって。答えられないと、時間の流れに飲み込まれるらしいよ〜。", "next": "x314" },
+        "x314": { "speaker": "xiaoyang", "face": "laugh", "zh": "我们一起去吧！", "pinyin": "Wǒmen yīqǐ qù ba!", "ja": "いっしょに行こう！", "next": "x315" },
+        "x315": { "type": "narration", "ja": "焚き火の火が、ぱちりとはねた。", "unlock": "suyun", "next": "x316" },
+        "x316": { "type": "close", "ja": "晓阳の誕生日が明日だと知った。" }
+      }
+    },
+    "suyun": {
+      "name": "苏云",
+      "start": "s301",
+      "nodes": {
+        "s301": { "speaker": "suyun", "zh": "加油～", "pinyin": "Jiāyóu～", "ja": "がんばろう〜", "next": "s302" },
+        "s302": { "speaker": "suyun", "ja": "玄龟は池のさらに奥、上への階段の前にいるよ。池のほとりで休んでから挑もう。", "next": "s303" },
+        "s303": { "type": "gate", "needFlags": ["xuanguiDefeated"], "ja": "玄龟を倒そう。", "hint": "探索で占いの庭の奥「玄龟の池」へ進み、階段の前の玄龟と戦おう。日付・時刻・数字の問題が出る。", "doneText": "玄龟を倒した", "next": "s304" },
+        "s304": { "speaker": "suyun", "zh": "太好了！", "pinyin": "Tài hǎo le!", "ja": "やったね！", "next": "s305" },
+        "s305": { "type": "narration", "ja": "玄龟の甲羅から、刻まれた字がはがれて光の粒になった。粒は、晓阳の手のひらに集まり、小さな亀甲のお守りになった。", "next": "s306" },
+        "s306": { "speaker": "xiaoyang", "zh": "谢谢你们！", "pinyin": "Xièxie nǐmen!", "ja": "二人とも、ありがとう！", "next": "s307" },
+        "s307": { "speaker": "suyun", "ja": "ちょうど日付が変わったよ〜。晓阳、", "next": "s308" },
+        "s308": {
+          "speaker": "suyun", "zh": "生日快乐！", "pinyin": "Shēngrì kuàilè!", "ja": "誕生日おめでとう！",
+          "choices": [
+            { "zh": "生日快乐！", "pinyin": "Shēngrì kuàilè!", "ja": "誕生日おめでとう！", "grade": "natural", "next": "s309" },
+            { "zh": "晚上好！", "pinyin": "Wǎnshang hǎo!", "ja": "こんばんは！", "grade": "ok", "feedback": "夜のあいさつだね〜。いっしょに「生日快乐」って言おう！", "next": "s309" }
+          ]
+        },
+        "s309": { "type": "end", "ja": "玄龟を倒し、占いの庭を越えた。晓阳の誕生日を祝った。", "reward": { "coins": 80 } }
+      }
+    }
+  }
+}

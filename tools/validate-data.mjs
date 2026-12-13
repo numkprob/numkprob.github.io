@@ -280,7 +280,7 @@ async function validateFloor(floorDir) {
   // 地図（2D のマス目）
   const OBJECT_TYPES = new Set(['battle', 'chest', 'rest', 'event', 'seal', 'exit', 'puzzle']);
   const SEAL_KINDS = new Set(['accuracy', 'mastery', 'companionSkill', 'equipment', 'affinity']);
-  const TILE_CHARS = new Set(['#', '.', ':', ' ']);
+  const TILE_CHARS = new Set(['#', '.', ':', ' ', ',', '~']);
   const map = await readJson(path.join(floorDir, 'map.json'));
   let objectCount = 0;
   for (const area of map.areas) {
@@ -324,8 +324,13 @@ async function validateFloor(floorDir) {
         if (!(o.answer >= 0 && o.answer < (o.choices?.length ?? 0))) err(where, `answer（${o.answer}）が選択肢の番号にない`);
         for (const c of o.choices ?? []) checkSimplified(where, c.zh ?? '');
       }
+      if (o.type === 'exit' && o.to) {
+        const toArea = map.areas.find((x) => x.id === o.to);
+        if (!toArea) info(where, `行き先の区域 ${o.to} はまだない（階段は説明だけになる）`);
+        else if (o.arrive && (isWall(tileAt(toArea, o.arrive.x, o.arrive.y)) || (toArea.objects ?? []).some((t) => t.x === o.arrive.x && t.y === o.arrive.y))) err(where, `着く場所 (${o.arrive.x}, ${o.arrive.y}) が ${o.to} の空いた床ではない`);
+      }
       if (o.flag) {
-        if (!['puzzle', 'event', 'seal'].includes(o.type)) err(where, 'flag を立てられるのは謎解き・出来事・封印だけ');
+        if (!['puzzle', 'event', 'seal', 'battle'].includes(o.type)) err(where, 'flag を立てられるのは謎解き・出来事・封印・戦闘だけ');
         flagsSet.add(o.flag);
       }
       const rw = o.reward ?? {};

@@ -15,7 +15,7 @@ import { evaluateSeal } from '../systems/seals.js';
 import { CHARACTERS, joinedCompanions } from '../systems/companions.js';
 import {
   ensureExplore, step, tileAt, isWall, objectAt, roomAt, isRevealed, width, height, facing,
-  openChest, seeEvent, openSeal, solvePuzzle, leave,
+  openChest, seeEvent, openSeal, solvePuzzle, travel, leave,
 } from '../systems/explore.js';
 import { questionView } from './quizview.js';
 import { openScenes, currentChapter, ensureThreads } from '../systems/chat.js';
@@ -127,7 +127,20 @@ export function exploreScreen(game) {
   function drawTile(x, y, px, py, lit) {
     const ch = tileAt(area, x, y);
     if (ch === ' ' || !isRevealed(s, area, x, y)) return;
-    if (ch === '#') {
+    if (ch === '~') {
+      // 水：ゆらぐ波の線
+      g.fillStyle = '#1d2a30';
+      g.fillRect(px, py, TILE, TILE);
+      g.strokeStyle = 'rgba(150,190,200,.35)';
+      g.lineWidth = 1.5;
+      g.beginPath();
+      for (const yy of [0.35, 0.7]) {
+        const off = (hash(x, y) % 8) - 4;
+        g.moveTo(px + 6 + off, py + TILE * yy);
+        g.quadraticCurveTo(px + TILE / 2 + off, py + TILE * yy - 5, px + TILE - 6 + off, py + TILE * yy);
+      }
+      g.stroke();
+    } else if (ch === '#') {
       // 壁：下が床なら、手前の面（少し暗い）を描いて立体に見せる
       const below = tileAt(area, x, y + 1);
       g.fillStyle = '#4a403a';
@@ -148,11 +161,19 @@ export function exploreScreen(game) {
       g.moveTo(px + (hash(x, y) % 2 ? TILE / 2 : TILE / 3), py + 3); g.lineTo(px + (hash(x, y) % 2 ? TILE / 2 : TILE / 3), py + TILE * 0.55);
       g.stroke();
     } else {
-      g.fillStyle = ch === ':' ? '#3a332c' : '#2d2724';
+      g.fillStyle = ch === ':' ? '#3a332c' : ch === ',' ? '#2a2e25' : '#2d2724';
       g.fillRect(px, py, TILE, TILE);
       g.strokeStyle = 'rgba(0,0,0,.28)';
       g.lineWidth = 1;
       g.strokeRect(px + 0.5, py + 0.5, TILE - 1, TILE - 1);
+      if (ch === ',') {
+        // 苔
+        const r = hash(x, y);
+        g.fillStyle = '#5d7048';
+        g.globalAlpha = 0.6;
+        for (let i = 0; i < 3; i++) g.fillRect(px + 5 + ((r >> (i * 3)) % 26), py + 6 + ((r >> (i * 4 + 2)) % 24), 3, 3);
+        g.globalAlpha = 1;
+      }
       if (ch === ':') {
         // 甲骨のかけら
         const r = hash(x, y);
@@ -527,7 +548,19 @@ export function exploreScreen(game) {
         } }, hp >= maxHp ? '体力は満タン' : '休む（体力が戻る）')));
     }
     if (o.type === 'seal') body.push(...head(o.name, o.text), sealView(o));
-    if (o.type === 'exit') body.push(...head(o.name, o.text));
+    if (o.type === 'exit') {
+      body.push(...head(o.name, o.text));
+      const to = o.to && data.areas.get(o.to);
+      if (to) {
+        body.push(h('div', { class: 'form__actions form__actions--start' },
+          h('button', { class: 'btn btn--primary', onclick: () => {
+            travel(s, o, to);
+            game.save();
+            sfx('door');
+            game.go('explore');
+          } }, `${to.name}へ${o.dir === 'down' ? '下りる' : '上る'}`)));
+      }
+    }
     if (o.type === 'puzzle') body.push(...head(o.name, o.text), puzzleView(o));
     // 謎解き・出来事・封印で物語が進んだら、その場から場面へ
     const chapterNow = currentChapter(s, data);

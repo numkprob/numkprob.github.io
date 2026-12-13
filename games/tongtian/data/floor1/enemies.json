@@ -1,23 +1,184 @@
 [
   {
-    "id": "mizi", "name": "迷字", "pinyin": "mízì", "ja": "迷い字",
+    "id": "mizi",
+    "name": "迷字",
+    "pinyin": "mízì",
+    "ja": "迷い字",
     "desc": "意味を忘れてさまよう字の影。字を見せて意味を問いかけてくる。",
-    "area": "a1", "element": "earth", "hp": 36, "atk": 8, "def": 0,
-    "question": { "label": "字→意味", "skills": ["meaning"] },
-    "coins": [4, 8], "drops": [{ "id": "jiaguPian", "rate": 0.3 }]
+    "area": "a1",
+    "element": "earth",
+    "hp": 36,
+    "atk": 8,
+    "def": 0,
+    "question": {
+      "label": "字→意味",
+      "skills": [
+        "meaning"
+      ]
+    },
+    "coins": [
+      4,
+      8
+    ],
+    "drops": [
+      {
+        "id": "jiaguPian",
+        "rate": 0.3
+      }
+    ]
   },
   {
-    "id": "shengdiaofu", "name": "声调蝠", "pinyin": "shēngdiào fú", "ja": "声調蝙蝠",
+    "id": "shengdiaofu",
+    "name": "声调蝠",
+    "pinyin": "shēngdiào fú",
+    "ja": "声調蝙蝠",
     "desc": "天井にぶら下がり、高さの違う鳴き声で惑わせる。",
-    "area": "a1", "element": "water", "hp": 32, "atk": 9, "def": 0,
-    "question": { "label": "音→声調", "skills": ["tone"], "kinds": ["syllable"] },
-    "coins": [5, 9], "drops": [{ "id": "yinZhong", "rate": 0.35 }]
+    "area": "a1",
+    "element": "water",
+    "hp": 32,
+    "atk": 9,
+    "def": 0,
+    "question": {
+      "label": "音→声調",
+      "skills": [
+        "tone"
+      ],
+      "kinds": [
+        "syllable"
+      ]
+    },
+    "coins": [
+      5,
+      9
+    ],
+    "drops": [
+      {
+        "id": "yinZhong",
+        "rate": 0.35
+      }
+    ]
   },
   {
-    "id": "jiaguchong", "name": "甲骨虫", "pinyin": "jiǎgǔ chóng", "ja": "甲骨虫",
+    "id": "jiaguchong",
+    "name": "甲骨虫",
+    "pinyin": "jiǎgǔ chóng",
+    "ja": "甲骨虫",
     "desc": "骨に刻まれた字を食べる虫。字の読み方を問いかけてくる。",
-    "area": "a1", "element": "earth", "hp": 44, "atk": 10, "def": 1,
-    "question": { "label": "字→ピンイン", "skills": ["reading"] },
-    "coins": [6, 10], "drops": [{ "id": "jiaguPian", "rate": 0.4 }]
+    "area": "a1",
+    "element": "earth",
+    "hp": 44,
+    "atk": 10,
+    "def": 1,
+    "question": {
+      "label": "字→ピンイン",
+      "skills": [
+        "reading"
+      ]
+    },
+    "coins": [
+      6,
+      10
+    ],
+    "drops": [
+      {
+        "id": "jiaguPian",
+        "rate": 0.4
+      }
+    ]
+  },
+  {
+    "id": "buguya",
+    "name": "卜骨鸦",
+    "pinyin": "bǔgǔ yā",
+    "ja": "卜骨のカラス",
+    "desc": "占いの骨をくわえたカラス。日付や数をささやいて惑わせる。",
+    "area": "a2",
+    "element": "fire",
+    "hp": 48,
+    "atk": 11,
+    "def": 0,
+    "question": {
+      "label": "数字・日付の聞き取り",
+      "skills": [
+        "listening"
+      ],
+      "categories": [
+        "number",
+        "time"
+      ]
+    },
+    "coins": [
+      7,
+      12
+    ],
+    "drops": [
+      {
+        "id": "jiaguPian",
+        "rate": 0.3
+      }
+    ]
+  },
+  {
+    "id": "guijiabing",
+    "name": "龟甲兵",
+    "pinyin": "guījiǎ bīng",
+    "ja": "亀甲の兵",
+    "desc": "亀の甲羅を鎧にした兵。意味を告げて、正しい字を書けと迫る。",
+    "area": "a2",
+    "element": "earth",
+    "hp": 60,
+    "atk": 11,
+    "def": 2,
+    "question": {
+      "label": "意味→字",
+      "skills": [
+        "writing"
+      ]
+    },
+    "coins": [
+      8,
+      13
+    ],
+    "drops": [
+      {
+        "id": "jiaguPian",
+        "rate": 0.4
+      }
+    ]
+  },
+  {
+    "id": "xuangui",
+    "name": "玄龟",
+    "pinyin": "xuánguī",
+    "ja": "玄亀（中ボス）",
+    "desc": "甲羅に無数の卜辞を刻んだ大亀。占いの日と時を問い続ける。",
+    "area": "a2",
+    "element": "water",
+    "hp": 150,
+    "atk": 14,
+    "def": 2,
+    "boss": true,
+    "question": {
+      "label": "日付・時刻（混合）",
+      "skills": [
+        "meaning",
+        "listening",
+        "reading"
+      ],
+      "categories": [
+        "time",
+        "number"
+      ]
+    },
+    "coins": [
+      40,
+      60
+    ],
+    "drops": [
+      {
+        "id": "jiaguPian",
+        "rate": 1
+      }
+    ]
   }
 ]

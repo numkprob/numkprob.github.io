@@ -189,3 +189,41 @@ test('第2章：鐘の前（出来事のフラグ）で苏云の場面が開き�
   assert.equal(r.kind, 'finished');
   assert.equal(state.story.chapter, 3);
 });
+
+test('第3章：庭に着く→日付の石碑→晓阳の場面→玄龟を倒すと章が終わる。階段で区域をまたげる', async () => {
+  const { seeEvent, solvePuzzle, winBattle, travel } = await import('../games/tongtian/js/systems/explore.js');
+  const ch3 = load('dialogues/chapter3.json');
+  const map = load('map.json');
+  const [a1, a2] = map.areas;
+  const obj = (area, id) => area.objects.find((o) => o.id === id);
+  const run = (state, tid) => {
+    for (let guard = 0; guard < 300; guard++) {
+      const r = next(state, ch3, tid);
+      if (r.kind === 'choices') choose(state, ch3, tid, natural(r.node));
+      else if (r.kind !== 'shown') return r;
+    }
+    throw new Error('進行が止まらない');
+  };
+  const state = createNewSave();
+  state.story.chapter = 3;
+  setPlayerName('ハル');
+  ensureThreads(state, ch3);
+  // 区域1の階段から区域2へ
+  travel(state, obj(a1, 'r11'), a2);
+  assert.equal(state.explore.area, 'a2');
+  assert.deepEqual(state.explore.pos, { x: 10, y: 21 });
+  assert.deepEqual(run(state, 'bai').missingFlags, ['a2Arrived']);
+  seeEvent(state, obj(a2, 'a2-r02'));
+  for (const l of lessons.filter((x) => x.chapter === 'chapter3')) learn(state, l.id);
+  assert.deepEqual(run(state, 'bai').missingFlags, ['a2Date']);
+  const p = obj(a2, 'a2-p02');
+  solvePuzzle(state, p, p.answer);
+  assert.equal(run(state, 'bai').kind, 'finished');
+  assert.deepEqual(openScenes(state, ch3), ['xiaoyang']);
+  assert.equal(run(state, 'xiaoyang').kind, 'finished');
+  assert.deepEqual(run(state, 'suyun').missingFlags, ['xuanguiDefeated']);
+  winBattle(state, obj(a2, 'a2-r11'), { coins: 0 });
+  assert.equal(run(state, 'suyun').kind, 'finished');
+  assert.equal(state.story.chapter, 4);
+  setPlayerName('');
+});

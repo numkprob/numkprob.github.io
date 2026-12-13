@@ -29,7 +29,8 @@ export const height = (area) => area.tiles.length;
 export const tileAt = (area, x, y) => area.tiles[y]?.[x] ?? ' ';
 
 /** 壁か（壁と外は通れない） */
-export const isWall = (ch) => ch === '#' || ch === ' ';
+/** 歩けないマス：壁（#）・外（空白）・水（~） */
+export const isWall = (ch) => ch === '#' || ch === ' ' || ch === '~';
 
 export const objectOf = (area, id) => area.objects.find((o) => o.id === id);
 export const objectAt = (area, x, y) => area.objects.find((o) => o.x === x && o.y === y) ?? null;
@@ -186,10 +187,18 @@ export function solvePuzzle(state, obj, index) {
   return { correct: true, tries: ex.tries[obj.id] ?? 0, reward: first ? grant(state, obj.reward) : null };
 }
 
-/** 戦闘に勝った */
+/**
+ * 階段で別の区域へ移る（obj.to の区域の obj.arrive に立つ）。体力と探索中の銅銭はそのまま。
+ */
+export function travel(state, obj, toArea) {
+  Object.assign(state.explore, { area: toArea.id, pos: { ...(obj.arrive ?? toArea.start) }, face: obj.arriveFace ?? 'up' });
+}
+
+/** 戦闘に勝った（flag があれば物語のフラグを立てる。中ボスなど） */
 export function winBattle(state, obj, reward) {
   const firstTime = !state.explore.cleared[obj.id];
   state.explore.cleared[obj.id] = true;
+  if (obj.flag) state.story.flags[obj.flag] = true;
   grant(state, reward);
   return { firstTime };
 }
