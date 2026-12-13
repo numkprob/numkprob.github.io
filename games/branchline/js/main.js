@@ -9,6 +9,7 @@ import { titleScreen } from './ui/title.js';
 import { hqScreen } from './ui/hq.js';
 import { soonScreen } from './ui/soon.js';
 import { settingsScreen } from './ui/settings.js';
+import { practiceScreen } from './ui/practice.js';
 import { toast } from './ui/dom.js';
 
 const SCREENS = {
@@ -16,6 +17,7 @@ const SCREENS = {
   hq: { render: hqScreen, label: '指令室', needsSave: true },
   soon: { render: soonScreen, label: '準備中', needsSave: true },
   settings: { render: settingsScreen, label: '設定' },
+  practice: { render: practiceScreen, label: '練習場', needsSave: true },
 };
 
 const app = document.getElementById('app');
@@ -34,6 +36,7 @@ const game = {
     this.current = screen;
 
     const def = SCREENS[screen];
+    app.dataset.screen = screen; // 練習場だけ横に広く使う（CSS）
     app.replaceChildren(def.render(this, params));
     document.title = def.label ? `${def.label} — Branch Line` : 'Branch Line — Git と GitHub を学ぶ路線図のゲーム';
     window.scrollTo(0, 0);

@@ -52,7 +52,7 @@ export function titleScreen(game) {
 
     h('footer', { class: 'title__foot' },
       h('a', { class: 'link-back', href: '../../' }, '← ポートフォリオへ'),
-      h('span', { class: 'title__ver' }, '段階0（骨組み）'),
+      h('span', { class: 'title__ver' }, '段階1（練習場）'),
     ),
   );
 }

@@ -34,6 +34,11 @@ export const MENU = [
     ],
   },
   {
+    id: 'practice', name: '練習場', en: 'Practice Yard', color: 'feature', shape: 'track', stage: 1, ready: true,
+    desc: '画面の中のターミナルで自由に Git を動かし、路線図と3つの場所がどう変わるかを確かめる。',
+    plans: [],
+  },
+  {
     id: 'incidents', name: '事故対応', en: 'Incidents', color: 'hotfix', shape: 'triangle', stage: 2,
     desc: '事故が起きた状態から抜け出す問題。どの章からでも挑める。',
     plans: [

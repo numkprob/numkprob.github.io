@@ -28,6 +28,9 @@ export function createNewSave(now = Date.now()) {
     netmap: { start: null, latest: null },
     // 運用ルール帳（段階2から）。研究用と個人開発用の2冊
     rulebook: { research: {}, dev: {} },
+    // 練習場（段階1）：画面の中の PC の中身（ファイル・リポジトリ・打ったコマンド）。まだ入っていなければ null
+    // 形は js/git/shell.js の Sandbox.toJSON()
+    practice: null,
     // 設定
     // sound.se：効果音の音量（0〜1）
     // motion：動きを減らすか。'auto'＝端末の設定に合わせる、'reduce'＝減らす、'full'＝減らさない

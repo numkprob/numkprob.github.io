@@ -17,6 +17,9 @@ export function shapeIcon(shape) {
     case 'gear': return s('svg', common,
       s('circle', { cx: 12, cy: 12, r: 3.2, ...st }),
       s('path', { d: 'M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M5.5 18.5l2.1-2.1M16.4 7.6l2.1-2.1', ...st }));
+    case 'track': return s('svg', common,
+      s('path', { d: 'M8 3 6 21M16 3l2 18', ...st }),
+      s('path', { d: 'M5.5 7h13M5 12h14M4.5 17h15', ...st, 'stroke-width': '1.8' }));
     default: return s('svg', common, s('circle', { cx: 12, cy: 12, r: 6, ...st }));
   }
 }

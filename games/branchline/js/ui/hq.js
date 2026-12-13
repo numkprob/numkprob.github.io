@@ -1,7 +1,7 @@
 // ============================================================
 // 指令室（拠点。設計書 4.1）
 // 章の路線図と、6つのメニュー（章を選ぶ／事故対応／用語カード／自分の路線網／運用ルール帳／設定）
-// 段階0では設定だけが開き、ほかは「準備中」の案内を出す。
+// 段階1では練習場と設定が開き、ほかは「準備中」の案内を出す。
 // ============================================================
 
 import { h, s, formatDateTime } from './dom.js';
@@ -45,9 +45,9 @@ export function hqScreen(game) {
 /** 指令長のあいさつ（出勤の回数で少し変える） */
 function greeting(visits) {
   if (visits <= 1) {
-    return 'ようこそ、新人の運行設計士。ここが指令室だ。路線（プロジェクトの歴史）を延ばし、分け、合流させるのが我々の仕事だ。……と言いたいところだが、線路はまだ工事中。開業まで少し待ってくれ。';
+    return 'ようこそ、新人の運行設計士。ここが指令室だ。路線（プロジェクトの歴史）を延ばし、分け、合流させるのが我々の仕事だ。章の線路はまだ工事中だが、練習場は開いている。まずはそこで駅を建ててみろ。';
   }
-  return 'おかえり。線路の工事は進んでいる。開業した路線から順に案内しよう。';
+  return 'おかえり。章の線路の工事は進んでいる。練習場はいつでも使えるぞ。';
 }
 
 /** 章の路線図：駅を一列に並べる（すべて工事中） */
@@ -86,7 +86,7 @@ function menuCard(game, item) {
   return h('button', {
     type: 'button',
     class: `menu__card menu__card--${item.color}${ready ? '' : ' menu__card--soon'}`,
-    onclick: () => (item.id === 'settings' ? game.go('settings') : game.go('soon', { id: item.id })),
+    onclick: () => (ready ? game.go(item.id) : game.go('soon', { id: item.id })),
   },
     h('span', { class: 'menu__icon' }, shapeIcon(item.shape)),
     h('span', { class: 'menu__text' },
