@@ -1069,3 +1069,47 @@ button.today__btn:hover { border-color: var(--bronze); }
   .farm__field { grid-template-columns: repeat(3, 1fr); gap: 6px; }
   .plot { min-height: 104px; }
 }
+
+/* 漢字錬成工房 */
+.forge__forms { margin: 0; font-size: .8rem; color: var(--bone-dim); }
+.glyphs { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 8px; }
+.glyph-card {
+  width: 100%; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px 6px;
+  border: 1px solid var(--ink-3); border-radius: 8px; background: linear-gradient(#251f17, #1b1711); color: var(--bone); font: inherit; cursor: pointer;
+}
+.glyph-card:hover { border-color: var(--bronze); }
+.glyph-card--done { border-color: var(--patina); }
+.glyph-card__form { font-size: .7rem; color: var(--bone-dim); }
+.glyph-card__bar { width: 80%; height: 4px; border-radius: 4px; background: var(--ink-3); overflow: hidden; }
+.glyph-card__bar span { display: block; height: 100%; background: var(--bronze); }
+/* 字の段階：古い字形の画像はまだないので、影の濃さと書体で雰囲気だけ出す（設計書 5.7 B） */
+.glyph { font-size: 2.2rem; line-height: 1.2; display: inline-block; transition: filter .4s, color .4s; }
+.glyph--f0 { filter: blur(3px); color: #d8cdb4; opacity: .55; }
+.glyph--f1 { filter: blur(2.2px); color: var(--bronze); opacity: .65; }
+.glyph--f2 { filter: blur(1.4px); color: #c9a86a; opacity: .75; font-family: var(--font-zh-title); }
+.glyph--f3 { filter: blur(.7px); opacity: .85; font-family: var(--font-zh-title); transform: scaleX(1.12); }
+.glyph--f4 { font-family: var(--font-zh-title); }
+.glyph--f5 { color: #f3e2b8; text-shadow: 0 0 10px rgba(224, 178, 91, .45); }
+.forge__refine { display: flex; align-items: center; gap: 14px; }
+.forge__refine p { margin: 0; color: var(--bone-dim); }
+.forge__got { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.forge__done { color: #e0b25b; }
+.radicals { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.radical { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border: 1px solid var(--ink-3); border-radius: 8px; }
+.radical__part { font-size: 1.8rem; width: 44px; text-align: center; color: var(--bronze); flex: none; }
+.radical__body { flex: 1; min-width: 0; }
+.radical__body p { margin: 2px 0 0; font-size: .78rem; color: var(--bone-dim); }
+.radical__glyphs span { margin-right: 6px; font-size: 1rem; color: var(--bone); }
+.radical__tag { margin-left: 6px; font-size: .68rem; padding: 0 6px; border-radius: 4px; background: rgba(200, 85, 61, .18); color: var(--cinnabar); font-weight: 400; }
+.radical--big .radical__part { font-size: 2.6rem; width: 60px; }
+.compose__slots { display: flex; align-items: center; gap: 8px; justify-content: center; }
+.compose__slot, .compose__out { width: 56px; height: 56px; display: grid; place-items: center; font-size: 1.8rem; border: 1px dashed var(--ink-3); border-radius: 8px; }
+.compose__slot--on { border-style: solid; border-color: var(--bronze); }
+.compose__out { border-color: var(--patina); color: #f3e2b8; }
+.compose__eq { font-size: 1.4rem; color: var(--bone-dim); }
+.compose__msg { margin: 0; text-align: center; color: var(--bone-dim); }
+.compose__msg--ok { color: var(--patina); }
+.shelf { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.shelf__part { min-width: 48px; height: 48px; font-size: 1.4rem; border: 1px solid var(--ink-3); border-radius: 8px; background: var(--ink-2); color: var(--bone); cursor: pointer; }
+.shelf__part--on { border-color: var(--bronze); background: rgba(194, 154, 91, .18); }
+.shelf__part:disabled { opacity: .4; cursor: default; }

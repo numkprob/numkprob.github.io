@@ -17,10 +17,11 @@ const ASK = {
   hear: '聞こえた音のピンインは？',
   order: 'この意味になる、正しい語順は？',
   sandhi: '実際に発音するときの声調は？',
+  parts: '部品の組み合わせ',
 };
 
 // 修行場だけのスキル（間隔反復の SKILLS にはない）
-const EXTRA_SKILLS = { sandhi: { name: '変調' } };
+const EXTRA_SKILLS = { sandhi: { name: '変調' }, parts: { name: '部品' } };
 
 /**
  * 1問を描く。

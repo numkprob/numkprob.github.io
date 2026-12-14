@@ -270,6 +270,26 @@ async function validateFloor(floorDir) {
     checkZh(where, c.hanzi, c.pinyin);
   }
 
+  // 漢字錬成工房の部品の紹介（forge.json。段階4）
+  const forge = await readJson(path.join(floorDir, 'forge.json'));
+  const allParts = new Set(hanzi.flatMap((x) => x.parts ?? []));
+  const radicalParts = new Set();
+  for (const r of forge.radicals ?? []) {
+    const where = `${name}/forge ${r.part}`;
+    if (radicalParts.has(r.part)) err(where, '部品が重複している');
+    radicalParts.add(r.part);
+    if (!r.name || !r.note) err(where, 'name か note がない');
+    if (!allParts.has(r.part)) err(where, 'hanzi.json の parts にない部品');
+    else if (hanzi.filter((x) => x.parts?.includes(r.part)).length < 2) warn(where, 'この部品を持つ字が2つより少ない（工房に出ない）');
+  }
+  // 合成：同じ部品の組み合わせで2つの字ができないか
+  const byParts = new Map();
+  for (const x of hanzi.filter((y) => (y.parts?.length ?? 0) >= 2)) {
+    const key = [...x.parts].sort().join('+');
+    if (byParts.has(key)) err(`${name}/hanzi ${x.id}`, `部品 ${key} が ${byParts.get(key)} と同じ（合成で区別できない）`);
+    byParts.set(key, x.hanzi);
+  }
+
   // 道具・素材
   const itemDefs = await readJson(path.join(floorDir, 'items.json'));
   for (const [group, defs] of Object.entries(itemDefs)) {

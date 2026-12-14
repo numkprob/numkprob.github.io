@@ -20,6 +20,7 @@ import { unlock, setVolumes, playBgm, sfx } from './core/sound.js';
 import { sceneScreen } from './ui/scene.js';
 import { trainingScreen } from './ui/training.js';
 import { farmScreen } from './ui/farm.js';
+import { forgeScreen } from './ui/forge.js';
 
 const SCREENS = {
   title: titleScreen,
@@ -34,12 +35,13 @@ const SCREENS = {
   scene: sceneScreen,
   training: trainingScreen,
   farm: farmScreen,
+  forge: forgeScreen,
 };
 
 // 画面ごとの音楽（設定画面は今の曲のまま）
 const BGM_OF = {
   title: 'scene', newgame: 'scene', scene: 'scene',
-  base: 'camp', chat: 'camp', learn: 'camp', review: 'camp', training: 'camp', farm: 'camp',
+  base: 'camp', chat: 'camp', learn: 'camp', review: 'camp', training: 'camp', farm: 'camp', forge: 'camp',
   explore: 'explore', battle: 'battle',
 };
 

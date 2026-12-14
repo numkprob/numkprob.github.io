@@ -6,8 +6,8 @@
 
 import { isJoined } from './companions.js';
 import { accrue, newIdle, collect, stashOf } from './idle.js';
-import { isMastered } from '../core/srs.js';
 import { masteredCrops } from './toneFarm.js';
+import { masteredGlyphs } from './glyphForge.js';
 
 /**
  * 修行場の一覧。owner：その修行場の仲間。starter：初めて開いたときにもらう素材。
@@ -52,8 +52,7 @@ export function placeState(state, id) {
  */
 const counters = {
   toneFarm: (state, data) => masteredCrops(state, data),
-  glyphForge: (state, data) => Object.entries(state.srs)
-    .filter(([id, r]) => data.items.get(id)?.kind === 'hanzi' && isMastered(r.meaning)).length,
+  glyphForge: (state, data) => masteredGlyphs(state, data),
 };
 export const masteredCount = (state, data, id) => counters[id](state, data);
 

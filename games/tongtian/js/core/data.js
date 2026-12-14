@@ -32,7 +32,7 @@ async function getJson(url) {
 export async function loadFloor(n) {
   const base = `data/floor${n}/`;
   const floor = await getJson(base + 'floor.json');
-  const [vocab, syllables, hanzi, grammar, lessons, enemies, map, itemDefs, farm, skills, equipment, ...chapterList] = await Promise.all([
+  const [vocab, syllables, hanzi, grammar, lessons, enemies, map, itemDefs, farm, forge, skills, equipment, ...chapterList] = await Promise.all([
     getJson(base + 'vocab.json'),
     getJson(base + 'syllables.json'),
     getJson(base + 'hanzi.json'),
@@ -42,6 +42,7 @@ export async function loadFloor(n) {
     getJson(base + 'map.json'),
     getJson(base + 'items.json'),
     getJson(base + 'farm.json'),
+    getJson(base + 'forge.json'),
     getJson('data/common/skills.json'),
     getJson('data/common/equipment.json'),
     ...floor.chapters.map((id) => getJson(`${base}dialogues/${id}.json`)),
@@ -58,6 +59,7 @@ export async function loadFloor(n) {
     firstArea: map.areas[0].id,
     itemDefs,
     farm, // 声調ファームだけの作物（farm.json）
+    forge, // 漢字錬成工房の部品の紹介（forge.json）
     skills: Object.fromEntries(skills.map((sk) => [sk.id, sk])),
     equipment: new Map(equipment.map((e) => [e.id, e])),
   };
