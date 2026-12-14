@@ -1,0 +1,139 @@
+// ============================================================
+// お題の一覧と、お題1つの画面（設計書 3.2）
+// ============================================================
+
+import { h, toast } from './dom.js';
+import { data } from '../core/data.js';
+import { recordOf, setDone, setNote, doneCount, NOTE_MAX } from '../systems/records.js';
+
+const MONTH_NAMES = ['', '1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'];
+
+/** お題の一覧：段ごとに並べる。季節のお題は今月のものだけ */
+export function themesScreen(app) {
+  const month = new Date().getMonth() + 1;
+  const shown = data.themes.filter((t) => t.month === null || t.month === month);
+  const done = doneCount(app.state, shown);
+
+  return h('section', { class: 'screen themes' },
+    backTop(app),
+    h('p', { class: 'kicker' }, 'Themes'),
+    h('h1', { class: 'screen__title', tabindex: '-1' }, 'お題'),
+    h('p', { class: 'lead' }, `やったお題 ${done} / ${shown.length}。上から順にやると、ダイヤルの使い方が一つずつ身につきます。`),
+    data.levels.map((lv) => {
+      const list = shown.filter((t) => t.level === lv);
+      if (list.length === 0) return null;
+      const label = lv === '季節' ? `季節（${MONTH_NAMES[month]}）` : lv;
+      return h('section', { class: 'tlist' },
+        h('h2', { class: 'tlist__title' }, label),
+        h('ul', { class: 'tlist__items' },
+          list.map((t) => {
+            const r = recordOf(app.state, t.id);
+            return h('li', {},
+              h('button', { type: 'button', class: `titem ${r.done ? 'titem--done' : ''}`, onclick: () => app.go('theme', { id: t.id }) },
+                h('span', { class: 'titem__check', 'aria-hidden': 'true' }, r.done ? '✓' : ''),
+                h('span', { class: 'titem__main' },
+                  h('span', { class: 'titem__title' }, t.title),
+                  h('span', { class: 'titem__meta' }, `${featureTitle(t.feature)}・${t.limit}`)),
+                r.done && h('span', { class: 'visually-hidden' }, '（やった）'),
+              ));
+          }),
+        ),
+      );
+    }),
+  );
+}
+
+/** お題1つの画面 */
+export function themeScreen(app, { id } = {}) {
+  const t = data.themeById.get(id);
+  if (!t) {
+    return h('section', { class: 'screen' }, backTop(app),
+      h('h1', { class: 'screen__title', tabindex: '-1' }, 'お題が見つかりません'),
+      h('p', { class: 'notice' }, 'リンクが古いか、お題が入れ替わったようです。'),
+      h('button', { type: 'button', class: 'btn btn--ghost', onclick: () => app.go('themes') }, 'お題の一覧へ'));
+  }
+  return h('section', { class: 'screen theme' },
+    h('div', { class: 'screen__top' },
+      h('button', { type: 'button', class: 'btn btn--ghost btn--small', onclick: () => app.go('themes') }, '← お題の一覧'),
+    ),
+    themeBody(app, t, { heading: 'h1' }),
+  );
+}
+
+/**
+ * お題の中身（お題1つの画面と、トップの「今日のお題」で共通）
+ * @param {{heading?: 'h1'|'h2', compact?: boolean}} o  compact：トップ用に、手順とヒントを畳む
+ */
+export function themeBody(app, t, { heading = 'h1', compact = false } = {}) {
+  const r = recordOf(app.state, t.id);
+  const titleId = `theme-${t.id}-title`;
+
+  const doneBtn = h('button', {
+    type: 'button', class: `btn ${r.done ? 'btn--ghost' : 'btn--primary'} stamp-btn`, 'aria-pressed': String(r.done),
+    onclick: () => {
+      const now = setDone(app.state, t.id, !r.done);
+      app.save();
+      toast(now.done ? `「${t.title}」をやった！` : 'やった印を外しました');
+      app.render(app.current, { id: t.id });
+    },
+  }, r.done ? 'やった印を外す' : 'やった！');
+
+  const note = h('textarea', {
+    id: `note-${t.id}`, class: 'field__text', rows: '3', maxlength: String(NOTE_MAX),
+    placeholder: '気づいたこと・設定・好きだった1枚など',
+  });
+  note.value = r.note ?? '';
+  note.addEventListener('change', () => {
+    setNote(app.state, t.id, note.value);
+    app.save();
+    toast('メモを保存しました');
+  });
+
+  const steps = h('ol', { class: 'steps' }, t.steps.map((s) => h('li', {}, s)));
+  const hints = h('ul', { class: 'hints' }, t.hints.map((s) => h('li', {}, s)));
+  const features = [t.feature, ...t.related].map((fid) => data.featureById.get(fid)).filter(Boolean);
+
+  return h('article', { class: `tcard ${r.done ? 'tcard--done' : ''}`, 'aria-labelledby': titleId },
+    r.done && h('span', { class: 'tcard__stamp', 'aria-hidden': 'true' }, '済'),
+    h('p', { class: 'tcard__level' }, t.level === '季節' ? `季節のお題・${t.month}月` : `${t.level}のお題`),
+    h(heading, { id: titleId, class: 'tcard__title', tabindex: heading === 'h1' ? '-1' : null }, t.title),
+
+    h('dl', { class: 'formula' },
+      h('div', {}, h('dt', {}, '機能'), h('dd', {}, featureTitle(t.feature))),
+      h('div', {}, h('dt', {}, '被写体'), h('dd', {}, t.subject)),
+      h('div', {}, h('dt', {}, '制約'), h('dd', {}, t.limit)),
+    ),
+    h('p', { class: 'tcard__aim' }, t.aim),
+
+    compact
+      ? h('details', { class: 'fold' }, h('summary', {}, '設定の手順とヒント'), steps, h('h3', { class: 'sub' }, 'ヒント'), hints)
+      : [h('h2', { class: 'sub' }, '設定の手順'), steps, h('h2', { class: 'sub' }, 'ヒント'), hints],
+
+    h('p', { class: 'look' }, h('span', { class: 'look__label' }, '撮ったら見るところ'), t.look),
+
+    !compact && features.length > 0 && h('div', { class: 'related' },
+      h('h2', { class: 'sub' }, '関係する解説'),
+      h('ul', { class: 'chips' }, features.map((f) => h('li', {},
+        h('button', { type: 'button', class: 'chip', onclick: () => app.go('feature', { id: f.id }) }, f.title))))),
+
+    !compact && h('div', { class: 'field' },
+      h('label', { class: 'field__label', for: `note-${t.id}` }, 'メモ'),
+      note,
+      h('p', { class: 'field__hint' }, 'メモはこのブラウザの中にだけ保存されます。'),
+    ),
+
+    h('div', { class: 'tcard__actions' },
+      doneBtn,
+      compact && h('button', { type: 'button', class: 'btn btn--ghost', onclick: () => app.go('theme', { id: t.id }) }, '詳しく・メモ'),
+    ),
+  );
+}
+
+function featureTitle(fid) {
+  return data.featureById.get(fid)?.title ?? fid;
+}
+
+function backTop(app) {
+  return h('div', { class: 'screen__top' },
+    h('button', { type: 'button', class: 'btn btn--ghost btn--small', onclick: () => app.go('top') }, '← トップへ'));
+}

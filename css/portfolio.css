@@ -160,6 +160,12 @@ a { color: inherit; }
   font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: .78rem; letter-spacing: .02em;
 }
 
+/* シャッター日和の絞り羽根。マウスを乗せると少し回り、穴が広がる */
+.iris { width: 46%; height: auto; transition: transform .6s var(--ease); }
+.iris__hole { transform-box: fill-box; transform-origin: center; transition: transform .6s var(--ease); }
+.card:hover .iris { transform: rotate(30deg); }
+.card:hover .iris__hole { transform: scale(1.6); }
+
 .card__body { display: flex; flex-direction: column; gap: 10px; padding: 22px 22px 24px; flex: 1; }
 .card__meta {
   margin: 0; font-family: var(--font-en); font-size: .78rem;
