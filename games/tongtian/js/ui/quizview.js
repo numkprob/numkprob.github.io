@@ -29,7 +29,8 @@ const EXTRA_SKILLS = { sandhi: { name: '変調' }, parts: { name: '部品' } };
  * @param {object} item 出題した項目（答えのあとに字・読み・意味を見せる）
  * @param {object} opts { showPinyin, onAnswer(correct, ms, timedOut), onNext(), nextLabel,
  *                        timeLimit（ミリ秒。戦闘用。過ぎると不正解）, header（問題の上に出す要素）,
- *                        replays（「もう一度聞く」の回数。省略＝何度でも）, slow（ゆっくり聞けるか。省略＝聞ける）}
+ *                        replays（「もう一度聞く」の回数。省略＝何度でも）, slow（ゆっくり聞けるか。省略＝聞ける）,
+ *                        ask（問いの文を差しかえる）}
  */
 export function questionView(q, item, opts) {
   const startedAt = performance.now();
@@ -128,7 +129,7 @@ export function questionView(q, item, opts) {
   const root = h('div', { class: 'q' },
     opts.header,
     timerBar,
-    h('p', { class: 'q__ask' }, h('span', { class: 'q__skill' }, (SKILLS[q.skill] ?? EXTRA_SKILLS[q.skill]).name), ASK[q.skill]),
+    h('p', { class: 'q__ask' }, h('span', { class: 'q__skill' }, (SKILLS[q.skill] ?? EXTRA_SKILLS[q.skill]).name), opts.ask ?? ASK[q.skill]),
     h('div', { class: 'q__prompt' }, promptEl),
     h('div', { class: `q__choices q__choices--${q.choices[0].kind}`, 'data-sfx': 'none' }, buttons),
     feedback,

@@ -11,6 +11,7 @@ import {
   PLACES, PLACE_IDS, isOpen, placeState, openPlace, tickIdle, ratesOf, stash, collectStash,
 } from '../systems/training.js';
 import { IDLE_CAP_HOURS } from '../systems/idle.js';
+import { isMarketOpen } from '../systems/market.js';
 
 // 修行場ごとの画面（作ったものから足していく）
 const SCREEN_OF = { toneFarm: 'farm', glyphForge: 'forge' };
@@ -100,6 +101,16 @@ export function trainingScreen(game) {
             h('p', { class: 'place__desc' }, '修行場の素材と铜钱で、青铜笔や清音の墨などの装備を作る。'))),
         h('div', { class: 'form__actions' },
           h('button', { class: 'btn btn--primary', onclick: () => game.go('craft') }, '作业台へ'))),
+      // 市場の店番（殷墟の市場に着くと開く）
+      h('article', { class: `place card-panel${isMarketOpen(s) ? '' : ' place--locked'}` },
+        h('div', { class: 'place__head' },
+          faceIcon('xiaoyang', { face: isMarketOpen(s) ? 'smile' : 'normal', cls: 'avatar--small' }),
+          h('div', {},
+            h('h2', { class: 'place__name' }, zh('小摊'), ' ', h('small', {}, '市場の店番')),
+            h('p', { class: 'place__desc' }, '晓阳の屋台を手伝う。客の注文を聞いて、品物と数を当てる。'))),
+        isMarketOpen(s)
+          ? h('div', { class: 'form__actions' }, h('button', { class: 'btn btn--primary', onclick: () => game.go('market') }, '店番へ'))
+          : h('p', { class: 'place__lock' }, '殷墟の市場（区域4）に着くと開く。')),
     );
   };
   draw();

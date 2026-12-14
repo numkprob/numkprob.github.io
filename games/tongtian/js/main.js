@@ -22,6 +22,7 @@ import { trainingScreen } from './ui/training.js';
 import { farmScreen } from './ui/farm.js';
 import { forgeScreen } from './ui/forge.js';
 import { craftScreen } from './ui/craft.js';
+import { marketScreen } from './ui/market.js';
 
 const SCREENS = {
   title: titleScreen,
@@ -38,12 +39,13 @@ const SCREENS = {
   farm: farmScreen,
   forge: forgeScreen,
   craft: craftScreen,
+  market: marketScreen,
 };
 
 // 画面ごとの音楽（設定画面は今の曲のまま）
 const BGM_OF = {
   title: 'scene', newgame: 'scene', scene: 'scene',
-  base: 'camp', chat: 'camp', learn: 'camp', review: 'camp', training: 'camp', farm: 'camp', forge: 'camp', craft: 'camp',
+  base: 'camp', chat: 'camp', learn: 'camp', review: 'camp', training: 'camp', farm: 'camp', forge: 'camp', craft: 'camp', market: 'camp',
   explore: 'explore', battle: 'battle',
 };
 

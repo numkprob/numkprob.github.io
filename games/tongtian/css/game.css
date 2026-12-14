@@ -1118,3 +1118,8 @@ button.today__btn:hover { border-color: var(--bronze); }
 .place__icon { width: 44px; height: 44px; display: grid; place-items: center; font-size: 1.5rem; border-radius: 50%; background: var(--ink-3); color: var(--bronze); flex: none; }
 .craft__needs { list-style: none; margin: 4px 0 6px; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: .78rem; color: var(--bone-dim); }
 .craft__need--ok { color: var(--patina); }
+
+/* 市場の店番 */
+.market .q__hanzi { font-size: clamp(1.4rem, 6vw, 2rem); }
+.market__intro { display: flex; flex-direction: column; gap: 8px; }
+.market__intro p { margin: 0; }

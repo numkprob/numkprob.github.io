@@ -294,6 +294,28 @@ async function validateFloor(floorDir) {
     byParts.set(key, x.hanzi);
   }
 
+  // 市場の店番（market.json。段階4）
+  const market = await readJson(path.join(floorDir, 'market.json'));
+  const wordOk = (where, id) => { if (!items.has(id) || !vocab.some((w) => w.id === id)) err(where, `語 ${id} がない`); };
+  for (const g of market.goods ?? []) {
+    const where = `${name}/market goods ${g.word}`;
+    wordOk(where, g.word);
+    wordOk(where, g.measure);
+    if (!g.unitJa) err(where, 'unitJa（量詞の日本語）がない');
+  }
+  for (const id of market.numbers ?? []) wordOk(`${name}/market numbers`, id);
+  for (const t of market.templates ?? []) {
+    const where = `${name}/market template ${t.zh}`;
+    for (const w of t.words ?? []) wordOk(where, w);
+    // 例の品物・数で文を組んで、ピンインを照合する
+    const ex = vocab.find((w) => w.id === market.goods[0].word);
+    const unit = vocab.find((w) => w.id === market.goods[0].measure);
+    const two = vocab.find((w) => w.id === market.numbers[1]);
+    const fill = (s, p) => s.replace(/\{(\w)\}/g, (_, k) => p[k]);
+    checkZh(where, fill(t.zh, { n: two.hanzi, m: unit.hanzi, x: ex.hanzi }),
+      fill(t.pinyin, { n: two.pinyin, m: unit.pinyin, x: ex.pinyin, X: ex.pinyin[0].toUpperCase() + ex.pinyin.slice(1) }));
+  }
+
   // 道具・素材
   const itemDefs = await readJson(path.join(floorDir, 'items.json'));
   for (const [group, defs] of Object.entries(itemDefs)) {
