@@ -4,7 +4,7 @@
   "name": "分岐と合流",
   "lead": "branch・switch・merge（早送り・3方向）・コンフリクトの解き方・ブランチの消し方。",
   "terms": ["branch", "head", "git-switch", "git-merge", "fast-forward", "merge-commit", "conflict", "branch-delete", "detached-head"],
-  "clear": "支線を出し、合流させ、信号の衝突もさばいた。ここまでが手元の仕事の全部だ。次の4章からは、いよいよ本社（GitHub）とつなぐ。工事が終わるまで、練習場と事故対応で腕を磨いておけ。",
+  "clear": "支線を出し、合流させ、信号の衝突もさばいた。ここまでが手元の仕事の全部だ。次の4章からは、いよいよ本社（GitHub）とつなぐ。",
   "scenes": [
     {
       "id": "ch3-1",

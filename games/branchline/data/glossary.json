@@ -37,6 +37,29 @@
     { "id": "merge-commit", "ch": "ch3", "term": "マージコミット", "meaning": "親が2つあるコミット。両方の線が分かれていたときの合流でできる", "rail": "合流駅（二重丸）" },
     { "id": "conflict", "ch": "ch3", "term": "コンフリクト", "meaning": "同じ場所を両方のブランチが変えていて、自動では合わせられない状態", "rail": "信号の衝突", "cmd": "git merge --abort", "task": "衝突した合流をやめて、始める前に戻りたい" },
     { "id": "branch-delete", "ch": "ch3", "term": "git branch -d", "meaning": "合流済みのブランチを消す（コミットは消えない。未合流なら止めてくれる）", "rail": "用済みの札を外す", "cmd": "git branch -d feature/north", "task": "合流の済んだ feature/north ブランチを片付けたい" },
-    { "id": "detached-head", "ch": "ch3", "term": "detached HEAD", "meaning": "HEAD がブランチではなく、コミットを直接指している状態", "rail": "札なし運行" }
+    { "id": "detached-head", "ch": "ch3", "term": "detached HEAD", "meaning": "HEAD がブランチではなく、コミットを直接指している状態", "rail": "札なし運行" },
+
+    { "id": "remote", "ch": "ch4", "term": "リモート", "meaning": "手元とは別の場所にある、同じプロジェクトのリポジトリ（GitHub など）", "rail": "本社の路線図", "cmd": "git remote -v", "task": "登録してある本社（リモート）とその URL を一覧で見たい" },
+    { "id": "origin", "ch": "ch4", "term": "origin", "meaning": "リモートの呼び名。clone した元や、最初に登録した本社をふつうこう呼ぶ", "rail": "本社のあだ名", "cmd": "git remote add origin https://github.com/ユーザー名/名前.git", "task": "GitHub に作った空のリポジトリを、本社 origin として登録したい" },
+    { "id": "git-push", "ch": "ch4", "term": "git push", "meaning": "手元のコミットをリモートに送り、リモートのブランチを進める", "rail": "本社へ駅を届ける", "cmd": "git push", "task": "上流が決まっている今のブランチの新しいコミットを、GitHub に送りたい" },
+    { "id": "push-upstream", "ch": "ch4", "term": "上流（upstream）", "meaning": "ブランチが pull・push でいつも相手にするリモートのブランチ。-u で覚えさせる", "rail": "いつもの相手の札", "cmd": "git push -u origin main", "task": "main を初めて GitHub に送り、次から git push だけで済むようにしたい" },
+    { "id": "git-clone", "ch": "ch4", "term": "git clone", "meaning": "リモートのリポジトリを丸ごと写して、新しい作業場所を作る（最初の1回だけ）", "rail": "本社を写して支社を開く", "cmd": "git clone https://github.com/ユーザー名/名前.git", "task": "研究室の計算機で、GitHub にあるリポジトリを初めて使いたい" },
+    { "id": "git-fetch", "ch": "ch4", "term": "git fetch", "meaning": "リモートの様子を取り寄せ、追跡ブランチだけを新しくする。手元のブランチは動かさない", "rail": "本社の路線図の写しを取り寄せる", "cmd": "git fetch", "task": "手元を変えずに、GitHub に新しいコミットがあるか確かめたい" },
+    { "id": "tracking-branch", "ch": "ch4", "term": "追跡ブランチ（origin/main）", "meaning": "最後に見たリモートのブランチの位置の写し。fetch・pull・push のときだけ動く", "rail": "本社の札の写し（点線の札）" },
+    { "id": "git-pull", "ch": "ch4", "term": "git pull", "meaning": "fetch して、今のブランチに上流を合わせる（fetch ＋ merge）", "rail": "取り寄せて、手元の札に合わせる", "cmd": "git pull", "task": "作業を始める前に、GitHub の最新を手元のブランチに取り込みたい" },
+    { "id": "push-rejected", "ch": "ch4", "term": "push の拒否（rejected）", "meaning": "リモートに手元にないコミットがあるので、上書きを止められた状態。先に取り込んでから送る", "rail": "本社に知らない駅がある" },
+    { "id": "pull-divergent", "ch": "ch4", "term": "git pull --no-rebase", "meaning": "手元とリモートが分かれているとき、マージコミットを作って合わせる pull", "rail": "合流駅を建てて合わせる", "cmd": "git pull --no-rebase", "task": "pull が「divergent branches」で止まった。マージで合わせたい" },
+    { "id": "https-ssh", "ch": "ch4", "term": "HTTPS と SSH", "meaning": "リモートの URL の2つの形。HTTPS はサインインやトークン、SSH は鍵の組で入る", "rail": "本社への2つの入口" },
+    { "id": "credential", "ch": "ch4", "term": "トークンと秘密鍵", "meaning": "GitHub に入るための合言葉と鍵。人にもゲームにも見せず、漏れたら無効にして作り直す", "rail": "本社の通行証" },
+    { "id": "issue", "ch": "ch5", "term": "Issue", "meaning": "やること・困りごと・思いつきを書く、番号付きの掲示", "rail": "困りごとの札", "cmd": "gh issue create --title \"題名\" --body \"説明\"", "task": "README の誤字を見つけた。直す前に記録しておきたい" },
+    { "id": "pull-request", "ch": "ch5", "term": "プルリクエスト（PR）", "meaning": "あるブランチのコミットを、別のブランチ（main など）に取り込んでほしいという申請", "rail": "線をつなぐ申請書", "cmd": "gh pr create --title \"題名\" --body \"説明\"", "task": "push した作業用のブランチを、main に取り込む申請を出したい" },
+    { "id": "github-flow", "ch": "ch5", "term": "GitHub Flow", "meaning": "main はいつも動く状態に保ち、変更は作業用のブランチ → プルリクエスト → マージで入れる進め方", "rail": "申請書の作法" },
+    { "id": "review", "ch": "ch5", "term": "レビュー", "meaning": "プルリクエストの変更を読んで返事をすること。承認・変更の依頼・コメントがある", "rail": "申請書の審査" },
+    { "id": "closes-keyword", "ch": "ch5", "term": "Closes #番号", "meaning": "プルリクエストの説明に書くと、マージしたときにその Issue が自動で閉じる", "rail": "申請書と困りごとの札を結ぶ" },
+    { "id": "merge-pr", "ch": "ch5", "term": "Merge pull request", "meaning": "プルリクエストを取り込む。マージコミット・スカッシュ（1つにまとめる）・リベースの3通り", "rail": "申請書の線をつなぐ", "cmd": "gh pr merge 2 --merge --delete-branch", "task": "承認されたプルリクエスト #2 を取り込み、用の済んだリモートのブランチも消したい" },
+    { "id": "fetch-prune", "ch": "ch5", "term": "git fetch --prune", "meaning": "リモートで消えたブランチの、手元の追跡ブランチ（写し）を掃除する", "rail": "消えた札の写しを片付ける", "cmd": "git fetch --prune", "task": "GitHub で消したブランチの origin/… が、手元の一覧に残っている" },
+    { "id": "protected-branch", "ch": "ch5", "term": "保護されたブランチ", "meaning": "直接の push を断り、プルリクエストや承認を必須にする、リモートのブランチの決まり", "rail": "保護された本線" },
+    { "id": "readme", "ch": "ch5", "term": "README", "meaning": "リポジトリの一番上の説明書。何か・動かし方・データの置き場所などを書く", "rail": "路線網の案内板" },
+    { "id": "gh-cli", "ch": "ch5", "term": "gh（GitHub CLI）", "meaning": "GitHub の公式のコマンド。Issue やプルリクエストを、ターミナルから扱える", "rail": "本社の窓口をターミナルから" }
   ]
 }

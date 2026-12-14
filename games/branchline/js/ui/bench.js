@@ -32,6 +32,18 @@ export function createBench({ sandbox, onChange, showTab, quick }) {
   const detail = h('div', { class: 'railmap__detail', 'aria-live': 'polite' });
   const areasBox = h('div', { class: 'yard__areas' });
   const reflogList = h('ol', { class: 'reflog-mini' });
+  const sync = h('p', { class: 'yard__sync', hidden: true });
+  // 本社（GitHub）の路線図：本社が登録されているときだけ出す
+  const hubSeen = new Set();
+  const hubMeta = h('p', { class: 'hub__meta' });
+  const hubScroll = h('div', { class: 'railmap__scroll', tabindex: '-1' });
+  const hubLists = h('div', {});
+  const hubBox = h('div', { class: 'yard__box yard__box--hub', hidden: true },
+    h('h2', { class: 'yard__boxtitle' }, '本社の路線図', h('span', { class: 'yard__en' }, 'GitHub（origin）')),
+    hubMeta,
+    h('div', { class: 'railmap' }, hubScroll),
+    hubLists,
+  );
 
   // ---------- 中央：エディタとターミナル ----------
   const editor = createEditor({
@@ -89,6 +101,8 @@ export function createBench({ sandbox, onChange, showTab, quick }) {
       mapScroll.scrollLeft = hadMap && visible ? prevScroll : Math.max(0, px - mapScroll.clientWidth * 0.6);
     });
 
+    renderHub(repo);
+
     areasBox.replaceChildren(renderAreas(view, { onOpen: (p) => openFile(`${repo.root}/${p}`) }));
 
     reflogList.replaceChildren(...(repo?.reflog ?? []).map((e, k) => h('li', {},
@@ -100,6 +114,43 @@ export function createBench({ sandbox, onChange, showTab, quick }) {
 
     renderDetail();
     return view;
+  }
+
+  /** 本社の路線図と、手元と本社の進み・遅れ */
+  function renderHub(repo) {
+    const up = repo?.upstream;
+    sync.hidden = !up;
+    if (up) {
+      let word;
+      if (up.gone) word = h('span', {}, '上流 ', h('span', { class: 'mono' }, up.name), ' は本社で消えています');
+      else if (!up.ahead && !up.behind) word = h('span', {}, h('span', { class: 'mono' }, up.name), ' と同じ駅（最後に取り寄せた写しと比べて）');
+      else {
+        word = h('span', {}, h('span', { class: 'mono' }, up.name), ' より ',
+          up.ahead ? h('strong', {}, `${up.ahead} 駅進んでいる（push で届ける）`) : null,
+          up.ahead && up.behind ? '・' : null,
+          up.behind ? h('strong', {}, `${up.behind} 駅遅れている（pull で取り込む）`) : null);
+      }
+      fill(sync, '本社との差：', word);
+    }
+    const hub = repo?.hub;
+    hubBox.hidden = !hub;
+    if (!hub) return;
+    fill(hubMeta,
+      h('span', { class: 'mono' }, hub.rootDisplay),
+      ` ／ ${hub.visibility === 'public' ? '公開' : '非公開'}`,
+      hub.protected.length ? ` ／ 保護：${hub.protected.join('、')}` : null,
+      hub.remote ? ` ／ 手元では ${hub.remote} と呼ぶ` : ' ／ まだ手元に登録していない（git remote add）');
+    hubScroll.replaceChildren(renderRailmap({ repo: hub }, { seen: hubSeen }));
+    requestAnimationFrame(() => { hubScroll.scrollLeft = hubScroll.scrollWidth; });
+    const items = [
+      ...hub.pulls.map((p) => ({ n: p.number, kind: '申請書', state: p.state, text: `${p.title}（${p.head} → ${p.base}）${p.reviews.length ? ` レビュー ${p.reviews.length} 件` : ''}` })),
+      ...hub.issues.map((i) => ({ n: i.number, kind: 'Issue', state: i.state, text: i.title })),
+    ].sort((a, b) => b.n - a.n);
+    const word = { open: '開いている', merged: 'マージ済み', closed: '閉じた' };
+    fill(hubLists, items.length ? h('ul', { class: 'hub__list' }, items.map((x) => h('li', {},
+      h('span', { class: 'hub__num' }, `#${x.n}`),
+      h('span', { class: `hub__state is-${x.state}` }, word[x.state]),
+      h('span', {}, `${x.kind}：${x.text}`)))) : null);
   }
 
   function pick(node) {
@@ -158,11 +209,13 @@ export function createBench({ sandbox, onChange, showTab, quick }) {
 
   const right = h('section', { class: 'yard__panel yard__right', id: 'yard-map', role: 'tabpanel', 'aria-labelledby': 'yard-tab-map' },
     where,
+    sync,
     h('div', { class: 'yard__box' },
       h('h2', { class: 'yard__boxtitle' }, '路線図', h('span', { class: 'yard__en' }, 'commit graph')),
       h('div', { class: 'railmap' }, mapScroll),
       detail,
     ),
+    hubBox,
     h('div', { class: 'yard__box' },
       h('h2', { class: 'yard__boxtitle' }, '3つの場所', h('span', { class: 'yard__en' }, 'working tree / index / HEAD')),
       areasBox,

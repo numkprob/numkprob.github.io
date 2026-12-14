@@ -1,7 +1,7 @@
 // ============================================================
 // 指令室（拠点。設計書 4.1・4.9）
 // 章の路線図（クリアした駅に明かり、実地ミッションに合格した駅に銘板）と、メニュー
-// 段階2では、章（0〜3章）・練習場・事故対応・用語カード・運用ルール帳・設定が開く。
+// 段階3では、章（0〜5章）・練習場・事故対応・用語カード・運用ルール帳・設定が開く。
 // ============================================================
 
 import { h, s, formatDateTime } from './dom.js';
@@ -9,7 +9,7 @@ import { shapeIcon } from './icons.js';
 import { chiefBox } from './chief.js';
 import { CHAPTERS, MENU } from '../core/catalog.js';
 import { DATA } from '../core/data.js';
-import { chapterStatus, summary } from '../systems/progress.js';
+import { chapterStatus, summary, PLAYABLE } from '../systems/progress.js';
 import { countDue } from '../../../_shared/srs.js';
 
 export function hqScreen(game) {
@@ -55,7 +55,7 @@ function greeting(state) {
   const parts = [`おかえり。${sum.chapters}章ぶんの線路が開業した。`];
   if (sum.plaques < sum.chapters) parts.push('実地ミッションがまだの章がある。自分の PC でもやってこそ本物だ。');
   if (due) parts.push(`用語カードの復習が ${due} 枚たまっている。`);
-  if (sum.chapters >= 4) parts.push('4章から先は本社（GitHub）とつなぐ工事の最中だ。事故対応で腕を磨いておけ。');
+  if (sum.chapters >= 6) parts.push('6章から先は、君自身の路線網を読み込む工事の最中だ。事故対応で腕を磨いておけ。');
   return parts.join('');
 }
 
@@ -97,7 +97,7 @@ function chapterBoard(state) {
       h('h2', { id: 'board-title', class: 'board__title' }, '章の路線図'),
       h('p', { class: 'board__status' },
         h('span', { class: 'badge badge--ok' }, `開業 ${sum.chapters} / ${n}`),
-        ` 銘板 ${sum.plaques}・事故対応 ${sum.solved} / ${sum.incidents}。4章から先は工事中`),
+        ` 銘板 ${sum.plaques}・事故対応 ${sum.solved} / ${sum.incidents}。${PLAYABLE.length}章から先は工事中`),
     ),
     h('div', { class: 'board__scroll' }, svg),
   );

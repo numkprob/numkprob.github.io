@@ -68,6 +68,7 @@ export function layoutRail(repo) {
       let color;
       if (kind === 'trunk') color = 'main';
       else if (kind === 'lost') color = 'lost';
+      else if (kind === 'remote') color = 'remote';
       else if (!name) color = 'muted';
       else color = LANE_COLORS[(lanes.filter((l) => LANE_COLORS.includes(l.color)).length) % LANE_COLORS.length];
       lanes.push({ name, color, intervals: [] });
@@ -84,6 +85,8 @@ export function layoutRail(repo) {
     .filter((b) => b.name !== trunk && b.name !== repo.head.branch)
     .sort((a, b) => (idx.get(b.hash) ?? 0) - (idx.get(a.hash) ?? 0))
     .forEach((b) => claim(b.hash, b.name, 'branch'));
+  // 追跡ブランチ（本社の札の写し）：fetch しただけの駅にも線を割り当てる
+  for (const r of repo.remotes ?? []) claim(r.hash, r.name, 'remote');
   if (repo.head.detached) claim(repo.head.hash, null, 'detached');
   if (repo.mergeHead) claim(repo.mergeHead, null, 'merge');
   for (const c of [...commits].reverse()) if (!c.lost) claim(c.hash, null, 'other');
@@ -100,6 +103,7 @@ export function layoutRail(repo) {
     for (const b of here.filter((b) => b.name !== repo.head.branch)) labels.push({ kind: 'branch', text: b.name });
     const cur = here.find((b) => b.name === repo.head.branch);
     if (cur) labels.push({ kind: 'branch', text: cur.name, current: true });
+    for (const r of (repo.remotes ?? []).filter((x) => x.hash === c.hash)) labels.push({ kind: 'remote', text: r.name });
     if (repo.head.hash === c.hash) labels.push({ kind: repo.head.detached ? 'detached' : 'head', text: repo.head.detached ? 'HEAD（札なし）' : 'HEAD' });
     if (repo.mergeHead === c.hash) labels.push({ kind: 'merging', text: 'MERGE_HEAD' });
     return labels;
@@ -212,6 +216,11 @@ function size(l, cx) {
  */
 export function renderRailmap(view, { seen = new Set(), selected = null, onPick } = {}) {
   const repo = view.repo;
+  if (repo?.hub === true && !repo.commits.length) {
+    return h('div', { class: 'rail-empty' },
+      h('p', {}, `本社の路線網（${repo.rootDisplay}）はまだ空です。`),
+      h('p', {}, '手元で ', h('span', { class: 'mono' }, 'git push -u origin main'), ' を打つと、駅が届いてここに出ます。'));
+  }
   if (!repo) {
     return h('div', { class: 'rail-empty' },
       h('p', {}, 'まだ路線網（リポジトリ）がありません。'),
@@ -292,6 +301,7 @@ function pill(l, color) {
 
 /** 読み上げ用の説明 */
 function summary(repo) {
+  if (repo.hub === true) return `本社の路線図（${repo.rootDisplay}）。駅 ${repo.commits.length} 個。札：${repo.branches.map((b) => b.name).join('、') || 'なし'}。`;
   const n = repo.commits.filter((c) => !c.lost).length;
   const lost = repo.commits.length - n;
   const head = repo.head.detached ? `HEAD は札なしで駅 ${repo.head.hash?.slice(0, 7)} に` : `HEAD は ${repo.head.branch} に乗っている`;

@@ -10,13 +10,16 @@ import {
 } from './fs.js';
 import {
   GitError, worktree, currentBranch, headCommit, short, branchNames, commitFiles, makeIgnore, worktreeHashes,
-  subject,
+  subject, remoteRefs, remoteNames, remoteUrl, upstreamOf, aheadBehind,
 } from './repo.js';
+import { hubFor, hubView } from './hub.js';
 import * as basic from './commands/basic.js';
 import * as history from './commands/history.js';
 import * as branching from './commands/branch.js';
 import { merge } from './commands/merge.js';
 import * as undo from './commands/undo.js';
+import * as remoteCmds from './commands/remote.js';
+import { gh } from './commands/gh.js';
 
 export const PRACTICE_DIR = `${HOME}/practice`;
 const SANDBOX_VERSION = 1;
@@ -40,11 +43,16 @@ const GIT_COMMANDS = {
   restore: undo.restore,
   reset: undo.reset,
   revert: undo.revert,
+  remote: remoteCmds.remote,
+  clone: remoteCmds.clone,
+  fetch: remoteCmds.fetch,
+  pull: remoteCmds.pull,
+  push: remoteCmds.push,
 };
 
 /** 設計書にあり、あとの段階で使えるようになるコマンド */
 const LATER = {
-  tag: 5, stash: 5, 'cherry-pick': 5, rebase: 5, remote: 3, clone: 3, fetch: 3, pull: 3, push: 3, 'cat-file': 5,
+  tag: 5, stash: 5, 'cherry-pick': 5, rebase: 5, 'cat-file': 5,
 };
 
 export class Sandbox {
@@ -62,6 +70,7 @@ export class Sandbox {
       this.oldpwd = data.oldpwd ?? null;
       this.config = data.config ?? defaultConfig();
       this.history = data.history ?? [];
+      this.hub = data.hub ?? {};
       if (!this.fs.isDir(this.cwd)) this.cwd = HOME;
     } else {
       this.fs = new VirtualFS();
@@ -71,13 +80,14 @@ export class Sandbox {
       this.oldpwd = null;
       this.config = defaultConfig();
       this.history = [];
+      this.hub = {};       // 本社（GitHub）の模型（hub.js）
     }
   }
 
   toJSON() {
     return {
       v: SANDBOX_VERSION, fs: this.fs.toJSON(), repos: this.repos, cwd: this.cwd, oldpwd: this.oldpwd,
-      config: this.config, history: this.history.slice(-100),
+      config: this.config, history: this.history.slice(-100), hub: this.hub,
     };
   }
 
@@ -221,6 +231,7 @@ export class Sandbox {
     const p = (x) => resolvePath(this.cwd, x);
     switch (cmd) {
       case 'git': return this.runGit(args, io);
+      case 'gh': return gh(this.makeCtx(io), args);
       case 'pwd': io.out(this.cwd); return 0;
       case 'cd': {
         let target = args[0] ?? '~';
@@ -465,6 +476,8 @@ export class Sandbox {
       }
     };
     for (const b of branches) walk(b.hash, live);
+    const remotes = remoteRefs(repo).map((r) => ({ name: r.name, hash: r.hash }));
+    for (const r of remotes) walk(r.hash, live);
     if (head) walk(head, live);
     if (repo.mergeHead) walk(repo.mergeHead, live);
     const lost = new Set();
@@ -516,10 +529,34 @@ export class Sandbox {
         // ステージに載せた変更がある（次の git commit で駅が建つ）か、合流の途中
         pending: files.some((f) => f.idxState !== 'same') || !!repo.mergeHead,
         reflog: repo.reflog.slice(-5).reverse(),
+        remotes,
+        upstream: this.upstreamInfo(repo),
+        hub: this.hubOf(repo),
       },
     };
   }
 }
+
+/** 図のための補い（Sandbox のメソッドにする） */
+Sandbox.prototype.hubOf = function hubOf(repo) {
+  const names = remoteNames(repo);
+  const name = names.includes('origin') ? 'origin' : names[0];
+  const h = name ? hubFor(this, remoteUrl(repo, name)) : null;
+  if (h) return { remote: name, ...hubView(h) };
+  // まだ登録していないが、本社に路線網が1つだけある（gh repo create の直後）
+  const all = Object.values(this.hub ?? {});
+  return !name && all.length === 1 ? { remote: null, ...hubView(all[0]) } : null;
+};
+
+/** 今のブランチの上流と、進み・遅れ（追跡ブランチと比べる。fetch しないと新しくならない） */
+Sandbox.prototype.upstreamInfo = function upstreamInfo(repo) {
+  const up = upstreamOf(repo, currentBranch(repo));
+  if (!up) return null;
+  const theirs = repo.refs[up.ref];
+  const ours = headCommit(repo);
+  if (!theirs || !ours) return { name: up.name, gone: !theirs, ahead: 0, behind: 0 };
+  return { name: up.name, gone: false, ...aheadBehind(repo, ours, theirs) };
+};
 
 function defaultConfig() {
   // 練習場の名前とメール。メールは example.com（例に使うための、実在しない宛先）
@@ -581,7 +618,9 @@ function helpLines() {
     c.bold('Git'),
     '  git init / status / add / rm / commit / log / diff / show',
     '  git branch / switch / checkout / merge / restore / reset / revert / reflog',
+    '  git remote / clone / fetch / pull / push',
     '  git config / hash-object      （git help でくわしく）',
+    '  gh repo / issue / pr          GitHub の画面の操作の代わり（gh でくわしく）',
     '',
     c.bold('ファイルとフォルダ'),
     '  pwd              今いるフォルダを表示',
@@ -620,5 +659,11 @@ function gitHelpLines() {
     '   switch     乗り換える（-c で札を作って乗る）',
     '   checkout   昔からある乗り換えのコマンド',
     '   merge      合流（--abort で取りやめ）',
+    c.bold('本社とやりとりする（4章）'),
+    '   remote     本社の登録（-v で一覧、add origin URL で登録）',
+    '   clone      本社の路線網を丸ごと写して、支社を開く',
+    '   fetch      本社の様子を取り寄せる（origin/main が新しくなる。手元の札は動かない）',
+    '   pull       取り寄せて、今の札に合わせる（fetch ＋ merge）',
+    '   push       手元の駅を本社に届ける（-u で上流を覚える）',
   ];
 }

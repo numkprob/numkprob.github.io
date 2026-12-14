@@ -1,6 +1,6 @@
 # Branch Line（分岐線）設計書 — Git と GitHub を学ぶ路線図のゲーム
 
-版：v0.4（2026-12-13）
+版：v0.5（2026-12-14）
 状態：全体構想。章ごとの細かい問題は、その章を実装するときにこの文書へ書き足す。
 
 ---
@@ -126,6 +126,9 @@
 - **段階1でできたこと**：init・config・status（-s）・add・rm・commit（-a・--amend）・log（--oneline・--graph・--all）・show・diff（--staged・--stat）・restore（--staged）・switch・checkout（ファイルの取り出し、HEAD を札から外す）・branch（作成・-d・-m）・merge（早送り・3方向・衝突・--abort・--no-ff）・reset（soft・mixed・hard）・reflog・hash-object。シェルは cd・ls・cat・echo（`>`・`>>`）・touch・mkdir・rm・mv・`&&`・edit（エディタを開く）・help・clear。.gitignore も読む。残りのコマンドは「段階N で使えるようになる」と答える。
 - 模型の状態（オブジェクト・参照・HEAD・インデックス・reflog と仮のファイル）はそのまま JSON にしてセーブできる形にしてある。
 - **段階2で足したこと**：revert（`--no-edit`・`-n`・`--abort` など）。合流の駅を revert するとき（`-m` が要る）と、revert が衝突するときは、模型では扱わず「何も変えていません」と答える。
+- **段階3で足したこと**：本社（GitHub の模型）。`remote`（add・-v・remove・rename・get-url・set-url・show・prune）・`clone`・`fetch`（--prune・--all）・`pull`（早送り・`--no-rebase` の合流・`--ff-only`。分かれていて合わせ方が決まっていなければ本物と同じく止まる。`--rebase` は段階5）・`push`（-u・-d・--force・--force-with-lease・`src:dst`。fetch first と non-fast-forward の拒否、上流がないときの fatal、保護された札への GH006）。追跡ブランチ（origin/main・origin/HEAD）と上流を、status・`status -sb`・`branch -vv`・`branch -a/-r`・log の札に出す。`switch 札` で本社の札から手元の札を作る（DWIM）。
+- **GitHub の画面の操作は gh コマンドで表す**（段階3で作者が決定）：`gh repo create`・`gh issue create/list/view/close`・`gh pr create/list/view/review/merge/close`。説明には本物の画面のボタンの名前（New repository・Compare & pull request・Merge pull request・Delete branch など）を並べて書く。マージは `--merge`（合流駅「Merge pull request #N from …」）と `--squash`（「題名 (#N)」）。Issue と申請書は本物と同じ通し番号で、説明の `Closes #N` でマージ時に Issue が閉じる。自分の申請書は承認できない（本物と同じ）。同僚・指令長のレビューや、本社の画面での直接の編集は、場面の準備（`{ "hub": … }` の手順）で起こす。
+- 本社は URL（`https://github.com/trainee/名前.git`・`git@github.com:…`）で見分け、HTTPS と SSH は同じ本社とみなす。github.com 以外は「Could not resolve host」。作業台の右に本社の路線図と Issue・申請書の一覧を出し、手元との差（進んでいる・遅れている）を1行で示す。
 
 ### 4.4 実地ミッションの判定
 ゲームに鍵・トークン（GitHub に入るための合言葉）・パスワードは一切入れない。判定は次の三つで行う。
@@ -133,6 +136,8 @@
 2. **公開 API**：公開した練習用リポジトリは、GitHub の公開 API（鍵なしで誰でも読める窓口）からブランチ・Issue・プルリクエスト・Pages の状態を読んで判定する（1時間に60回までの制限に気をつける）。
 3. **路線網の読み取り**：6章以降は、道具（4.6）の出力を読み込んで判定する。
 - **貼り付けの扱い**（段階2で決定）：貼った文字はセーブしない。判定の結果と、そこから分かった事実（例：メールが公開用か、既定のブランチ名、合流駅の数）だけを残す。名前やメールアドレスそのものは残さない。鍵らしい文字列があれば判定せずに止め、欄を空にする（4.8）。
+- 4〜5章の判定（段階3）：4章＝`git remote -v` と `git log --oneline -5` を続けて貼る（origin が github.com を指す・別のフォルダで建てた「支社2から」の駅が届いている。残すのは HTTPS か SSH かだけで、ユーザー名と URL は残さない）、5章＝`git log --oneline --graph -5`（「Merge pull request #N」か「… (#N)」の駅が手元の main にある）。
+- **公開 API の判定**（段階3で作者が決定：練習用リポジトリ branchline-practice は公開にする）：貼り付けのかわりに「ユーザー名/branchline-practice」か URL を入れて押すと、GitHub の公開 API を読む。4章＝リポジトリの情報と既定のブランチのコミット（公開・既定のブランチ名・「支社2から」の駅）、5章＝閉じた申請書と Issue（マージした申請書・閉じた Issue・`Closes` で結ばれているか）。1回の判定で2回読む。押したときだけ読み、鍵は送らず（`credentials: 'omit'`）、同じものは1分間覚えて読み直さない。見つからない（名前違いか非公開）・上限（あと何分）・つながらない を言い分け、残りの回数を見せる。入れた名前は保存しない。貼り付けと公開 API のどちらで合格してもよい。
 - 0〜3章の判定：0章＝`git config --global --list`（名前・メール・既定のブランチ名。メールが公開用でない、既定のブランチ名が main でないときは、合格にしたうえで直し方を見せる）、1章＝`git log --oneline`（駅が5つ以上）、2章＝`git reflog`（reset で離れた駅に、あとで戻っている）、3章＝`git log --oneline --graph --all`（合流駅がある）。
 
 ### 4.5 事故対応
@@ -140,6 +145,7 @@
 - 正解は一つとは限らない。終わったあとに「ほかのやり方」と「どれが安全か」を見せる。
 - 本物の環境で同じことが起きたときの手順書を、運用ルール帳（4.7）に集める。
 - 段階2の6問：札なし運行のまま駅を建てた、main に直接建ててしまった、合流前の札を消してしまった、合流の途中で止まっている、reset --hard で駅を消してしまった、鍵のファイルを駅に入れてしまった（中身は作り物の `.env`）。打った手数を数え、いちばん少ない手数を残す。
+- 段階3の4問：push したら断られた（`--force` はやってはいけない例として見せる）、pull したら衝突した、「has no upstream branch」と言われた、本社にない札が残っている（pull → fetch --prune → branch -d）。
 
 ### 4.6 自分の路線網（環境の地図）
 - **読み取りの道具** `tools/git-map.py`（Python の標準ライブラリだけ。PC でも研究室の計算機でも動く）。
@@ -223,7 +229,7 @@
   - `_shared` を直すときは、使っている全部のゲームのテスト（`npm test`）を通す。
 - ハッシュの計算はブラウザの SubtleCrypto（SHA-1）を使う。
 
-### 6.2 フォルダ構成（段階2の時点）
+### 6.2 フォルダ構成（段階3の時点）
 ```
 games/_shared/      … 通天塔と共有する部品：save.js・sound.js・srs.js
 games/branchline/
@@ -233,10 +239,11 @@ games/branchline/
     main.js
     git/          … 模型の Git：objects.js（blob・tree・commit とハッシュ）、repo.js（参照・HEAD・インデックス・状態）、
                     fs.js（仮のファイル）、textdiff.js（行の差分と3方向の合流）、graph.js（log --graph）、ansi.js（色）、
-                    shell.js（コマンドの読み取りとシェル）、commands/（basic・history・branch・merge・undo・common）、
-                    remote.js（本社、段階3）
+                    shell.js（コマンドの読み取りとシェル）、commands/（basic・history・branch・merge・undo・common・
+                    remote（remote・clone・fetch・pull・push、段階3）・gh（GitHub の画面の操作、段階3））、
+                    hub.js（本社＝GitHub の模型：本社のリポジトリ・Issue・申請書・マージ・保護、段階3）
     core/         … state.js（セーブの形）、catalog.js（指令室のメニュー）、data.js（data/ の JSON を読み込む）、sfx.js
-    systems/      … mission.js（場面の準備と目標の判定）、realcheck.js（貼り付けの判定と鍵の検出）、progress.js（章の進み具合）、
+    systems/      … mission.js（場面の準備と目標の判定）、realcheck.js（貼り付けの判定と鍵の検出）、hubapi.js（公開 API の判定、段階3）、progress.js（章の進み具合）、
                     glossary.js（用語カードの問題）、rulebook.js（運用ルール帳の書き出し）、
                     netmap.js（路線網の読み込みと診断、段階4）
     ui/           … terminal.js、editor.js、railmap.js（路線図の SVG）、areas.js（3つの場所）、
@@ -321,7 +328,6 @@ tests/branchline/  … 模型の Git・判定・診断のテスト
 
 ## 9. まだ決まっていないこと
 
-- 練習用リポジトリを公開にするか（公開なら公開 API で判定できる。中身は練習用のファイルだけにする）。
 - GitHub へのログイン方式を、全部の計算機で SSH にそろえるか、HTTPS のままにするか（6章で作者が決める）。
 - 段階4（路線網）を前倒しするか。
 
@@ -333,3 +339,4 @@ tests/branchline/  … 模型の Git・判定・診断のテスト
 - v0.2（2026-12-13）：段階0。通天塔と共有する部品は `games/_shared/` に置くことに決定（6.1）。
 - v0.3（2026-12-13）：段階1。指令室に「練習場」を追加（4.1）。路線図と3つの場所の描き方を決定（4.2）。模型でできるコマンドを記録（4.3）。フォルダ構成を実際に合わせた（6.2）。
 - v0.4（2026-12-13）：段階2。日本語の名前「分岐線」と、指令長（名前なし・記号の絵）を確定（2.1、9章から外した）。0〜3章の名前を確定（3）。章を場面の列にし、`setup`・`carry`・目標の種類を決めた（4.2）。revert を模型に追加（4.3）。貼り付けた文字は保存せず事実だけ残すことにした（4.4）。事故対応6問（4.5）・運用ルール帳の形（4.7）・用語カードの形（3）。`srs.js` を `_shared` に入れた（6.1）。フォルダ構成とデータの形を実際に合わせた（6.2・6.3）。
+- v0.5（2026-12-14）：段階3。本社（GitHub の模型）と remote・clone・fetch・pull・push・追跡ブランチを模型に追加（4.3）。GitHub の画面の操作は gh コマンドで表すことに決定（4.3）。練習用リポジトリは公開にすると決め、9章から外した。4〜5章の貼り付けの判定と公開 API の判定（4.4）。事故対応を4問足した（4.5）。フォルダ構成を実際に合わせた（6.2）。

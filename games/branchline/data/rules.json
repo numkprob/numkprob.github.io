@@ -98,6 +98,106 @@
       "suggest": { "research": "keep-exp", "dev": "soon" }
     },
     {
+      "id": "remote-home",
+      "ch": "ch4",
+      "title": "本社（リモート）の置き場所",
+      "question": "プロジェクトの本社をどこに置く？",
+      "options": [
+        { "id": "github-private", "text": "GitHub に非公開（Private）で置く" },
+        { "id": "github-public", "text": "GitHub に公開（Public）で置く" },
+        { "id": "per-project", "text": "プロジェクトごとに決め、README の一番上に書いておく" }
+      ],
+      "suggest": { "research": "github-private", "dev": "github-public" }
+    },
+    {
+      "id": "sync-routine",
+      "ch": "ch4",
+      "title": "同期の型",
+      "multi": true,
+      "question": "本社と同期するのはいつ？（いくつでも）",
+      "options": [
+        { "id": "pull-before", "text": "作業を始める前に git pull" },
+        { "id": "push-after", "text": "作業を終えるときに git push" },
+        { "id": "push-each", "text": "駅を建てるたびに git push" },
+        { "id": "fetch-check", "text": "迷ったら git fetch して git status で差を見る" }
+      ],
+      "suggest": { "research": ["pull-before", "push-after", "fetch-check"], "dev": ["pull-before", "push-each", "fetch-check"] }
+    },
+    {
+      "id": "pull-style",
+      "ch": "ch4",
+      "title": "pull の合わせ方",
+      "question": "手元と本社が分かれていたら、pull でどう合わせる？",
+      "options": [
+        { "id": "merge", "text": "合流駅を建てる（git config --global pull.rebase false）" },
+        { "id": "ff-only", "text": "早送りできるときだけ（git config --global pull.ff only）。分かれていたら自分で考える" },
+        { "id": "rebase", "text": "手元の駅を付け替える（pull.rebase true。8章のあとで）" }
+      ],
+      "suggest": { "research": "merge", "dev": "merge" }
+    },
+    {
+      "id": "no-force",
+      "ch": "ch4",
+      "title": "強制 push の決まり",
+      "question": "git push --force をいつ使う？",
+      "options": [
+        { "id": "never", "text": "使わない。断られたら取り込んでから送る" },
+        { "id": "own-branch", "text": "自分ひとりの作業用の札でだけ、--force-with-lease を使う" },
+        { "id": "ask", "text": "共有している札では、必ず相手に聞いてから" }
+      ],
+      "suggest": { "research": "never", "dev": "own-branch" }
+    },
+    {
+      "id": "pr-use",
+      "ch": "ch5",
+      "title": "申請書（プルリクエスト）の使い方",
+      "question": "main に変更を入れるとき、申請書を使う？",
+      "options": [
+        { "id": "always", "text": "いつも作業用の札 → 申請書 → マージ（ひとりでも）" },
+        { "id": "shared", "text": "人と共有しているリポジトリだけ申請書を通す。ひとりなら main に直接" },
+        { "id": "big", "text": "大きな変更だけ申請書にする" }
+      ],
+      "suggest": { "research": "shared", "dev": "always" }
+    },
+    {
+      "id": "merge-method",
+      "ch": "ch5",
+      "title": "申請書のつなぎ方",
+      "question": "申請書をマージするとき、どの形にする？",
+      "options": [
+        { "id": "merge", "text": "合流駅を建てる（Create a merge commit）。札の駅がそのまま残る" },
+        { "id": "squash", "text": "1つの駅にまとめる（Squash and merge）。main が一列で読みやすい" }
+      ],
+      "suggest": { "research": "merge", "dev": "squash" }
+    },
+    {
+      "id": "issue-use",
+      "ch": "ch5",
+      "title": "Issue の使い方",
+      "question": "Issue に何を書く？",
+      "options": [
+        { "id": "todo", "text": "やること・困りごと・思いつきを全部 Issue にし、申請書から Closes で閉じる" },
+        { "id": "bugs", "text": "不具合だけ Issue にする" },
+        { "id": "none", "text": "使わない（やることは別の道具で管理する）" }
+      ],
+      "suggest": { "research": "todo", "dev": "todo" }
+    },
+    {
+      "id": "readme-items",
+      "ch": "ch5",
+      "title": "README に書くこと",
+      "multi": true,
+      "question": "README に必ず書くものは？（いくつでも）",
+      "options": [
+        { "id": "what", "text": "何か（1〜2行の説明）" },
+        { "id": "how", "text": "動かし方（入れるもの・実行のコマンド）" },
+        { "id": "data", "text": "Git に入れていないもの（データ・学習済みモデル）の置き場所" },
+        { "id": "results", "text": "結果を出した駅（タグ・ハッシュ）" },
+        { "id": "license", "text": "ライセンス（使ってよい条件）" }
+      ],
+      "suggest": { "research": ["what", "how", "data", "results"], "dev": ["what", "how", "license"] }
+    },
+    {
       "id": "first-move", "ch": "incidents", "title": "困ったときの最初の一手", "multi": true,
       "question": "おかしなことになったら、まず何をする？（いくつでも）",
       "options": [

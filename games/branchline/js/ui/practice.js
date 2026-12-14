@@ -1,5 +1,5 @@
 // ============================================================
-// 練習場（段階1）：自由にコマンドを打って、路線図と3つの場所の動きを確かめる画面
+// 練習場（段階1。段階3で本社の例を足した）：自由にコマンドを打って、路線図と3つの場所の動きを確かめる画面
 //   左：使い方と早見表　中央と右：作業台（bench.js。ターミナル・エディタ・路線図・3つの場所）
 //   スマホ幅では、上のタブで切り替える。
 // 練習場の中身（ファイル・リポジトリ・打ったコマンド）は、セーブ（state.practice）に入る。
@@ -69,6 +69,22 @@ export function practiceScreen(game) {
         cmd('git branch -d feature', '札を外す'),
       ),
       h('p', { class: 'guide__lead' }, '衝突させるには：main と feature で、同じファイルの同じ行を別々に書き換えてから merge します。'),
+    ),
+    h('details', { class: 'guide__sec' },
+      h('summary', { class: 'guide__title' }, '本社と申請書', h('span', { class: 'guide__ch' }, '4〜5章')),
+      h('p', { class: 'guide__lead' }, '本社（GitHub）は模型です。本物にはつながりません。'),
+      h('ol', { class: 'cmds' },
+        cmd('gh repo create practice --public', '本社に路線網を作る'),
+        cmd('git remote add origin https://github.com/trainee/practice.git', '本社を登録'),
+        cmd('git push -u origin main', '最初の push'),
+        cmd('git clone https://github.com/trainee/practice.git ~/lab', '別の支社を開く'),
+        cmd('git fetch', '本社の様子を取り寄せる'),
+        cmd('git pull', '取り寄せて合わせる'),
+        cmd('git status -sb', '本社との差（ahead・behind）'),
+        cmd('gh issue create --title "困りごと" --body "説明"', 'Issue を出す'),
+        cmd('gh pr create --title "題名" --body "Closes #1"', '申請書を出す'),
+        cmd('gh pr merge --merge --delete-branch', '申請書をマージ'),
+      ),
     ),
     h('section', { class: 'guide__sec' },
       h('h2', { class: 'guide__title' }, '路線図の読み方'),

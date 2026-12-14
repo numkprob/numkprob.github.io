@@ -5,6 +5,7 @@
 // 場面（scene）の準備：
 //   setup：何もない PC から、その場面の始まりの様子を作る手順（コマンドの文字列か { write, text }）
 //   carry：前の場面から続けて来たとき、プレイヤーの PC にそのまま足す手順（失敗したら setup で作り直す）
+//   手順は、コマンドの文字列・{ write, text }・{ cd }・{ hub: … }（本社での出来事。hub.js の applyHubStep）
 //   marks：場面の始まりに覚えておくコミット（{ 名前: "main" } など。目標の markReachable で使う）
 //
 // 目標（goal）の形：{ type: '…', label: '画面に出す文', …種類ごとの値 }
@@ -15,8 +16,11 @@ import { Sandbox, PRACTICE_DIR } from '../git/shell.js';
 import { resolvePath } from '../git/fs.js';
 import {
   computeStatus, worktree, headCommit, currentBranch, resolveRev, ancestors, isAncestor, commitFiles,
-  makeIgnore, subject, branchNames,
+  makeIgnore, subject, branchNames, remoteUrl, upstreamOf, remoteNames,
 } from '../git/repo.js';
+import {
+  applyHubStep, hubFor, hubBranch, parseHubUrl,
+} from '../git/hub.js';
 
 // ------------------------------------------------------------
 // 場面の準備
@@ -32,11 +36,14 @@ export async function applySteps(sb, steps = []) {
     for (const step of steps) {
       if (typeof step === 'string') {
         const r = await sb.exec(step);
-        if (r.code !== 0 && !step.startsWith('git merge')) return { ok: false, step, lines: r.lines };
+        // 合流や pull の衝突は、場面の始まりの様子として作ることがある
+        if (r.code !== 0 && !/^git (merge|pull)\b/.test(step)) return { ok: false, step, lines: r.lines };
       } else if (step.write !== undefined) {
         sb.fs.writeDeep(resolvePath(sb.cwd, step.write), step.text ?? '');
       } else if (step.cd !== undefined) {
         sb.cwd = resolvePath(sb.cwd, step.cd);
+      } else if (step.hub !== undefined) {
+        if (!(await applyHubStep(sb, step))) return { ok: false, step };
       }
     }
     return { ok: true };
@@ -106,13 +113,17 @@ export function noteCommand(goals, line, code, sticky) {
  * @returns {Promise<boolean[]>}
  */
 export async function checkGoals(sb, goals = [], { sticky = {}, marks = {} } = {}) {
-  const env = makeEnv(sb, marks);
+  const envs = new Map();
   const out = [];
   for (let k = 0; k < goals.length; k++) {
     const g = goals[k];
     if (g.type === 'ran') { out.push(!!sticky[k]); continue; }
     const fn = CHECKS[g.type];
     if (!fn) throw new Error(`目標の種類 ${g.type} がありません`);
+    // at：判定するリポジトリ（~/lab など）。なければ練習場
+    const at = g.at ?? '';
+    if (!envs.has(at)) envs.set(at, makeEnv(sb, marks, at));
+    const env = envs.get(at);
     try {
       out.push(!!(await fn(env, g)));
     } catch {
@@ -124,13 +135,27 @@ export async function checkGoals(sb, goals = [], { sticky = {}, marks = {} } = {
 
 export const allMet = (results) => results.length > 0 && results.every(Boolean);
 
-function makeEnv(sb, marks) {
-  const repo = mainRepo(sb);
+const home = (p) => resolvePath('/', p.replace(/^~/, '/home/trainee'));
+
+function makeEnv(sb, marks, at = '') {
+  const repo = at ? sb.repos[home(at)] ?? null : mainRepo(sb);
   let status = null;
   return {
     sb,
     repo,
     marks,
+    /** 判定に使う本社：goal.hub（'trainee/practice'）か、リポジトリの origin か、ただ1つの本社 */
+    hub(g = {}) {
+      if (g.hub) return sb.hub[g.hub.toLowerCase()] ?? null;
+      if (repo) {
+        const names = remoteNames(repo);
+        const name = names.includes('origin') ? 'origin' : names[0];
+        const h = name ? hubFor(sb, remoteUrl(repo, name)) : null;
+        if (h) return h;
+      }
+      const all = Object.values(sb.hub ?? {});
+      return all.length === 1 ? all[0] : null;
+    },
     async status() {
       if (!repo) return null;
       if (!status) status = await computeStatus(repo, worktree(sb.fs, repo, Object.keys(sb.repos)));
@@ -246,6 +271,68 @@ const CHECKS = {
   markReachable: ({ repo, marks }, g) => !!repo && !!marks[g.mark] && reachable(repo, g.branch).has(marks[g.mark]),
   // 場面の始まりに覚えた駅から、branch が動いた
   markMoved: ({ repo, marks }, g) => !!repo && resolveRev(repo, g.branch) !== marks[g.mark],
+
+  // ---------- 本社（4〜5章） ----------
+  // 本社が登録されている（url を書けば、その本社を指している）
+  remote: ({ repo }, g) => {
+    const url = repo ? remoteUrl(repo, g.name ?? 'origin') : null;
+    if (!url) return false;
+    if (!g.url) return true;
+    const a = parseHubUrl(url);
+    const b = parseHubUrl(g.url);
+    return !!a && !!b && a.key === b.key;
+  },
+  // 本社に路線網がある（gh repo create したか）
+  hubRepo: ({ sb }, g) => !!sb.hub?.[g.hub.toLowerCase()],
+  // 札の上流が決まっている（branch.main.remote と merge）
+  upstream: ({ repo }, g) => !!repo && upstreamOf(repo, g.branch)?.name === g.value,
+  // 本社の札がある／ない
+  hubBranch: (env, g) => {
+    const h = env.hub(g);
+    return !!h && (g.exists === false ? !hubBranch(h, g.name) : !!hubBranch(h, g.name));
+  },
+  // 手元の札と本社の札が同じ駅（push も pull も済んでいる）
+  hubSame: (env, g) => {
+    const h = env.hub(g);
+    const { repo } = env;
+    const local = repo ? resolveRev(repo, g.local ?? g.branch) : null;
+    return !!h && !!local && hubBranch(h, g.branch) === local;
+  },
+  // 本社の札からたどれる駅に、そのメッセージの駅がある
+  hubSubject: (env, g) => {
+    const h = env.hub(g);
+    const tip = h ? hubBranch(h, g.branch) : null;
+    return !!tip && [...ancestors(h.repo, tip)].some((x) => new RegExp(g.re).test(subject(h.repo.objects[x].message)));
+  },
+  // 本社の札の先頭の駅のファイルに、その文字がある
+  hubFileHas: (env, g) => {
+    const h = env.hub(g);
+    const tip = h ? hubBranch(h, g.branch) : null;
+    return !!tip && (text(h.repo, commitFiles(h.repo, tip), g.path) ?? '').includes(g.text);
+  },
+  // 追跡ブランチ（origin/main）がある／ない。same：本社の札と同じ駅（fetch 済み）
+  tracking: (env, g) => {
+    const { repo } = env;
+    if (!repo) return false;
+    const hash = repo.refs[`refs/remotes/${g.ref}`];
+    if (g.exists === false) return !hash;
+    if (!hash) return false;
+    if (!g.same) return true;
+    const h = env.hub(g);
+    return !!h && hubBranch(h, g.ref.slice(g.ref.indexOf('/') + 1)) === hash;
+  },
+  // Issue（state：open・closed）が min 件以上
+  hubIssue: (env, g) => {
+    const h = env.hub(g);
+    return !!h && h.issues.filter((i) => (!g.state || i.state === g.state) && (!g.re || new RegExp(g.re).test(i.title))).length >= (g.min ?? 1);
+  },
+  // プルリクエスト（state：open・merged・closed。head で札を指定。closes：説明で閉じる Issue を書いた）
+  hubPull: (env, g) => {
+    const h = env.hub(g);
+    return !!h && h.pulls.some((p) => (!g.state || p.state === g.state) && (!g.head || p.head === g.head)
+      && (!g.closes || /\b(close[sd]?|fix(e[sd])?|resolve[sd]?)\s*:?\s+#\d+/i.test(`${p.title}\n${p.body}`))
+      && (!g.method || p.method === g.method));
+  },
 };
 
 export const GOAL_TYPES = ['ran', ...Object.keys(CHECKS)];

@@ -10,7 +10,10 @@ export const c = {
   green: wrap('32'),
   yellow: wrap('33'),
   blue: wrap('34'),
+  magenta: wrap('35'),
   cyan: wrap('36'),
+  dim: wrap('2'),
+  boldRed: wrap('1;31'),
   bold: wrap('1'),
   boldGreen: wrap('1;32'),
   boldCyan: wrap('1;36'),
@@ -22,7 +25,7 @@ export function stripAnsi(text) {
   return text.replace(/\x1b\[[0-9;]*m/g, '');
 }
 
-const CLASS = { 1: 'b', 31: 'red', 32: 'green', 33: 'yellow', 34: 'blue', 36: 'cyan' };
+const CLASS = { 1: 'b', 2: 'dim', 31: 'red', 32: 'green', 33: 'yellow', 34: 'blue', 35: 'magenta', 36: 'cyan' };
 
 /**
  * 色の印を読んで、[{ text, cls: ['red', 'b'] }] の並びにする（画面で使う）

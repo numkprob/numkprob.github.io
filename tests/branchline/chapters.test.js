@@ -13,7 +13,7 @@ import { START } from './helpers.js';
 
 const DATA = resolve(import.meta.dirname, '../../games/branchline/data');
 const load = (p) => JSON.parse(readFileSync(resolve(DATA, p), 'utf8'));
-const CHAPTERS = ['ch0', 'ch1', 'ch2', 'ch3'].map((id) => load(`chapters/${id}.json`));
+const CHAPTERS = ['ch0', 'ch1', 'ch2', 'ch3', 'ch4', 'ch5'].map((id) => load(`chapters/${id}.json`));
 const GLOSSARY = load('glossary.json');
 const INCIDENTS = load('incidents.json');
 const RULES = load('rules.json');
@@ -127,7 +127,7 @@ test('用語カード：ID が重ならず、章と意味がある。コマン�
   for (const t of GLOSSARY.terms) {
     assert.ok(!ids.has(t.id), t.id);
     ids.add(t.id);
-    assert.ok(['ch0', 'ch1', 'ch2', 'ch3'].includes(t.ch) && t.term && t.meaning && t.rail, t.id);
+    assert.ok(['ch0', 'ch1', 'ch2', 'ch3', 'ch4', 'ch5'].includes(t.ch) && t.term && t.meaning && t.rail, t.id);
     if (t.cmd) assert.ok(t.task, `${t.id} に task`);
     assert.ok(CHAPTERS.find((c) => c.id === t.ch).terms.includes(t.id), `${t.id} は ${t.ch} の terms に入っている`);
   }
@@ -135,7 +135,7 @@ test('用語カード：ID が重ならず、章と意味がある。コマン�
 
 test('運用ルール帳：項目の章が実在し、おすすめが選択肢の中にある', () => {
   for (const r of RULES.rules) {
-    assert.ok(['ch0', 'ch1', 'ch2', 'ch3', 'incidents'].includes(r.ch), r.id);
+    assert.ok(['ch0', 'ch1', 'ch2', 'ch3', 'ch4', 'ch5', 'incidents'].includes(r.ch), r.id);
     const ids = r.options.map((o) => o.id);
     for (const book of RULES.books) {
       const s = r.suggest[book.id];

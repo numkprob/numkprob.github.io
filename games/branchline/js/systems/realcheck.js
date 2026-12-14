@@ -238,12 +238,111 @@ export function checkMerge(text) {
   return { pass: merges > 0, recognized: commits.length, items, facts: { merges } };
 }
 
+// ------------------------------------------------------------
+// git remote -v（4章）
+// ------------------------------------------------------------
+
+/**
+ * remote -v の行を読む：origin<TAB>https://github.com/x/y.git (fetch)
+ * @returns {{ name, url, kind: 'fetch'|'push' }[]}
+ */
+export function parseRemotes(text) {
+  const out = [];
+  for (const line of cleanLines(text)) {
+    if (isPromptLine(line)) continue;
+    const m = line.match(/^\s*([A-Za-z0-9._-]+)\s+(\S+)\s+\((fetch|push)\)\s*$/);
+    if (m) out.push({ name: m[1], url: m[2], kind: m[3] });
+  }
+  return out;
+}
+
+/** GitHub の URL から { owner, repo, protocol }（github.com でなければ null） */
+export function parseGithubUrl(url) {
+  const m = String(url ?? '').trim().match(
+    /^(?:(https?):\/\/(?:[^@/\s]+@)?github\.com\/|(git)@github\.com:|(ssh):\/\/git@github\.com\/)([A-Za-z0-9-]{1,39})\/([A-Za-z0-9._-]{1,100}?)(?:\.git)?\/?$/,
+  );
+  if (!m) return null;
+  return { owner: m[4], repo: m[5], protocol: m[1] ? 'https' : 'ssh' };
+}
+
+/**
+ * 4章：本社に上げて、別のフォルダとの往復ができた。
+ * 貼るもの：git remote -v と git log --oneline -5 の出力（続けて）
+ * 合格：origin が github.com を指している・「支社2から」の駅が手元にある。
+ */
+export function checkRoundTrip(text) {
+  const remotes = parseRemotes(text);
+  const commits = parseOneline(text);
+  const items = [];
+  const origin = remotes.find((r) => r.name === 'origin') ?? remotes[0];
+  const gh = origin ? parseGithubUrl(origin.url) : null;
+  if (!remotes.length) {
+    items.push({ level: 'ng', text: '本社の登録（origin … (fetch)・(push) の行）が見つかりません。git remote -v の出力も貼ってください。' });
+  } else if (!gh) {
+    items.push({ level: 'ng', text: `本社 ${origin.name} が GitHub（github.com）を指していません。`, fix: 'git remote set-url origin https://github.com/あなたのユーザー名/branchline-practice.git' });
+  } else {
+    items.push({ level: 'ok', text: `本社 ${origin.name} は GitHub を ${gh.protocol === 'https' ? 'HTTPS' : 'SSH'} で指しています。` });
+    if (!/^branchline-practice$/i.test(gh.repo)) items.push({ level: 'warn', text: 'リポジトリの名前が branchline-practice ではありません。練習用のリポジトリか、もう一度確かめてください。' });
+  }
+  const trip = commits.find((c) => /支社2から/.test(c.subject));
+  if (trip) items.push({ level: 'ok', text: '別のフォルダで建てた「支社2から」の駅が、元のフォルダまで届いています。往復成功です。' });
+  else if (commits.length) items.push({ level: 'ng', text: '「支社2から：往復の確認」の駅が見つかりません。clone したフォルダで駅を建てて push し、元のフォルダで git pull してから貼ってください。' });
+  else items.push({ level: 'ng', text: 'コミットの行が見つかりません。git log --oneline -5 の出力も続けて貼ってください。' });
+  const head = commits.find((c) => c.refs.some((r) => r.startsWith('HEAD')));
+  if (head) {
+    const synced = head.refs.some((r) => /^origin\/(main|master)$/.test(r));
+    items.push(synced
+      ? { level: 'ok', text: '手元の main と本社の写し origin/main が同じ駅です。' }
+      : { level: 'warn', text: '手元の駅と origin/main がずれています。git push か git pull がまだかもしれません。git status で確かめてみよう。' });
+  }
+  return {
+    pass: !!gh && !!trip,
+    recognized: remotes.length + commits.length,
+    items,
+    facts: { protocol: gh?.protocol ?? null, roundTrip: !!trip },
+    // 公開 API で確かめるときの入力の補い（画面の中だけで使い、保存しない）
+    repoRef: gh ? `${gh.owner}/${gh.repo}` : null,
+  };
+}
+
+// ------------------------------------------------------------
+// git log --oneline --graph -5（5章）
+// ------------------------------------------------------------
+
+/** 5章：申請書（プルリクエスト）をマージした駅が、手元の main に来ている */
+export function checkPullRequest(text) {
+  const commits = parseOneline(text);
+  const items = [];
+  const merged = commits.find((c) => /^Merge pull request #\d+ from /.test(c.subject));
+  const squashed = commits.find((c) => /\(#\d+\)$/.test(c.subject));
+  const hit = merged ?? squashed;
+  if (hit) {
+    const num = hit.subject.match(/#(\d+)/)[1];
+    items.push({ level: 'ok', text: `申請書 #${num} を${merged ? 'マージした合流駅' : 'まとめて（Squash）マージした駅'}が、手元にあります。` });
+  } else if (commits.length) {
+    items.push({ level: 'ng', text: '申請書をマージした駅（「Merge pull request #…」）が見つかりません。GitHub でマージしたあと、手元で git switch main と git pull をしてから貼ってください。' });
+  } else {
+    items.push({ level: 'ng', text: 'コミットの行が見つかりません。git log --oneline --graph -5 の出力をそのまま貼ってください。' });
+  }
+  const head = commits.find((c) => c.refs.some((r) => r.startsWith('HEAD')));
+  if (head) {
+    const on = head.refs[0].replace(/^HEAD -> /, '');
+    if (on !== 'main' && on !== 'master') items.push({ level: 'warn', text: `列車（HEAD）が ${on} に乗っています。片付けのときは git switch main に戻ろう。` });
+    if (hit && !head.refs.some((r) => /^origin\/(main|master)$/.test(r))) items.push({ level: 'warn', text: '手元の main と origin/main がずれています。git pull がまだかもしれません。' });
+  }
+  const stale = commits.flatMap((c) => c.refs).filter((r) => /^origin\/(?!main$|master$|HEAD$)/.test(r));
+  if (stale.length) items.push({ level: 'warn', text: `本社の札の写し（${stale.join('、')}）が残っています。本社で消したなら git fetch --prune で掃除しよう。` });
+  return { pass: !!hit, recognized: commits.length, items, facts: { mergedPr: !!hit, squash: !merged && !!squashed } };
+}
+
 /** 判定の名前 → 関数（章のデータの real.check で指定する） */
 export const REAL_CHECKS = {
   config: checkConfig,
   fiveCommits: checkFiveCommits,
   rescue: checkRescue,
   merge: checkMerge,
+  roundTrip: checkRoundTrip,
+  pullRequest: checkPullRequest,
 };
 
 /**

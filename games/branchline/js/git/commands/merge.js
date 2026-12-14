@@ -141,9 +141,9 @@ export async function merge(ctx, args) {
 
   const cur = currentBranch(repo);
   const isBranch = !!branchHash(repo, name);
-  const defaultMsg = isBranch
-    ? `Merge branch '${name}'${cur && cur !== 'main' && cur !== 'master' ? ` into ${cur}` : ''}`
-    : `Merge commit '${name}'${cur && cur !== 'main' && cur !== 'master' ? ` into ${cur}` : ''}`;
+  const into = cur && cur !== 'main' && cur !== 'master' ? ` into ${cur}` : '';
+  let defaultMsg = isBranch ? `Merge branch '${name}'${into}` : `Merge commit '${name}'${into}`;
+  if (!isBranch && repo.refs[`refs/remotes/${name}`]) defaultMsg = `Merge remote-tracking branch '${name}'${into}`;
   const message = opts.m ?? opts.message ?? defaultMsg;
 
   // 結果を書き込む

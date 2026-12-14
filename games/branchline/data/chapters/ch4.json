@@ -1,0 +1,882 @@
+{
+  "id": "ch4",
+  "no": "4",
+  "name": "本社へ",
+  "lead": "GitHub、remote・clone・push・fetch・pull、追跡ブランチ、HTTPS と SSH、ログインの仕組み。",
+  "terms": [
+    "remote",
+    "origin",
+    "git-push",
+    "push-upstream",
+    "git-clone",
+    "git-fetch",
+    "tracking-branch",
+    "git-pull",
+    "push-rejected",
+    "pull-divergent",
+    "https-ssh",
+    "credential"
+  ],
+  "clear": "支社の路線図と本社の路線図を、自分の手で合わせられるようになった。これで PC が壊れても、路線は本社に残る。次の5章では、本社の窓口に「申請書」を出して、線をつなぐ作法を覚える。",
+  "scenes": [
+    {
+      "id": "ch4-1",
+      "kind": "talk",
+      "title": "本社と支社",
+      "lines": [
+        "今日から、本社（GitHub）とつなぐ。ここまで君が建てた駅は、全部この PC の中だけにある。PC が壊れれば、路線ごと消える。"
+      ],
+      "body": [
+        "**Git** は手元の PC で動く道具。**GitHub** は、路線網（リポジトリ）を預けておくインターネット上の **本社** だ。手元の路線網は **支社** と考えるとよい。",
+        "本社にも、支社と同じ形の台帳（駅・札・HEAD）がある。支社と本社は **別々の路線図** で、ひとりでには合わない。合わせるには、こちらから「届ける」か「取り寄せる」。",
+        {
+          "table": {
+            "head": [
+              "コマンド",
+              "すること",
+              "路線図では"
+            ],
+            "rows": [
+              [
+                "`git remote add origin URL`",
+                "本社の住所を登録する",
+                "本社に `origin` という呼び名を付ける"
+              ],
+              [
+                "`git push`",
+                "手元の駅を本社に届ける",
+                "本社の札が先へ進む"
+              ],
+              [
+                "`git fetch`",
+                "本社の様子を取り寄せる",
+                "手元の `origin/main`（本社の札の写し）だけが動く"
+              ],
+              [
+                "`git pull`",
+                "取り寄せて、今の札に合わせる",
+                "fetch ＋ merge"
+              ],
+              [
+                "`git clone URL`",
+                "本社の路線網を丸ごと写して、新しい支社を開く",
+                "研究室の計算機などで使う"
+              ]
+            ]
+          }
+        },
+        "右の作業台に、本社の路線図の枠が増える（本社とつなぐと出る）。手元の図と本社の図が、どのコマンドでどう動くかを見比べながら進めよう。",
+        {
+          "note": "この画面の本社は模型だ。本物の GitHub には一切つながない。本物は章の最後の実地ミッションでやる。"
+        }
+      ],
+      "setup": [
+        "git init",
+        "echo \"中央\" > route.txt",
+        "git add route.txt",
+        "git commit -m \"本線を開く：中央\"",
+        "echo \"川辺\" >> route.txt",
+        "git commit -am \"本線に川辺を足す\""
+      ]
+    },
+    {
+      "id": "ch4-2",
+      "kind": "quiz",
+      "title": "確認：Git と GitHub",
+      "lines": [
+        "よく混ざる二つだ。確かめておく。"
+      ],
+      "question": "Git と GitHub の関係として正しいものは？",
+      "choices": [
+        {
+          "text": "Git は手元で動く道具。GitHub は路線網を預けて人と共有する場所（本社）",
+          "correct": true,
+          "why": "そのとおり。Git だけでも記録・分岐・合流はできる（0〜3章でやったこと）。GitHub は、その路線網の写しを置く場所だ。"
+        },
+        {
+          "text": "GitHub は Git の新しい版の名前",
+          "why": "別物だ。Git は道具、GitHub はサービス（会社）。GitLab や Bitbucket のように、本社になれる場所はほかにもある。"
+        },
+        {
+          "text": "コミットするたびに、自動で GitHub に送られる",
+          "why": "送られない。commit は手元に駅を建てるだけ。本社に届けるのは `git push` を打ったときだけだ。"
+        }
+      ]
+    },
+    {
+      "id": "ch4-3",
+      "kind": "task",
+      "title": "本社に路線網を作り、住所を登録する",
+      "lines": [
+        "まず本社に空の路線網 `practice` を作り、手元の支社に「本社の住所」を登録しろ。"
+      ],
+      "body": [
+        "本物の GitHub では、右上の **「+」→「New repository」** で名前を入れ、**Public**（公開）か **Private**（非公開）を選んで **「Create repository」** を押す。模型では、その代わりに `gh repo create practice --public` と打つ（`gh` は GitHub の公式のコマンド）。",
+        "空の路線網ができると、GitHub の画面に「手元の路線網を届けるには、これを打て」と `git remote add origin https://github.com/…` が出る。それを手元で打つ。",
+        "`origin` は本社の **呼び名**（あだ名）。長い URL を毎回書かずに済む。本社が1つなら、みんな origin と呼ぶ習わしだ。",
+        {
+          "note": "登録は住所を覚えるだけ。まだ何も届いていない。右の本社の路線図は空のままだ。"
+        }
+      ],
+      "setup": [
+        "git init",
+        "echo \"中央\" > route.txt",
+        "git add route.txt",
+        "git commit -m \"本線を開く：中央\"",
+        "echo \"川辺\" >> route.txt",
+        "git commit -am \"本線に川辺を足す\""
+      ],
+      "carry": [],
+      "cmds": [
+        {
+          "cmd": "gh repo create practice --public",
+          "note": "本社に空の路線網を作る（模型での New repository）"
+        },
+        {
+          "cmd": "git remote add origin https://github.com/trainee/practice.git",
+          "note": "本社を origin と呼ぶことにする"
+        },
+        {
+          "cmd": "git remote -v",
+          "note": "登録した本社の一覧"
+        }
+      ],
+      "goals": [
+        {
+          "type": "hubRepo",
+          "hub": "trainee/practice",
+          "label": "本社に路線網 trainee/practice を作る"
+        },
+        {
+          "type": "remote",
+          "name": "origin",
+          "url": "https://github.com/trainee/practice.git",
+          "label": "手元に本社 origin を登録する"
+        }
+      ],
+      "hints": [
+        "本社に作ることと、手元に住所を覚えさせることの2つ。",
+        "gh repo create 名前 --public → git remote add origin URL",
+        "gh repo create practice --public → git remote add origin https://github.com/trainee/practice.git"
+      ],
+      "solution": [
+        "gh repo create practice --public",
+        "git remote add origin https://github.com/trainee/practice.git"
+      ],
+      "done": "住所は覚えた。`git remote -v` に origin が2行（fetch と push）出る。取り寄せ先と届け先は、ふつう同じ住所だ。"
+    },
+    {
+      "id": "ch4-4",
+      "kind": "task",
+      "title": "最初の push",
+      "lines": [
+        "空の本社に、手元の駅を全部届けろ。初回だけ `-u` を付ける。"
+      ],
+      "body": [
+        "`git push -u origin main` は「手元の main を、本社 origin の main として届けろ」という意味。",
+        "`-u`（`--set-upstream`）を付けると、手元の main の **上流**（いつもの相手）が `origin/main` だと覚える。次からは `git push`・`git pull` だけで済む。",
+        "届けると、本社の路線図に同じ駅（同じ駅番号）が並ぶ。手元の図には、点線の札 `origin/main` が出る。これが **追跡ブランチ** ＝「本社の札の写し」だ。"
+      ],
+      "setup": [
+        "git init",
+        "echo \"中央\" > route.txt",
+        "git add route.txt",
+        "git commit -m \"本線を開く：中央\"",
+        "echo \"川辺\" >> route.txt",
+        "git commit -am \"本線に川辺を足す\"",
+        "gh repo create practice --public",
+        "git remote add origin https://github.com/trainee/practice.git"
+      ],
+      "carry": [],
+      "cmds": [
+        {
+          "cmd": "git push",
+          "note": "上流が決まっていないと断られる（読んでみよう）"
+        },
+        {
+          "cmd": "git push -u origin main",
+          "note": "届けて、上流を覚える"
+        },
+        {
+          "cmd": "git status",
+          "note": "「up to date with 'origin/main'」"
+        }
+      ],
+      "goals": [
+        {
+          "type": "hubSame",
+          "branch": "main",
+          "label": "本社の main が、手元の main と同じ駅になる"
+        },
+        {
+          "type": "upstream",
+          "branch": "main",
+          "value": "origin/main",
+          "label": "main の上流を origin/main にする"
+        }
+      ],
+      "hints": [
+        "初回は、どの本社のどの札に届けるかを書き、上流も覚えさせる。",
+        "git push -u 本社の呼び名 札の名前",
+        "git push -u origin main"
+      ],
+      "solution": [
+        "git push -u origin main"
+      ],
+      "done": "本社に路線が開通した。手元と本社で駅番号が同じなのは、同じ駅（同じコミット）だからだ。"
+    },
+    {
+      "id": "ch4-5",
+      "kind": "task",
+      "title": "駅を建てて届ける",
+      "lines": [
+        "本線に「山手」駅を足し、本社にも届けろ。届ける前に `git status` で差を見ておけ。"
+      ],
+      "body": [
+        "手元で駅を建てただけでは、本社は変わらない。`git status` が「Your branch is ahead of 'origin/main' by 1 commit.」（本社より1駅進んでいる）と教えてくれる。",
+        "`git push` を打つと、本社の札が追いついて「up to date」に戻る。右上の「本社との差」も見ておこう。",
+        {
+          "note": "**作業の区切りで push する** くせをつけよう。届けていない駅は、PC が壊れたら消える。"
+        }
+      ],
+      "setup": [
+        "git init",
+        "echo \"中央\" > route.txt",
+        "git add route.txt",
+        "git commit -m \"本線を開く：中央\"",
+        "echo \"川辺\" >> route.txt",
+        "git commit -am \"本線に川辺を足す\"",
+        "gh repo create practice --public",
+        "git remote add origin https://github.com/trainee/practice.git",
+        "git push -u origin main"
+      ],
+      "carry": [],
+      "cmds": [
+        {
+          "cmd": "echo \"山手\" >> route.txt",
+          "note": "本線に駅を足す"
+        },
+        {
+          "cmd": "git commit -am \"本線に山手を足す\"",
+          "note": "手元に駅"
+        },
+        {
+          "cmd": "git status",
+          "note": "ahead 1（本社より1駅先）"
+        },
+        {
+          "cmd": "git push",
+          "note": "本社へ"
+        }
+      ],
+      "goals": [
+        {
+          "type": "hubSubject",
+          "branch": "main",
+          "re": "山手",
+          "label": "本社の main に「山手」の駅が届く"
+        },
+        {
+          "type": "hubSame",
+          "branch": "main",
+          "label": "手元と本社が同じ駅にそろう"
+        }
+      ],
+      "hints": [
+        "手元で駅を建ててから、本社に届ける。",
+        "echo → git commit -am → git push",
+        "echo \"山手\" >> route.txt → git commit -am \"本線に山手を足す\" → git push"
+      ],
+      "solution": [
+        "echo \"山手\" >> route.txt",
+        "git commit -am \"本線に山手を足す\"",
+        "git status",
+        "git push"
+      ],
+      "done": "上流を覚えたので、`git push` だけで届いた。"
+    },
+    {
+      "id": "ch4-6",
+      "kind": "talk",
+      "title": "本社の札の写し（追跡ブランチ）",
+      "lines": [
+        "ここが4章でいちばん大事なところだ。`origin/main` は本社の札そのものではない。**写し** だ。"
+      ],
+      "body": [
+        "手元には3種類の札がある。",
+        {
+          "table": {
+            "head": [
+              "札",
+              "何を指す",
+              "いつ動く"
+            ],
+            "rows": [
+              [
+                "`main`",
+                "手元の本線",
+                "手元で駅を建てたとき・合流したとき"
+              ],
+              [
+                "`origin/main`",
+                "最後に見た、本社の main（写し）",
+                "`git fetch`・`git pull`・`git push` のときだけ"
+              ],
+              [
+                "本社の `main`",
+                "本社にある本物",
+                "誰かが push したとき（君の知らないうちにも）"
+              ]
+            ]
+          }
+        },
+        "同僚が本社に push しても、君の `origin/main` は **fetch するまで古いまま** だ。`git status` の「up to date」は、「最後に取り寄せた写しと比べて同じ」という意味にすぎない。",
+        {
+          "note": "本社の最新を知りたければ、まず `git fetch`。fetch は手元の main を動かさないので、いつ打っても安全だ。"
+        }
+      ],
+      "setup": [
+        "git init",
+        "echo \"中央\" > route.txt",
+        "git add route.txt",
+        "git commit -m \"本線を開く：中央\"",
+        "echo \"川辺\" >> route.txt",
+        "git commit -am \"本線に川辺を足す\"",
+        "gh repo create practice --public",
+        "git remote add origin https://github.com/trainee/practice.git",
+        "git push -u origin main",
+        "echo \"山手\" >> route.txt",
+        "git commit -am \"本線に山手を足す\"",
+        "git push"
+      ],
+      "carry": []
+    },
+    {
+      "id": "ch4-7",
+      "kind": "task",
+      "title": "別の支社を開く（clone）",
+      "lines": [
+        "研究室の計算機でも同じ路線を使いたい。ホームに戻り、本社の路線網を `lab` というフォルダに丸ごと写せ。"
+      ],
+      "body": [
+        "`git clone URL フォルダ名` は、本社の路線網を全部（駅・札・設定）写して、新しい支社を開く。origin の登録も上流の設定も、最初から済んでいる。",
+        "この模型では `~/lab` を「研究室の計算機」に見立てる。本物では、計算機にログインして同じコマンドを打つ。",
+        {
+          "note": "clone は **最初の1回だけ**。2回目からは、そのフォルダで `git pull` する。同じ路線網を何度も clone して写しを増やすと、どれが新しいか分からなくなる（6章の「迷子」の原因）。"
+        }
+      ],
+      "setup": [
+        "git init",
+        "echo \"中央\" > route.txt",
+        "git add route.txt",
+        "git commit -m \"本線を開く：中央\"",
+        "echo \"川辺\" >> route.txt",
+        "git commit -am \"本線に川辺を足す\"",
+        "gh repo create practice --public",
+        "git remote add origin https://github.com/trainee/practice.git",
+        "git push -u origin main",
+        "echo \"山手\" >> route.txt",
+        "git commit -am \"本線に山手を足す\"",
+        "git push"
+      ],
+      "carry": [],
+      "cmds": [
+        {
+          "cmd": "cd ~",
+          "note": "ホームへ（practice の中に作らない）"
+        },
+        {
+          "cmd": "git clone https://github.com/trainee/practice.git lab",
+          "note": "lab という支社を開く"
+        },
+        {
+          "cmd": "cd lab",
+          "note": "研究室の計算機に入る"
+        },
+        {
+          "cmd": "git log --oneline --all",
+          "note": "駅も origin/main も写っている"
+        }
+      ],
+      "goals": [
+        {
+          "type": "repo",
+          "path": "~/lab",
+          "label": "~/lab に支社（リポジトリ）ができる"
+        },
+        {
+          "type": "remote",
+          "at": "~/lab",
+          "name": "origin",
+          "url": "https://github.com/trainee/practice.git",
+          "label": "~/lab の origin が本社を指している"
+        },
+        {
+          "type": "cwd",
+          "path": "~/lab",
+          "label": "~/lab に入る"
+        }
+      ],
+      "hints": [
+        "リポジトリの中で clone すると、入れ子になってしまう。先にホームへ。",
+        "cd ~ → git clone URL lab → cd lab",
+        "cd ~ → git clone https://github.com/trainee/practice.git lab → cd lab"
+      ],
+      "solution": [
+        "cd ~",
+        "git clone https://github.com/trainee/practice.git lab",
+        "cd lab"
+      ],
+      "done": "支社が2つになった。右の路線図は、今いる支社（lab）のものだ。"
+    },
+    {
+      "id": "ch4-8",
+      "kind": "task",
+      "title": "本社の様子を取り寄せる（fetch）",
+      "lines": [
+        "研究室の計算機（~/lab）で「研究所前」駅を建てて、本社に push しておいた。君は今、手元の PC（~/practice）にいる。",
+        "本社の様子を取り寄せて、手元の路線図で確かめろ。まだ合わせなくていい。"
+      ],
+      "body": [
+        "まず `git status` を打ってみよう。「up to date」と出るはずだ。でも本社には新しい駅がある。手元の `origin/main` が古い写しのままだからだ。",
+        "`git fetch` で本社の様子を取り寄せると、`origin/main` が新しい駅へ動く。手元の `main` は動かない。もう一度 `git status` を打つと、今度は「behind 1」（1駅遅れている）と出る。",
+        "`git log --oneline --all` や右の路線図で、main と origin/main がずれているのを見ておこう。"
+      ],
+      "setup": [
+        "git init",
+        "echo \"中央\" > route.txt",
+        "git add route.txt",
+        "git commit -m \"本線を開く：中央\"",
+        "echo \"川辺\" >> route.txt",
+        "git commit -am \"本線に川辺を足す\"",
+        "gh repo create practice --public",
+        "git remote add origin https://github.com/trainee/practice.git",
+        "git push -u origin main",
+        "echo \"山手\" >> route.txt",
+        "git commit -am \"本線に山手を足す\"",
+        "git push",
+        "cd ~",
+        "git clone https://github.com/trainee/practice.git lab",
+        "cd lab",
+        {
+          "cd": "~/lab"
+        },
+        "echo \"研究所前\" > lab.txt",
+        "git add lab.txt",
+        "git commit -m \"研究所前駅を作る（研究室の計算機で）\"",
+        "git push",
+        {
+          "cd": "~/practice"
+        }
+      ],
+      "carry": [
+        {
+          "cd": "~/lab"
+        },
+        "echo \"研究所前\" > lab.txt",
+        "git add lab.txt",
+        "git commit -m \"研究所前駅を作る（研究室の計算機で）\"",
+        "git push",
+        {
+          "cd": "~/practice"
+        }
+      ],
+      "cmds": [
+        {
+          "cmd": "git status",
+          "note": "まだ「up to date」（写しが古い）"
+        },
+        {
+          "cmd": "git fetch",
+          "note": "本社の様子を取り寄せる"
+        },
+        {
+          "cmd": "git status",
+          "note": "behind 1"
+        },
+        {
+          "cmd": "git log --oneline --all",
+          "note": "origin/main だけが先へ"
+        }
+      ],
+      "goals": [
+        {
+          "type": "tracking",
+          "ref": "origin/main",
+          "same": true,
+          "label": "origin/main を本社の main に追いつかせる（fetch）"
+        },
+        {
+          "type": "ran",
+          "re": "^git status",
+          "label": "git status で、遅れを確かめる"
+        }
+      ],
+      "hints": [
+        "取り寄せるだけのコマンド。手元の札は動かさない。",
+        "git fetch のあとで git status",
+        "git fetch → git status"
+      ],
+      "solution": [
+        "git fetch",
+        "git status"
+      ],
+      "done": "fetch は「見に行くだけ」。手元の main はそのままなので、作業中でも安心して打てる。"
+    },
+    {
+      "id": "ch4-9",
+      "kind": "task",
+      "title": "取り込む（pull）",
+      "lines": [
+        "取り寄せた「研究所前」駅を、手元の main に取り込め。"
+      ],
+      "body": [
+        "`git pull` は `git fetch` と `git merge origin/main` をまとめたもの。手元に新しい駅がなければ、札を先へ進めるだけ（早送り）で済む。",
+        "`git merge origin/main` と2回に分けて打ってもよい。",
+        {
+          "note": "研究室の計算機と PC の両方で作業する日は、**始める前に pull、終えるときに push**。これで両方の支社がいつも本社と同じになる。"
+        }
+      ],
+      "setup": [
+        "git init",
+        "echo \"中央\" > route.txt",
+        "git add route.txt",
+        "git commit -m \"本線を開く：中央\"",
+        "echo \"川辺\" >> route.txt",
+        "git commit -am \"本線に川辺を足す\"",
+        "gh repo create practice --public",
+        "git remote add origin https://github.com/trainee/practice.git",
+        "git push -u origin main",
+        "echo \"山手\" >> route.txt",
+        "git commit -am \"本線に山手を足す\"",
+        "git push",
+        "cd ~",
+        "git clone https://github.com/trainee/practice.git lab",
+        "cd lab",
+        {
+          "cd": "~/lab"
+        },
+        "echo \"研究所前\" > lab.txt",
+        "git add lab.txt",
+        "git commit -m \"研究所前駅を作る（研究室の計算機で）\"",
+        "git push",
+        {
+          "cd": "~/practice"
+        },
+        "git fetch"
+      ],
+      "carry": [],
+      "cmds": [
+        {
+          "cmd": "git pull",
+          "note": "取り寄せて合わせる"
+        },
+        {
+          "cmd": "ls",
+          "note": "lab.txt が来ている"
+        },
+        {
+          "cmd": "git status",
+          "note": "up to date"
+        }
+      ],
+      "goals": [
+        {
+          "type": "exists",
+          "path": "lab.txt",
+          "label": "研究室で作った lab.txt が手元に来る"
+        },
+        {
+          "type": "hubSame",
+          "branch": "main",
+          "label": "手元の main が本社の main と同じ駅になる"
+        }
+      ],
+      "hints": [
+        "上流が決まっているので、引数なしで取り込める。",
+        "git pull",
+        "git pull"
+      ],
+      "solution": [
+        "git pull"
+      ],
+      "done": "研究室と PC が、本社を通して同じになった。支社どうしで直接コピーしないのが大事だ。"
+    },
+    {
+      "id": "ch4-10",
+      "kind": "task",
+      "title": "断られた push",
+      "lines": [
+        "事件だ。研究室の計算機で「研究所前に2番線」を足して push したあと、手元でも「港」駅を建てた。手元の駅を本社に届けろ。"
+      ],
+      "body": [
+        "まず `git push` を打ってみよう。**rejected**（断られた）と出る。本社には、君の手元にない駅があるからだ。そのまま上書きすると、研究室の駅が本社から消えてしまう。Git はそれを止めてくれた。",
+        "直し方は「本社の駅を先に取り込んでから届ける」。ところが `git pull` だけでは、また止まる。手元と本社が **分かれている**（両方に新しい駅がある）とき、本物の Git はどう合わせるかを聞いてくる。",
+        {
+          "table": {
+            "head": [
+              "打ち方",
+              "合わせ方"
+            ],
+            "rows": [
+              [
+                "`git pull --no-rebase`",
+                "合流駅を建てて合わせる（3章の merge と同じ）。迷ったらこれ"
+              ],
+              [
+                "`git pull --ff-only`",
+                "早送りできるときだけ合わせる。分かれていたら何もしない"
+              ],
+              [
+                "`git pull --rebase`",
+                "手元の駅を本社の先に付け替える（8章で学ぶ）"
+              ]
+            ]
+          }
+        },
+        "毎回書くのが面倒なら、`git config --global pull.rebase false` で「合流で合わせる」を既定にできる（運用ルール帳で決めよう）。",
+        {
+          "note": "**`git push --force` で押し通してはいけない。** 本社の研究室の駅が消える。強制 push は、自分ひとりの作業用の札でだけ、理由が分かっているときに使う。"
+        }
+      ],
+      "setup": [
+        "git init",
+        "echo \"中央\" > route.txt",
+        "git add route.txt",
+        "git commit -m \"本線を開く：中央\"",
+        "echo \"川辺\" >> route.txt",
+        "git commit -am \"本線に川辺を足す\"",
+        "gh repo create practice --public",
+        "git remote add origin https://github.com/trainee/practice.git",
+        "git push -u origin main",
+        "echo \"山手\" >> route.txt",
+        "git commit -am \"本線に山手を足す\"",
+        "git push",
+        "cd ~",
+        "git clone https://github.com/trainee/practice.git lab",
+        "cd lab",
+        {
+          "cd": "~/lab"
+        },
+        "echo \"研究所前\" > lab.txt",
+        "git add lab.txt",
+        "git commit -m \"研究所前駅を作る（研究室の計算機で）\"",
+        "git push",
+        {
+          "cd": "~/practice"
+        },
+        "git pull",
+        {
+          "cd": "~/lab"
+        },
+        "git pull",
+        "echo \"研究所前 2番線\" >> lab.txt",
+        "git commit -am \"研究所前に2番線を足す（研究室の計算機で）\"",
+        "git push",
+        {
+          "cd": "~/practice"
+        },
+        "echo \"港\" >> route.txt",
+        "git commit -am \"本線に港を足す\""
+      ],
+      "carry": [
+        {
+          "cd": "~/lab"
+        },
+        "git pull",
+        "echo \"研究所前 2番線\" >> lab.txt",
+        "git commit -am \"研究所前に2番線を足す（研究室の計算機で）\"",
+        "git push",
+        {
+          "cd": "~/practice"
+        },
+        "echo \"港\" >> route.txt",
+        "git commit -am \"本線に港を足す\""
+      ],
+      "cmds": [
+        {
+          "cmd": "git push",
+          "note": "断られる（読んでみよう）"
+        },
+        {
+          "cmd": "git pull",
+          "note": "分かれているので止まる（読んでみよう）"
+        },
+        {
+          "cmd": "git pull --no-rebase",
+          "note": "合流駅を建てて合わせる"
+        },
+        {
+          "cmd": "git push",
+          "note": "今度は届く"
+        }
+      ],
+      "goals": [
+        {
+          "type": "hubSubject",
+          "branch": "main",
+          "re": "^研究所前に2番線",
+          "label": "本社に研究室の駅（2番線）が残っている"
+        },
+        {
+          "type": "hubSubject",
+          "branch": "main",
+          "re": "^本線に港",
+          "label": "本社に手元の駅（港）が届く"
+        },
+        {
+          "type": "hubSame",
+          "branch": "main",
+          "label": "手元と本社が同じ駅にそろう"
+        },
+        {
+          "type": "noMerge",
+          "label": "合流を終える"
+        }
+      ],
+      "hints": [
+        "先に本社の駅を取り込む。分かれているので、合わせ方を指定する。",
+        "git pull --no-rebase → git push",
+        "git pull --no-rebase → git push"
+      ],
+      "solution": [
+        "git push",
+        "git pull --no-rebase",
+        "git push"
+      ],
+      "done": "断られても慌てない。「取り込んでから届ける」が基本だ。同じファイルの同じ行を両方で変えていたら、3章と同じく信号の衝突を解いてから commit する。"
+    },
+    {
+      "id": "ch4-11",
+      "kind": "quiz",
+      "title": "確認：断られたら",
+      "lines": [
+        "大事なところなので、もう一度確かめる。"
+      ],
+      "question": "`git push` が「! [rejected] main -> main (fetch first)」で断られた。まずすることは？",
+      "choices": [
+        {
+          "text": "`git pull`（分かれていれば `--no-rebase` など）で本社の駅を取り込んでから、もう一度 push する",
+          "correct": true,
+          "why": "そのとおり。断られたのは、本社に君の知らない駅があるから。取り込めば、両方の駅を残したまま届けられる。"
+        },
+        {
+          "text": "`git push --force` で押し通す",
+          "why": "本社にあった他人（や別の計算機の自分）の駅が、本社から消える。共有している札では使わない。"
+        },
+        {
+          "text": "路線網を消して、clone し直す",
+          "why": "手元の「港」駅が消えてしまう。取り込めば済むことだ。"
+        }
+      ]
+    },
+    {
+      "id": "ch4-12",
+      "kind": "talk",
+      "title": "本社への入り方（HTTPS と SSH）",
+      "lines": [
+        "最後に、本物の本社に入るときの「通行証」の話をしておく。模型では要らないが、本物では push のときに必ず聞かれる。"
+      ],
+      "body": [
+        "本社の住所（URL）には2つの形があり、それぞれ通行証の仕組みが違う。",
+        {
+          "table": {
+            "head": [
+              "形",
+              "URL の例",
+              "通行証"
+            ],
+            "rows": [
+              [
+                "HTTPS",
+                "`https://github.com/ユーザー名/名前.git`",
+                "初回にブラウザで GitHub にサインインする（Windows の Git に入っている **Git Credential Manager** が覚えてくれる）。または **トークン**（GitHub が発行する合言葉）"
+              ],
+              [
+                "SSH",
+                "`git@github.com:ユーザー名/名前.git`",
+                "**鍵の組**。秘密鍵は自分の計算機に置いたまま、公開鍵を GitHub に登録する"
+              ]
+            ]
+          }
+        },
+        "GitHub のパスワードそのものは、push には使えない（2021年から）。",
+        "どちらでも、届くものは同じ。研究室の計算機のようにブラウザが開けない所では SSH が便利だ。全部の計算機でどちらにそろえるかは、6章「自分の路線網」で決める。",
+        {
+          "note": "**トークン・秘密鍵・パスワードは、人にもゲームにも見せない。** このゲームの貼り付け欄に `ghp_` で始まる文字や `-----BEGIN` で始まる鍵が入ると、保存せずに止まる。もし貼ってしまったら、GitHub の Settings で無効にして作り直す。"
+        }
+      ]
+    },
+    {
+      "id": "ch4-real",
+      "kind": "real",
+      "title": "実地：練習用のリポジトリを本社に上げて往復させる",
+      "lines": [
+        "本番だ。1〜3章で使った練習用のリポジトリ（branchline-practice）を、君の本物の GitHub に上げる。",
+        "上げたら、別のフォルダに clone して駅を1つ建て、元のフォルダまで戻ってくる。往復だ。"
+      ],
+      "steps": [
+        {
+          "text": "ブラウザで GitHub にサインインし、右上の **「+」→「New repository」**。Repository name に `branchline-practice`、**Public** を選ぶ。「Add a README file」などには **印を付けずに**「Create repository」を押す（中身は手元から届けるので、空で作る）。"
+        },
+        {
+          "text": "ターミナルで練習用のリポジトリに入る（Windows は Git Bash でも PowerShell でもよい）。",
+          "cmd": "cd ~/branchline-practice"
+        },
+        {
+          "text": "本社の住所を登録する。GitHub の画面に出ている行をコピーするのが確実。`あなたのユーザー名` は自分のものに替える。",
+          "cmd": "git remote add origin https://github.com/あなたのユーザー名/branchline-practice.git"
+        },
+        {
+          "text": "本線の名前を main にそろえる（もう main なら何も変わらない）。",
+          "cmd": "git branch -M main"
+        },
+        {
+          "text": "初めての push。ブラウザが開いて GitHub へのサインインを求められたら、画面に従う。トークンやパスワードをこのゲームに貼る必要はない。",
+          "cmd": "git push -u origin main"
+        },
+        {
+          "text": "ホームに戻る。",
+          "cmd": "cd ~"
+        },
+        {
+          "text": "別のフォルダ（branchline-practice-2）に clone する。もう一つの支社だ。",
+          "cmd": "git clone https://github.com/あなたのユーザー名/branchline-practice.git branchline-practice-2"
+        },
+        {
+          "text": "clone したフォルダに入る。",
+          "cmd": "cd branchline-practice-2"
+        },
+        {
+          "text": "中身を変えずに駅を1つ建てる（`--allow-empty` は空の駅を許す。往復の目印にする）。メッセージはこのまま使う。",
+          "cmd": "git commit --allow-empty -m \"支社2から：往復の確認\""
+        },
+        {
+          "text": "本社へ届ける。",
+          "cmd": "git push"
+        },
+        {
+          "text": "元のフォルダに戻る。",
+          "cmd": "cd ../branchline-practice"
+        },
+        {
+          "text": "本社から取り込む。「支社2から」の駅が来る。",
+          "cmd": "git pull"
+        },
+        {
+          "text": "本社の登録を出す。",
+          "cmd": "git remote -v"
+        },
+        {
+          "text": "最近の駅を出す。この2つの出力を続けて全部コピーし、下の欄に貼る。",
+          "cmd": "git log --oneline -5"
+        }
+      ],
+      "command": "git remote -v と git log --oneline -5",
+      "check": "roundTrip",
+      "api": "roundTrip",
+      "privacy": "貼った文字は、この画面で読むだけで保存しません（URL のユーザー名も残しません）。残すのは「往復できたか」「HTTPS か SSH か」の結果だけです。URL に合言葉（トークン）が混ざっていたら、判定せずに止めます。",
+      "after": "うまくいったら、branchline-practice-2 のフォルダは消してかまわない（本社と元のフォルダに同じものがある）。5章でも branchline-practice を使う。"
+    }
+  ]
+}

@@ -12,6 +12,9 @@ import { rich } from './rich.js';
 import { DATA } from '../core/data.js';
 import { sfx } from '../core/sfx.js';
 import { judgePaste } from '../systems/realcheck.js';
+import {
+  parseRepoRef, readRepo, API_JUDGES, apiErrorText,
+} from '../systems/hubapi.js';
 import { passReal, PLAYABLE } from '../systems/progress.js';
 
 const MARK = { ok: '✓', warn: '!', ng: '×' };
@@ -50,15 +53,16 @@ export function realScreen(game, ch, rec, { cleared = null } = {}) {
       ));
       return;
     }
-    const items = r.items.map((it) => h('li', { class: `real__item is-${it.level}` },
-      h('span', { class: 'real__mark', 'aria-hidden': 'true' }, MARK[it.level]),
-      h('span', { class: 'visually-hidden' }, { ok: 'よい：', warn: '直すとよい：', ng: '足りない：' }[it.level]),
-      h('span', { class: 'real__text' }, it.text,
-        it.fix ? h('span', { class: 'real__fix' }, '直すコマンド：', copyable(it.fix)) : null)));
     const head = r.pass
       ? h('p', { class: 'real__msg is-ok' }, h('strong', {}, '合格。'), ` ${ch.no}章「${ch.name}」の駅に銘板を授与する。`)
       : h('p', { class: 'real__msg is-ng' }, h('strong', {}, 'まだ合格ではありません。'), ' 下の「×」を直してから、もう一度貼ってください。');
-    fill(result, head, h('ul', { class: 'real__items' }, items), scene.after ? h('p', { class: 'real__after' }, rich(scene.after)) : null);
+    fill(result, head, renderItems(r), scene.after ? h('p', { class: 'real__after' }, rich(scene.after)) : null);
+    // 貼った URL から、公開 API の欄を補う（画面の中だけ。保存しない）
+    if (r.repoRef && apiInput && !apiInput.value) apiInput.value = r.repoRef;
+    award(r);
+  }
+
+  function award(r) {
     if (r.pass) {
       const first = passReal(game.state, ch.id, r.facts);
       game.save();
@@ -68,6 +72,64 @@ export function realScreen(game, ch, rec, { cleared = null } = {}) {
     } else {
       sfx.play('error');
     }
+  }
+
+  function renderItems(r) {
+    return h('ul', { class: 'real__items' }, r.items.map((it) => h('li', { class: `real__item is-${it.level}` },
+      h('span', { class: 'real__mark', 'aria-hidden': 'true' }, MARK[it.level]),
+      h('span', { class: 'visually-hidden' }, { ok: 'よい：', warn: '直すとよい：', ng: '足りない：' }[it.level]),
+      h('span', { class: 'real__text' }, it.text,
+        it.fix ? h('span', { class: 'real__fix' }, '直すコマンド：', copyable(it.fix)) : null))));
+  }
+
+  // ---------- 公開 API で確かめる（公開した練習用リポジトリ） ----------
+  let apiInput = null;
+  const apiResult = h('div', { class: 'real__result', 'aria-live': 'polite' });
+  let apiBusy = false;
+  async function judgeApi(btn) {
+    if (apiBusy) return;
+    const ref = parseRepoRef(apiInput.value);
+    if (!ref) {
+      apiResult.replaceChildren(h('p', { class: 'real__msg is-ng' }, '「ユーザー名/branchline-practice」か、リポジトリの URL（https://github.com/…）を入れてください。'));
+      return;
+    }
+    apiBusy = true;
+    btn.disabled = true;
+    apiResult.replaceChildren(h('p', { class: 'real__msg' }, 'GitHub に問い合わせています…'));
+    try {
+      const res = await readRepo(scene.api, ref);
+      if (!res.ok) {
+        sfx.play('error');
+        apiResult.replaceChildren(h('p', { class: 'real__msg is-ng' }, apiErrorText(res)));
+        return;
+      }
+      const r = API_JUDGES[scene.api](res.data);
+      fill(apiResult,
+        r.pass
+          ? h('p', { class: 'real__msg is-ok' }, h('strong', {}, '合格。'), ` 本社の様子から確かめました。${ch.no}章「${ch.name}」の駅に銘板を授与する。`)
+          : h('p', { class: 'real__msg is-ng' }, h('strong', {}, 'まだ合格ではありません。'), ' 下の「×」を直してから、もう一度押してください。'),
+        renderItems(r),
+        res.remaining !== null ? h('p', { class: 'field__hint' }, `公開 API は、この1時間にあと ${res.remaining} 回読めます。`) : null);
+      award(r);
+    } finally {
+      apiBusy = false;
+      btn.disabled = false;
+    }
+  }
+
+  function apiSection() {
+    if (!scene.api) return null;
+    apiInput = h('input', {
+      type: 'text', class: 'field__input mono', spellcheck: 'false', autocapitalize: 'off', autocomplete: 'off',
+      placeholder: 'ユーザー名/branchline-practice', 'aria-label': '練習用リポジトリ（ユーザー名/名前 か URL）',
+    });
+    const btn = h('button', { type: 'button', class: 'btn btn--primary', onclick: () => judgeApi(btn) }, '公開 API で確かめる');
+    return h('section', { class: 'group' },
+      h('h2', { class: 'group__title' }, 'または：公開したリポジトリを GitHub から読んで確かめる'),
+      h('p', { class: 'field__hint' }, rich('練習用リポジトリを **公開（Public）** にしていれば、GitHub の公開 API（鍵なしで誰でも読める窓口）で、本社の様子を直接確かめられます。押したときだけ GitHub に問い合わせます（1時間に60回まで）。入れた名前は保存しません。')),
+      h('div', { class: 'field__row' }, apiInput, btn),
+      apiResult,
+    );
   }
 
   renderStatus();
@@ -111,6 +173,8 @@ export function realScreen(game, ch, rec, { cleared = null } = {}) {
       result,
       status,
     ),
+
+    apiSection(),
 
     h('footer', { class: 'real__foot' },
       h('button', { type: 'button', class: 'btn btn--ghost', onclick: () => game.go('hq') }, '指令室へ'),

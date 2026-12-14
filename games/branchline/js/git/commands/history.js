@@ -4,7 +4,7 @@
 
 import { c } from '../ansi.js';
 import {
-  GitError, headCommit, currentBranch, resolveRev, branchNames, commitFiles, short,
+  GitError, headCommit, currentBranch, resolveRev, branchNames, commitFiles, short, remoteRefs,
 } from '../repo.js';
 import { topoOrder, drawGraph } from '../graph.js';
 import {
@@ -49,6 +49,7 @@ export async function log(ctx, args) {
   const tips = [];
   if (opts.all) {
     for (const b of branchNames(repo)) tips.push(repo.refs[`refs/heads/${b}`]);
+    for (const r of remoteRefs(repo)) tips.push(r.hash);
     if (headCommit(repo)) tips.push(headCommit(repo));
   }
   for (const spec of rest) {

@@ -6,9 +6,9 @@ import { c } from '../ansi.js';
 import { putBlob } from '../objects.js';
 import {
   GitError, headCommit, currentBranch, branchNames, branchHash, resolveRev, validBranchName,
-  isAncestor, short, logHead, commitFiles,
+  isAncestor, short, logHead, commitFiles, remoteRefs, setUpstream, upstreamOf,
 } from '../repo.js';
-import { parseArgs, switchTree, oneLine, setPath } from './common.js';
+import { parseArgs, switchTree, oneLine, setPath, trackingShort } from './common.js';
 
 // ------------------------------------------------------------
 // git branch
@@ -18,7 +18,31 @@ export async function branch(ctx, args) {
   const { opts, rest } = parseArgs(args, {
     d: 'flag', D: 'flag', delete: 'flag', m: 'flag', M: 'flag', move: 'flag', v: 'flag', verbose: 'flag',
     a: 'flag', all: 'flag', list: 'flag', 'show-current': 'flag', f: 'flag', force: 'flag', c: 'flag',
+    r: 'flag', remotes: 'flag', u: 'value', 'set-upstream-to': 'value', 'unset-upstream': 'flag',
   });
+  const verbose = (opts.v ? 1 : 0) + (opts.verbose ? 1 : 0) + (args.includes('-vv') ? 1 : 0);
+  const remotesToo = opts.r || opts.remotes;
+
+  // 上流（追跡ブランチ）を決める・外す
+  const upTo = opts.u ?? opts['set-upstream-to'];
+  if (upTo) {
+    const name = rest[0] ?? currentBranch(repo);
+    const m = upTo.match(/^([^/]+)\/(.+)$/);
+    if (!m || !repo.refs[`refs/remotes/${upTo}`]) {
+      throw new GitError([`fatal: the requested upstream branch '${upTo}' does not exist`, "hint: If you are planning on basing your work on an upstream", "hint: branch that already exists at the remote, you may need to", 'hint: run "git fetch" to retrieve it.'], 128);
+    }
+    if (!branchHash(repo, name)) throw new GitError(`fatal: branch '${name}' does not exist`, 128);
+    setUpstream(repo, name, m[1], m[2]);
+    ctx.out(`branch '${name}' set up to track '${upTo}'.`);
+    return 0;
+  }
+  if (opts['unset-upstream']) {
+    const name = rest[0] ?? currentBranch(repo);
+    if (!upstreamOf(repo, name)) throw new GitError(`fatal: branch '${name}' has no upstream information`, 128);
+    delete repo.config[`branch.${name}.remote`];
+    delete repo.config[`branch.${name}.merge`];
+    return 0;
+  }
 
   if (opts['show-current']) {
     const b = currentBranch(repo);
@@ -30,6 +54,16 @@ export async function branch(ctx, args) {
   if (opts.d || opts.D || opts.delete) {
     if (!rest.length) throw new GitError('fatal: branch name required', 128);
     let code = 0;
+    if (remotesToo) {
+      // 追跡ブランチ（本社の札の写し）を消す。本社の札はそのまま
+      for (const name of rest) {
+        const hash = repo.refs[`refs/remotes/${name}`];
+        if (!hash) { ctx.err(`error: remote-tracking branch '${name}' not found`); code = 1; continue; }
+        delete repo.refs[`refs/remotes/${name}`];
+        ctx.out(`Deleted remote-tracking branch ${name} (was ${short(hash)}).`);
+      }
+      return code;
+    }
     for (const name of rest) {
       const hash = branchHash(repo, name);
       if (!hash) { ctx.err(`error: branch '${name}' not found`); code = 1; continue; }
@@ -46,6 +80,8 @@ export async function branch(ctx, args) {
         continue;
       }
       delete repo.refs[`refs/heads/${name}`];
+      delete repo.config[`branch.${name}.remote`];
+      delete repo.config[`branch.${name}.merge`];
       ctx.out(`Deleted branch ${name} (was ${short(hash)}).`);
     }
     return code;
@@ -85,12 +121,31 @@ export async function branch(ctx, args) {
   const names = branchNames(repo);
   const rows = [];
   if (!cur && headCommit(repo)) rows.push({ label: `(HEAD detached at ${short(headCommit(repo))})`, hash: headCommit(repo), current: true });
-  for (const n of names) rows.push({ label: n, hash: branchHash(repo, n), current: n === cur });
-  const width = Math.max(0, ...rows.map((r) => r.label.length));
+  for (const n of names) rows.push({ label: n, hash: branchHash(repo, n), current: n === cur, branch: n });
+  if (opts.a || opts.all || remotesToo) {
+    if (remotesToo) rows.length = 0;
+    const pre = opts.a || opts.all ? 'remotes/' : '';
+    for (const r of remoteRefs(repo)) {
+      if (repo.remoteHead?.[r.remote] && !rows.some((x) => x.alias && x.label === `${pre}${r.remote}/HEAD`)) {
+        const b = repo.remoteHead[r.remote];
+        if (repo.refs[`refs/remotes/${r.remote}/${b}`]) rows.push({ label: `${pre}${r.remote}/HEAD`, alias: `${r.remote}/${b}`, remote: true });
+      }
+      rows.push({ label: `${pre}${r.name}`, hash: r.hash, remote: true });
+    }
+  }
+  const width = Math.max(0, ...rows.filter((r) => !r.alias).map((r) => r.label.length));
   for (const r of rows) {
-    const name = r.current ? c.green(r.label) : r.label;
+    if (r.alias) { ctx.out(`  ${c.red(r.label)} -> ${r.alias}`); continue; }
+    const name = r.current ? c.green(r.label) : r.remote ? c.red(r.label) : r.label;
     let line = `${r.current ? '*' : ' '} ${name}`;
-    if (opts.v || opts.verbose) line += `${' '.repeat(width - r.label.length)} ${c.yellow(short(r.hash))} ${repo.objects[r.hash].message.split('\n')[0]}`;
+    if (verbose) {
+      let track = '';
+      if (verbose >= 2 && r.branch) {
+        const t = trackingShort(repo, r.branch);
+        if (t) track = `[${c.blue(t.name)}${t.text ? `: ${t.text}` : ''}] `;
+      }
+      line += `${' '.repeat(width - r.label.length)} ${c.yellow(short(r.hash))} ${track}${repo.objects[r.hash].message.split('\n')[0]}`;
+    }
     ctx.out(line);
   }
   return 0;
@@ -142,7 +197,7 @@ async function moveTrain(ctx, repo, o) {
     repo.head = `ref: refs/heads/${o.create}`;
     logHead(repo, prev, start, `checkout: moving from ${fromName} to ${o.create}`, now);
     changes.forEach((l) => ctx.out(l));
-    ctx.err(`Switched to a new branch '${o.create}'`);
+    if (!o.quiet) ctx.err(`Switched to a new branch '${o.create}'`);
     return 0;
   }
 
@@ -197,6 +252,23 @@ async function moveTrain(ctx, repo, o) {
 }
 
 // ------------------------------------------------------------
+// 手元にない札の名前で乗り換えたとき、本社の札（origin/名前）が1つだけあれば、
+// 同じ名前の手元の札を作って上流にする（本物の git switch と同じ）
+// ------------------------------------------------------------
+function guessTracking(repo, name) {
+  const hits = remoteRefs(repo).filter((r) => r.branch === name);
+  return hits.length === 1 ? hits[0] : null;
+}
+
+async function createTracking(ctx, repo, name, track, { force, verb }) {
+  await moveTrain(ctx, repo, { create: name, start: track.name, force, verb, quiet: true });
+  setUpstream(repo, name, track.remote, track.branch);
+  ctx.out(`branch '${name}' set up to track '${track.name}'.`);
+  ctx.err(`Switched to a new branch '${name}'`);
+  return 0;
+}
+
+// ------------------------------------------------------------
 // git switch
 // ------------------------------------------------------------
 export async function switchCmd(ctx, args) {
@@ -221,6 +293,8 @@ export async function switchCmd(ctx, args) {
     return moveTrain(ctx, repo, { detach: hash, label: name, force, verb: 'switch' });
   }
   if (branchHash(repo, name) || (currentBranch(repo) === name)) return moveTrain(ctx, repo, { branch: name, force, verb: 'switch' });
+  const track = guessTracking(repo, name);
+  if (track) return createTracking(ctx, repo, name, track, { force, verb: 'switch' });
   const hash = resolveRev(repo, name);
   if (hash) {
     // switch - で、直前が札なし運行（駅そのもの）だったときは、その駅に戻る
@@ -261,6 +335,8 @@ export async function checkout(ctx, args) {
   if (!opts.detach && (branchHash(repo, name) || currentBranch(repo) === name)) {
     return moveTrain(ctx, repo, { branch: name, force, verb: 'checkout' });
   }
+  const track = !opts.detach && guessTracking(repo, name);
+  if (track) return createTracking(ctx, repo, name, track, { force, verb: 'checkout' });
   const hash = resolveRev(repo, name);
   if (!hash) throw new GitError(`error: pathspec '${name}' did not match any file(s) known to git`, 1);
   return moveTrain(ctx, repo, { detach: hash, label: name, force, verb: 'checkout' });

@@ -7,6 +7,7 @@ import { hashBlob } from '../objects.js';
 import { splitLines, countChanges, unifiedHunks } from '../textdiff.js';
 import {
   GitError, commitFiles, headCommit, currentBranch, headRef, branchNames, short, subject, worktreeHashes,
+  remoteRefs, upstreamOf, aheadBehind,
 } from '../repo.js';
 import { relativePath } from '../fs.js';
 
@@ -90,6 +91,13 @@ export function decoration(repo, hash, { color = true } = {}) {
   for (const b of branchNames(repo)) {
     if (b === cur && head === hash) continue;
     if (repo.refs[`refs/heads/${b}`] === hash) items.push(gr(b));
+  }
+  // 追跡ブランチ（本社の札の写し）は赤。origin/HEAD は本社の既定のブランチと同じ駅に
+  const rd = color ? c.boldRed : (t) => t;
+  for (const r of remoteRefs(repo)) {
+    if (r.hash !== hash) continue;
+    items.push(rd(r.name));
+    if (repo.remoteHead?.[r.remote] === r.branch) items.push(rd(`${r.remote}/HEAD`));
   }
   if (!items.length) return '';
   return `${y(' (')}${items.join(y(', '))}${y(')')}`;
@@ -286,6 +294,7 @@ export function statusLines(repo, st, cwdRel, { forCommit = false } = {}) {
   const head = headCommit(repo);
   if (branch) out.push(`On branch ${branch}`);
   else out.push(c.red(`HEAD detached at ${short(head)}`));
+  out.push(...trackingLines(repo));
 
   if (!head) out.push('', 'No commits yet', '');
 
@@ -333,6 +342,40 @@ export function statusLines(repo, st, cwdRel, { forCommit = false } = {}) {
   }
   while (out.length && out[out.length - 1] === '') out.pop();
   return out;
+}
+
+/** 上流（追跡ブランチ）と比べた進み・遅れ（git status の2行目） */
+export function trackingLines(repo) {
+  const up = upstreamOf(repo, currentBranch(repo));
+  const head = headCommit(repo);
+  if (!up || !head) return [];
+  const theirs = repo.refs[up.ref];
+  if (!theirs) {
+    return [`Your branch is based on '${up.name}', but the upstream is gone.`, '  (use "git branch --unset-upstream" to fixup)', ''];
+  }
+  const { ahead, behind } = aheadBehind(repo, head, theirs);
+  const s = (n) => (n === 1 ? '' : 's');
+  if (!ahead && !behind) return [`Your branch is up to date with '${up.name}'.`, ''];
+  if (ahead && !behind) return [`Your branch is ahead of '${up.name}' by ${ahead} commit${s(ahead)}.`, '  (use "git push" to publish your local commits)', ''];
+  if (!ahead) return [`Your branch is behind '${up.name}' by ${behind} commit${s(behind)}, and can be fast-forwarded.`, '  (use "git pull" to update your local branch)', ''];
+  return [
+    `Your branch and '${up.name}' have diverged,`,
+    `and have ${ahead} and ${behind} different commits each, respectively.`,
+    '  (use "git pull" if you want to integrate the remote branch with yours)',
+    '',
+  ];
+}
+
+/** git status -sb と git branch -vv の [ahead 1, behind 2] */
+export function trackingShort(repo, branch) {
+  const up = upstreamOf(repo, branch);
+  const tip = repo.refs[`refs/heads/${branch}`];
+  if (!up) return null;
+  const theirs = repo.refs[up.ref];
+  if (!theirs) return { name: up.name, text: 'gone' };
+  if (!tip) return { name: up.name, text: '' };
+  const { ahead, behind } = aheadBehind(repo, tip, theirs);
+  return { name: up.name, text: [ahead ? `ahead ${ahead}` : '', behind ? `behind ${behind}` : ''].filter(Boolean).join(', ') };
 }
 
 /** 追跡していないファイルを、まるごと追跡していないフォルダは "dir/" にまとめる */

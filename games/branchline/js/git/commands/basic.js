@@ -9,7 +9,7 @@ import {
   writeIndexTree, commitFiles, makeIgnore,
 } from '../repo.js';
 import {
-  parseArgs, statusLines, changedPaths, formatStat, formatModes, blobReader, formatGitDate,
+  parseArgs, statusLines, changedPaths, formatStat, formatModes, blobReader, formatGitDate, trackingShort,
 } from './common.js';
 
 // ------------------------------------------------------------
@@ -71,7 +71,9 @@ export async function status(ctx, args) {
     const rel = (p) => ctx.rel(p);
     if (opts.b || opts.branch) {
       const br = currentBranch(repo);
-      ctx.out(`## ${br ? (headCommit(repo) ? br : `No commits yet on ${br}`) : 'HEAD (no branch)'}`);
+      const t = br && headCommit(repo) ? trackingShort(repo, br) : null;
+      const track = t ? `...${c.red(t.name)}${t.text ? ` [${t.text}]` : ''}` : '';
+      ctx.out(`## ${br ? (headCommit(repo) ? `${c.green(br)}${track}` : `No commits yet on ${br}`) : 'HEAD (no branch)'}`);
     }
     const codes = { 'both modified': 'UU', 'both added': 'AA', 'deleted by us': 'DU', 'deleted by them': 'UD' };
     const rows = new Map();

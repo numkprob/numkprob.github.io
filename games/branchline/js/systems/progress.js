@@ -5,8 +5,8 @@
 
 import { unlockTerms } from './glossary.js';
 
-/** 段階2で遊べる章 */
-export const PLAYABLE = ['ch0', 'ch1', 'ch2', 'ch3'];
+/** 遊べる章（段階3で 4〜5章まで） */
+export const PLAYABLE = ['ch0', 'ch1', 'ch2', 'ch3', 'ch4', 'ch5'];
 
 /**
  * 章の記録（なければ作る）

@@ -1,0 +1,1040 @@
+{
+  "id": "ch5",
+  "no": "5",
+  "name": "申請書の作法",
+  "lead": "Issue・プルリクエスト・レビュー・GitHub Flow・保護されたブランチ・README の書き方。",
+  "terms": [
+    "issue",
+    "pull-request",
+    "github-flow",
+    "review",
+    "closes-keyword",
+    "merge-pr",
+    "fetch-prune",
+    "protected-branch",
+    "readme",
+    "gh-cli"
+  ],
+  "clear": "Issue で困りごとを書き、作業用の札で直し、申請書を出し、レビューを通してマージした。ひとりの練習でも、この作法を守っておくと、あとで人と組むときに迷わない。次の6章では、いよいよ君自身の路線網（PC・研究室の計算機・GitHub）を読み込む。工事が終わるまで、事故対応で腕を磨いておけ。",
+  "scenes": [
+    {
+      "id": "ch5-1",
+      "kind": "talk",
+      "title": "申請書の流れ（GitHub Flow）",
+      "lines": [
+        "本社の本線（main）には、いきなり駅を足さない。**申請書**（プルリクエスト）を出し、見てもらってからつなぐ。これが本社の作法だ。"
+      ],
+      "body": [
+        "GitHub でよく使われる進め方を **GitHub Flow** という。main はいつでも動く状態に保ち、変更は必ず作業用の札で行う。",
+        {
+          "table": {
+            "head": [
+              "順番",
+              "模型で打つコマンド",
+              "本物の GitHub の画面では"
+            ],
+            "rows": [
+              [
+                "1. 困りごとを書く（Issue）",
+                "`gh issue create`",
+                "リポジトリの **Issues → New issue**"
+              ],
+              [
+                "2. 作業用の札を作る",
+                "`git switch -c fix/…`",
+                "（手元のターミナル）"
+              ],
+              [
+                "3. 直して駅を建て、届ける",
+                "`git commit` → `git push -u origin fix/…`",
+                "（手元のターミナル）"
+              ],
+              [
+                "4. 申請書を出す",
+                "`gh pr create`",
+                "黄色い帯の **Compare & pull request**"
+              ],
+              [
+                "5. 見てもらう（レビュー）",
+                "`gh pr view`",
+                "**Files changed** と **Conversation**"
+              ],
+              [
+                "6. つなぐ（マージ）",
+                "`gh pr merge --merge`",
+                "**Merge pull request → Confirm merge**"
+              ],
+              [
+                "7. 手元を片付ける",
+                "`git switch main` → `git pull` → `git branch -d`",
+                "（手元のターミナル）。本社の札は **Delete branch**"
+              ]
+            ]
+          }
+        },
+        "`gh` は GitHub の公式のコマンド（GitHub CLI）。模型では、画面のボタンの代わりに使う。本物でも入れれば同じように使えるが、画面で押しても同じことができる。"
+      ],
+      "setup": [
+        "git init",
+        {
+          "write": "README.md",
+          "text": "# 分岐線 練習線\n\n始発：中英\n経由：川辺・山出\n"
+        },
+        "echo \"中央\" > route.txt",
+        "git add .",
+        "git commit -m \"練習線を開く\"",
+        "gh repo create practice --public",
+        "git remote add origin https://github.com/trainee/practice.git",
+        "git push -u origin main",
+        "clear"
+      ]
+    },
+    {
+      "id": "ch5-2",
+      "kind": "task",
+      "title": "Issue を出す",
+      "lines": [
+        "README に誤字がある。始発の駅名が「中英」になっている。直す前に、まず **Issue**（困りごとの札）を立てろ。"
+      ],
+      "body": [
+        "**Issue** は、やること・困りごと・思いつきを書いておく掲示板の1枚。番号（#1）が付き、あとで申請書から「これを直した」と結び付けられる。",
+        "`cat README.md` で中身を見てから、`gh issue create --title \"題名\" --body \"説明\"` で出す。題名は何が問題か一目で分かるように。説明には、どこがどう違うかを書く。",
+        {
+          "note": "本物では、リポジトリの **Issues** タブ → **New issue** → 題名と説明 → **Submit new issue**。"
+        }
+      ],
+      "setup": [
+        "git init",
+        {
+          "write": "README.md",
+          "text": "# 分岐線 練習線\n\n始発：中英\n経由：川辺・山出\n"
+        },
+        "echo \"中央\" > route.txt",
+        "git add .",
+        "git commit -m \"練習線を開く\"",
+        "gh repo create practice --public",
+        "git remote add origin https://github.com/trainee/practice.git",
+        "git push -u origin main",
+        "clear"
+      ],
+      "carry": [],
+      "cmds": [
+        {
+          "cmd": "cat README.md",
+          "note": "誤字を見つける"
+        },
+        {
+          "cmd": "gh issue create --title \"README の駅名の誤字\" --body \"始発が「中英」になっている。正しくは「中央」。\"",
+          "note": "Issue を出す"
+        },
+        {
+          "cmd": "gh issue list",
+          "note": "Issue の一覧"
+        }
+      ],
+      "goals": [
+        {
+          "type": "hubIssue",
+          "state": "open",
+          "label": "本社に Issue を1つ出す"
+        }
+      ],
+      "hints": [
+        "gh issue create に題名と説明を付ける。",
+        "gh issue create --title \"題名\" --body \"説明\"",
+        "gh issue create --title \"README の駅名の誤字\" --body \"始発が「中英」になっている。正しくは「中央」。\""
+      ],
+      "solution": [
+        "gh issue create --title \"README の駅名の誤字\" --body \"始発が「中英」になっている。正しくは「中央」。\"",
+        "gh issue list"
+      ],
+      "done": "Issue #1 ができた。右の本社の枠にも出ている。"
+    },
+    {
+      "id": "ch5-3",
+      "kind": "task",
+      "title": "作業用の札で直して届ける",
+      "lines": [
+        "Issue #1 を直す。main ではなく、作業用の札 `fix/readme-typo` で直し、その札ごと本社に届けろ。"
+      ],
+      "body": [
+        "札の名前は、何の工事かが分かる形にする。誤りを直すなら `fix/…`、文書なら `docs/…`、新しい機能なら `feature/…`。",
+        "`edit README.md`（か右の3つの場所でファイル名を押す）で「中英」を「中央」に直して保存し、駅を建てる。",
+        "作業用の札を初めて届けるときも `-u` を付ける。届けると、本社が「申請書を作るならここ」という URL を教えてくれる（`remote: Create a pull request…`）。"
+      ],
+      "setup": [
+        "git init",
+        {
+          "write": "README.md",
+          "text": "# 分岐線 練習線\n\n始発：中英\n経由：川辺・山出\n"
+        },
+        "echo \"中央\" > route.txt",
+        "git add .",
+        "git commit -m \"練習線を開く\"",
+        "gh repo create practice --public",
+        "git remote add origin https://github.com/trainee/practice.git",
+        "git push -u origin main",
+        "clear",
+        "gh issue create --title \"README の駅名の誤字\" --body \"始発が「中英」になっている。正しくは「中央」。\""
+      ],
+      "carry": [],
+      "cmds": [
+        {
+          "cmd": "git switch -c fix/readme-typo",
+          "note": "作業用の札"
+        },
+        {
+          "cmd": "edit README.md",
+          "note": "中英 → 中央 に直して保存"
+        },
+        {
+          "cmd": "git commit -am \"README の駅名の誤字を直す（中英→中央）\"",
+          "note": "駅を建てる"
+        },
+        {
+          "cmd": "git push -u origin fix/readme-typo",
+          "note": "札ごと本社へ"
+        }
+      ],
+      "goals": [
+        {
+          "type": "hubBranch",
+          "name": "fix/readme-typo",
+          "label": "本社に札 fix/readme-typo が届く"
+        },
+        {
+          "type": "hubFileHas",
+          "branch": "fix/readme-typo",
+          "path": "README.md",
+          "text": "始発：中央",
+          "label": "その札の README が「始発：中央」になっている"
+        },
+        {
+          "type": "hubFileHas",
+          "branch": "main",
+          "path": "README.md",
+          "text": "始発：中英",
+          "label": "本社の main はまだ触らない"
+        }
+      ],
+      "hints": [
+        "札を作って乗り換え、直して駅を建て、札の名前で push。",
+        "git switch -c fix/readme-typo → edit README.md → git commit -am → git push -u origin fix/readme-typo",
+        "git switch -c fix/readme-typo → （README.md の 中英 を 中央 に）→ git commit -am \"README の駅名の誤字を直す（中英→中央）\" → git push -u origin fix/readme-typo"
+      ],
+      "solution": [
+        "git switch -c fix/readme-typo",
+        {
+          "write": "README.md",
+          "text": "# 分岐線 練習線\n\n始発：中央\n経由：川辺・山出\n"
+        },
+        "git commit -am \"README の駅名の誤字を直す（中英→中央）\"",
+        "git push -u origin fix/readme-typo"
+      ],
+      "done": "本社に札が2枚になった。main はまだ元のままだ。"
+    },
+    {
+      "id": "ch5-4",
+      "kind": "task",
+      "title": "申請書を出す（プルリクエスト）",
+      "lines": [
+        "fix/readme-typo を main につないでほしい、という **申請書** を出せ。説明に `Closes #1` と書いておけ。"
+      ],
+      "body": [
+        "**プルリクエスト**（PR）は「この札の駅を、あの札につないでください」という申請書。何をなぜ変えたかを書き、見てもらう場所になる。",
+        "説明に `Closes #1`（`Fixes #1` でもよい）と書くと、マージしたときに Issue #1 が自動で閉じる。",
+        "番号は Issue と申請書で **通し番号**。Issue が #1 なので、この申請書は #2 になる。",
+        {
+          "note": "本物では、push したあとにリポジトリの画面に出る黄色い帯の **Compare & pull request** → 題名と説明 → **Create pull request**。"
+        }
+      ],
+      "setup": [
+        "git init",
+        {
+          "write": "README.md",
+          "text": "# 分岐線 練習線\n\n始発：中英\n経由：川辺・山出\n"
+        },
+        "echo \"中央\" > route.txt",
+        "git add .",
+        "git commit -m \"練習線を開く\"",
+        "gh repo create practice --public",
+        "git remote add origin https://github.com/trainee/practice.git",
+        "git push -u origin main",
+        "clear",
+        "gh issue create --title \"README の駅名の誤字\" --body \"始発が「中英」になっている。正しくは「中央」。\"",
+        "git switch -c fix/readme-typo",
+        {
+          "write": "README.md",
+          "text": "# 分岐線 練習線\n\n始発：中央\n経由：川辺・山出\n"
+        },
+        "git commit -am \"README の駅名の誤字を直す（中英→中央）\"",
+        "git push -u origin fix/readme-typo"
+      ],
+      "carry": [],
+      "cmds": [
+        {
+          "cmd": "gh pr create --title \"README の駅名の誤字を直す\" --body \"始発の駅名を「中央」に直しました。 Closes #1\"",
+          "note": "申請書を出す"
+        },
+        {
+          "cmd": "gh pr view 2",
+          "note": "申請書の中身"
+        },
+        {
+          "cmd": "gh pr list",
+          "note": "申請書の一覧"
+        }
+      ],
+      "goals": [
+        {
+          "type": "hubPull",
+          "state": "open",
+          "head": "fix/readme-typo",
+          "label": "fix/readme-typo から申請書を出す"
+        },
+        {
+          "type": "hubPull",
+          "state": "open",
+          "head": "fix/readme-typo",
+          "closes": true,
+          "label": "説明に Closes #1 を書く"
+        }
+      ],
+      "hints": [
+        "今乗っている札から、main あての申請書を出す。",
+        "gh pr create --title \"題名\" --body \"説明 Closes #1\"",
+        "gh pr create --title \"README の駅名の誤字を直す\" --body \"始発の駅名を「中央」に直しました。 Closes #1\""
+      ],
+      "solution": [
+        "gh pr create --title \"README の駅名の誤字を直す\" --body \"始発の駅名を「中央」に直しました。 Closes #1\"",
+        "gh pr view 2"
+      ],
+      "done": "申請書 #2 が出た。本社の枠に「開いている」と出ている。"
+    },
+    {
+      "id": "ch5-5",
+      "kind": "quiz",
+      "title": "確認：よい申請書",
+      "lines": [
+        "申請書は、未来の自分も読む。"
+      ],
+      "question": "申請書（プルリクエスト）の説明として、いちばんよいものは？",
+      "choices": [
+        {
+          "text": "何を・なぜ変えたか、確かめ方、関係する Issue（Closes #1）を短く書く",
+          "correct": true,
+          "why": "そのとおり。見る人が差分だけを読んで推理しなくて済む。Issue と結び付けると、あとで経緯もたどれる。"
+        },
+        {
+          "text": "「修正」とだけ書く",
+          "why": "何を直したかが分からない。半年後の自分も困る。"
+        },
+        {
+          "text": "思いついた変更を全部1つの申請書にまとめる",
+          "why": "1つの申請書には1つの目的。大きすぎると見てもらえない。誤字直しと新しい機能は分ける。"
+        }
+      ]
+    },
+    {
+      "id": "ch5-6",
+      "kind": "task",
+      "title": "レビューに応える",
+      "lines": [
+        "私（指令長）が申請書 #2 を見た。直してほしいところを書いておいた。`gh pr view 2` で読んで、応えろ。"
+      ],
+      "body": [
+        "**レビュー** は、申請書を見た人の返事。「承認（Approve）」「直してほしい（Request changes）」「コメント」の3種類がある。",
+        "直すときは、**同じ札で駅を建てて push する** だけ。申請書は札を指しているので、新しい駅が自動で申請書に加わる。申請書を出し直す必要はない。",
+        {
+          "note": "自分の申請書は、自分では承認できない（GitHub の決まり）。承認するのは、レビューする人だ。"
+        }
+      ],
+      "setup": [
+        "git init",
+        {
+          "write": "README.md",
+          "text": "# 分岐線 練習線\n\n始発：中英\n経由：川辺・山出\n"
+        },
+        "echo \"中央\" > route.txt",
+        "git add .",
+        "git commit -m \"練習線を開く\"",
+        "gh repo create practice --public",
+        "git remote add origin https://github.com/trainee/practice.git",
+        "git push -u origin main",
+        "clear",
+        "gh issue create --title \"README の駅名の誤字\" --body \"始発が「中英」になっている。正しくは「中央」。\"",
+        "git switch -c fix/readme-typo",
+        {
+          "write": "README.md",
+          "text": "# 分岐線 練習線\n\n始発：中央\n経由：川辺・山出\n"
+        },
+        "git commit -am \"README の駅名の誤字を直す（中英→中央）\"",
+        "git push -u origin fix/readme-typo",
+        "gh pr create --title \"README の駅名の誤字を直す\" --body \"始発の駅名を「中央」に直しました。 Closes #1\"",
+        {
+          "hub": "review",
+          "pr": 2,
+          "state": "CHANGES_REQUESTED",
+          "by": "chief",
+          "body": "ありがとう。ついでに「山出」も「山手」の誤りだ。同じ申請書で直してくれ。"
+        }
+      ],
+      "carry": [
+        {
+          "hub": "review",
+          "pr": 2,
+          "state": "CHANGES_REQUESTED",
+          "by": "chief",
+          "body": "ありがとう。ついでに「山出」も「山手」の誤りだ。同じ申請書で直してくれ。"
+        }
+      ],
+      "cmds": [
+        {
+          "cmd": "gh pr view 2",
+          "note": "レビューを読む"
+        },
+        {
+          "cmd": "edit README.md",
+          "note": "山出 → 山手 に直して保存"
+        },
+        {
+          "cmd": "git commit -am \"README の駅名の誤字を直す（山出→山手）\"",
+          "note": "同じ札で駅を建てる"
+        },
+        {
+          "cmd": "git push",
+          "note": "届けると申請書にも加わる"
+        }
+      ],
+      "goals": [
+        {
+          "type": "ran",
+          "re": "^gh pr view",
+          "label": "gh pr view でレビューを読む"
+        },
+        {
+          "type": "hubFileHas",
+          "branch": "fix/readme-typo",
+          "path": "README.md",
+          "text": "山手",
+          "label": "申請書の札の README に「山手」が入る"
+        },
+        {
+          "type": "hubSame",
+          "branch": "fix/readme-typo",
+          "label": "手元の札と本社の札がそろう（push 済み）"
+        }
+      ],
+      "hints": [
+        "今は fix/readme-typo に乗っているはず。そのまま直して届ける。",
+        "gh pr view 2 → edit README.md → git commit -am → git push",
+        "gh pr view 2 → （README.md の 山出 を 山手 に）→ git commit -am \"README の駅名の誤字を直す（山出→山手）\" → git push"
+      ],
+      "solution": [
+        "gh pr view 2",
+        {
+          "write": "README.md",
+          "text": "# 分岐線 練習線\n\n始発：中央\n経由：川辺・山手\n"
+        },
+        "git commit -am \"README の駅名の誤字を直す（山出→山手）\"",
+        "git push"
+      ],
+      "done": "`gh pr view 2` を打つと、駅が2つになっているのが分かる。"
+    },
+    {
+      "id": "ch5-7",
+      "kind": "task",
+      "title": "承認されたら、つなぐ（マージ）",
+      "lines": [
+        "承認しておいた。申請書 #2 を main につなぎ、用の済んだ本社の札を片付けろ。"
+      ],
+      "body": [
+        "`gh pr merge 2 --merge` で、本社の main に **合流駅** が建つ（メッセージは「Merge pull request #2 from …」）。説明の `Closes #1` で、Issue #1 も閉じる。",
+        "`--delete-branch` を付けると、本社の札 fix/readme-typo も外す。札を外しても駅は main からたどれるので消えない（3章と同じ）。",
+        {
+          "table": {
+            "head": [
+              "本物の画面のマージの種類",
+              "路線図では"
+            ],
+            "rows": [
+              [
+                "Create a merge commit（模型の `--merge`）",
+                "合流駅を建てる。札の駅がそのまま残る"
+              ],
+              [
+                "Squash and merge（模型の `--squash`）",
+                "申請書の駅を1つにまとめて main に足す"
+              ],
+              [
+                "Rebase and merge",
+                "駅を付け替えて一列にする（8章）"
+              ]
+            ]
+          }
+        },
+        {
+          "note": "本物では、申請書の画面の下の **Merge pull request → Confirm merge**、続けて **Delete branch**。"
+        }
+      ],
+      "setup": [
+        "git init",
+        {
+          "write": "README.md",
+          "text": "# 分岐線 練習線\n\n始発：中英\n経由：川辺・山出\n"
+        },
+        "echo \"中央\" > route.txt",
+        "git add .",
+        "git commit -m \"練習線を開く\"",
+        "gh repo create practice --public",
+        "git remote add origin https://github.com/trainee/practice.git",
+        "git push -u origin main",
+        "clear",
+        "gh issue create --title \"README の駅名の誤字\" --body \"始発が「中英」になっている。正しくは「中央」。\"",
+        "git switch -c fix/readme-typo",
+        {
+          "write": "README.md",
+          "text": "# 分岐線 練習線\n\n始発：中央\n経由：川辺・山出\n"
+        },
+        "git commit -am \"README の駅名の誤字を直す（中英→中央）\"",
+        "git push -u origin fix/readme-typo",
+        "gh pr create --title \"README の駅名の誤字を直す\" --body \"始発の駅名を「中央」に直しました。 Closes #1\"",
+        {
+          "hub": "review",
+          "pr": 2,
+          "state": "CHANGES_REQUESTED",
+          "by": "chief",
+          "body": "ありがとう。ついでに「山出」も「山手」の誤りだ。同じ申請書で直してくれ。"
+        },
+        {
+          "write": "README.md",
+          "text": "# 分岐線 練習線\n\n始発：中央\n経由：川辺・山手\n"
+        },
+        "git commit -am \"README の駅名の誤字を直す（山出→山手）\"",
+        "git push",
+        {
+          "hub": "review",
+          "pr": 2,
+          "state": "APPROVED",
+          "by": "chief",
+          "body": "よし、通してよい。"
+        }
+      ],
+      "carry": [
+        {
+          "hub": "review",
+          "pr": 2,
+          "state": "APPROVED",
+          "by": "chief",
+          "body": "よし、通してよい。"
+        }
+      ],
+      "cmds": [
+        {
+          "cmd": "gh pr view 2",
+          "note": "承認されたか確かめる"
+        },
+        {
+          "cmd": "gh pr merge 2 --merge --delete-branch",
+          "note": "つないで、本社の札を外す"
+        },
+        {
+          "cmd": "gh issue list --state all",
+          "note": "Issue #1 が閉じた"
+        }
+      ],
+      "goals": [
+        {
+          "type": "hubPull",
+          "state": "merged",
+          "head": "fix/readme-typo",
+          "label": "申請書 #2 をマージする"
+        },
+        {
+          "type": "hubIssue",
+          "state": "closed",
+          "label": "Issue #1 が閉じる"
+        },
+        {
+          "type": "hubBranch",
+          "name": "fix/readme-typo",
+          "exists": false,
+          "label": "本社の札 fix/readme-typo を外す"
+        }
+      ],
+      "hints": [
+        "マージのしかたと、札を外すことを1回で指定できる。",
+        "gh pr merge 番号 --merge --delete-branch",
+        "gh pr merge 2 --merge --delete-branch"
+      ],
+      "solution": [
+        "gh pr view 2",
+        "gh pr merge 2 --merge --delete-branch"
+      ],
+      "done": "本社の main に合流駅が建った。でも手元の main は、まだ古いままだ。"
+    },
+    {
+      "id": "ch5-8",
+      "kind": "task",
+      "title": "手元を片付ける",
+      "lines": [
+        "本社でつないだ駅を、手元の main にも取り込め。用の済んだ手元の札と、本社で消えた札の写しも片付けろ。"
+      ],
+      "body": [
+        "マージは本社で起きたので、手元は何も知らない。`git switch main` → `git pull` で取り込む。",
+        "手元の札は `git branch -d fix/readme-typo` で外す。main に合流済みなので、-d で外せる。",
+        "本社の札は消えたのに、手元の写し `origin/fix/readme-typo` は残っている。`git fetch --prune`（`-p`）で、本社にもう無い札の写しを掃除する。",
+        {
+          "note": "Squash でまとめたときは、手元の札の駅が main に入らないので、`-d` が「not fully merged」と止めることがある。本社でマージ済みと確かめてから `-D` で外す。"
+        }
+      ],
+      "setup": [
+        "git init",
+        {
+          "write": "README.md",
+          "text": "# 分岐線 練習線\n\n始発：中英\n経由：川辺・山出\n"
+        },
+        "echo \"中央\" > route.txt",
+        "git add .",
+        "git commit -m \"練習線を開く\"",
+        "gh repo create practice --public",
+        "git remote add origin https://github.com/trainee/practice.git",
+        "git push -u origin main",
+        "clear",
+        "gh issue create --title \"README の駅名の誤字\" --body \"始発が「中英」になっている。正しくは「中央」。\"",
+        "git switch -c fix/readme-typo",
+        {
+          "write": "README.md",
+          "text": "# 分岐線 練習線\n\n始発：中央\n経由：川辺・山出\n"
+        },
+        "git commit -am \"README の駅名の誤字を直す（中英→中央）\"",
+        "git push -u origin fix/readme-typo",
+        "gh pr create --title \"README の駅名の誤字を直す\" --body \"始発の駅名を「中央」に直しました。 Closes #1\"",
+        {
+          "hub": "review",
+          "pr": 2,
+          "state": "CHANGES_REQUESTED",
+          "by": "chief",
+          "body": "ありがとう。ついでに「山出」も「山手」の誤りだ。同じ申請書で直してくれ。"
+        },
+        {
+          "write": "README.md",
+          "text": "# 分岐線 練習線\n\n始発：中央\n経由：川辺・山手\n"
+        },
+        "git commit -am \"README の駅名の誤字を直す（山出→山手）\"",
+        "git push",
+        {
+          "hub": "review",
+          "pr": 2,
+          "state": "APPROVED",
+          "by": "chief",
+          "body": "よし、通してよい。"
+        },
+        "gh pr merge 2 --merge --delete-branch"
+      ],
+      "carry": [],
+      "cmds": [
+        {
+          "cmd": "git switch main",
+          "note": "本線に戻る"
+        },
+        {
+          "cmd": "git pull",
+          "note": "本社の合流駅を取り込む"
+        },
+        {
+          "cmd": "git branch -d fix/readme-typo",
+          "note": "手元の札を外す"
+        },
+        {
+          "cmd": "git fetch --prune",
+          "note": "消えた札の写しを掃除"
+        },
+        {
+          "cmd": "git branch -a",
+          "note": "札の一覧（本社の写しも）"
+        }
+      ],
+      "goals": [
+        {
+          "type": "onBranch",
+          "name": "main",
+          "label": "main に乗る"
+        },
+        {
+          "type": "hubSame",
+          "branch": "main",
+          "label": "手元の main が本社の main と同じ駅になる"
+        },
+        {
+          "type": "branch",
+          "name": "fix/readme-typo",
+          "exists": false,
+          "label": "手元の札 fix/readme-typo を外す"
+        },
+        {
+          "type": "tracking",
+          "ref": "origin/fix/readme-typo",
+          "exists": false,
+          "label": "写し origin/fix/readme-typo を掃除する"
+        }
+      ],
+      "hints": [
+        "本線に戻って取り込み、手元の札と写しを片付ける。",
+        "git switch main → git pull → git branch -d … → git fetch --prune",
+        "git switch main → git pull → git branch -d fix/readme-typo → git fetch --prune"
+      ],
+      "solution": [
+        "git switch main",
+        "git pull",
+        "git branch -d fix/readme-typo",
+        "git fetch --prune"
+      ],
+      "done": "一周した。Issue → 札 → 申請書 → レビュー → マージ → 片付け。これが毎回の型だ。"
+    },
+    {
+      "id": "ch5-9",
+      "kind": "task",
+      "title": "保護された本線",
+      "lines": [
+        "本社の main に **保護** をかけた。直接の push は、本社が断る。",
+        "README に「時刻表」の節を足して、main に入れろ。札は `docs/timetable` を使え。"
+      ],
+      "body": [
+        "**保護されたブランチ**（branch protection）は、本社の札に付ける決まり。「申請書を通さないと入れない」「承認が1件いる」「自動テストが通ること」などを選べる。うっかり main に直接 push する事故を防げる。",
+        "試しに main で駅を建てて `git push` すると、`GH006: Protected branch update failed` と断られる。そうなったら、その駅を札に移してから申請書を出せばよい（`git switch -c docs/timetable` で、今の駅に新しい札が付く）。",
+        "README の最後に、次の2行（と空いた行）を足そう。",
+        {
+          "code": "## 時刻表\n\n始発 5:30・終電 23:40"
+        },
+        {
+          "note": "本物では、リポジトリの **Settings → Branches**（または **Rules → Rulesets**）で決める。ひとりの練習用リポジトリで「承認が1件いる」にすると、自分では承認できずにマージできなくなるので、「申請書を通す」だけにする。"
+        }
+      ],
+      "setup": [
+        "git init",
+        {
+          "write": "README.md",
+          "text": "# 分岐線 練習線\n\n始発：中英\n経由：川辺・山出\n"
+        },
+        "echo \"中央\" > route.txt",
+        "git add .",
+        "git commit -m \"練習線を開く\"",
+        "gh repo create practice --public",
+        "git remote add origin https://github.com/trainee/practice.git",
+        "git push -u origin main",
+        "clear",
+        "gh issue create --title \"README の駅名の誤字\" --body \"始発が「中英」になっている。正しくは「中央」。\"",
+        "git switch -c fix/readme-typo",
+        {
+          "write": "README.md",
+          "text": "# 分岐線 練習線\n\n始発：中央\n経由：川辺・山出\n"
+        },
+        "git commit -am \"README の駅名の誤字を直す（中英→中央）\"",
+        "git push -u origin fix/readme-typo",
+        "gh pr create --title \"README の駅名の誤字を直す\" --body \"始発の駅名を「中央」に直しました。 Closes #1\"",
+        {
+          "hub": "review",
+          "pr": 2,
+          "state": "CHANGES_REQUESTED",
+          "by": "chief",
+          "body": "ありがとう。ついでに「山出」も「山手」の誤りだ。同じ申請書で直してくれ。"
+        },
+        {
+          "write": "README.md",
+          "text": "# 分岐線 練習線\n\n始発：中央\n経由：川辺・山手\n"
+        },
+        "git commit -am \"README の駅名の誤字を直す（山出→山手）\"",
+        "git push",
+        {
+          "hub": "review",
+          "pr": 2,
+          "state": "APPROVED",
+          "by": "chief",
+          "body": "よし、通してよい。"
+        },
+        "gh pr merge 2 --merge --delete-branch",
+        "git switch main",
+        "git pull",
+        "git branch -d fix/readme-typo",
+        "git fetch --prune",
+        {
+          "hub": "protect",
+          "branch": "main"
+        }
+      ],
+      "carry": [
+        {
+          "hub": "protect",
+          "branch": "main"
+        }
+      ],
+      "cmds": [
+        {
+          "cmd": "git switch -c docs/timetable",
+          "note": "文書の工事の札"
+        },
+        {
+          "cmd": "edit README.md",
+          "note": "時刻表の節を足して保存"
+        },
+        {
+          "cmd": "git commit -am \"README に時刻表を足す\"",
+          "note": "駅を建てる"
+        },
+        {
+          "cmd": "git push -u origin docs/timetable",
+          "note": "札ごと本社へ"
+        },
+        {
+          "cmd": "gh pr create --title \"README に時刻表を足す\" --body \"時刻表の節を足しました。\"",
+          "note": "申請書"
+        },
+        {
+          "cmd": "gh pr merge --merge --delete-branch",
+          "note": "番号を省くと、今の札の申請書"
+        },
+        {
+          "cmd": "git switch main",
+          "note": "本線に戻って"
+        },
+        {
+          "cmd": "git pull",
+          "note": "取り込む"
+        }
+      ],
+      "goals": [
+        {
+          "type": "hubFileHas",
+          "branch": "main",
+          "path": "README.md",
+          "text": "## 時刻表",
+          "label": "本社の main の README に時刻表の節が入る"
+        },
+        {
+          "type": "hubPull",
+          "state": "merged",
+          "head": "docs/timetable",
+          "label": "docs/timetable の申請書をマージする"
+        },
+        {
+          "type": "hubSame",
+          "branch": "main",
+          "label": "手元の main も本社にそろえる"
+        }
+      ],
+      "hints": [
+        "main には申請書を通してしか入れない。前の場面と同じ型。",
+        "git switch -c docs/timetable → 直す → commit → push -u → gh pr create → gh pr merge → git switch main → git pull",
+        "git switch -c docs/timetable → （README.md に時刻表を足す）→ git commit -am \"README に時刻表を足す\" → git push -u origin docs/timetable → gh pr create --title \"README に時刻表を足す\" --body \"時刻表の節を足しました。\" → gh pr merge --merge --delete-branch → git switch main → git pull"
+      ],
+      "solution": [
+        "git switch -c docs/timetable",
+        {
+          "write": "README.md",
+          "text": "# 分岐線 練習線\n\n始発：中央\n経由：川辺・山手\n\n## 時刻表\n\n始発 5:30・終電 23:40\n"
+        },
+        "git commit -am \"README に時刻表を足す\"",
+        "git push -u origin docs/timetable",
+        "gh pr create --title \"README に時刻表を足す\" --body \"時刻表の節を足しました。\"",
+        "gh pr merge --merge --delete-branch",
+        "git switch main",
+        "git pull",
+        "git branch -d docs/timetable"
+      ],
+      "done": "保護があれば、急いでいても作法を外れずに済む。"
+    },
+    {
+      "id": "ch5-10",
+      "kind": "talk",
+      "title": "README の書き方",
+      "lines": [
+        "本社の路線網を開いた人が最初に読むのが **README**（リポジトリの一番上の README.md）だ。半年後の自分も、その一人だ。"
+      ],
+      "body": [
+        "README には、少なくとも次を書く。",
+        {
+          "list": [
+            "**何か**：1〜2行で、このリポジトリは何をするものか",
+            "**動かし方**：入れるもの（Python の版や、`pip install -r requirements.txt` など）と、実行のコマンド",
+            "**置き場所**：Git に入れていないもの（大きなデータ・学習済みモデル）が、どこにあるか",
+            "**結果**：研究なら、どの駅（ハッシュかタグ）でどの結果が出たか",
+            "**ライセンス**：公開する作品なら、使ってよい条件"
+          ]
+        },
+        "研究のリポジトリなら、たとえばこんな形になる。",
+        {
+          "code": "# 分子の性質の予測\n\nグラフニューラルネットワークで、分子の性質を予測する。\n\n## 動かし方\npip install -r requirements.txt\npython train.py --config configs/base.yaml\n\n## データ\nGit には入れていない。研究室の計算機の data/ に置く（作り方は scripts/make_data.py）。\n\n## 結果\n2026-12 の報告の表は、タグ report-2026-12 の駅で出した。"
+        },
+        {
+          "note": "README に **書いてはいけない** もの：パスワード・トークン・鍵、計算機に入るための情報。公開しないリポジトリでも書かない。"
+        }
+      ],
+      "setup": [
+        "git init",
+        {
+          "write": "README.md",
+          "text": "# 分岐線 練習線\n\n始発：中英\n経由：川辺・山出\n"
+        },
+        "echo \"中央\" > route.txt",
+        "git add .",
+        "git commit -m \"練習線を開く\"",
+        "gh repo create practice --public",
+        "git remote add origin https://github.com/trainee/practice.git",
+        "git push -u origin main",
+        "clear",
+        "gh issue create --title \"README の駅名の誤字\" --body \"始発が「中英」になっている。正しくは「中央」。\"",
+        "git switch -c fix/readme-typo",
+        {
+          "write": "README.md",
+          "text": "# 分岐線 練習線\n\n始発：中央\n経由：川辺・山出\n"
+        },
+        "git commit -am \"README の駅名の誤字を直す（中英→中央）\"",
+        "git push -u origin fix/readme-typo",
+        "gh pr create --title \"README の駅名の誤字を直す\" --body \"始発の駅名を「中央」に直しました。 Closes #1\"",
+        {
+          "hub": "review",
+          "pr": 2,
+          "state": "CHANGES_REQUESTED",
+          "by": "chief",
+          "body": "ありがとう。ついでに「山出」も「山手」の誤りだ。同じ申請書で直してくれ。"
+        },
+        {
+          "write": "README.md",
+          "text": "# 分岐線 練習線\n\n始発：中央\n経由：川辺・山手\n"
+        },
+        "git commit -am \"README の駅名の誤字を直す（山出→山手）\"",
+        "git push",
+        {
+          "hub": "review",
+          "pr": 2,
+          "state": "APPROVED",
+          "by": "chief",
+          "body": "よし、通してよい。"
+        },
+        "gh pr merge 2 --merge --delete-branch",
+        "git switch main",
+        "git pull",
+        "git branch -d fix/readme-typo",
+        "git fetch --prune",
+        {
+          "hub": "protect",
+          "branch": "main"
+        },
+        "git switch -c docs/timetable",
+        {
+          "write": "README.md",
+          "text": "# 分岐線 練習線\n\n始発：中央\n経由：川辺・山手\n\n## 時刻表\n\n始発 5:30・終電 23:40\n"
+        },
+        "git commit -am \"README に時刻表を足す\"",
+        "git push -u origin docs/timetable",
+        "gh pr create --title \"README に時刻表を足す\" --body \"時刻表の節を足しました。\"",
+        "gh pr merge --merge --delete-branch",
+        "git switch main",
+        "git pull",
+        "git branch -d docs/timetable"
+      ],
+      "carry": []
+    },
+    {
+      "id": "ch5-11",
+      "kind": "quiz",
+      "title": "確認：README に書かないもの",
+      "lines": [
+        "最後の確認だ。"
+      ],
+      "question": "研究のリポジトリの README に **書かない** ほうがよいものは？",
+      "choices": [
+        {
+          "text": "研究室の計算機に入るためのパスワード",
+          "correct": true,
+          "why": "そのとおり。鍵やパスワードは、非公開のリポジトリでも書かない。履歴に一度入ると、消すのが大変だ（事故対応で練習した）。"
+        },
+        {
+          "text": "大きなデータの置き場所",
+          "why": "これは書く。Git に入れないものほど、どこにあるかを README に残す。"
+        },
+        {
+          "text": "結果を出した駅のタグ",
+          "why": "これも書く。どの駅で出した結果かが分かれば、あとで同じ結果を出し直せる。"
+        }
+      ]
+    },
+    {
+      "id": "ch5-real",
+      "kind": "real",
+      "title": "実地：本物の本社で申請書を通す",
+      "lines": [
+        "本番だ。4章で GitHub に上げた branchline-practice で、Issue から片付けまでを一周する。",
+        "今度は GitHub の画面のボタンを使う。模型で gh を打った所を、画面で押していく。"
+      ],
+      "steps": [
+        {
+          "text": "ブラウザで自分の branchline-practice を開き、**Issues → New issue**。題名を「README に説明を足す」にして **Submit new issue**。付いた番号（たぶん #1）を覚えておく。"
+        },
+        {
+          "text": "ターミナルで練習用のリポジトリに入る。",
+          "cmd": "cd ~/branchline-practice"
+        },
+        {
+          "text": "本線に乗って、本社の最新を取り込む。",
+          "cmd": "git switch main"
+        },
+        {
+          "text": "続けて打つ。",
+          "cmd": "git pull"
+        },
+        {
+          "text": "作業用の札を作って乗る。",
+          "cmd": "git switch -c docs/readme"
+        },
+        {
+          "text": "エディタで README.md を開き（なければ作り）、このリポジトリの説明を1行書いて保存する。例：「Branch Line の練習用リポジトリ」。"
+        },
+        {
+          "text": "ホームに載せて、駅を建てる。",
+          "cmd": "git add README.md"
+        },
+        {
+          "text": "続けて打つ。",
+          "cmd": "git commit -m \"README に説明を足す\""
+        },
+        {
+          "text": "札ごと本社へ届ける。",
+          "cmd": "git push -u origin docs/readme"
+        },
+        {
+          "text": "GitHub の画面に戻り、黄色い帯の **Compare & pull request** を押す。説明欄に `Closes #1`（Issue の番号）を書いて **Create pull request**。"
+        },
+        {
+          "text": "**Files changed** で差分を見てから、**Merge pull request → Confirm merge**、続けて **Delete branch**。Issue が閉じたことも確かめる。"
+        },
+        {
+          "text": "手元に戻って片付ける。本線に乗り、取り込む。",
+          "cmd": "git switch main"
+        },
+        {
+          "text": "続けて打つ。",
+          "cmd": "git pull"
+        },
+        {
+          "text": "用の済んだ札と、本社で消えた札の写しを片付ける。",
+          "cmd": "git branch -d docs/readme"
+        },
+        {
+          "text": "続けて打つ。",
+          "cmd": "git fetch --prune"
+        },
+        {
+          "text": "最近の駅を文字の路線図で出し、全部コピーして下の欄に貼る。",
+          "cmd": "git log --oneline --graph -5"
+        }
+      ],
+      "command": "git log --oneline --graph -5",
+      "check": "pullRequest",
+      "api": "githubFlow",
+      "privacy": "貼った文字は、この画面で読むだけで保存しません。残すのは「申請書をマージした跡があるか」の結果だけです。",
+      "after": "この型（Issue → 札 → 申請書 → マージ → 片付け）は、ひとりの作品でも研究でも使える。運用ルール帳の「申請書の使い方」も書いておこう。"
+    }
+  ]
+}

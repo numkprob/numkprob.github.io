@@ -25,6 +25,7 @@ export function createRepo(root, defaultBranch = 'main') {
     origHead: null,           // ORIG_HEAD（reset や merge の前の位置）
     reflog: [],               // HEAD の運行記録 [{ from, to, msg, time }]（古い順）
     config: {},
+    remoteHead: {},           // { origin: 'main' }（本社の HEAD が指す札。origin/HEAD）
   };
 }
 
@@ -65,6 +66,51 @@ export function branchNames(repo) {
 
 export function branchHash(repo, name) {
   return repo.refs[`refs/heads/${name}`] ?? null;
+}
+
+// ------------------------------------------------------------
+// 本社（リモート）の設定と、追跡ブランチ（本社の札の写し。refs/remotes/origin/main）
+// 設定は本物と同じく repo.config に置く：remote.origin.url・branch.main.remote・branch.main.merge
+// ------------------------------------------------------------
+
+/** 登録してある本社の名前（origin など）。登録した順 */
+export function remoteNames(repo) {
+  return Object.keys(repo.config).map((k) => k.match(/^remote\.(.+)\.url$/)?.[1]).filter(Boolean);
+}
+
+export function remoteUrl(repo, name) {
+  return repo.config[`remote.${name}.url`] ?? null;
+}
+
+/** 追跡ブランチの一覧 [{ name: 'origin/main', remote: 'origin', branch: 'main', hash }]（名前の順） */
+export function remoteRefs(repo) {
+  return Object.keys(repo.refs).filter((r) => r.startsWith('refs/remotes/')).sort().map((r) => {
+    const name = r.slice(13);
+    const i = name.indexOf('/');
+    return { name, remote: name.slice(0, i), branch: name.slice(i + 1), hash: repo.refs[r] };
+  });
+}
+
+/** ブランチの上流（git push・git pull の相手）。{ remote: 'origin', branch: 'main', ref: 'refs/remotes/origin/main', name: 'origin/main' } か null */
+export function upstreamOf(repo, branch) {
+  if (!branch) return null;
+  const remote = repo.config[`branch.${branch}.remote`];
+  const merge = repo.config[`branch.${branch}.merge`];
+  if (!remote || !merge) return null;
+  const b = merge.replace(/^refs\/heads\//, '');
+  return { remote, branch: b, ref: `refs/remotes/${remote}/${b}`, name: `${remote}/${b}` };
+}
+
+export function setUpstream(repo, branch, remote, remoteBranch) {
+  repo.config[`branch.${branch}.remote`] = remote;
+  repo.config[`branch.${branch}.merge`] = `refs/heads/${remoteBranch}`;
+}
+
+/** a にあって b にない駅の数（進み）と、b にあって a にない駅の数（遅れ） */
+export function aheadBehind(repo, a, b) {
+  const A = ancestors(repo, a);
+  const B = ancestors(repo, b);
+  return { ahead: [...A].filter((h) => !B.has(h)).length, behind: [...B].filter((h) => !A.has(h)).length };
 }
 
 /**
@@ -131,6 +177,11 @@ function resolveBase(repo, spec) {
   }
   if (repo.refs[`refs/heads/${spec}`]) return repo.refs[`refs/heads/${spec}`];
   if (spec.startsWith('refs/') && repo.refs[spec]) return repo.refs[spec];
+  // 追跡ブランチ（本社の札の写し）：origin/main・remotes/origin/main
+  if (repo.refs[`refs/remotes/${spec}`]) return repo.refs[`refs/remotes/${spec}`];
+  if (spec.startsWith('remotes/') && repo.refs[`refs/${spec}`]) return repo.refs[`refs/${spec}`];
+  const remoteHead = spec.match(/^([^/]+)(?:\/HEAD)?$/);
+  if (remoteHead && repo.remoteHead?.[remoteHead[1]]) return repo.refs[`refs/remotes/${remoteHead[1]}/${repo.remoteHead[remoteHead[1]]}`] ?? null;
   if (/^[0-9a-f]{4,40}$/.test(spec)) {
     const hits = Object.keys(repo.objects).filter((h) => h.startsWith(spec) && repo.objects[h].type === 'commit');
     if (hits.length === 1) return hits[0];

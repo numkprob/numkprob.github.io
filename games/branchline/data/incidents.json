@@ -221,6 +221,223 @@
         { "cmds": ["（本社に出したあと）鍵を無効にして作り直す"], "text": "本社に届けたあとなら、履歴から消すより先に、その鍵を発行元で無効にする。公開された鍵は、もう漏れたものとして扱う。", "safe": true }
       ],
       "lesson": "鍵や合言葉は、最初から .gitignore に書いておく。もし本社に出してしまったら、まず鍵を無効にする。履歴の掃除はそのあと（8章）。"
+    },
+    {
+      "id": "push-rejected",
+      "title": "push したら断られた",
+      "level": 1,
+      "ch": "ch4",
+      "story": [
+        "研究室の計算機で「研究所前」駅を建てて push した。そのことを忘れて、手元の PC で「港」駅を建て、`git push` したら `! [rejected]` と出た。",
+        "研究室の駅も港の駅も、両方本社に残せ。"
+      ],
+      "setup": [
+        "git init",
+        "echo \"中央\" > route.txt",
+        "git add route.txt",
+        "git commit -m \"本線を開く：中央\"",
+        "echo \"川辺\" >> route.txt",
+        "git commit -am \"本線に川辺を足す\"",
+        "gh repo create practice --public",
+        "git remote add origin https://github.com/trainee/practice.git",
+        "git push -u origin main",
+        "cd ~",
+        "git clone https://github.com/trainee/practice.git lab",
+        "cd ~/practice",
+        { "cd": "~/lab" },
+        "echo \"研究所前\" > lab.txt",
+        "git add lab.txt",
+        "git commit -m \"研究所前駅を作る\"",
+        "git push",
+        { "cd": "~/practice" },
+        "echo \"港\" >> route.txt",
+        "git commit -am \"本線に港を足す\"",
+        "git push",
+        "clear"
+      ],
+      "goals": [
+        { "type": "hubSubject", "branch": "main", "re": "^研究所前駅", "label": "本社に研究室の駅が残っている" },
+        { "type": "hubSubject", "branch": "main", "re": "^本線に港", "label": "本社に港の駅が届く" },
+        { "type": "hubSame", "branch": "main", "label": "手元と本社がそろう" },
+        { "type": "noMerge", "label": "合流を終える" }
+      ],
+      "hints": [
+        "本社に知らない駅があるので、先に取り込む。分かれているので、合わせ方を指定する。",
+        "git pull --no-rebase → git push",
+        "git pull --no-rebase → git push"
+      ],
+      "solutions": [
+        ["git pull --no-rebase", "git push"],
+        ["git fetch", "git merge origin/main", "git push"]
+      ],
+      "alternatives": [
+        { "cmds": ["git pull --no-rebase", "git push"], "text": "取り込んで合流駅を建ててから届ける。いちばん安全。", "safe": true },
+        { "cmds": ["git fetch", "git merge origin/main", "git push"], "text": "pull を2つに分けた形。fetch のあとに `git log --oneline --all` で何が来たかを見てから合わせられる。", "safe": true },
+        { "cmds": ["git push --force"], "text": "**やってはいけない。** 本社の研究所前の駅が消える。研究室の計算機も、次の pull で混乱する。", "safe": false }
+      ],
+      "lesson": "断られたら「取り込んでから届ける」。始める前に pull、終えるときに push を守れば、そもそも分かれにくい。"
+    },
+    {
+      "id": "pull-conflict",
+      "title": "pull したら衝突した",
+      "level": 2,
+      "ch": "ch4",
+      "story": [
+        "研究室の計算機では始発を「中央 5:30」に、手元では「中央 6:00」に、同じ行を書き換えていた。`git pull --no-rebase` をしたら CONFLICT と出て止まった。",
+        "本社に合わせて 5:30 を通し、合流を終えて本社に届けろ。"
+      ],
+      "setup": [
+        "git init",
+        "echo \"中央\" > route.txt",
+        "git add route.txt",
+        "git commit -m \"本線を開く：中央\"",
+        "echo \"川辺\" >> route.txt",
+        "git commit -am \"本線に川辺を足す\"",
+        "gh repo create practice --public",
+        "git remote add origin https://github.com/trainee/practice.git",
+        "git push -u origin main",
+        "cd ~",
+        "git clone https://github.com/trainee/practice.git lab",
+        "cd ~/practice",
+        { "cd": "~/lab" },
+        { "write": "route.txt", "text": "中央 5:30\n川辺\n" },
+        "git commit -am \"始発を 5:30 にする\"",
+        "git push",
+        { "cd": "~/practice" },
+        { "write": "route.txt", "text": "中央 6:00\n川辺\n" },
+        "git commit -am \"始発を 6:00 にする\"",
+        "git pull --no-rebase",
+        "clear"
+      ],
+      "goals": [
+        { "type": "headLacks", "path": "route.txt", "text": "<<<<<<<", "label": "衝突の印を消してから駅を建てる" },
+        { "type": "headHas", "path": "route.txt", "text": "中央 5:30", "label": "始発は 5:30 を通す" },
+        { "type": "noMerge", "label": "合流を終える" },
+        { "type": "hubSame", "branch": "main", "label": "本社に届けて、そろえる" }
+      ],
+      "hints": [
+        "3章の信号の衝突と同じ。直して、add で知らせて、commit。最後に push。",
+        "edit route.txt → git add route.txt → git commit --no-edit → git push",
+        "（route.txt を「中央 5:30」と「川辺」の2行に）→ git add route.txt → git commit --no-edit → git push"
+      ],
+      "solution": [
+        { "write": "route.txt", "text": "中央 5:30\n川辺\n" },
+        "git add route.txt",
+        "git commit --no-edit",
+        "git push"
+      ],
+      "alternatives": [
+        { "cmds": ["edit route.txt", "git add route.txt", "git commit --no-edit", "git push"], "text": "印を消して残したい行だけにし、合流駅を建てて届ける。", "safe": true },
+        { "cmds": ["git merge --abort"], "text": "いったん pull の前に戻る。研究室側の人と、どちらの時刻にするか相談してから、もう一度 pull すればよい。", "safe": true }
+      ],
+      "lesson": "pull の衝突は、合流の衝突と同じ解き方。同じファイルを2か所で触る日は、こまめに pull・push して衝突を小さくしておく。"
+    },
+    {
+      "id": "no-upstream",
+      "title": "「has no upstream branch」と言われた",
+      "level": 1,
+      "ch": "ch4",
+      "story": [
+        "新しい札 feature/map で地図を作り、`git push` したら `fatal: The current branch feature/map has no upstream branch.` と出た。",
+        "この札を本社に届け、次から `git push` だけで済むようにしろ。"
+      ],
+      "setup": [
+        "git init",
+        "echo \"中央\" > route.txt",
+        "git add route.txt",
+        "git commit -m \"本線を開く：中央\"",
+        "echo \"川辺\" >> route.txt",
+        "git commit -am \"本線に川辺を足す\"",
+        "gh repo create practice --public",
+        "git remote add origin https://github.com/trainee/practice.git",
+        "git push -u origin main",
+        "git switch -c feature/map",
+        "echo \"路線図\" > map.txt",
+        "git add map.txt",
+        "git commit -m \"路線図を描く\"",
+        "git push",
+        "clear"
+      ],
+      "goals": [
+        { "type": "hubBranch", "name": "feature/map", "label": "本社に札 feature/map が届く" },
+        { "type": "upstream", "branch": "feature/map", "value": "origin/feature/map", "label": "feature/map の上流を origin/feature/map にする" },
+        { "type": "hubSame", "branch": "feature/map", "label": "手元と本社がそろう" }
+      ],
+      "hints": [
+        "メッセージの中に、打つべきコマンドが書いてある。",
+        "git push --set-upstream origin 札の名前（-u でも同じ）",
+        "git push -u origin feature/map"
+      ],
+      "solution": [
+        "git push -u origin feature/map"
+      ],
+      "alternatives": [
+        { "cmds": ["git push -u origin feature/map"], "text": "新しい札は、初回だけ -u で届け先を覚えさせる。", "safe": true },
+        { "cmds": ["git config --global push.autoSetupRemote true", "git push"], "text": "新しい札を初めて push するとき、自動で同じ名前の上流を作る設定。毎回 -u を書かずに済む。", "safe": true }
+      ],
+      "lesson": "Git のエラーには、次に打つコマンドが書いてあることが多い。慌てずに最後まで読む。"
+    },
+    {
+      "id": "stale-branches",
+      "title": "本社にない札が残っている",
+      "level": 1,
+      "ch": "ch5",
+      "story": [
+        "申請書 #1・#2 は本社でマージされ、本社の札 feature/a・feature/b は消された。ところが手元の `git branch -a` には、feature/a・feature/b と、その写し origin/feature/a・origin/feature/b が並んだままだ。",
+        "手元の main を本社にそろえ、用の済んだ札と写しを全部片付けろ。"
+      ],
+      "setup": [
+        "git init",
+        "echo \"中央\" > route.txt",
+        "git add route.txt",
+        "git commit -m \"本線を開く：中央\"",
+        "echo \"川辺\" >> route.txt",
+        "git commit -am \"本線に川辺を足す\"",
+        "gh repo create practice --public",
+        "git remote add origin https://github.com/trainee/practice.git",
+        "git push -u origin main",
+        "git switch -c feature/a",
+        "echo \"A\" > a.txt",
+        "git add a.txt",
+        "git commit -m \"A 線を作る\"",
+        "git push -u origin feature/a",
+        "git switch main",
+        "git switch -c feature/b",
+        "echo \"B\" > b.txt",
+        "git add b.txt",
+        "git commit -m \"B 線を作る\"",
+        "git push -u origin feature/b",
+        "git switch main",
+        "gh pr create --title \"A 線を作る\" --body \"A 線\" --head feature/a",
+        "gh pr create --title \"B 線を作る\" --body \"B 線\" --head feature/b",
+        { "hub": "merge", "pr": 1 },
+        { "hub": "delete-branch", "branch": "feature/a" },
+        { "hub": "merge", "pr": 2 },
+        { "hub": "delete-branch", "branch": "feature/b" },
+        "clear"
+      ],
+      "goals": [
+        { "type": "hubSame", "branch": "main", "label": "手元の main を本社にそろえる" },
+        { "type": "onlyBranches", "names": ["main"], "label": "手元の札は main だけ" },
+        { "type": "tracking", "ref": "origin/feature/a", "exists": false, "label": "写し origin/feature/a を掃除する" },
+        { "type": "tracking", "ref": "origin/feature/b", "exists": false, "label": "写し origin/feature/b を掃除する" }
+      ],
+      "hints": [
+        "本社でつないだ駅を取り込んでから、手元の札を外し、写しを掃除する。",
+        "git pull → git fetch --prune → git branch -d …",
+        "git pull → git fetch --prune → git branch -d feature/a feature/b"
+      ],
+      "solution": [
+        "git pull",
+        "git fetch --prune",
+        "git branch -d feature/a feature/b"
+      ],
+      "alternatives": [
+        { "cmds": ["git pull", "git fetch --prune", "git branch -d feature/a feature/b"], "text": "先に取り込むので、-d が「合流済み」と分かって外してくれる。", "safe": true },
+        { "cmds": ["git config --global fetch.prune true"], "text": "fetch と pull のたびに、自動で写しを掃除する設定。", "safe": true },
+        { "cmds": ["git branch -D feature/a feature/b"], "text": "-D は合流を確かめずに外す。本社でマージ済みと分かっているときだけ。", "safe": false }
+      ],
+      "lesson": "マージは本社で起きる。手元は pull するまで知らない。片付けは「取り込む → 札を外す → 写しを掃除」の順。"
     }
   ]
 }

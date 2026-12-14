@@ -64,8 +64,8 @@ test('知らないコマンドと、あとの段階で使えるコマンド', as
   let r = await run(sb, 'sl');
   assert.equal(r.code, 127);
   assert.match(r.text, /^bash: sl: command not found/);
-  r = await run(sb, 'git push');
-  assert.match(r.text, /git push はまだ使えません。段階3/);
+  r = await run(sb, 'git stash');
+  assert.match(r.text, /git stash はまだ使えません。段階5/);
   r = await run(sb, 'git frobnicate');
   assert.equal(r.text, "git: 'frobnicate' is not a git command. See 'git --help'.");
 });
