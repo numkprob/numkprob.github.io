@@ -6,11 +6,19 @@
 //   companionSkill … 特定の仲間の技（その仲間がいて、技の問題に正解すると開く）
 //   equipment      … 特定の装備を持っている
 //   affinity       … 特定の仲間の親密度 Lv
+//   affinityAll    … 仲間全員の親密度 Lv（饕餮に挑む条件）
+//   trials         … 修行場の試練を越えている（"toneFarm.fourTones" の形）
+// 地図の上の敵に require（条件の配列）があれば、そろうまで戦えない（evaluateAll）。
 // どの条件も「あと何%か」（progress：0〜1）と、項目ごとの内訳（lines）を返す。
 // ============================================================
 
 import { MASTERED_STAGE } from '../core/srs.js';
 import { CHARACTERS, isJoined } from './companions.js';
+import { TRIALS as FARM_TRIALS } from './toneFarm.js';
+import { TRIALS as FORGE_TRIALS } from './glyphForge.js';
+
+const TRIAL_DEFS = { toneFarm: FARM_TRIALS, glyphForge: FORGE_TRIALS };
+const COMPANIONS = Object.keys(CHARACTERS).filter((id) => CHARACTERS[id].companion);
 
 const AUDIO_SKILLS = new Set(['tone', 'listening']);
 
@@ -45,9 +53,37 @@ export function evaluateSeal(state, cond, ctx) {
       const who = CHARACTERS[cond.companion]?.name ?? cond.companion;
       return { ok, progress: Math.min(1, lv / cond.level), lines: [{ label: `${who}の親密度`, ok, detail: `Lv${lv} / Lv${cond.level}` }], summary: `${who}の親密度 Lv${cond.level} 以上` };
     }
+    case 'affinityAll': {
+      const lines = COMPANIONS.map((id) => {
+        const lv = state.companions[id]?.level ?? 1;
+        return { label: `${CHARACTERS[id].name}の親密度`, ok: isJoined(state, id) && lv >= cond.level, detail: isJoined(state, id) ? `Lv${lv} / Lv${cond.level}` : 'まだ仲間にいない', value: isJoined(state, id) ? Math.min(1, lv / cond.level) : 0 };
+      });
+      return { ok: lines.every((l) => l.ok), progress: avgValue(lines), lines, summary: `仲間全員の親密度 Lv${cond.level} 以上` };
+    }
+    case 'trials': {
+      const lines = cond.trials.map((key) => {
+        const [place, id] = key.split('.');
+        const ok = !!state.minigames[place]?.trials?.[id];
+        return { label: TRIAL_DEFS[place]?.[id]?.name ?? key, ok, detail: ok ? '越えた' : 'まだ（修行場で受けられる）', value: ok ? 1 : 0 };
+      });
+      return { ok: lines.every((l) => l.ok), progress: avgValue(lines), lines, summary: '修行場の試練を越えている' };
+    }
     default:
       throw new Error(`不明な条件：${cond.kind}`);
   }
+}
+
+const avgValue = (lines) => lines.reduce((a, l) => a + l.value, 0) / lines.length;
+
+/** 条件をまとめて調べる（地図の上の敵の require など）。lines はすべての条件の内訳をつなげたもの */
+export function evaluateAll(state, conds, ctx) {
+  const evs = conds.map((c) => evaluateSeal(state, c, ctx));
+  return {
+    ok: evs.every((e) => e.ok),
+    progress: evs.reduce((a, e) => a + e.progress, 0) / evs.length,
+    lines: evs.flatMap((e) => e.lines),
+    summary: evs.map((e) => e.summary).join('・'),
+  };
 }
 
 /** 使うスキル（音声がなければ、聞き取り・声調を外す。全部外れるときは読みに置き換える） */

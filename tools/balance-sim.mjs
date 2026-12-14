@@ -8,7 +8,7 @@
 // ============================================================
 import { readFileSync } from 'node:fs';
 import {
-  createBattle, actions, chooseAction, resolveAnswer, enemyTurn, resolveDefense, partyMaxHp,
+  createBattle, actions, chooseAction, resolveAnswer, enemyTurn, resolveDefense, partyMaxHp, wantsWord,
 } from '../games/tongtian/js/systems/battle.js';
 
 const root = new URL('../games/tongtian/data/', import.meta.url);
@@ -24,14 +24,14 @@ const LV = Number(process.argv[3] ?? 1);
 
 // 区域ごとの想定（その区域に初めて来たときのプレイヤー）
 // lv：習熟20語ごとに1上がる。affinity：仲間の親密度 Lv。gear：装備
-const ELEMENT_OF = { xiaoyang: 'fire', suyun: 'water', gumo: 'metal' };
+const ELEMENT_OF = { xiaoyang: 'fire', suyun: 'water', gumo: 'wood' };
 // 親密度は、会話で自然な返事を選んだときの値（tools の計算と tests/chat.test.js の通しの値に合わせる）
 const SETUP = {
   a1: { lv: LV, aff: { xiaoyang: 2 }, gear: [] },
   a2: { lv: LV, aff: { xiaoyang: 2, suyun: 1 }, gear: [] },
   a3: { lv: LV, aff: { xiaoyang: 3, suyun: 1 }, gear: [] },
   a4: { lv: LV, aff: { xiaoyang: 3, suyun: 1, gumo: 1 }, gear: ['zhubi'] },
-  a5: { lv: LV, aff: { xiaoyang: 4, suyun: 2, gumo: 2 }, gear: ['zhubi', 'shiyan', 'qingtongbi'] },
+  a5: { lv: LV, aff: { xiaoyang: 4, suyun: 3, gumo: 3 }, gear: ['zhubi', 'shiyan', 'qingtongbi'] }, // 饕餮に挑む条件：3人とも親密度Lv3以上
 };
 // 鼎（a4）は第7章。装備は青铜笔の前
 const ENEMY_SETUP = { taotiewending: { lv: LV, aff: { xiaoyang: 4, suyun: 2, gumo: 2 }, gear: ['zhubi', 'shiyan'] } };
@@ -61,6 +61,7 @@ function fight(enemy, p, hp, tea, rand = Math.random) {
     const ward = enemy.ward && b.wardUp ? `skill:${enemy.ward.skill}` : null;
     if (b.party.hp < b.party.maxHp * 0.35 && has('tea')) act = 'tea';
     else if (ward && has(ward)) act = ward;
+    else if (has('reclaim')) act = 'reclaim';
     else if (has('combo')) act = 'combo';
     else if (has('skill:dagi') && b.party.hp < b.party.maxHp * 0.7) act = 'skill:dagi';
     else if (has('skill:pozi')) act = 'skill:pozi';
@@ -68,8 +69,10 @@ function fight(enemy, p, hp, tea, rand = Math.random) {
     let r = chooseAction(b, act);
     while (r.question) r = resolveAnswer(b, answer());
     if (r.next === 'won' || b.phase === 'won') continue;
-    enemyTurn(b);
-    const d = resolveDefense(b, { correct: rand() < ACC });
+    // 饕餮の第1段階：語を食べる（語は数だけ数えればよいので、仮の ID）
+    enemyTurn(b, { word: wantsWord(b) ? { id: `w${b.turn}`, hanzi: '字' } : null });
+    let d;
+    do d = resolveDefense(b, { correct: rand() < ACC }); while (d.next === 'defense');
     if (d.next === 'lost') return { won: false, turns: b.turn, hp: 0, tea: b.tea };
   }
   throw new Error('戦いが終わらない');

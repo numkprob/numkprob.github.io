@@ -11,7 +11,7 @@ import { shuffle } from '../core/pinyin.js';
 import { makeQuestion } from '../systems/quiz.js';
 import { answerPractice, learnedItems } from '../systems/learning.js';
 import { partyMaxHp, pickBattleItem } from '../systems/battle.js';
-import { evaluateSeal } from '../systems/seals.js';
+import { evaluateSeal, evaluateAll } from '../systems/seals.js';
 import { CHARACTERS, joinedCompanions } from '../systems/companions.js';
 import {
   ensureExplore, step, tileAt, isWall, objectAt, roomAt, isRevealed, width, height, facing,
@@ -471,6 +471,17 @@ export function exploreScreen(game) {
   }
 
   function encounter(obj) {
+    // 挑む条件（饕餮など）：そろうまで戦えない。足りないものを見せる
+    if (obj.require && !ex.cleared[obj.id]) {
+      const ev = evaluateAll(s, obj.require, sealCtx);
+      if (!ev.ok) {
+        held = null;
+        queued.length = 0;
+        bump();
+        showGate(obj, ev);
+        return;
+      }
+    }
     busy = true;
     held = null;
     queued.length = 0;
@@ -713,6 +724,27 @@ export function exploreScreen(game) {
     wrap.append(list, h('p', { class: 'room__note' }, `持っている铜钱：${s.inventory.coins}`));
     return wrap;
   };
+
+  // ---------------- 挑む条件（ボス） ----------------
+  function showGate(o, ev) {
+    panelMode = 'object';
+    const enemy = data.enemies.get(o.enemy);
+    panel.replaceChildren(
+      h('p', { class: 'room__type' }, zh(TYPES.battle.mark), TYPES.battle.ja),
+      h('h2', { class: 'room__name' }, enemy.name),
+      monster(enemy.id, { name: enemy.name, cls: 'room__mon room__mon--alive' }),
+      o.requireText && h('p', { class: 'room__text' }, o.requireText),
+      h('div', { class: 'seal' },
+        h('p', { class: 'seal__sum' }, '挑む条件：', ev.summary),
+        h('div', { class: 'progress', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(Math.round(ev.progress * 100)) },
+          h('span', { style: `width:${ev.progress * 100}%` })),
+        h('ul', { class: 'seal__lines' }, ev.lines.map((l) => h('li', { class: l.ok ? 'is-ok' : '' },
+          h('span', { class: 'seal__mark' }, l.ok ? '○' : '・'), zh(l.label), h('span', {}, l.detail)))),
+        h('p', { class: 'room__note' }, '親密度は传音の返事と屋台の贈り物で、試練は野営地の修行场で。'),
+        h('div', { class: 'form__actions form__actions--start' },
+          h('button', { class: 'btn btn--primary', onclick: () => { leave(s); game.save(); game.go('training'); } }, '修行場へ（野営地に戻る）'))),
+    );
+  }
 
   // ---------------- 封印 ----------------
   const sealView = (o) => {

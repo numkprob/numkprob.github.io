@@ -11,7 +11,7 @@ import { finishLesson } from '../games/tongtian/js/systems/learning.js';
 import {
   reachable, winBattle, openSeal, seeEvent, solvePuzzle, openChest, isPresent,
 } from '../games/tongtian/js/systems/explore.js';
-import { evaluateSeal } from '../games/tongtian/js/systems/seals.js';
+import { evaluateSeal, evaluateAll } from '../games/tongtian/js/systems/seals.js';
 import { rewardOf } from '../games/tongtian/js/systems/battle.js';
 import { buy, goodsOf, craft, canCraft } from '../games/tongtian/js/systems/equipment.js';
 import { openPlace } from '../games/tongtian/js/systems/training.js';
@@ -72,6 +72,7 @@ test('新しいセーブから後日談まで、関門を順に越えて進め�
     }
   }
   function fight(o) {
+    if (o.require) meetRequire(o);
     const reward = rewardOf(enemies.get(o.enemy), () => 0); // 銅銭は少ないほう、素材は必ず
     winBattle(state, o, reward);
     log.push(`倒した ${enemies.get(o.enemy).name}`);
@@ -89,21 +90,47 @@ test('新しいセーブから後日談まで、関門を順に越えて進め�
     if (ok) { openSeal(state, o); log.push(`開けた ${o.name}`); }
     return ok;
   }
+  // 挑む条件（段階5。饕餮）：修行場の試練を越え、親密度が足りなければ屋台の贈り物で上げる
+  function meetRequire(o) {
+    for (const c of o.require) {
+      if (c.kind === 'trials') for (const k of c.trials) passTrial(k);
+      if (c.kind === 'affinityAll') {
+        for (const id of ['xiaoyang', 'suyun', 'gumo']) {
+          const gift = Object.keys(shopData.itemDefs.gifts).find((g) => shopData.itemDefs.gifts[g].gift === id);
+          let n = 0;
+          while ((state.companions[id]?.level ?? 1) < c.level) {
+            const r = buy(state, goodsOf(gift, shopData));
+            assert.ok(r.ok, `${id}への贈り物が買えない（銅銭 ${state.inventory.coins}）`);
+            n++;
+          }
+          if (n) log.push(`贈り物 ${gift} ×${n}`);
+        }
+      }
+    }
+    const ev = evaluateAll(state, o.require, { skills });
+    assert.ok(ev.ok, `挑む条件がそろわない：${JSON.stringify(ev.lines)}`);
+  }
+  function passTrial(key) {
+    const [place, id] = key.split('.');
+    if (state.minigames[place]?.trials?.[id]) return;
+    const T = NOW;
+    openPlace(state, 'toneFarm', T);
+    openPlace(state, 'glyphForge', T);
+    const mod = place === 'toneFarm' ? farm : forge;
+    const st = mod.trialStatus(state, placeData, id);
+    assert.ok(st.ok, `試練「${key}」を受けられない：${st.reason}`);
+    const size = place === 'toneFarm' ? mod.TRIALS[id] : mod.trialSize(placeData, id);
+    const r = place === 'toneFarm' ? mod.finishTrial(state, id, size.count, T) : mod.finishTrial(state, placeData, id, size.count, T);
+    assert.ok(r.passed);
+    log.push(`試練 ${key}`);
+  }
+
   // 作业台で作る（段階4）：修行場の試練を越え、畑と工房で素材を集めてから作る。答えはすべて正解とする
   function makeAtWorkbench(def) {
     const T = NOW;
     openPlace(state, 'toneFarm', T);
     openPlace(state, 'glyphForge', T);
-    for (const key of def.craft.trials) {
-      const [place, id] = key.split('.');
-      const mod = place === 'toneFarm' ? farm : forge;
-      const st = mod.trialStatus(state, placeData, id);
-      assert.ok(st.ok, `${def.name}の試練「${key}」を受けられない：${st.reason}`);
-      const size = place === 'toneFarm' ? mod.TRIALS[id] : mod.trialSize(placeData, id);
-      const r = place === 'toneFarm' ? mod.finishTrial(state, id, size.count, T) : mod.finishTrial(state, placeData, id, size.count, T);
-      assert.ok(r.passed);
-      log.push(`試練 ${key}`);
-    }
+    for (const key of def.craft.trials) passTrial(key);
     let answers = 0;
     const need = def.materials ?? {};
     while ((state.inventory.materials.moDing ?? 0) < (need.moDing ?? 0)) {

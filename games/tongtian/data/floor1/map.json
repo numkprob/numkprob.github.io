@@ -1664,7 +1664,22 @@
           "enemy": "taotie",
           "x": 10,
           "y": 6,
-          "flag": "taotieDefeated"
+          "flag": "taotieDefeated",
+          "require": [
+            {
+              "kind": "affinityAll",
+              "level": 3
+            },
+            {
+              "kind": "trials",
+              "trials": [
+                "toneFarm.fourTones",
+                "toneFarm.pairs",
+                "glyphForge.parts"
+              ]
+            }
+          ],
+          "requireText": "饕餮の間の前に、強い気配が渦巻いている。白先生の声が聞こえる。「まだ早い。仲間との絆と、修行場の試練で力をつけてから挑みなさい」"
         },
         {
           "id": "a5-r09",

@@ -364,6 +364,20 @@ async function validateFloor(floorDir) {
     if (!ELEMENT_IDS.has(e.element)) err(where, `element「${e.element}」が不明`);
     for (const sk of e.question?.skills ?? []) if (!QUESTION_SKILLS.has(sk)) err(where, `出題のスキル「${sk}」が不明`);
     for (const d of e.drops ?? []) if (!materialIds.has(d.id)) err(where, `存在しない素材 ${d.id}`);
+    if (e.ward?.skill && !skillIds.has(e.ward.skill)) err(where, `守りを破る技「${e.ward.skill}」がない`);
+    // ボスの段階（段階5）：at は 1 から小さくなる順。守りを破る技・出題のスキルが実在するか
+    if (e.phases) {
+      if (e.phases[0]?.at !== 1) err(where, '最初の段階の at は 1');
+      e.phases.forEach((ph, i) => {
+        const pw = `${where} 段階${i + 1}`;
+        if (!ph.name) err(pw, 'name がない');
+        if (i > 0 && !(ph.at > 0 && ph.at < e.phases[i - 1].at)) err(pw, 'at は前の段階より小さく、0 より大きい');
+        if (ph.mode && ph.mode !== 'devour') err(pw, `mode「${ph.mode}」が不明`);
+        if (ph.ward?.skill && !skillIds.has(ph.ward.skill)) err(pw, `守りを破る技「${ph.ward.skill}」がない`);
+        for (const sk of ph.question?.skills ?? []) if (!QUESTION_SKILLS.has(sk)) err(pw, `出題のスキル「${sk}」が不明`);
+        if (ph.timeMult !== undefined && !(ph.timeMult > 0 && ph.timeMult <= 1)) err(pw, 'timeMult は 0〜1');
+      });
+    }
     checkZh(where, e.name, e.pinyin);
   }
 
@@ -401,6 +415,11 @@ async function validateFloor(floorDir) {
       cells.add(`${o.x},${o.y}`);
       if (o.type !== 'battle' && !o.name) err(where, 'name がない');
       if (o.type === 'battle' && !enemyIds.has(o.enemy)) err(where, `存在しない敵 ${o.enemy}`);
+      // 挑む条件（饕餮など）
+      for (const c of o.require ?? []) {
+        if (!['affinityAll', 'trials', 'affinity', 'equipment'].includes(c.kind)) err(where, `挑む条件の種類「${c.kind}」が不明`);
+        for (const k of c.trials ?? []) { const [place, id] = k.split('.'); if (!PLACE_TRIALS[place]?.[id]) err(where, `試練「${k}」がない`); }
+      }
       if (o.type === 'seal') {
         if (!SEAL_KINDS.has(o.seal?.kind)) err(where, `封印の種類「${o.seal?.kind}」が不明`);
         for (const id of o.seal?.items ?? []) if (!items.has(id)) err(where, `封印の条件に存在しない項目 ${id}`);

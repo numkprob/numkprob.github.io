@@ -1123,3 +1123,21 @@ button.today__btn:hover { border-color: var(--bronze); }
 .market .q__hanzi { font-size: clamp(1.4rem, 6vw, 2rem); }
 .market__intro { display: flex; flex-direction: column; gap: 8px; }
 .market__intro p { margin: 0; }
+
+/* ---------- 饕餮の段階（段階5） ---------- */
+.stage-tag { display: inline-block; padding: 0 6px; border-radius: 4px; background: rgba(200, 85, 61, .25); color: #ffb39f; }
+.belly { margin: 0; font-size: .74rem; color: #ffcf9f; text-shadow: 0 1px 2px #000; }
+.belly[hidden] { display: none; }
+.belly__word { display: inline-block; margin-right: 4px; padding: 0 5px; border-radius: 4px; background: rgba(200, 85, 61, .35); color: var(--bone); font-size: .9rem; }
+.belly__note { color: var(--bone-dim); }
+.bstage__banner {
+  position: absolute; left: 8%; right: 8%; top: 40%; z-index: 4; transform: translateY(-50%) scale(.96);
+  display: flex; flex-direction: column; gap: 4px; padding: 10px 14px; border-radius: var(--radius); text-align: center;
+  background: rgba(20, 10, 9, .86); border: 1px solid rgba(200, 85, 61, .6); box-shadow: 0 6px 18px rgba(0, 0, 0, .6);
+  opacity: 0; pointer-events: none; transition: opacity .35s var(--ease), transform .35s var(--ease);
+}
+.bstage__banner.is-on { opacity: 1; transform: translateY(-50%) scale(1); }
+.bstage__banner strong { color: #ffb39f; font-size: 1.05rem; letter-spacing: .06em; }
+.bstage__banner span { font-size: .8rem; color: var(--bone); }
+.room__mon--alive { filter: none; }
+@media (prefers-reduced-motion: reduce) { .bstage__banner { transition: none; } }

@@ -5,8 +5,9 @@ import { readFileSync } from 'node:fs';
 import {
   elementMult, speedMult, calcDamage, createBattle, chooseAction, resolveAnswer, enemyTurn, resolveDefense,
   actions, pickBattleItem, rewardOf, COMBO_MAX, playerAtk,
+  currentStage, answerLimit, enemyAtk, wantsWord, pickDevourWord, EATEN_ATK, EATEN_MAX, TIME_LIMIT_MS,
 } from '../games/tongtian/js/systems/battle.js';
-import { evaluateSeal } from '../games/tongtian/js/systems/seals.js';
+import { evaluateSeal, evaluateAll } from '../games/tongtian/js/systems/seals.js';
 import {
   ensureExplore, step, winBattle, openSeal, defeat, openChest, objectOf, isRevealed, reachable, roomAt, seeEvent,
 } from '../games/tongtian/js/systems/explore.js';
@@ -321,4 +322,131 @@ test('装備：屋台で買うと付き、筆で攻撃力・硯で答える時�
   const b = createBattle(mizi, { lv: 1, hp: 60, maxHp: 60, companions: [], atkBonus: 2, guard: 1, element: 'water' });
   chooseAction(b, 'attack');
   assert.equal(b.enemy.hp, mizi.hp - calcDamage({ atk: playerAtk(1) + 2, mult: 0.4, def: mizi.def }));
+});
+
+// ------------------------------------------------------------
+// 饕餮の3段階（段階5）
+// ------------------------------------------------------------
+const taotie = enemies.find((e) => e.id === 'taotie');
+const suyun = { id: 'suyun', name: '苏云', level: 3, element: 'water', skills: [skills.qingyin] };
+const gumo = { id: 'gumo', name: '顾墨', level: 3, element: 'wood', skills: [skills.pozi] };
+const bossBattle = () => createBattle(taotie, { lv: 1, hp: 60, maxHp: 60, companions: [xiaoyang, suyun, gumo], tea: 3 });
+const word = (id, hanzi) => ({ id, hanzi });
+const ok = { correct: true, ms: 2000, stage: 5 };
+
+test('饕餮：第1段階は語を食べ、腹の中の語1つにつき攻撃が上がる。取り返すと反撃になり、語が戻る', () => {
+  const b = bossBattle();
+  assert.equal(currentStage(b).mode, 'devour');
+  assert.equal(b.enemy.ward, null, '第1段階には守りがない');
+  chooseAction(b, 'attack');
+  assert.ok(wantsWord(b));
+  const e = enemyTurn(b, { word: word('w1', '你好') });
+  assert.equal(e.ate.id, 'w1');
+  assert.equal(enemyAtk(b), taotie.atk + EATEN_ATK);
+  resolveDefense(b, { correct: false });
+  assert.equal(b.party.hp, 60 - (taotie.atk + EATEN_ATK - 0));
+  // 取り返す行動が出る
+  const re = actions(b).find((a) => a.id === 'reclaim');
+  assert.ok(re && re.sub.includes('你好'));
+  const q = chooseAction(b, 'reclaim');
+  assert.equal(q.question.itemId, 'w1');
+  const hp = b.enemy.hp;
+  const r = resolveAnswer(b, ok);
+  assert.equal(r.reclaimed.id, 'w1');
+  assert.ok(b.enemy.hp < hp, '取り返すと反撃');
+  assert.equal(b.eaten.length, 0);
+  assert.equal(enemyAtk(b), taotie.atk);
+});
+
+test('饕餮：腹に入るのは3語まで。同じ語は食べない。まちがえると取り返せない', () => {
+  const b = bossBattle();
+  for (let i = 0; i < 5; i++) {
+    chooseAction(b, 'attack');
+    enemyTurn(b, { word: word(i < 2 ? 'same' : `w${i}`, '字') });
+    resolveDefense(b, { correct: true });
+  }
+  assert.equal(b.eaten.length, EATEN_MAX);
+  assert.equal(new Set(b.eaten.map((w) => w.id)).size, EATEN_MAX);
+  assert.equal(wantsWord(b), false);
+  chooseAction(b, 'reclaim');
+  resolveAnswer(b, { correct: false, ms: 2000 });
+  assert.equal(b.eaten.length, EATEN_MAX);
+});
+
+test('饕餮：1回の攻撃で段階を飛ばさず、境目で止まって次の段階へ。第2段階は声調・咆哮で2回続けて攻撃', () => {
+  const b = bossBattle();
+  const border = Math.ceil(b.enemy.maxHp * taotie.phases[1].at);
+  b.enemy.hp = border + 1;
+  chooseAction(b, 'word');
+  resolveAnswer(b, ok);
+  assert.equal(b.enemy.hp, border, '境目で止まる');
+  assert.equal(b.stage, 1);
+  assert.deepEqual(b.enemy.question.skills, ['tone']);
+  assert.equal(b.enemy.ward.skill, 'qingyin');
+  // 咆哮：2回続けて守る
+  const e = enemyTurn(b);
+  assert.equal(e.volley, 2);
+  assert.equal(resolveDefense(b, { correct: true }).next, 'defense');
+  assert.equal(resolveDefense(b, { correct: true }).next, 'player');
+  assert.equal(b.turn, 2, 'ターンは1回だけ進む');
+  // 清音で咆哮を打ち消すと1回に戻る
+  chooseAction(b, 'skill:qingyin');
+  resolveAnswer(b, ok);
+  assert.equal(b.wardUp, false);
+  assert.equal(enemyTurn(b).volley, 1);
+});
+
+test('饕餮：第3段階は答える時間が短く、大口（破字で崩す）。最後まで倒せる', () => {
+  const b = bossBattle();
+  const limit = answerLimit(b);
+  b.enemy.hp = Math.ceil(b.enemy.maxHp * taotie.phases[2].at) + 1;
+  b.stage = 1;
+  chooseAction(b, 'word');
+  resolveAnswer(b, ok);
+  assert.equal(b.stage, 2);
+  assert.equal(b.enemy.ward.skill, 'pozi');
+  assert.equal(answerLimit(b), Math.round(TIME_LIMIT_MS * taotie.phases[2].timeMult));
+  assert.ok(answerLimit(b) < limit);
+  assert.equal(enemyAtk(b), taotie.atk + taotie.phases[2].atkBonus);
+  let guard = 0;
+  while (b.phase !== 'won' && guard++ < 100) {
+    if (b.phase === 'enemy') { enemyTurn(b); let d; do d = resolveDefense(b, { correct: true }); while (d.next === 'defense'); continue; }
+    const act = b.wardUp && !b.cooldowns.pozi ? 'skill:pozi' : 'word';
+    chooseAction(b, act);
+    resolveAnswer(b, ok);
+  }
+  assert.equal(b.phase, 'won');
+});
+
+test('饕餮が食べる語：学んだ「語」のうち段階の高いもの。食べた語は戦闘の問題に出ない', () => {
+  const srs = {
+    'f1-w-0001': { meaning: { ...newRecord(NOW), stage: 5 } },
+    'f1-w-0002': { meaning: { ...newRecord(NOW), stage: 1 } },
+  };
+  const w = pickDevourWord(srs, items, [], () => 0);
+  assert.equal(w.id, 'f1-w-0001');
+  assert.equal(pickDevourWord(srs, items, ['f1-w-0001', 'f1-w-0002']), null);
+  for (let i = 0; i < 20; i++) {
+    const p = pickBattleItem(srs, items, { skills: ['meaning'] }, { now: NOW, exclude: ['f1-w-0001'] });
+    assert.equal(p.item.id, 'f1-w-0002');
+  }
+  const p = pickBattleItem(srs, items, { skills: ['meaning', 'listening'], itemId: 'f1-w-0001' }, { now: NOW, audio: false });
+  assert.deepEqual([p.item.id, p.skill], ['f1-w-0001', 'meaning']);
+});
+
+test('饕餮に挑む条件：仲間全員の親密度と修行場の試練。足りないものを内訳で返す', () => {
+  const map = load('floor1/map.json');
+  const boss = map.areas.find((a) => a.id === 'a5').objects.find((o) => o.enemy === 'taotie');
+  const s = createNewSave();
+  Object.assign(s.story.flags, { chapter0Done: true, suyunJoined: true, gumoJoined: true });
+  let ev = evaluateAll(s, boss.require, { skills });
+  assert.equal(ev.ok, false);
+  assert.ok(ev.lines.some((l) => l.label === '苏云の親密度' && !l.ok));
+  assert.ok(ev.lines.some((l) => l.label === '四声の試練' && !l.ok));
+  for (const id of ['xiaoyang', 'suyun', 'gumo']) s.companions[id] = { affinity: 25, level: 3 };
+  s.minigames.toneFarm = { trials: { fourTones: NOW, pairs: NOW } };
+  s.minigames.glyphForge = { trials: { parts: NOW } };
+  ev = evaluateAll(s, boss.require, { skills });
+  assert.equal(ev.ok, true);
+  assert.equal(ev.progress, 1);
 });

@@ -13,8 +13,9 @@ import { equipStats } from '../systems/equipment.js';
 import { makeQuestion } from '../systems/quiz.js';
 import { answerPractice, learnedItems } from '../systems/learning.js';
 import {
-  ELEMENTS, COMBO_MAX, TIME_LIMIT_MS, DEFENSE_LIMIT_MS, partyMaxHp,
+  ELEMENTS, COMBO_MAX, TIME_LIMIT_MS, partyMaxHp, EATEN_MAX,
   createBattle, actions, chooseAction, resolveAnswer, enemyTurn, resolveDefense, pickBattleItem, rewardOf,
+  answerLimit, wantsWord, pickDevourWord, currentStage,
 } from '../systems/battle.js';
 import { objectOf, winBattle, defeat } from '../systems/explore.js';
 import { CHARACTERS, ELEMENT_OF, joinedCompanions } from '../systems/companions.js';
@@ -75,6 +76,8 @@ export function battleScreen(game, params = {}) {
   // 敵：名前・体力の帯と、姿の舞台（数字や斬撃はその上の fx に出す）
   const foeBar = bar('hpbar--foe');
   const foeMeta = h('p', { class: 'foe__meta' });
+  const belly = h('p', { class: 'belly', 'aria-live': 'polite' });
+  const banner = h('div', { class: 'bstage__banner', 'aria-live': 'assertive' });
   const foeArt = monster(enemyData.id, { name: enemyData.name, cls: 'bstage__mon' });
   const foeFx = h('div', { class: 'fx', 'aria-hidden': 'true' });
   // 味方
@@ -97,8 +100,8 @@ export function battleScreen(game, params = {}) {
         h('ruby', { class: 'foe__name', lang: 'zh-CN' }, b.enemy.name, h('rt', { lang: 'zh-Latn' }, b.enemy.pinyin)),
         h('span', { class: 'foe__ja' }, b.enemy.ja),
         element(b.enemy.element)),
-      foeBar, foeMeta),
-    party, partyFx,
+      foeBar, foeMeta, belly),
+    party, partyFx, banner,
   );
 
   const logBox = h('ul', { class: 'blog', 'aria-live': 'polite' });
@@ -110,6 +113,12 @@ export function battleScreen(game, params = {}) {
     foeMeta.textContent = `体力 ${b.enemy.hp} / ${b.enemy.maxHp}・出題：${b.enemy.question.label}`;
     if (b.enemy.ward && b.wardUp) foeMeta.append(h('span', { class: 'ward', title: b.enemy.ward.hint }, `⚡ ${b.enemy.ward.name}`));
     stage.classList.toggle('bstage--warded', !!(b.enemy.ward && b.wardUp));
+    // 饕餮：今の段階と、腹の中の語
+    const st = currentStage(b);
+    if (st) foeMeta.prepend(h('span', { class: 'stage-tag' }, `${st.name.split(' ')[0]} / ${b.enemy.phases.length}`), ' ');
+    belly.replaceChildren(...(b.eaten.length ? ['腹の中 ', ...b.eaten.map((w) => zh(w.hanzi, 'belly__word')), h('span', { class: 'belly__note' }, `（${b.eaten.length}/${EATEN_MAX}・1語ごとに攻撃+2）`)] : []));
+    belly.hidden = !b.eaten.length;
+    if (b.stageChanged !== undefined) showStage();
     setBar(partyBar, b.party.hp, b.party.maxHp);
     partyBar.classList.toggle('hpbar--low', b.party.hp / b.party.maxHp < 0.3);
     partyHp.textContent = `体力 ${b.party.hp} / ${b.party.maxHp}`;
@@ -194,6 +203,17 @@ export function battleScreen(game, params = {}) {
   };
   let lastCrit = false;
 
+  /** ボスの段階が変わったときの帯 */
+  function showStage() {
+    const st = b.enemy.phases[b.stageChanged];
+    delete b.stageChanged;
+    banner.replaceChildren(h('strong', {}, st.name), st.text && h('span', {}, st.text));
+    banner.classList.add('is-on');
+    if (b.stage > 0) { sfx('encounter'); play(stage, 'is-shake', 400); }
+    clearTimeout(showStage.t);
+    showStage.t = setTimeout(() => banner.classList.remove('is-on'), motion ? 3200 : 4000);
+  }
+
   // ---------------- 流れ ----------------
   const save = () => {
     s.explore.hp = b.party.hp;
@@ -230,9 +250,10 @@ export function battleScreen(game, params = {}) {
   };
 
   // 問題を出す。kind：word / skill / combo / defense
-  const LABEL = { word: '言灵：答えて攻撃', skill: '仲間の技：答えて発動', combo: '合体技', defense: '敵の攻撃！ 正解で守る' };
+  const LABEL = { word: '言灵：答えて攻撃', skill: '仲間の技：答えて発動', combo: '合体技', defense: '敵の攻撃！ 正解で守る', reclaim: '取り返す：正解で取り返して反撃' };
   const ask = (spec, kind) => {
-    const pick = pickBattleItem(s.srs, data.items, spec, { now: Date.now(), audio });
+    // 食べられた語は、取り返すまで出ない
+    const pick = pickBattleItem(s.srs, data.items, spec, { now: Date.now(), audio, exclude: b.eaten.map((w) => w.id) });
     if (!pick) {
       // 学んだ語がひとつもないとき（ふつうは起きない）
       toast('まだ学んだ語がありません。竹简で学びましょう。');
@@ -241,14 +262,14 @@ export function battleScreen(game, params = {}) {
     const { item, skill } = pick;
     const q = makeQuestion(item, skill, pool());
     let result = null;
-    const step = kind === 'combo' ? `（${b.pending.step} / 2）` : '';
+    const step = kind === 'combo' ? `（${b.pending.step} / 2）` : kind === 'defense' && b.volleyLeft > 1 ? `（あと${b.volleyLeft}回）` : '';
     const foeBefore = b.enemy.hp;
     const partyBefore = b.party.hp;
     // 敵の攻撃：構える（答えるまで）
     foeArt.classList.toggle('is-windup', kind === 'defense' && motion);
     frame(questionView(q, item, {
       header: h('p', { class: `bq__label bq__label--${kind}` }, LABEL[kind] + step),
-      timeLimit: (kind === 'defense' ? DEFENSE_LIMIT_MS : TIME_LIMIT_MS) + gear.timeMs,
+      timeLimit: answerLimit(b, kind === 'defense' ? 'defense' : 'attack'),
       showPinyin: s.settings.showPinyin,
       onAnswer: (correct, ms) => {
         const stage = answerPractice(s, item.id, skill, correct, ms, Date.now());
@@ -263,6 +284,7 @@ export function battleScreen(game, params = {}) {
           setTimeout(() => showPartyChange(partyBefore, { guarded: correct }), motion ? 220 : 0);
         } else if (result.next !== 'question') {
           if (b.enemy.hp < foeBefore || !result.heal) showFoeChange(foeBefore, kind === 'skill' ? 'skill' : kind === 'combo' ? 'combo' : 'word');
+          if (result.reclaimed) pop(foeFx, `「${result.reclaimed.hanzi}」を取り返した！`, 'crit-label');
           showPartyChange(partyBefore);
         }
         // 正解・不正解の音のあとに、攻撃・守りの音
@@ -279,20 +301,25 @@ export function battleScreen(game, params = {}) {
   };
 
   const effectText = (r, kind) => {
-    if (kind === 'defense') return `受けたダメージ ${r.damage}`;
+    if (kind === 'defense') return `受けたダメージ ${r.damage}${r.next === 'defense' ? '・まだ来る！' : ''}`;
     if (r.next === 'question') return '2問目へ！';
     const parts = [];
     if (r.damage) parts.push(`${r.damage} のダメージ`);
     if (r.speed > 1.01) parts.push(`速さ ×${r.speed.toFixed(2)}`);
     if (r.crit > 1) parts.push('会心（覚えかけの語に正解）');
+    if (r.reclaimed) parts.push(`「${r.reclaimed.hanzi}」を取り返した`);
     if (r.heal) parts.push(`体力 +${r.heal}`);
     return parts.join('・');
   };
 
   const after = (r) => {
     if (r.next === 'question') return ask(r.question, r.kind);
+    if (r.next === 'defense') return ask(r.question, 'defense'); // 続けて攻撃してくる（饕餮の咆哮）
     if (r.next === 'enemy') {
-      const e = enemyTurn(b);
+      // 饕餮の第1段階：覚えた語を食べる
+      const word = wantsWord(b) ? pickDevourWord(s.srs, data.items, b.eaten.map((w) => w.id)) : null;
+      const e = enemyTurn(b, { word });
+      if (e.ate) { pop(foeFx, `「${e.ate.hanzi}」を食べた！`, 'crit-label'); play(foeArt, 'is-lunge', 520); }
       return ask(e.question, 'defense');
     }
     if (r.next === 'won') return won();
@@ -302,6 +329,8 @@ export function battleScreen(game, params = {}) {
 
   const won = async () => {
     body.replaceChildren();
+    // 腹の中の語は、倒すと戻る
+    if (b.eaten.length) { b.log.push(`食べられていた言葉（${b.eaten.map((w) => w.hanzi).join('・')}）が戻ってきた。`); b.eaten = []; refresh(); }
     if (motion) {
       foeArt.classList.add('is-dead');
       await wait(900);

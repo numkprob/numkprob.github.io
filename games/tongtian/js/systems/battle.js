@@ -43,6 +43,10 @@ export const ATTACK_MULT = 0.4;         // ふつうの攻撃（問題なし）
 export const WORD_MULT = 1.0;           // 言灵（その敵の出題の種類で答える）
 export const COMBO_MULT = 1.4;          // 合体技（2問。正解1問ごとに）
 export const TEA_HEAL = 0.4;            // 热茶：最大体力の 40% 回復
+// ボスの段階（饕餮。設計書 5.6）
+export const EATEN_MAX = 3;             // 腹に入る語の数
+export const EATEN_ATK = 2;             // 腹の中の語1つにつき、敵の攻撃 +2
+export const RECLAIM_MULT = 1.5;        // 取り返して反撃
 
 /** 速さ補正：すぐ答えるほど強い。1秒以内 1.5倍 → 制限時間ちょうど 1.0倍 */
 export function speedMult(ms, limit = TIME_LIMIT_MS) {
@@ -72,12 +76,22 @@ const NO_AUDIO = { tone: 'reading', listening: 'meaning', hear: 'reading' };
  * spec：{ skills: ['meaning'], categories?: [...], kinds?: [...] }
  * 戻り値：{ item, skill } または null
  */
-export function pickBattleItem(srs, items, spec, { now, rand = Math.random, audio = true }) {
+export function pickBattleItem(srs, items, spec, { now, rand = Math.random, audio = true, exclude = [] }) {
+  // itemId：その項目だけから出す（饕餮に食べられた語を取り返す問題）
+  if (spec.itemId) {
+    const item = items.get(spec.itemId);
+    const recs = srs[spec.itemId];
+    if (!item || !recs) return null;
+    const want = [...new Set(spec.skills.map((s) => (audio ? s : NO_AUDIO[s] ?? s)))].filter((s) => recs[s]);
+    const skill = shuffle(want.length ? want : Object.keys(recs), rand)[0];
+    return skill ? { item, skill } : null;
+  }
   const skills = [...new Set(spec.skills.map((s) => (audio ? s : NO_AUDIO[s] ?? s)))];
   const candidates = [];
+  const skip = new Set(exclude);
   for (const [id, recs] of Object.entries(srs)) {
     const item = items.get(id);
-    if (!item) continue;
+    if (!item || skip.has(id)) continue;
     if (spec.kinds && !spec.kinds.includes(item.kind)) continue;
     if (spec.categories && !spec.categories.includes(item.category)) continue;
     for (const skill of skills) if (recs[skill]) candidates.push({ item, skill, rec: recs[skill] });
@@ -85,12 +99,32 @@ export function pickBattleItem(srs, items, spec, { now, rand = Math.random, audi
   if (candidates.length === 0) {
     // 条件に合う項目がなければ、学んだ項目の「意味」か「読み」
     if (spec.fallback === false) return null;
-    return pickBattleItem(srs, items, { skills: ['meaning', 'reading'], fallback: false }, { now, rand, audio });
+    return pickBattleItem(srs, items, { skills: ['meaning', 'reading'], fallback: false }, { now, rand, audio, exclude });
   }
   const urgent = candidates.filter((c) => isDue(c.rec, now) || isWeak(c.rec));
   const list = urgent.length && rand() < 0.7 ? urgent : candidates;
   const pick = shuffle(list, rand)[0];
   return { item: pick.item, skill: pick.skill };
+}
+
+/**
+ * 饕餮が食べる語を選ぶ：学んだ「語」のうち、よく覚えている（段階の高い）ものから。
+ * 戻り値：{ id, hanzi, pinyin } または null
+ */
+export function pickDevourWord(srs, items, eatenIds = [], rand = Math.random) {
+  const skip = new Set(eatenIds);
+  const list = [];
+  for (const [id, recs] of Object.entries(srs)) {
+    const item = items.get(id);
+    if (!item || item.kind !== 'word' || skip.has(id)) continue;
+    const stages = Object.values(recs).map((r) => r.stage ?? 0);
+    list.push({ item, stage: Math.max(0, ...stages), r: rand() });
+  }
+  if (!list.length) return null;
+  list.sort((a, b) => b.stage - a.stage || a.r - b.r);
+  const top = list.slice(0, 5);
+  const { item } = top[Math.floor(rand() * top.length)];
+  return { id: item.id, hanzi: item.hanzi, pinyin: item.pinyin };
 }
 
 // ------------------------------------------------------------
@@ -103,7 +137,7 @@ export function pickBattleItem(srs, items, spec, { now, rand = Math.random, audi
  * @param {object} p { lv, hp, maxHp, companions: [{ id, level, skills: [技のデータ] }], tea, element }
  */
 export function createBattle(enemy, p) {
-  return {
+  const b = {
     enemy: { ...enemy, hp: enemy.hp, maxHp: enemy.hp },
     // 装備：atkBonus（筆）・timeMs（硯で延びる答える時間）・guard（硯の守り）・element（墨の属性）
     party: { hp: p.hp, maxHp: p.maxHp, lv: p.lv, element: p.element ?? null, atkBonus: p.atkBonus ?? 0, timeMs: p.timeMs ?? 0, guard: p.guard ?? 0 },
@@ -118,14 +152,57 @@ export function createBattle(enemy, p) {
     // 守り（夔の「雷の咆哮」など）：決まった技で破るまで、受けるダメージが減る
     wardUp: !!enemy.ward,
     log: enemy.ward ? [`${enemy.name}が現れた！`, `${enemy.ward.name}が言葉の力を打ち消している。${enemy.ward.hint}。`] : [`${enemy.name}が現れた！`],
+    // ボスの段階（phases があるときだけ）。eaten：饕餮の腹の中の語
+    stage: -1, baseQuestion: enemy.question, timeMult: 1, stageAtk: 0, eaten: [], volleyLeft: 0,
   };
+  if (enemy.phases?.length) enterStage(b, 0);
+  return b;
 }
+
+// ------------------------------------------------------------
+// ボスの段階（設計書 5.6。今は饕餮だけ）
+// enemy.phases：[{ at（体力の割合。この値を下回ると次の段階）, name, text, mode?: 'devour',
+//                  question?（出題の種類を変える）, ward?（守り。volley があれば守りが続く間その回数だけ続けて攻撃）,
+//                  timeMult?（答える時間の倍率）, atkBonus? }]
+// 1回の攻撃で段階を飛ばさないよう、次の段階の境目で体力が止まる。
+// ------------------------------------------------------------
+
+/** 今の段階（段階のない敵は null） */
+export const currentStage = (b) => (b.stage >= 0 ? b.enemy.phases[b.stage] : null);
+
+function enterStage(b, i) {
+  const ph = b.enemy.phases[i];
+  b.stage = i;
+  b.enemy.question = ph.question ?? b.baseQuestion;
+  b.enemy.ward = ph.ward ?? null;
+  b.wardUp = !!ph.ward;
+  b.timeMult = ph.timeMult ?? 1;
+  b.stageAtk = ph.atkBonus ?? 0;
+  b.stageChanged = i; // 画面が段階の切り替わりを見せたら消す
+  b.log.push(`【${ph.name}】${ph.text ?? ''}`);
+  if (ph.ward) b.log.push(`${ph.ward.name}：${ph.ward.hint}。`);
+}
+
+/** 答える時間（装備の硯で延び、ボスの段階で縮む）。kind：'attack' | 'defense' */
+export function answerLimit(b, kind = 'attack') {
+  const base = kind === 'defense' ? DEFENSE_LIMIT_MS : TIME_LIMIT_MS;
+  return Math.round((base + (b.party.timeMs ?? 0)) * (b.timeMult ?? 1));
+}
+
+/** 敵の攻撃力（段階の上乗せと、腹の中の語の数） */
+export const enemyAtk = (b) => b.enemy.atk + (b.stageAtk ?? 0) + EATEN_ATK * (b.eaten?.length ?? 0);
+
+/** 敵の番に語を食べるか（画面が食べる語を選んで enemyTurn に渡す） */
+export const wantsWord = (b) => currentStage(b)?.mode === 'devour' && b.eaten.length < EATEN_MAX;
 
 /** 今選べる行動 */
 export function actions(b) {
-  const list = [
-    { id: 'word', label: '言灵', sub: `問題に答えて攻撃（${b.enemy.question.label}）`, question: true },
-  ];
+  const list = [];
+  if (b.eaten?.length) {
+    const w = b.eaten[0];
+    list.push({ id: 'reclaim', label: '取り返す', sub: `食べられた「${w.hanzi}」に答えて反撃（腹の中 ${b.eaten.length}語）`, question: true, special: true });
+  }
+  list.push({ id: 'word', label: '言灵', sub: `問題に答えて攻撃（${b.enemy.question.label}）`, question: true });
   for (const c of b.companions) {
     for (const sk of c.skills) {
       const cd = b.cooldowns[sk.id] ?? 0;
@@ -152,6 +229,10 @@ export function chooseAction(b, actionId) {
   if (b.phase !== 'player') throw new Error('プレイヤーの番ではない');
   if (actionId === 'word') {
     b.pending = { kind: 'word', spec: b.enemy.question };
+  } else if (actionId === 'reclaim') {
+    if (!b.eaten?.length) return { ignored: true };
+    const word = b.eaten[0];
+    b.pending = { kind: 'reclaim', word, spec: { label: `取り返す：${word.hanzi}`, skills: ['meaning', 'listening'], itemId: word.id } };
   } else if (actionId.startsWith('skill:')) {
     const { companion, skill } = findSkill(b, actionId.slice(6));
     b.pending = { kind: 'skill', companion, skill, spec: skill.domain };
@@ -196,8 +277,13 @@ function hitEnemy(b, dmg, label, skillId = null) {
       b.log.push(`${ward.name}に阻まれ、力が弱まった。`);
     }
   }
+  // ボスの段階：次の段階の境目で止まり、段階が変わる
+  const next = b.enemy.phases?.[b.stage + 1];
+  const floor = next ? Math.ceil(b.enemy.maxHp * next.at) : 0;
+  if (next && b.enemy.hp - dmg <= floor) dmg = Math.max(0, b.enemy.hp - floor);
   b.enemy.hp = Math.max(0, b.enemy.hp - dmg);
   b.log.push(`${label}！ ${b.enemy.name}に ${dmg} のダメージ。`);
+  if (next && b.enemy.hp <= floor) enterStage(b, b.stage + 1);
   return dmg;
 }
 
@@ -213,9 +299,18 @@ function countCombo(b, correct) {
 export function resolveAnswer(b, { correct, ms, stage = 0 }) {
   if (b.phase !== 'question') throw new Error('問題に答える番ではない');
   const p = b.pending;
-  const speed = speedMult(ms, TIME_LIMIT_MS + (b.party.timeMs ?? 0));
+  const speed = speedMult(ms, answerLimit(b));
   const crit = correct && stage < MASTERED_STAGE ? CRIT : 1;
   countCombo(b, correct);
+
+  if (p.kind === 'reclaim') {
+    if (!correct) { b.log.push(`「${p.word.hanzi}」は取り返せなかった……`); return afterPlayer(b); }
+    b.eaten = b.eaten.filter((w) => w.id !== p.word.id);
+    b.log.push(`「${p.word.hanzi}」を取り返した！`);
+    const dmg = calcDamage({ atk: currentAtk(b), mult: RECLAIM_MULT, speed, element: elementMult(b.party.element, b.enemy.element), crit, def: b.enemy.def });
+    const dealt = hitEnemy(b, dmg, '取り返して反撃');
+    return { ...afterPlayer(b), damage: dealt, speed, crit, reclaimed: p.word };
+  }
 
   if (p.kind === 'word') {
     if (!correct) { b.log.push('言灵は届かなかった……'); return afterPlayer(b); }
@@ -282,23 +377,40 @@ function afterPlayer(b) {
   return { next: 'enemy' };
 }
 
-/** 敵の番：攻撃が問題として来る（守り） */
-export function enemyTurn(b) {
+/**
+ * 敵の番：攻撃が問題として来る（守り）。
+ * word：饕餮が食べる語（wantsWord(b) のとき、画面が pickDevourWord で選んで渡す）
+ * 守り（ward）に volley があれば、守りが続く間はその回数だけ続けて攻撃してくる。
+ */
+export function enemyTurn(b, { word = null } = {}) {
   if (b.phase !== 'enemy') throw new Error('敵の番ではない');
   b.phase = 'defense';
   b.pending = { kind: 'defense', spec: b.enemy.question };
-  b.log.push(`${b.enemy.name}の攻撃！ 答えて守ろう。`);
-  return { question: b.enemy.question, kind: 'defense' };
+  let ate = null;
+  if (word && wantsWord(b) && !b.eaten.some((w) => w.id === word.id)) {
+    b.eaten.push(word);
+    ate = word;
+    b.log.push(`${b.enemy.name}が「${word.hanzi}」を食べた！ 腹の中の言葉で力が増す。`);
+  }
+  b.volleyLeft = (b.enemy.ward && b.wardUp && b.enemy.ward.volley) || 1;
+  b.log.push(b.volleyLeft > 1 ? `${b.enemy.name}の攻撃！ ${b.volleyLeft}回続けて来る。` : `${b.enemy.name}の攻撃！ 答えて守ろう。`);
+  return { question: b.enemy.question, kind: 'defense', ate, volley: b.volleyLeft };
 }
 
 /** 守りの答え：正解ならダメージを大きく減らす */
 export function resolveDefense(b, { correct }) {
   if (b.phase !== 'defense') throw new Error('守りの番ではない');
   countCombo(b, correct);
-  const raw = Math.max(1, b.enemy.atk - (b.party.guard ?? 0));
+  const raw = Math.max(1, enemyAtk(b) - (b.party.guard ?? 0));
   const dmg = correct ? Math.max(1, Math.round(raw * GUARD_RATE)) : raw;
   b.party.hp = Math.max(0, b.party.hp - dmg);
   b.log.push(correct ? `守った！ ダメージは ${dmg} だけ。` : `守れなかった。${dmg} のダメージ。`);
+  b.volleyLeft = Math.max(0, (b.volleyLeft ?? 1) - 1);
+  if (b.party.hp > 0 && b.volleyLeft > 0) {
+    // 続けて攻撃してくる（ターンはまだ終わらない）
+    b.log.push('まだ来る！');
+    return { damage: dmg, next: 'defense', question: b.enemy.question };
+  }
   b.pending = null;
   // ターンの終わり：待ち時間と効果を1減らす
   for (const id of Object.keys(b.cooldowns)) b.cooldowns[id] = Math.max(0, b.cooldowns[id] - 1);
