@@ -1,0 +1,72 @@
+// 通天塔：放置収益（設計書 4.9）と修行場の開き方（段階4-1）
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { newIdle, accrue, stashOf, collect, IDLE_CAP_HOURS } from '../games/tongtian/js/systems/idle.js';
+import { createNewSave } from '../games/tongtian/js/core/state.js';
+import { isOpen, anyOpen, openPlace, tickIdle, ratesOf, totalStashCoins, placeState } from '../games/tongtian/js/systems/training.js';
+
+const HOUR = 3600 * 1000;
+const T0 = Date.UTC(2026, 11, 14);
+const rates = { coins: 10, materials: { yinZhong: 0.5 } };
+
+test('初めて数えるときは、数え始めるだけ', () => {
+  const idle = newIdle();
+  assert.equal(accrue(idle, T0, rates), 0);
+  assert.equal(idle.last, T0);
+  assert.equal(stashOf(idle).coins, 0);
+});
+
+test('時間に比例してたまり、8時間ぶんで止まる', () => {
+  const idle = newIdle();
+  accrue(idle, T0, rates);
+  accrue(idle, T0 + 3 * HOUR, rates);
+  assert.equal(stashOf(idle).coins, 30);
+  assert.equal(stashOf(idle).materials.yinZhong, 1); // 1.5 → 切り捨て
+  accrue(idle, T0 + 30 * HOUR, rates);
+  const s = stashOf(idle);
+  assert.equal(s.coins, 10 * IDLE_CAP_HOURS);
+  assert.equal(s.full, true);
+});
+
+test('受け取ると持ち物に入り、端数は箱に残り、また数え始める', () => {
+  const state = createNewSave();
+  const idle = newIdle();
+  accrue(idle, T0, rates);
+  accrue(idle, T0 + 3 * HOUR, rates);
+  const got = collect(state, idle);
+  assert.deepEqual(got, { coins: 30, materials: { yinZhong: 1 } });
+  assert.equal(state.inventory.coins, 30);
+  assert.equal(state.inventory.materials.yinZhong, 1);
+  assert.equal(idle.hours, 0);
+  assert.ok(Math.abs(idle.materials.yinZhong - 0.5) < 1e-9);
+  accrue(idle, T0 + 4 * HOUR, rates);
+  assert.equal(stashOf(idle).materials.yinZhong, 1); // 0.5 + 0.5
+});
+
+test('修行場は担当の仲間が加わると開き、初めて開くと素材をもらう', () => {
+  const state = createNewSave();
+  assert.equal(anyOpen(state), false);
+  state.story.flags.suyunJoined = true;
+  assert.equal(isOpen(state, 'toneFarm'), true);
+  assert.equal(isOpen(state, 'glyphForge'), false);
+  assert.equal(totalStashCoins(state), null); // まだ行っていない
+  assert.deepEqual(openPlace(state, 'toneFarm', T0), { yinZhong: 5 });
+  assert.equal(state.inventory.materials.yinZhong, 5);
+  assert.equal(openPlace(state, 'toneFarm', T0 + 1), null); // 2回目はもらわない
+});
+
+test('習熟した項目がなければ生産しない。習熟すると、その数に比例する', () => {
+  const state = createNewSave();
+  state.story.flags.suyunJoined = true;
+  const data = { items: new Map() };
+  openPlace(state, 'toneFarm', T0);
+  tickIdle(state, data, T0 + 2 * HOUR);
+  assert.equal(totalStashCoins(state), 0);
+  state.srs['s1'] = { tone: { stage: 4, due: T0, hist: [] } };
+  state.srs['s2'] = { tone: { stage: 2, due: T0, hist: [] }, hear: { stage: 5, due: T0, hist: [] } };
+  state.srs['s3'] = { tone: { stage: 3, due: T0, hist: [] } };
+  assert.equal(ratesOf(state, data, 'toneFarm').count, 2);
+  tickIdle(state, data, T0 + 4 * HOUR);
+  assert.equal(totalStashCoins(state), 2 * 2 * 2); // 2つ × 2銅銭 × 2時間
+  assert.ok(placeState(state, 'toneFarm').idle.hours > 0);
+});

@@ -18,6 +18,7 @@ import { useSettings, stopSpeaking } from './core/audio.js';
 import { setPlayerName } from './systems/chat.js';
 import { unlock, setVolumes, playBgm, sfx } from './core/sound.js';
 import { sceneScreen } from './ui/scene.js';
+import { trainingScreen } from './ui/training.js';
 
 const SCREENS = {
   title: titleScreen,
@@ -30,12 +31,13 @@ const SCREENS = {
   explore: exploreScreen,
   battle: battleScreen,
   scene: sceneScreen,
+  training: trainingScreen,
 };
 
 // 画面ごとの音楽（設定画面は今の曲のまま）
 const BGM_OF = {
   title: 'scene', newgame: 'scene', scene: 'scene',
-  base: 'camp', chat: 'camp', learn: 'camp', review: 'camp',
+  base: 'camp', chat: 'camp', learn: 'camp', review: 'camp', training: 'camp',
   explore: 'explore', battle: 'battle',
 };
 

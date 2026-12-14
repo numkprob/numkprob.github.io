@@ -1,6 +1,6 @@
 // ============================================================
 // 拠点（その層の野営地）
-// 今日やること（復習・新しい語・未読）とメニュー。修行場・行囊・図鑑は段階3以降。
+// 今日やること（復習・新しい語・未読・修行場の収穫）とメニュー。行囊・図鑑は後の段階。
 // ============================================================
 
 import { h, zh, toast, formatTime } from './dom.js';
@@ -11,6 +11,7 @@ import { ensureThreads, unreadCount, openScenes, currentChapter, pendingGoals } 
 import { backdrop } from './backdrops.js';
 import { faceIcon } from './portraits.js';
 import { CHARACTERS, joinedCompanions } from '../systems/companions.js';
+import { anyOpen, tickIdle, totalStashCoins } from '../systems/training.js';
 
 /** プレイヤーのレベル：習熟したスキル 20 ごとに +1（設計書 4.5・5.9） */
 export const playerLevel = (state) => 1 + Math.floor(countMastered(state.srs) / 20);
@@ -24,7 +25,7 @@ const FLOORS = {
 const MENU = [
   { id: 'chat', zh: '传音', ja: 'チャット', ready: true },
   { id: 'explore', zh: '探索', ja: 'マップと戦闘', ready: true },
-  { id: 'training', zh: '修行场', ja: '修行場', ready: false },
+  { id: 'training', zh: '修行场', ja: '修行場', ready: (s) => anyOpen(s) },
   { id: 'learn', zh: '竹简', ja: '新しい語', ready: true },
   { id: 'review', zh: '复习', ja: '今日の復習', ready: true },
   { id: 'items', zh: '行囊', ja: '装備・持ち物', ready: false },
@@ -48,6 +49,8 @@ export function baseScreen(game, params = {}) {
   const dueNow = reviewQueue(s, now, { audio: hasChineseVoice() }).length;
   const daily = today(s, now);
   const unread = unreadCount(s, chapter);
+  tickIdle(s, game.data, now);
+  const stashCoins = totalStashCoins(s);
   const badges = { chat: unread, review: dueNow, learn: newRemaining(s, now) > 0 && daily.newLearned === 0 ? 1 : 0 };
 
   const savedLabel = h('span', {}, `最終保存 ${formatTime(s.lastSaved)}`);
@@ -91,23 +94,28 @@ export function baseScreen(game, params = {}) {
         todayItem('復習', dueNow >= REVIEW_SESSION ? `${dueNow}件以上` : `${dueNow}件`, () => game.go('review')),
         todayItem('新しい語', `${daily.newLearned} / ${s.settings.newPerDay}`, () => game.go('learn')),
         todayItem('新しいチャット', `${unread}件`, () => game.go('chat')),
-        todayItem('修行場の収穫', '—'),
+        anyOpen(s)
+          ? todayItem('修行場の収穫', stashCoins === null ? '未訪問' : `铜钱 ${stashCoins}`, () => game.go('training'))
+          : todayItem('修行場の収穫', '—'),
       ),
-      h('p', { class: 'today__note' }, `今日の復習 ${daily.reviewed}問。修行場は後の段階で入ります。`),
+      h('p', { class: 'today__note' }, `今日の復習 ${daily.reviewed}問。${anyOpen(s) ? '' : '修行場は、仲間が加わると開きます。'}`),
     ),
 
     // メニュー
     h('nav', { class: 'menu', 'aria-label': '拠点のメニュー' },
-      MENU.map((m) => h('button', {
+      MENU.map((m) => {
+        const ready = typeof m.ready === 'function' ? m.ready(s) : m.ready;
+        return h('button', {
         class: 'menu__item',
-        disabled: !m.ready,
-        onclick: () => m.ready && game.go(m.id),
+        disabled: !ready,
+        onclick: () => ready && game.go(m.id),
       },
         zh(m.zh, 'menu__zh'),
         h('span', { class: 'menu__ja' }, m.ja),
-        !m.ready && h('span', { class: 'menu__soon' }, '準備中'),
+        !ready && h('span', { class: 'menu__soon' }, typeof m.ready === 'function' ? 'まだ' : '準備中'),
         badges[m.id] > 0 && h('span', { class: 'menu__badge', 'aria-label': `${badges[m.id]}件` }, m.id === 'learn' ? '新' : String(badges[m.id])),
-      )),
+      );
+      }),
     ),
 
     h('footer', { class: 'base__foot' },

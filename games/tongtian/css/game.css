@@ -985,3 +985,20 @@ button.today__btn:hover { border-color: var(--bronze); }
 .shop__foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .shop__price { font-size: .82rem; color: var(--bronze); }
 .shop__worn { font-size: .78rem; color: var(--patina); }
+
+/* ---------- 修行場（段階4） ---------- */
+.training__coins { margin: 0; text-align: right; color: var(--bronze); }
+.training__coins strong { font-size: 1.2rem; margin-left: 4px; font-variant-numeric: tabular-nums; }
+.place { display: flex; flex-direction: column; gap: 10px; }
+.place--locked { opacity: .65; }
+.place__head { display: flex; gap: 12px; align-items: flex-start; }
+.place__head .avatar--small { width: 44px; height: 44px; }
+.place__name { margin: 0; font-size: 1.15rem; }
+.place__name small { font-size: .8rem; color: var(--bone-dim); font-weight: 400; }
+.place__desc, .place__lock { margin: 2px 0 0; font-size: .85rem; color: var(--bone-dim); }
+.place__stash { padding: 10px 12px; border: 1px dashed var(--ink-3); border-radius: var(--radius); display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.place__stash p { margin: 0; font-size: .88rem; }
+.place__hours { margin-left: 6px; font-size: .78rem; color: var(--bone-dim); }
+.place__rate { color: var(--bone-dim); font-size: .8rem !important; }
+.place__soon { font-size: .82rem; color: var(--bone-dim); }
+.place .form__actions { margin-top: 0; }
