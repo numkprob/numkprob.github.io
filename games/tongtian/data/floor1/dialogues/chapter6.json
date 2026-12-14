@@ -41,7 +41,7 @@
         },
         "x613": { "speaker": "gumo", "face": "smile", "ja": "……そうか。話したら、少し楽になった。", "next": "x614" },
         "x614": { "speaker": "suyun", "face": "laugh", "ja": "顾墨がこんなに話すの、はじめて聞いたよ〜。じゃあ次は、好きなものの話！", "next": "g602" },
-        "g602": { "type": "gate", "requires": ["f1-l-37"], "ja": "竹简で「好きなこと」を学ぼう。", "next": "x615" },
+        "g602": { "type": "gate", "requires": ["f1-l-37", "f1-l-42"], "ja": "竹简で「好きなこと」「身近なもの」を学ぼう。", "next": "x615" },
         "x615": {
           "speaker": "suyun", "face": "smile", "zh": "我喜欢音乐。你喜欢什么？", "pinyin": "Wǒ xǐhuan yīnyuè. Nǐ xǐhuan shénme?", "ja": "ぼくは音楽が好き。きみは何が好き？",
           "items": ["f1-w-0110", "f1-w-0118"],

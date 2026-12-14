@@ -137,7 +137,7 @@ export function reachable(area, state = null) {
       if (seen.has(key) || x < 0 || y < 0 || x >= w || y >= height(area)) continue;
       if (isWall(tileAt(area, x, y))) continue;
       seen.add(key);
-      const obj = objectAt(area, x, y);
+      const obj = objectAt(area, x, y, state);
       if (obj && (obj.type === 'chest' || obj.type === 'rest' || obj.type === 'puzzle' || obj.type === 'shop')) continue;
       if (state && blocker(state, area, x, y)) continue;
       queue.push({ x, y });

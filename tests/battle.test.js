@@ -55,12 +55,12 @@ test('言灵：正解で会心つきのダメージ、間違いは0。どちら�
   assert.deepEqual(chooseAction(b, 'word').question.skills, ['meaning']);
   const r = resolveAnswer(b, { correct: true, ms: 1000, stage: 1 });
   assert.equal(r.damage, Math.round(playerAtk(1) * 1.5 * 1.3));
-  assert.equal(b.enemy.hp, 36 - r.damage);
+  assert.equal(b.enemy.hp, mizi.hp - r.damage);
   assert.equal(r.next, 'enemy');
   const b2 = newBattle();
   chooseAction(b2, 'word');
   assert.equal(resolveAnswer(b2, { correct: false, ms: 1000 }).damage, undefined);
-  assert.equal(b2.enemy.hp, 36);
+  assert.equal(b2.enemy.hp, mizi.hp);
 });
 
 test('守り：正解なら敵の攻撃力の2割、間違いなら全部受ける', () => {

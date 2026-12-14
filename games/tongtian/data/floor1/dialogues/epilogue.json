@@ -2,7 +2,9 @@
   "id": "epilogue",
   "number": 9,
   "title": "後日談 野営地の夜",
-  "open": ["xiaoyang"],
+  "open": [
+    "xiaoyang"
+  ],
   "threads": {
     "xiaoyang": {
       "name": "林晓阳",
@@ -10,31 +12,160 @@
       "bg": "camp",
       "start": "e01",
       "nodes": {
-        "e01": { "type": "narration", "ja": "饕餮を倒した夜。野営地の焚き火を、4人で囲んでいる。市場で買った糖葫芦と、龙井茶と、凉皮が並んでいる。", "next": "e02" },
-        "e02": { "speaker": "xiaoyang", "face": "laugh", "zh": "我们赢了！太好了！", "pinyin": "Wǒmen yíng le! Tài hǎo le!", "ja": "勝った！ やったー！", "next": "e03" },
-        "e03": { "speaker": "suyun", "face": "smile", "zh": "大家辛苦了。", "pinyin": "Dàjiā xīnkǔ le.", "ja": "みんな、おつかれさま〜。", "next": "e04" },
-        "e04": { "speaker": "gumo", "face": "smile", "ja": "……饕餮の腹から、甲骨の欠片がいくつも出てきた。古い字が、元の形に戻っていく。悪くない。", "next": "e05" },
+        "e01": {
+          "type": "narration",
+          "ja": "饕餮を倒した夜。野営地の焚き火を、4人で囲んでいる。市場で買った糖葫芦と、龙井茶と、凉皮が並んでいる。",
+          "next": "e02"
+        },
+        "e02": {
+          "speaker": "xiaoyang",
+          "face": "laugh",
+          "zh": "我们赢了！太好了！",
+          "pinyin": "Wǒmen yíng le! Tài hǎo le!",
+          "ja": "勝った！ やったー！",
+          "next": "e03"
+        },
+        "e03": {
+          "speaker": "suyun",
+          "face": "smile",
+          "zh": "大家辛苦了。",
+          "pinyin": "Dàjiā xīnkǔ le.",
+          "ja": "みんな、おつかれさま〜。",
+          "next": "e04"
+        },
+        "e04": {
+          "speaker": "gumo",
+          "face": "smile",
+          "ja": "……饕餮の腹から、甲骨の欠片がいくつも出てきた。古い字が、元の形に戻っていく。悪くない。",
+          "choices": [
+            {
+              "zh": "谢谢你，顾墨！",
+              "pinyin": "Xièxie nǐ, Gù Mò!",
+              "ja": "ありがとう、顾墨！",
+              "grade": "natural",
+              "affinity": 4,
+              "next": "e05"
+            },
+            {
+              "zh": "你的破字太好了！",
+              "pinyin": "Nǐ de pòzì tài hǎo le!",
+              "ja": "きみの破字、すごかった！",
+              "grade": "natural",
+              "affinity": 4,
+              "next": "e05"
+            }
+          ]
+        },
         "e05": {
-          "speaker": "xiaoyang", "face": "smile", "ja": "{me}、最初は「你好」しか言えなかったのに、今はぼくに話しかけて、言葉を取り戻してくれたんだよ。すごいよ！",
+          "speaker": "xiaoyang",
+          "face": "smile",
+          "ja": "{me}、最初は「你好」しか言えなかったのに、今はぼくに話しかけて、言葉を取り戻してくれたんだよ。すごいよ！",
           "choices": [
-            { "zh": "谢谢！我很高兴。", "pinyin": "Xièxie! Wǒ hěn gāoxìng.", "ja": "ありがとう！ うれしい。", "grade": "natural", "affinity": 3, "next": "e06" },
-            { "zh": "我们都很好！", "pinyin": "Wǒmen dōu hěn hǎo!", "ja": "みんな、すごいよ！", "grade": "natural", "affinity": 3, "next": "e06" },
-            { "zh": "不客气。", "pinyin": "Bù kèqi.", "ja": "どういたしまして。", "grade": "ok", "affinity": 1, "feedback": "あはは、それはお礼を言われたときの返事だね。ほめられたら「谢谢」でいいんだよ〜。", "next": "e06" }
+            {
+              "zh": "谢谢！我很高兴。",
+              "pinyin": "Xièxie! Wǒ hěn gāoxìng.",
+              "ja": "ありがとう！ うれしい。",
+              "grade": "natural",
+              "affinity": 3,
+              "next": "e06"
+            },
+            {
+              "zh": "我们都很好！",
+              "pinyin": "Wǒmen dōu hěn hǎo!",
+              "ja": "みんな、すごいよ！",
+              "grade": "natural",
+              "affinity": 3,
+              "next": "e06"
+            },
+            {
+              "zh": "不客气。",
+              "pinyin": "Bù kèqi.",
+              "ja": "どういたしまして。",
+              "grade": "ok",
+              "affinity": 1,
+              "feedback": "あはは、それはお礼を言われたときの返事だね。ほめられたら「谢谢」でいいんだよ〜。",
+              "next": "e06"
+            }
           ]
         },
-        "e06": { "speaker": "suyun", "face": "normal", "ja": "塔の上には、まだ何層もあるんだよね。次の層は「百家之层」。周から春秋戦国の時代の記憶らしいよ。", "next": "e07" },
-        "e07": { "speaker": "xiaoyang", "face": "think", "ja": "そういえば、上の階段のほうから、すっごく辛いにおいがしてこない？ 唐辛子と花椒の……火鍋のにおい！", "next": "e08" },
-        "e08": { "speaker": "gumo", "face": "troubled", "ja": "……誰かいるな。四川の言葉で、ひとりごとを言っていた。", "next": "e09" },
-        "e09": { "speaker": "suyun", "face": "laugh", "ja": "新しい仲間かもね〜。でも今夜は休もう。", "next": "e10" },
+        "e06": {
+          "speaker": "suyun",
+          "face": "normal",
+          "ja": "塔の上には、まだ何層もあるんだよね。次の層は「百家之层」。周から春秋戦国の時代の記憶らしいよ。",
+          "choices": [
+            {
+              "zh": "我也想去！",
+              "pinyin": "Wǒ yě xiǎng qù!",
+              "ja": "わたしも行きたい！",
+              "grade": "natural",
+              "affinity": 4,
+              "next": "e07"
+            },
+            {
+              "zh": "苏云，谢谢你的音乐！",
+              "pinyin": "Sū Yún, xièxie nǐ de yīnyuè!",
+              "ja": "苏云、音楽をありがとう！",
+              "grade": "natural",
+              "affinity": 4,
+              "next": "e07"
+            }
+          ]
+        },
+        "e07": {
+          "speaker": "xiaoyang",
+          "face": "think",
+          "ja": "そういえば、上の階段のほうから、すっごく辛いにおいがしてこない？ 唐辛子と花椒の……火鍋のにおい！",
+          "next": "e08"
+        },
+        "e08": {
+          "speaker": "gumo",
+          "face": "troubled",
+          "ja": "……誰かいるな。四川の言葉で、ひとりごとを言っていた。",
+          "next": "e09"
+        },
+        "e09": {
+          "speaker": "suyun",
+          "face": "laugh",
+          "ja": "新しい仲間かもね〜。でも今夜は休もう。",
+          "next": "e10"
+        },
         "e10": {
-          "speaker": "xiaoyang", "face": "laugh", "zh": "明天我们一起去吧！", "pinyin": "Míngtiān wǒmen yīqǐ qù ba!", "ja": "明日、いっしょに行こうね！",
+          "speaker": "xiaoyang",
+          "face": "laugh",
+          "zh": "明天我们一起去吧！",
+          "pinyin": "Míngtiān wǒmen yīqǐ qù ba!",
+          "ja": "明日、いっしょに行こうね！",
           "choices": [
-            { "zh": "好！明天见！", "pinyin": "Hǎo! Míngtiān jiàn!", "ja": "うん！ また明日！", "grade": "natural", "affinity": 3, "next": "e11" },
-            { "zh": "我们一起去吧！", "pinyin": "Wǒmen yīqǐ qù ba!", "ja": "いっしょに行こう！", "grade": "natural", "affinity": 3, "next": "e11" }
+            {
+              "zh": "好！明天见！",
+              "pinyin": "Hǎo! Míngtiān jiàn!",
+              "ja": "うん！ また明日！",
+              "grade": "natural",
+              "affinity": 3,
+              "next": "e11"
+            },
+            {
+              "zh": "我们一起去吧！",
+              "pinyin": "Wǒmen yīqǐ qù ba!",
+              "ja": "いっしょに行こう！",
+              "grade": "natural",
+              "affinity": 3,
+              "next": "e11"
+            }
           ]
         },
-        "e11": { "type": "narration", "ja": "焚き火が、ぱちりとはぜた。塔の上のほうで、何かの鐘が鳴っている。第1層の旅は、ここでひと区切り。", "next": "e12" },
-        "e12": { "type": "end", "ja": "第1層を踏破した。第2層「百家之层」は、次のアップデートで追加されます。", "reward": { "coins": 100 } }
+        "e11": {
+          "type": "narration",
+          "ja": "焚き火が、ぱちりとはぜた。塔の上のほうで、何かの鐘が鳴っている。第1層の旅は、ここでひと区切り。",
+          "next": "e12"
+        },
+        "e12": {
+          "type": "end",
+          "ja": "第1層を踏破した。第2層「百家之层」は、次のアップデートで追加されます。",
+          "reward": {
+            "coins": 100
+          }
+        }
       }
     }
   }
