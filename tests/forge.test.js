@@ -8,13 +8,17 @@ import { newRecord } from '../games/tongtian/js/core/srs.js';
 import {
   forgeOf, learnedGlyphs, formOf, LAST_FORM, refineSkill, refineQuestion, answerRefine, restart, suggestGlyph,
   findByParts, partShelf, compose, radicalsOf, radicalQuestion, learnRadical, radicalReady, partsQuestion,
-  masteredGlyphs, buyUpgrade, COMPLETE_REWARD,
+  masteredGlyphs, buyUpgrade, COMPLETE_REWARD, trialStatus, trialQuestions, trialSize, finishTrial, POZI_BONUS,
 } from '../games/tongtian/js/systems/glyphForge.js';
-import { ratesOf } from '../games/tongtian/js/systems/training.js';
+import { ratesOf, companionSkills } from '../games/tongtian/js/systems/training.js';
+import { canCraft, craft, equip } from '../games/tongtian/js/systems/equipment.js';
 
 const floor = (f) => JSON.parse(readFileSync(new URL(`../games/tongtian/data/floor1/${f}`, import.meta.url), 'utf8'));
 const items = buildItems({ vocab: floor('vocab.json'), syllables: floor('syllables.json'), hanzi: floor('hanzi.json'), grammar: floor('grammar.json') });
-const data = { items, forge: floor('forge.json') };
+const common = (f) => JSON.parse(readFileSync(new URL(`../games/tongtian/data/common/${f}`, import.meta.url), 'utf8'));
+const equipment = new Map(common('equipment.json').map((e) => [e.id, e]));
+const skills = Object.fromEntries(common('skills.json').map((sk) => [sk.id, sk]));
+const data = { items, forge: floor('forge.json'), equipment, skills };
 const T0 = Date.UTC(2026, 11, 14, 3);
 const DAY = 86400000;
 const rand = () => 0.42;
@@ -130,4 +134,60 @@ test('炉を強くすると、1問の铜钱が増える', () => {
   assert.equal(buyUpgrade(s, 'furnace').ok, true);
   assert.equal(s.inventory.coins, 0);
   assert.equal(answerRefine(s, id('好'), { correct: true, ms: 2000, skill: 'meaning', now: T0 }).coins, 3);
+});
+
+test('部品の試練：部品でできた字が8つから。8問以上で越える', () => {
+  const s = createNewSave();
+  for (const ch of ['好', '你', '他']) s.srs[id(ch)] = { meaning: newRecord(T0), writing: newRecord(T0) };
+  assert.equal(trialStatus(s, data, 'parts').ok, false);
+  const s2 = learnedSave();
+  assert.equal(trialStatus(s2, data, 'parts').ok, true);
+  const qs = trialQuestions(s2, data, 'parts', null, { rand });
+  assert.equal(qs.length, 10);
+  assert.ok(qs.every(({ item, q }) => q.choices[q.answer].label === item.hanzi));
+  assert.equal(finishTrial(s2, data, 'parts', 7, T0).passed, false);
+  assert.equal(finishTrial(s2, data, 'parts', 8, T0).first, true);
+  assert.equal(s2.inventory.coins, 100);
+});
+
+test('全字の試練：この層の字をすべて学んでから。全部の字の意味で9割', () => {
+  const s = learnedSave();
+  delete s.srs[id('本')];
+  assert.equal(trialStatus(s, data, 'allGlyphs').ok, false, '1字足りない');
+  const s2 = learnedSave();
+  const size = trialSize(data, 'allGlyphs');
+  assert.deepEqual(size, { count: 24, pass: 22 });
+  const pool = { learned: [...items.values()], all: [...items.values()] };
+  assert.equal(trialQuestions(s2, data, 'allGlyphs', pool, { rand }).length, 24);
+  assert.equal(finishTrial(s2, data, 'allGlyphs', 21, T0).passed, false);
+  const before = companionSkills(s2, data, 'gumo').find((sk) => sk.id === 'pozi').effect.mult;
+  assert.equal(finishTrial(s2, data, 'allGlyphs', 22, T0).passed, true);
+  assert.equal(companionSkills(s2, data, 'gumo').find((sk) => sk.id === 'pozi').effect.mult, before + POZI_BONUS);
+});
+
+test('作业台：青铜笔は試練2つ＋青铜片・墨锭・音の種・铜钱で作る', () => {
+  const s = learnedSave();
+  const def = equipment.get('qingtongbi');
+  Object.assign(s.inventory, { coins: 150, materials: { qingtongPian: 1, moDing: 3, yinZhong: 3 } });
+  const c = canCraft(s, def);
+  assert.equal(c.ok, false);
+  assert.deepEqual(c.missingTrials, ['toneFarm.fourTones', 'glyphForge.parts']);
+  s.minigames.toneFarm = { trials: { fourTones: T0 } };
+  forgeOf(s).trials.parts = T0;
+  assert.equal(canCraft(s, def).ok, true);
+  assert.equal(craft(s, def).ok, true);
+  assert.ok(s.inventory.equipment.includes('qingtongbi'));
+  assert.deepEqual(s.inventory.materials, { qingtongPian: 0, moDing: 0, yinZhong: 0 });
+  assert.equal(s.inventory.coins, 0);
+  assert.equal(canCraft(s, def).ok, false, '2本目は作れない');
+});
+
+test('清音の墨を付けると、苏云の清音が1.3倍', () => {
+  const s = learnedSave();
+  const base = companionSkills(s, data, 'suyun').find((sk) => sk.id === 'qingyin').effect.mult;
+  s.inventory.equipment.push('qingyinmo');
+  equip(s, 'ink', 'qingyinmo');
+  const boosted = companionSkills(s, data, 'suyun').find((sk) => sk.id === 'qingyin').effect.mult;
+  assert.equal(boosted, Math.round(base * 1.3 * 100) / 100);
+  assert.equal(skills.qingyin.effect.mult, base, '元の技のデータは変えない');
 });

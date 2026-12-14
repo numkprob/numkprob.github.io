@@ -310,7 +310,7 @@ test('装備：屋台で買うと付き、筆で攻撃力・硯で答える時�
   assert.ok(buy(s, goodsOf('shiyan', data)).ok);
   assert.ok(buy(s, goodsOf('zhumo', data)).ok);
   assert.equal(canBuy(s, goodsOf('zhubi', data)).ok, false, '同じ装備は2つ買えない');
-  assert.deepEqual(equipStats(s, equipment), { atk: 2, timeMs: 2000, guard: 1, element: 'fire' });
+  assert.deepEqual(equipStats(s, equipment), { atk: 2, timeMs: 2000, guard: 1, element: 'fire', skillMult: {} });
   assert.ok(buy(s, goodsOf('qingmo', data)).ok);
   equip(s, 'ink', 'qingmo');
   assert.equal(equipStats(s, equipment).element, 'water');

@@ -353,10 +353,10 @@ export const waterOf = (state) => WATER[farmOf(state).level.water];
  */
 export const TRIALS = {
   fourTones: { name: '四声の試練', tier: 'tones', count: 10, pass: 9, need: 4,
-    desc: '1音節の声調を10問。9問以上正解すると「2音節の組み合わせ」が開く。青铜笔の製作条件にもなる予定。今は市場で入手できる。',
+    desc: '1音節の声調を10問。9問以上正解すると「2音節の組み合わせ」が開く。青铜笔を作る条件の1つ（作业台）。',
     reward: { coins: 100 } },
   pairs: { name: '組み合わせの試練', tier: 'pairs', count: 10, pass: 8, need: 8,
-    desc: '2音節の声調の組み合わせを10問。8問以上正解すると「声調の変化」が開く。清音の墨の製作は今後の更新で追加予定。',
+    desc: '2音節の声調の組み合わせを10問。8問以上正解すると「声調の変化」が開く。作业台で清音の墨（清音 ×1.3）が作れるようになる。',
     reward: { coins: 150 } },
   sandhi: { name: '変調の試練', tier: 'sandhi', count: 8, pass: 7, need: 6,
     desc: '声調の変化を8問。7問以上の正解で越える。越えると、苏云の加護でファームの放置収益が1.5倍になる。',

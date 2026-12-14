@@ -13,7 +13,10 @@ import {
 } from '../games/tongtian/js/systems/explore.js';
 import { evaluateSeal } from '../games/tongtian/js/systems/seals.js';
 import { rewardOf } from '../games/tongtian/js/systems/battle.js';
-import { buy, goodsOf } from '../games/tongtian/js/systems/equipment.js';
+import { buy, goodsOf, craft, canCraft } from '../games/tongtian/js/systems/equipment.js';
+import { openPlace } from '../games/tongtian/js/systems/training.js';
+import * as farm from '../games/tongtian/js/systems/toneFarm.js';
+import * as forge from '../games/tongtian/js/systems/glyphForge.js';
 
 const data = (f) => JSON.parse(readFileSync(new URL(`../games/tongtian/data/${f}`, import.meta.url), 'utf8'));
 const floor = (f) => data(`floor1/${f}`);
@@ -26,6 +29,8 @@ const items = buildItems({
   vocab: floor('vocab.json'), syllables: floor('syllables.json'), hanzi: floor('hanzi.json'), grammar: floor('grammar.json'),
 });
 const shopData = { equipment: new Map(data('common/equipment.json').map((e) => [e.id, e])), itemDefs: floor('items.json') };
+// 修行場で使うデータ（段階4）
+const placeData = { items, farm: floor('farm.json'), forge: floor('forge.json') };
 const skills = Object.fromEntries(data('common/skills.json').map((s) => [s.id, s]));
 const NOW = Date.UTC(2026, 11, 14);
 
@@ -72,7 +77,9 @@ test('新しいセーブから後日談まで、関門を順に越えて進め�
     log.push(`倒した ${enemies.get(o.enemy).name}`);
   }
   function tryOpen(o) {
-    if (o.seal.kind === 'equipment' && !state.inventory.equipment.includes(o.seal.item)) {
+    if (o.seal.kind === 'equipment' && !state.inventory.equipment.includes(o.seal.item) && shopData.equipment.get(o.seal.item)?.craft) {
+      makeAtWorkbench(shopData.equipment.get(o.seal.item));
+    } else if (o.seal.kind === 'equipment' && !state.inventory.equipment.includes(o.seal.item)) {
       const r = buy(state, goodsOf(o.seal.item, shopData));
       assert.ok(r.ok, `「${o.seal.label}」が買えない：${r.reason ?? ''}（銅銭 ${state.inventory.coins}・素材 ${JSON.stringify(state.inventory.materials)}）`);
       log.push(`買った ${o.seal.label}`);
@@ -82,6 +89,43 @@ test('新しいセーブから後日談まで、関門を順に越えて進め�
     if (ok) { openSeal(state, o); log.push(`開けた ${o.name}`); }
     return ok;
   }
+  // 作业台で作る（段階4）：修行場の試練を越え、畑と工房で素材を集めてから作る。答えはすべて正解とする
+  function makeAtWorkbench(def) {
+    const T = NOW;
+    openPlace(state, 'toneFarm', T);
+    openPlace(state, 'glyphForge', T);
+    for (const key of def.craft.trials) {
+      const [place, id] = key.split('.');
+      const mod = place === 'toneFarm' ? farm : forge;
+      const st = mod.trialStatus(state, placeData, id);
+      assert.ok(st.ok, `${def.name}の試練「${key}」を受けられない：${st.reason}`);
+      const size = place === 'toneFarm' ? mod.TRIALS[id] : mod.trialSize(placeData, id);
+      const r = place === 'toneFarm' ? mod.finishTrial(state, id, size.count, T) : mod.finishTrial(state, placeData, id, size.count, T);
+      assert.ok(r.passed);
+      log.push(`試練 ${key}`);
+    }
+    let answers = 0;
+    const need = def.materials ?? {};
+    while ((state.inventory.materials.moDing ?? 0) < (need.moDing ?? 0)) {
+      const g = forge.suggestGlyph(state, placeData, T, () => 0);
+      if (forge.formOf(state, g.id) === forge.LAST_FORM) forge.restart(state, g.id);
+      forge.answerRefine(state, g.id, { correct: true, ms: 2000, skill: forge.refineSkill(state, g.id), now: T });
+      assert.ok(++answers < 500, '墨锭が集まらない');
+    }
+    while ((state.inventory.materials.yinZhong ?? 0) < (need.yinZhong ?? 0)) {
+      const c = farm.suggestCrop(state, placeData, T, { rand: () => 0 });
+      assert.ok(c, 'まける作物がない');
+      assert.ok(farm.plant(state, placeData, 0, c.id, T).ok, '種をまけない');
+      for (let i = 0; i < farm.GROW_STEPS; i++) farm.answerPlot(state, placeData, 0, { correct: true, ms: 2000, skill: 'tone', now: T });
+      assert.ok(farm.harvest(state, placeData, 0, T).ok);
+      assert.ok(++answers < 500, '音の種が集まらない');
+    }
+    const can = canCraft(state, def);
+    assert.ok(can.ok, `${def.name}が作れない：${can.reason}（銅銭 ${state.inventory.coins}・素材 ${JSON.stringify(state.inventory.materials)}）`);
+    assert.ok(craft(state, def).ok);
+    log.push(`作った ${def.name}（修行場で ${answers}問）`);
+  }
+
   // フラグを立てるもの
   function setFlag(flag) {
     const all = map.areas.flatMap((a) => a.objects.map((o) => [a, o]));

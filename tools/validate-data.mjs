@@ -16,6 +16,10 @@ import { NON_SIMPLIFIED } from './non-simplified.mjs';
 import { FACES } from '../games/tongtian/js/ui/portraits.js';
 import { BACKDROPS } from '../games/tongtian/js/ui/backdrops.js';
 import { reachable, width, height, isWall, tileAt } from '../games/tongtian/js/systems/explore.js';
+import { TRIALS as FARM_TRIALS } from '../games/tongtian/js/systems/toneFarm.js';
+import { TRIALS as FORGE_TRIALS } from '../games/tongtian/js/systems/glyphForge.js';
+
+const PLACE_TRIALS = { toneFarm: FARM_TRIALS, glyphForge: FORGE_TRIALS };
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DATA = path.join(ROOT, 'games/tongtian/data');
@@ -311,6 +315,13 @@ async function validateFloor(floorDir) {
     if (e.pinyin) checkZh(where, e.name, e.pinyin);
     for (const m of Object.keys(e.materials ?? {})) if (!materialIds.has(m)) err(where, `素材 ${m} がない`);
     if (e.effect?.element && !['wood', 'fire', 'earth', 'metal', 'water'].includes(e.effect.element)) err(where, '属性が不明');
+    // 作业台で作るもの（段階4）：越える試練が実在するか
+    for (const k of e.craft?.trials ?? []) {
+      const [place, id] = k.split('.');
+      if (!PLACE_TRIALS[place]?.[id]) err(where, `試練「${k}」がない`);
+    }
+    const skillIds = (await readJson(path.join(DATA, 'common/skills.json'))).map((sk) => sk.id);
+    for (const sk of Object.keys(e.effect?.skillMult ?? {})) if (!skillIds.includes(sk)) err(where, `技「${sk}」がない`);
   }
   for (const [id, g] of Object.entries(itemDefs.gifts ?? {})) {
     if (!['xiaoyang', 'suyun', 'gumo'].includes(g.gift)) err(`${name}/items gifts.${id}`, `渡す相手「${g.gift}」が不明`);
@@ -384,6 +395,7 @@ async function validateFloor(floorDir) {
       if (o.type === 'shop') {
         if (!o.goods?.length) err(where, '売り物（goods）がない');
         for (const g of o.goods ?? []) if (!goodsIds.has(g)) err(where, `売り物 ${g} が装備・贈り物・道具にない`);
+        for (const g of o.goods ?? []) if (equipment.find((e) => e.id === g)?.craft) err(where, `売り物 ${g} は作业台で作るもの（屋台に並べない）`);
         if (o.keeper?.zh) checkZh(where, o.keeper.zh, o.keeper.pinyin);
       }
       if (o.type === 'exit' && o.to) {

@@ -112,14 +112,15 @@ export function refineQuestion(state, glyph, pool, rand = Math.random) {
   return makeQuestion(glyph, refineSkill(state, glyph.id), pool, rand);
 }
 
-/** おまかせで錬成する字：期限が来た・最後に間違えた字を先に、それから段階の低い字 */
+/** おまかせで錬成する字：期限が来た・最後に間違えた字を先に、それから錬成の進んだ字（途中の字を仕上げる）。簡体字まで行った字は最後 */
 export function suggestGlyph(state, data, now, rand = Math.random) {
   const list = learnedGlyphs(state, data);
   if (!list.length) return null;
   const score = (g) => {
     const recs = Object.values(state.srs[g.id] ?? {});
     if (recs.some((r) => isDue(r, now) || (r.hist?.length && r.hist[r.hist.length - 1] === 0))) return 10;
-    return LAST_FORM - formOf(state, g.id);
+    const form = formOf(state, g.id);
+    return form === LAST_FORM ? -1 : form;
   };
   const best = Math.max(...list.map(score));
   return shuffle(list.filter((g) => score(g) === best), rand)[0];
@@ -264,3 +265,70 @@ export function buyUpgrade(state, key) {
 
 /** 習熟した字の数（放置収益の元）：意味が段階4以上の字 */
 export const masteredGlyphs = (state, data) => learnedGlyphs(state, data).filter((g) => isMastered(state.srs[g.id]?.meaning)).length;
+
+// ------------------------------------------------------------
+// 試練（段階4-5。設計書 5.7 B。「三百字の試練」は、字が300になるまで「全字の試練」）
+// ------------------------------------------------------------
+
+/** 顾墨の技「破字」の倍率に足す値（全字の試練を越えたとき） */
+export const POZI_BONUS = 0.4;
+
+export const TRIALS = {
+  parts: { name: '部品の試練', count: 10, pass: 8, need: 8,
+    desc: '「〇＋〇＝？」の部品の問題を10問。8問以上の正解で越える。青铜笔を作る条件の1つ。',
+    reward: { coins: 100 } },
+  allGlyphs: { name: '全字の試練', count: null, pass: 0.9,
+    desc: 'この層の字をすべて学んでから受ける。全部の字の意味を1問ずつ、9割以上の正解で越える。越えると顾墨の技「破字」が強くなる。',
+    reward: { coins: 200, pozi: POZI_BONUS } },
+};
+
+/** その試練の問題数と合格の数 */
+export function trialSize(data, id) {
+  const t = TRIALS[id];
+  const count = t.count ?? allGlyphs(data).length;
+  const pass = t.pass < 1 ? Math.ceil(count * t.pass) : t.pass;
+  return { count, pass };
+}
+
+/** 試練を受けられるか：{ passed, ok, reason } */
+export function trialStatus(state, data, id) {
+  const passed = !!forgeOf(state).trials[id];
+  if (id === 'parts') {
+    const n = learnedGlyphs(state, data).filter(composable).length;
+    if (n < TRIALS.parts.need) return { passed, ok: false, reason: `部品でできた字を${TRIALS.parts.need}つ以上学ぶ（今 ${n}）` };
+  } else {
+    const n = learnedGlyphs(state, data).length;
+    const all = allGlyphs(data).length;
+    if (n < all) return { passed, ok: false, reason: `この層の字をすべて学ぶ（今 ${n} / ${all}）` };
+  }
+  return { passed, ok: true, reason: '' };
+}
+
+/** 試練の問題：[{ item, q }] */
+export function trialQuestions(state, data, id, pool, { rand = Math.random } = {}) {
+  const glyphs = learnedGlyphs(state, data);
+  if (id === 'parts') {
+    const list = glyphs.filter(composable);
+    const picks = [];
+    while (picks.length < TRIALS.parts.count && list.length) picks.push(...shuffle(list, rand));
+    return picks.slice(0, TRIALS.parts.count).map((g) => ({ item: g, q: partsQuestion(g, glyphs, rand) }));
+  }
+  return shuffle(glyphs, rand).map((g) => ({ item: g, q: makeQuestion(g, 'meaning', pool, rand) }));
+}
+
+/** 試練の答えの記録：意味の問題は字の記録に入れる（部品の問題は入れない） */
+export function recordTrialAnswer(state, glyph, { correct, ms, skill, now }) {
+  if (skill === 'meaning') answerPractice(state, glyph.id, 'meaning', correct, ms, now);
+}
+
+/** 試練を終える：{ passed, first, reward } */
+export function finishTrial(state, data, id, correctCount, now) {
+  const g = forgeOf(state);
+  const passed = correctCount >= trialSize(data, id).pass;
+  const first = passed && !g.trials[id];
+  if (first) {
+    g.trials[id] = now;
+    state.inventory.coins += TRIALS[id].reward.coins ?? 0;
+  }
+  return { passed, first, reward: first ? TRIALS[id].reward : null };
+}

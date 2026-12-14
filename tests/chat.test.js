@@ -328,7 +328,7 @@ test('第5・6章：市場で買い物→値札→晓阳の場面、家族の場
 test('第7・8章と後日談：晓阳の言葉→鼎（青铜片）→青铜笔で錆びた扉→饕餮→後日談で話が終わる', async () => {
   const { seeEvent, winBattle, openSeal, blocker, isPresent } = await import('../games/tongtian/js/systems/explore.js');
   const { evaluateSeal } = await import('../games/tongtian/js/systems/seals.js');
-  const { buy, goodsOf } = await import('../games/tongtian/js/systems/equipment.js');
+  const { buy, goodsOf, canCraft, craft } = await import('../games/tongtian/js/systems/equipment.js');
   const { rewardOf } = await import('../games/tongtian/js/systems/battle.js');
   const { allChaptersDone } = await import('../games/tongtian/js/systems/chat.js');
   const map = load('map.json');
@@ -372,9 +372,14 @@ test('第7・8章と後日談：晓阳の言葉→鼎（青铜片）→青铜笔
   assert.deepEqual(run(state, c7, 'gumo').missingFlags, ['a4DoorOpen']);
   const door = obj(a4, 'a4-r13');
   assert.equal(evaluateSeal(state, door.seal, {}).ok, false);
+  // 青铜笔は作业台で作る（段階4）：四声の試練と部品の試練を越え、墨锭と音の種を足す
   state.inventory.coins = 300;
-  state.inventory.materials.jiaguPian = 4;
-  assert.ok(buy(state, goodsOf('qingtongbi', data)).ok);
+  Object.assign(state.inventory.materials, { moDing: 3, yinZhong: 3 });
+  const brush = goodsOf('qingtongbi', data);
+  assert.equal(canCraft(state, brush).ok, false, '試練の前は作れない');
+  state.minigames.toneFarm.trials = { fourTones: 1 };
+  state.minigames.glyphForge.trials = { parts: 1 };
+  assert.ok(craft(state, brush).ok);
   assert.ok(evaluateSeal(state, door.seal, {}).ok);
   openSeal(state, door);
   assert.equal(run(state, c7, 'gumo').kind, 'finished');

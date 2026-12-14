@@ -32,11 +32,15 @@
     "name": "青铜笔",
     "pinyin": "qīngtóng bǐ",
     "ja": "青銅の筆",
-    "desc": "饕餮纹鼎のかけらで作る、青銅の軸の筆。錆びた青銅の扉も、この筆で字を書けば開く。",
+    "desc": "饕餮纹鼎のかけらを芯に、音の種と墨锭で仕上げる青銅の軸の筆。錆びた青銅の扉も、この筆で字を書けば開く。",
     "price": 150,
     "materials": {
       "qingtongPian": 1,
-      "jiaguPian": 4
+      "moDing": 3,
+      "yinZhong": 3
+    },
+    "craft": {
+      "trials": ["toneFarm.fourTones", "glyphForge.parts"]
     },
     "effect": {
       "atk": 5
@@ -89,6 +93,26 @@
     "price": 200,
     "effect": {
       "element": "wood"
+    }
+  },
+  {
+    "id": "qingyinmo",
+    "slot": "ink",
+    "name": "清音墨",
+    "pinyin": "qīngyīn mò",
+    "ja": "清音の墨",
+    "desc": "苏云の畑の音の種を練りこんだ墨。言葉の攻撃が水の属性になり、苏云の技「清音」が1.3倍になる。",
+    "price": 200,
+    "materials": {
+      "yinZhong": 6,
+      "moDing": 2
+    },
+    "craft": {
+      "trials": ["toneFarm.pairs"]
+    },
+    "effect": {
+      "element": "water",
+      "skillMult": { "qingyin": 1.3 }
     }
   }
 ]

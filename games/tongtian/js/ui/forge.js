@@ -12,15 +12,31 @@ import {
   forgeOf, FORMS, LAST_FORM, learnedGlyphs, allGlyphs, formOf, refineQuestion, answerRefine, restart, suggestGlyph,
   partShelf, compose, radicalsOf, radicalQuestion, learnRadical, radicalReady, composable,
   UPGRADES, upgradeCost, buyUpgrade, COMPLETE_REWARD, COMPOSE_REWARD,
+  TRIALS, trialStatus, trialQuestions, recordTrialAnswer, finishTrial, trialSize,
 } from '../systems/glyphForge.js';
+import { trialPanel } from './trial.js';
 
 const REFINE_BATCH = 5; // おまかせで続けて錬成する数
+
+// 試練の画面（trial.js）に渡す、工房の試練の部品
+const FORGE_TRIALS = {
+  trials: TRIALS,
+  host: 'gumo',
+  status: trialStatus,
+  questions: (s, d, id, pool, opts) => trialQuestions(s, d, id, pool, opts),
+  record: recordTrialAnswer,
+  finish: null, // 画面の中で data を渡して作る
+  size: trialSize,
+  rewardText: (r) => [r.coins && `铜钱 ${r.coins}`, r.pozi && `破字の威力 +${r.pozi}`].filter(Boolean).join('・'),
+};
 
 export function forgeScreen(game) {
   const s = game.state;
   const data = game.data;
   const root = h('section', { class: 'screen forge' });
-  let view = 'shop'; // shop（工房）・refine（錬成）・radical（部品の問題）・compose（合成）
+  let view = 'shop'; // shop（工房）・refine（錬成）・radical（部品の問題）・compose（合成）・trial（試練）
+  let trialId = null;
+  const trials = { ...FORGE_TRIALS, finish: (st, id, c, now) => finishTrial(st, data, id, c, now) };
   let queue = [];
   let radicalPart = null;
   let picked = [];
@@ -78,30 +94,21 @@ export function forgeScreen(game) {
         h('p', { class: 'farm__note' }, `簡体字まで錬成すると：${rewardText(COMPLETE_REWARD)}。意味を習熟（段階4）した字は、遊んでいない間も工房で生産される。`)),
       radicalsView(),
       upgradesView(),
+      trialPanel(game, { adapter: trials, onStart: (id) => { trialId = id; view = 'trial'; draw(); } }),
     ];
   };
 
   // ---------------- 錬成 ----------------
+  // queue の null は「おまかせ」：その問題を出すときに字を選ぶ（期限の字→途中の字を仕上げる）
   const startRefine = (id) => {
-    const now = Date.now();
-    if (id) queue = [id];
-    else {
-      queue = [];
-      const used = new Set();
-      for (let i = 0; i < REFINE_BATCH; i++) {
-        const g = suggestGlyph(s, data, now);
-        if (!g) break;
-        queue.push(g.id);
-        used.add(g.id);
-        if (used.size >= learnedGlyphs(s, data).length) used.clear();
-      }
-    }
-    if (!queue.length) return;
+    if (!learnedGlyphs(s, data).length) return;
+    queue = id ? [id] : Array(REFINE_BATCH).fill(null);
     view = 'refine';
     draw();
   };
 
   const refineView = () => {
+    if (queue[0] === null) queue[0] = suggestGlyph(s, data, Date.now()).id;
     const id = queue[0];
     const g = data.items.get(id);
     if (formOf(s, id) === LAST_FORM) restart(s, id); // 簡体字まで行った字は、甲骨文から錬成し直す
@@ -241,6 +248,10 @@ export function forgeScreen(game) {
     if (view === 'refine') body = refineView();
     else if (view === 'radical') body = radicalView();
     else if (view === 'compose') body = composeView();
+    else if (view === 'trial') body = trialPanel(game, {
+      adapter: trials, run: trialId, onDone: back,
+      onReward: () => { const el = root.querySelector('.farm__bar strong'); if (el) el.textContent = s.inventory.coins.toLocaleString(); },
+    });
     else body = shopView();
     root.replaceChildren(...header(), ...[body].flat().filter(Boolean));
     root.querySelector('.q__choices button')?.focus({ preventScroll: true });

@@ -7,7 +7,8 @@
 import { isJoined } from './companions.js';
 import { accrue, newIdle, collect, stashOf } from './idle.js';
 import { masteredCrops } from './toneFarm.js';
-import { masteredGlyphs } from './glyphForge.js';
+import { masteredGlyphs, forgeOf, POZI_BONUS } from './glyphForge.js';
+import { equipStats } from './equipment.js';
 
 /**
  * 修行場の一覧。owner：その修行場の仲間。starter：初めて開いたときにもらう素材。
@@ -101,4 +102,21 @@ export function totalStashCoins(state) {
   const open = PLACE_IDS.filter((id) => isOpen(state, id) && placeState(state, id).openedAt);
   if (!open.length) return null;
   return open.reduce((sum, id) => sum + stash(state, id).coins, 0);
+}
+
+/**
+ * 仲間の技を、修行場と装備の強化を入れて返す（戦闘で使う）。
+ * - 装備の skillMult（清音の墨：清音 ×1.3）
+ * - 全字の試練：破字の倍率 +0.4
+ */
+export function companionSkills(state, data, owner) {
+  const gear = equipStats(state, data.equipment);
+  const pozi = forgeOf(state).trials.allGlyphs ? POZI_BONUS : 0;
+  return Object.values(data.skills).filter((sk) => sk.owner === owner).map((sk) => {
+    if (sk.effect?.type !== 'attack') return sk;
+    let mult = (sk.effect.mult ?? 1.5) * (gear.skillMult[sk.id] ?? 1);
+    if (sk.id === 'pozi') mult += pozi;
+    mult = Math.round(mult * 100) / 100;
+    return mult === sk.effect.mult ? sk : { ...sk, effect: { ...sk.effect, mult } };
+  });
 }

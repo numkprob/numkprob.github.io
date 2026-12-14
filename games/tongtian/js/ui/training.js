@@ -91,6 +91,15 @@ export function trainingScreen(game) {
       h('p', { class: 'lead' }, '仲間が作った修行場。習熟した項目が多いほど、遊んでいない間にも収穫がたまる（8時間ぶんまで）。'),
       h('p', { class: 'training__coins' }, zh('铜钱'), ' ', coins),
       ...PLACE_IDS.map(card),
+      // 作业台：修行場の素材で装備を作る
+      h('article', { class: 'place card-panel' },
+        h('div', { class: 'place__head' },
+          h('span', { class: 'place__icon', 'aria-hidden': 'true' }, '⚒'),
+          h('div', {},
+            h('h2', { class: 'place__name' }, zh('作业台'), ' ', h('small', {}, '装備を作る')),
+            h('p', { class: 'place__desc' }, '修行場の素材と铜钱で、青铜笔や清音の墨などの装備を作る。'))),
+        h('div', { class: 'form__actions' },
+          h('button', { class: 'btn btn--primary', onclick: () => game.go('craft') }, '作业台へ'))),
     );
   };
   draw();

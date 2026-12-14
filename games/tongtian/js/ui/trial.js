@@ -3,7 +3,7 @@
 // 正解率の小テスト。声調ファームと漢字錬成工房で共通の画面。
 // adapter：その修行場の試練の部品
 //   { trials, status(state, data, id), questions(state, data, id, pool, opts), record(state, item, answer),
-//     finish(state, id, correctCount, now), host（説明する仲間）, rewardText(reward) }
+//     finish(state, id, correctCount, now), host（説明する仲間）, rewardText(reward), size?(data, id) }
 // ============================================================
 
 import { h, toast } from './dom.js';
@@ -42,6 +42,8 @@ export function trialPanel(game, { adapter, run = null, onStart, onReward, onDon
   const audio = hasChineseVoice();
   const pool = { learned: learnedItems(s, data.items), all: [...data.items.values()] };
   const qs = adapter.questions(s, data, run, pool, { audio });
+  // 問題数と合格の数（全字の試練のように、データで決まる試練もある）
+  const size = adapter.size?.(data, run) ?? { count: t.count, pass: t.pass };
   const wrap = h('div', { class: 'trial-run' });
   let index = 0;
   let correct = 0;
@@ -49,7 +51,7 @@ export function trialPanel(game, { adapter, run = null, onStart, onReward, onDon
   const draw = () => {
     if (index >= qs.length) return wrap.replaceChildren(result());
     const { item, q } = qs[index];
-    const allow = t.count - t.pass - (index - correct);
+    const allow = size.count - size.pass - (index - correct);
     wrap.replaceChildren(
       h('div', { class: 'trial-run__bar' },
         h('strong', {}, t.name),
@@ -76,7 +78,7 @@ export function trialPanel(game, { adapter, run = null, onStart, onReward, onDon
     return h('div', { class: 'card-panel trial-run__result' },
       faceIcon(adapter.host, { face: r.passed ? 'laugh' : 'troubled', cls: 'avatar--small' }),
       h('p', { class: 'empty__big' }, r.passed ? `${t.name}、合格！` : 'あと少し。'),
-      h('p', {}, `${qs.length}問中 ${correct}問正解（合格は ${t.pass}問）。`),
+      h('p', {}, `${qs.length}問中 ${correct}問正解（合格は ${size.pass}問）。`),
       r.first && h('p', {}, `手に入れた：${adapter.rewardText(r.reward)}`),
       !r.passed && h('p', {}, '何度でも受けられる。畑や工房で練習してから、また来よう。'),
       h('div', { class: 'form__actions' },

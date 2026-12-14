@@ -20,6 +20,7 @@ import { objectOf, winBattle, defeat } from '../systems/explore.js';
 import { CHARACTERS, ELEMENT_OF, joinedCompanions } from '../systems/companions.js';
 import { questionView } from './quizview.js';
 import { playerLevel } from './base.js';
+import { companionSkills } from '../systems/training.js';
 
 export function battleScreen(game, params = {}) {
   const s = game.state;
@@ -40,7 +41,7 @@ export function battleScreen(game, params = {}) {
     name: CHARACTERS[id].name,
     level: s.companions[id]?.level ?? 1,
     element: ELEMENT_OF[id],
-    skills: Object.values(data.skills).filter((sk) => sk.owner === id),
+    skills: companionSkills(s, data, id), // 修行場の試練・装備で強くなった技
   }));
   const gear = equipStats(s, data.equipment);
   const b = createBattle(enemyData, {

@@ -50,6 +50,30 @@ export function goodsOf(id, data) {
   return null;
 }
 
+// ------------------------------------------------------------
+// 作业台での製作（段階4）。craft.trials：越えている必要のある修行場の試練（"toneFarm.fourTones" の形）
+// ------------------------------------------------------------
+
+/** 修行場の試練を越えたか（"toneFarm.fourTones" の形で渡す） */
+export function trialPassed(state, key) {
+  const [place, id] = key.split('.');
+  return !!state.minigames[place]?.trials?.[id];
+}
+
+/** 作れるか：{ ok, reason, missingTrials } */
+export function canCraft(state, def) {
+  const missingTrials = (def.craft?.trials ?? []).filter((k) => !trialPassed(state, k));
+  if (missingTrials.length) return { ok: false, reason: '試練を越えていない', missingTrials };
+  return { ...canBuy(state, def), missingTrials };
+}
+
+/** 作る（払い方と持ち物への入れ方は、買うときと同じ） */
+export function craft(state, def) {
+  const can = canCraft(state, def);
+  if (!can.ok) return can;
+  return buy(state, def);
+}
+
 /** 付ける（同じ枠のものと入れかえ）。id が null なら外す */
 export function equip(state, slot, id) {
   if (id && !state.inventory.equipment.includes(id)) return false;
@@ -58,9 +82,9 @@ export function equip(state, slot, id) {
   return true;
 }
 
-/** 付けている装備の効果の合計：{ atk, timeMs, guard, element } */
+/** 付けている装備の効果の合計：{ atk, timeMs, guard, element, skillMult: { 技の ID: 倍率 } } */
 export function equipStats(state, defs) {
-  const out = { atk: 0, timeMs: 0, guard: 0, element: null };
+  const out = { atk: 0, timeMs: 0, guard: 0, element: null, skillMult: {} };
   for (const id of Object.values(state.inventory.equipped ?? {})) {
     const e = defs.get(id)?.effect;
     if (!e) continue;
@@ -68,6 +92,7 @@ export function equipStats(state, defs) {
     out.timeMs += e.timeMs ?? 0;
     out.guard += e.guard ?? 0;
     if (e.element) out.element = e.element;
+    for (const [sk, m] of Object.entries(e.skillMult ?? {})) out.skillMult[sk] = (out.skillMult[sk] ?? 1) * m;
   }
   return out;
 }

@@ -1113,3 +1113,8 @@ button.today__btn:hover { border-color: var(--bronze); }
 .shelf__part { min-width: 48px; height: 48px; font-size: 1.4rem; border: 1px solid var(--ink-3); border-radius: 8px; background: var(--ink-2); color: var(--bone); cursor: pointer; }
 .shelf__part--on { border-color: var(--bronze); background: rgba(194, 154, 91, .18); }
 .shelf__part:disabled { opacity: .4; cursor: default; }
+
+/* 作业台 */
+.place__icon { width: 44px; height: 44px; display: grid; place-items: center; font-size: 1.5rem; border-radius: 50%; background: var(--ink-3); color: var(--bronze); flex: none; }
+.craft__needs { list-style: none; margin: 4px 0 6px; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: .78rem; color: var(--bone-dim); }
+.craft__need--ok { color: var(--patina); }
