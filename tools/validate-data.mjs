@@ -329,7 +329,7 @@ async function validateFloor(floorDir) {
   const consumableIds = new Set(Object.keys(itemDefs.items ?? {}));
   // 装備（共通）と贈り物。屋台で売れるもの
   const equipment = await readJson(path.join(DATA, 'common/equipment.json'));
-  const SLOT_IDS = new Set(['brush', 'inkstone', 'ink']);
+  const SLOT_IDS = new Set(['brush', 'inkstone', 'ink', 'paper', 'stamp']);
   for (const e of equipment) {
     const where = `common/equipment ${e.id}`;
     if (!SLOT_IDS.has(e.slot)) err(where, `slot「${e.slot}」が不明`);

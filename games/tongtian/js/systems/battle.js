@@ -141,9 +141,12 @@ export function createBattle(enemy, p) {
     enemy: { ...enemy, hp: enemy.hp, maxHp: enemy.hp },
     // 装備：atkBonus（筆）・timeMs（硯で延びる答える時間）・guard（硯の守り）・element（墨の属性）
     party: { hp: p.hp, maxHp: p.maxHp, lv: p.lv, element: p.element ?? null, atkBonus: p.atkBonus ?? 0, timeMs: p.timeMs ?? 0, guard: p.guard ?? 0 },
+    // 紙：選択肢を消せる回数。印章：会心になる段階の上限（ふつうは習熟の手前まで）
+    hints: p.hints ?? 0,
+    critStage: p.critStage ?? MASTERED_STAGE,
     companions: p.companions,
     tea: p.tea ?? 0,
-    combo: 0,
+    combo: Math.min(COMBO_MAX, p.comboStart ?? 0), // 印章（连珠印）で始めからたまっている
     atkUpTurns: 0,
     cooldowns: {},
     turn: 1,
@@ -191,6 +194,13 @@ export function answerLimit(b, kind = 'attack') {
 
 /** 敵の攻撃力（段階の上乗せと、腹の中の語の数） */
 export const enemyAtk = (b) => b.enemy.atk + (b.stageAtk ?? 0) + EATEN_ATK * (b.eaten?.length ?? 0);
+
+/** 紙のヒントを1回使う（選択肢をひとつ消す）。使えたら true */
+export function useHint(b) {
+  if (!(b.hints > 0)) return false;
+  b.hints -= 1;
+  return true;
+}
 
 /** 敵の番に語を食べるか（画面が食べる語を選んで enemyTurn に渡す） */
 export const wantsWord = (b) => currentStage(b)?.mode === 'devour' && b.eaten.length < EATEN_MAX;
@@ -300,7 +310,7 @@ export function resolveAnswer(b, { correct, ms, stage = 0 }) {
   if (b.phase !== 'question') throw new Error('問題に答える番ではない');
   const p = b.pending;
   const speed = speedMult(ms, answerLimit(b));
-  const crit = correct && stage < MASTERED_STAGE ? CRIT : 1;
+  const crit = correct && stage < (b.critStage ?? MASTERED_STAGE) ? CRIT : 1;
   countCombo(b, correct);
 
   if (p.kind === 'reclaim') {

@@ -1141,3 +1141,23 @@ button.today__btn:hover { border-color: var(--bronze); }
 .bstage__banner span { font-size: .8rem; color: var(--bone); }
 .room__mon--alive { filter: none; }
 @media (prefers-reduced-motion: reduce) { .bstage__banner { transition: none; } }
+
+/* ---------- 紙のヒント・行囊（段階5-2） ---------- */
+.q__hint { align-self: flex-start; margin: 2px 0 6px; }
+.choice--removed { opacity: .28; text-decoration: line-through; }
+.bag__h { font-size: 1rem; margin: 18px 0 8px; color: var(--bronze); }
+.bag__total { font-size: .85rem; color: var(--bone-dim); }
+.bag__slots, .bag__list, .bag__goods { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.bag__slot { padding: 10px 12px; border: 1px solid var(--ink-3); border-radius: var(--radius); background: rgba(255, 255, 255, .02); }
+.bag__slot-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 12px; }
+.bag__slot-name { min-width: 3em; font-weight: 700; color: var(--bronze); }
+.bag__empty, .bag__note { color: var(--bone-dim); font-size: .85rem; }
+.bag__note { margin: 6px 0 0; }
+.bag__effect { font-size: .78rem; color: #9fd0c1; }
+.bag__list { margin-top: 8px; }
+.bag__item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 8px; background: rgba(255, 255, 255, .03); }
+.bag__item.is-on { outline: 1px solid rgba(194, 154, 91, .5); }
+.bag__item > .btn { flex-shrink: 0; white-space: nowrap; }
+.bag__item-name { font-weight: 700; }
+.bag__desc { display: block; margin: 2px 0 0; font-size: .76rem; color: var(--bone-dim); }
+.bag__goods li { padding: 6px 10px; border: 1px solid var(--ink-3); border-radius: 8px; }

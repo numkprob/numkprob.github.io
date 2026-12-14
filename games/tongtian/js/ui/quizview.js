@@ -30,7 +30,8 @@ const EXTRA_SKILLS = { sandhi: { name: '変調' }, parts: { name: '部品' } };
  * @param {object} opts { showPinyin, onAnswer(correct, ms, timedOut), onNext(), nextLabel,
  *                        timeLimit（ミリ秒。戦闘用。過ぎると不正解）, header（問題の上に出す要素）,
  *                        replays（「もう一度聞く」の回数。省略＝何度でも）, slow（ゆっくり聞けるか。省略＝聞ける）,
- *                        ask（問いの文を差しかえる）}
+ *                        ask（問いの文を差しかえる）,
+ *                        hint（紙のヒント：{ left: () => 残りの回数, use: () => 使えたら true }。選択肢をひとつ消す）}
  */
 export function questionView(q, item, opts) {
   const startedAt = performance.now();
@@ -100,6 +101,7 @@ export function questionView(q, item, opts) {
     let ms = performance.now() - startedAt;
     if (q.prompt.kind === 'audio') ms = Math.max(0, ms - 1000);
     const correct = i === q.answer;
+    if (hintBtn) hintBtn.disabled = true;
     buttons.forEach((b, j) => {
       b.disabled = true;
       if (j === q.answer) b.classList.add('choice--correct');
@@ -126,9 +128,26 @@ export function questionView(q, item, opts) {
     feedback.querySelector('.q__next').focus();
   }
 
+  // 紙のヒント：まちがいの選択肢をひとつ消す（戦闘）
+  let hintBtn = null;
+  if (opts.hint && opts.hint.left() > 0 && q.choices.length > 2) {
+    const label = () => `ヒント：選択肢をひとつ消す（紙 あと${opts.hint.left()}回）`;
+    hintBtn = h('button', { class: 'btn btn--small q__hint', onclick: () => {
+      if (answered) return;
+      const wrong = buttons.filter((b, j) => j !== q.answer && !b.disabled);
+      if (wrong.length <= 1 || !opts.hint.use()) return;
+      const b = wrong[Math.floor(Math.random() * wrong.length)];
+      b.disabled = true;
+      b.classList.add('choice--removed');
+      hintBtn.textContent = label();
+      if (opts.hint.left() <= 0 || wrong.length <= 2) hintBtn.disabled = true;
+    } }, label());
+  }
+
   const root = h('div', { class: 'q' },
     opts.header,
     timerBar,
+    hintBtn,
     h('p', { class: 'q__ask' }, h('span', { class: 'q__skill' }, (SKILLS[q.skill] ?? EXTRA_SKILLS[q.skill]).name), opts.ask ?? ASK[q.skill]),
     h('div', { class: 'q__prompt' }, promptEl),
     h('div', { class: `q__choices q__choices--${q.choices[0].kind}`, 'data-sfx': 'none' }, buttons),

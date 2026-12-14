@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import {
   elementMult, speedMult, calcDamage, createBattle, chooseAction, resolveAnswer, enemyTurn, resolveDefense,
   actions, pickBattleItem, rewardOf, COMBO_MAX, playerAtk,
-  currentStage, answerLimit, enemyAtk, wantsWord, pickDevourWord, EATEN_ATK, EATEN_MAX, TIME_LIMIT_MS,
+  currentStage, answerLimit, enemyAtk, wantsWord, pickDevourWord, EATEN_ATK, EATEN_MAX, TIME_LIMIT_MS, useHint, CRIT,
 } from '../games/tongtian/js/systems/battle.js';
 import { evaluateSeal, evaluateAll } from '../games/tongtian/js/systems/seals.js';
 import {
@@ -311,7 +311,7 @@ test('装備：屋台で買うと付き、筆で攻撃力・硯で答える時�
   assert.ok(buy(s, goodsOf('shiyan', data)).ok);
   assert.ok(buy(s, goodsOf('zhumo', data)).ok);
   assert.equal(canBuy(s, goodsOf('zhubi', data)).ok, false, '同じ装備は2つ買えない');
-  assert.deepEqual(equipStats(s, equipment), { atk: 2, timeMs: 2000, guard: 1, element: 'fire', skillMult: {} });
+  assert.deepEqual(equipStats(s, equipment), { atk: 2, timeMs: 2000, guard: 1, element: 'fire', skillMult: {}, hints: 0, comboStart: 0, critStage: null });
   assert.ok(buy(s, goodsOf('qingmo', data)).ok);
   equip(s, 'ink', 'qingmo');
   assert.equal(equipStats(s, equipment).element, 'water');
@@ -449,4 +449,33 @@ test('饕餮に挑む条件：仲間全員の親密度と修行場の試練。�
   ev = evaluateAll(s, boss.require, { skills });
   assert.equal(ev.ok, true);
   assert.equal(ev.progress, 1);
+});
+
+test('紙と印章（段階5-2）：紙はヒントの回数、连珠印は始めの連撃ゲージ、会心印は段階4でも会心', async () => {
+  const { equipStats, equip, SLOTS } = await import('../games/tongtian/js/systems/equipment.js');
+  const defs = new Map(load('common/equipment.json').map((e) => [e.id, e]));
+  assert.equal(SLOTS.paper, '紙');
+  assert.equal(SLOTS.stamp, '印章');
+  const s = createNewSave();
+  s.inventory.equipment.push('xuanzhi', 'lianzhuyin', 'huixinyin');
+  equip(s, 'paper', 'xuanzhi');
+  equip(s, 'stamp', 'lianzhuyin');
+  let g = equipStats(s, defs);
+  assert.equal(g.hints, 2);
+  assert.equal(g.comboStart, 2);
+  assert.equal(g.critStage, null);
+  const b = createBattle(mizi, { lv: 1, hp: 60, maxHp: 60, companions: [xiaoyang], hints: g.hints, comboStart: g.comboStart });
+  assert.equal(b.combo, 2);
+  assert.equal(useHint(b), true);
+  assert.equal(useHint(b), true);
+  assert.equal(useHint(b), false, '紙の回数を使い切ると消せない');
+  // 会心印：段階4の項目に正解しても会心
+  equip(s, 'stamp', 'huixinyin');
+  g = equipStats(s, defs);
+  const plain = createBattle(mizi, { lv: 1, hp: 60, maxHp: 60, companions: [] });
+  const stamped = createBattle(mizi, { lv: 1, hp: 60, maxHp: 60, companions: [], critStage: g.critStage });
+  chooseAction(plain, 'word');
+  chooseAction(stamped, 'word');
+  assert.equal(resolveAnswer(plain, { correct: true, ms: 2000, stage: 4 }).crit, 1);
+  assert.equal(resolveAnswer(stamped, { correct: true, ms: 2000, stage: 4 }).crit, CRIT);
 });

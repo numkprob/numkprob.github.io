@@ -1,13 +1,14 @@
 // ============================================================
 // 装備と贈り物（設計書 4.7）
-// 装備は筆（攻撃力）・硯（答える時間と守り）・墨（攻撃の属性）。紙と印章は修行場（段階4）で作る。
+// 装備は筆（攻撃力）・硯（答える時間と守り）・墨（攻撃の属性）・紙（ヒントの回数）・印章（特殊な効果）。
+// 紙と印章は作业台で作る（段階5）。
 // 市場の屋台で、銅銭と素材を払って買う。買った装備は枠ごとに1つ付けられる。
 // 贈り物は買うとすぐ仲間に渡り、親密度が上がる。
 // ============================================================
 
 import { addAffinity } from './companions.js';
 
-export const SLOTS = { brush: '筆', inkstone: '硯', ink: '墨' };
+export const SLOTS = { brush: '筆', inkstone: '硯', ink: '墨', paper: '紙', stamp: '印章' };
 
 /** 買えるか：{ ok, reason } */
 export function canBuy(state, def) {
@@ -82,9 +83,12 @@ export function equip(state, slot, id) {
   return true;
 }
 
-/** 付けている装備の効果の合計：{ atk, timeMs, guard, element, skillMult: { 技の ID: 倍率 } } */
+/**
+ * 付けている装備の効果の合計：{ atk, timeMs, guard, element, skillMult: { 技の ID: 倍率 },
+ *   hints（紙：選択肢を消せる回数）, comboStart（印章：始めの連撃ゲージ）, critStage（印章：この段階より下の項目で会心） }
+ */
 export function equipStats(state, defs) {
-  const out = { atk: 0, timeMs: 0, guard: 0, element: null, skillMult: {} };
+  const out = { atk: 0, timeMs: 0, guard: 0, element: null, skillMult: {}, hints: 0, comboStart: 0, critStage: null };
   for (const id of Object.values(state.inventory.equipped ?? {})) {
     const e = defs.get(id)?.effect;
     if (!e) continue;
@@ -92,6 +96,9 @@ export function equipStats(state, defs) {
     out.timeMs += e.timeMs ?? 0;
     out.guard += e.guard ?? 0;
     if (e.element) out.element = e.element;
+    out.hints += e.hints ?? 0;
+    out.comboStart += e.comboStart ?? 0;
+    if (e.critStage) out.critStage = Math.max(out.critStage ?? 0, e.critStage);
     for (const [sk, m] of Object.entries(e.skillMult ?? {})) out.skillMult[sk] = (out.skillMult[sk] ?? 1) * m;
   }
   return out;

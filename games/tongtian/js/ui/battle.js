@@ -15,7 +15,7 @@ import { answerPractice, learnedItems } from '../systems/learning.js';
 import {
   ELEMENTS, COMBO_MAX, TIME_LIMIT_MS, partyMaxHp, EATEN_MAX,
   createBattle, actions, chooseAction, resolveAnswer, enemyTurn, resolveDefense, pickBattleItem, rewardOf,
-  answerLimit, wantsWord, pickDevourWord, currentStage,
+  answerLimit, wantsWord, pickDevourWord, currentStage, useHint,
 } from '../systems/battle.js';
 import { objectOf, winBattle, defeat } from '../systems/explore.js';
 import { CHARACTERS, ELEMENT_OF, joinedCompanions } from '../systems/companions.js';
@@ -48,6 +48,7 @@ export function battleScreen(game, params = {}) {
   const b = createBattle(enemyData, {
     lv, maxHp, hp: s.explore.hp ?? maxHp, companions, tea: s.inventory.items.tea ?? 0,
     atkBonus: gear.atk, timeMs: gear.timeMs, guard: gear.guard, element: gear.element,
+    hints: gear.hints, comboStart: gear.comboStart, critStage: gear.critStage ?? undefined,
   });
 
   const root = h('section', { class: 'screen battle' });
@@ -270,6 +271,7 @@ export function battleScreen(game, params = {}) {
     frame(questionView(q, item, {
       header: h('p', { class: `bq__label bq__label--${kind}` }, LABEL[kind] + step),
       timeLimit: answerLimit(b, kind === 'defense' ? 'defense' : 'attack'),
+      hint: b.hints > 0 ? { left: () => b.hints, use: () => useHint(b) } : null,
       showPinyin: s.settings.showPinyin,
       onAnswer: (correct, ms) => {
         const stage = answerPractice(s, item.id, skill, correct, ms, Date.now());
