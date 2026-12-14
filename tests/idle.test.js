@@ -58,11 +58,17 @@ test('修行場は担当の仲間が加わると開き、初めて開くと素�
 test('習熟した項目がなければ生産しない。習熟すると、その数に比例する', () => {
   const state = createNewSave();
   state.story.flags.suyunJoined = true;
-  const data = { items: new Map() };
+  // 音節の項目（s2 は聞き分けもある）。作物は 四声 s1・s2・s3 と 聞き分け s2
+  const data = { items: new Map([
+    ['s1', { id: 's1', kind: 'syllable', hanzi: '妈', pinyin: 'mā', pinyinNum: 'ma1', tone: 1, meaning: ['母'] }],
+    ['s2', { id: 's2', kind: 'syllable', hanzi: '知', pinyin: 'zhī', pinyinNum: 'zhi1', tone: 1, confuse: ['zi1'], meaning: ['知る'] }],
+    ['s3', { id: 's3', kind: 'syllable', hanzi: '马', pinyin: 'mǎ', pinyinNum: 'ma3', tone: 3, meaning: ['馬'] }],
+  ]) };
   openPlace(state, 'toneFarm', T0);
   tickIdle(state, data, T0 + 2 * HOUR);
   assert.equal(totalStashCoins(state), 0);
   state.srs['s1'] = { tone: { stage: 4, due: T0, hist: [] } };
+  state.minigames.toneFarm.harvests = 3; // 聞き分けの段階を開く
   state.srs['s2'] = { tone: { stage: 2, due: T0, hist: [] }, hear: { stage: 5, due: T0, hist: [] } };
   state.srs['s3'] = { tone: { stage: 3, due: T0, hist: [] } };
   assert.equal(ratesOf(state, data, 'toneFarm').count, 2);

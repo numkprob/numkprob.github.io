@@ -19,6 +19,7 @@ import { setPlayerName } from './systems/chat.js';
 import { unlock, setVolumes, playBgm, sfx } from './core/sound.js';
 import { sceneScreen } from './ui/scene.js';
 import { trainingScreen } from './ui/training.js';
+import { farmScreen } from './ui/farm.js';
 
 const SCREENS = {
   title: titleScreen,
@@ -32,12 +33,13 @@ const SCREENS = {
   battle: battleScreen,
   scene: sceneScreen,
   training: trainingScreen,
+  farm: farmScreen,
 };
 
 // 画面ごとの音楽（設定画面は今の曲のまま）
 const BGM_OF = {
   title: 'scene', newgame: 'scene', scene: 'scene',
-  base: 'camp', chat: 'camp', learn: 'camp', review: 'camp', training: 'camp',
+  base: 'camp', chat: 'camp', learn: 'camp', review: 'camp', training: 'camp', farm: 'camp',
   explore: 'explore', battle: 'battle',
 };
 

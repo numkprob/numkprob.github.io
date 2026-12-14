@@ -252,6 +252,24 @@ async function validateFloor(floorDir) {
       if (node.choices && !node.choices.some((c) => c.grade === 'natural')) err(where, '自然な選択肢が1つもない');
     }
   }
+  // 声調ファームの作物（farm.json。段階4）
+  const farm = await readJson(path.join(floorDir, 'farm.json'));
+  const cropIds = new Set();
+  for (const c of farm.crops ?? []) {
+    const where = `${name}/farm ${c.id ?? '(IDなし)'} ${c.hanzi ?? ''}`;
+    if (cropIds.has(c.id)) err(where, 'ID が重複している');
+    cropIds.add(c.id);
+    if (!['pairs', 'sandhi'].includes(c.tier)) err(where, `tier「${c.tier}」は pairs か sandhi`);
+    for (const key of ['hanzi', 'pinyin', 'pinyinNum', 'meaning']) if (c[key] === undefined) err(where, `${key} がない`);
+    if (c.pinyin && c.pinyinNum && numToMarked(c.pinyinNum).replace(/\s/g, '') !== c.pinyin.normalize('NFC').replace(/\s/g, '')) {
+      err(where, `pinyin「${c.pinyin}」と pinyinNum「${c.pinyinNum}」が食い違う`);
+    }
+    if (c.tier === 'pairs' && c.pinyinNum?.split(' ').length !== 2) err(where, '組み合わせ（pairs）は2音節にする');
+    if (c.tier === 'sandhi' && /3 \S+3 \S+3/.test(c.pinyinNum ?? '')) err(where, '3声が3つ続く語は変調の問題に使わない');
+    for (const w of c.words ?? []) if (!items.has(w) || items.get(w).id !== w) err(where, `words の語 ${w} がない`);
+    checkZh(where, c.hanzi, c.pinyin);
+  }
+
   // 道具・素材
   const itemDefs = await readJson(path.join(floorDir, 'items.json'));
   for (const [group, defs] of Object.entries(itemDefs)) {

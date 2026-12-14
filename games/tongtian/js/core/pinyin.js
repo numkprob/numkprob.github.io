@@ -107,9 +107,8 @@ export function toneVariants(pinyinNum, count, rand = Math.random) {
     const n = changeable.length > 1 && rand() < 0.3 ? 2 : 1;
     const picked = shuffle(changeable, rand).slice(0, n);
     for (const i of picked) {
-      let t;
-      do { t = 1 + Math.floor(rand() * 4); } while (t === copy[i].tone);
-      copy[i].tone = t;
+      const alternatives = [1, 2, 3, 4].filter((t) => t !== copy[i].tone);
+      copy[i].tone = alternatives[Math.floor(rand() * alternatives.length)];
     }
     const num = toNum(copy);
     if (num !== correct) results.add(num);
@@ -134,4 +133,24 @@ export function shuffle(arr, rand = Math.random) {
     [a[i], a[j]] = [a[j], a[i]];
   }
   return a;
+}
+
+/**
+ * 声調の変化（変調）。書き方は元の声調のまま、実際に発音するときの声調を返す（設計書 5.10）。
+ * - 3声＋3声 → 前が2声（你好 nǐ hǎo → ní hǎo）
+ * - 不（bu4）＋4声 → 不 が2声（不去 bú qù）
+ * - 一（yi1）＋4声 → 一 が2声（一个 yí gè）、一＋1・2・3声 → 一 が4声（一天 yì tiān）
+ * 3声が3つ以上続く場合は扱わない（区切り方で変わるため、そういう語は出題に使わない）。
+ * 例：sandhiTones('bu4 qu4') → [2, 4]
+ */
+export function sandhiTones(pinyinNum) {
+  const s = parseNum(pinyinNum);
+  const out = s.map((x) => x.tone);
+  for (let i = 0; i < s.length - 1; i++) {
+    const next = s[i + 1].tone;
+    if (s[i].tone === 3 && next === 3) out[i] = 2;
+    else if (s[i].base === 'bu' && s[i].tone === 4 && next === 4) out[i] = 2;
+    else if (s[i].base === 'yi' && s[i].tone === 1 && next >= 1 && next <= 4) out[i] = next === 4 ? 2 : 4;
+  }
+  return out;
 }

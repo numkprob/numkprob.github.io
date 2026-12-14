@@ -1,0 +1,88 @@
+// ============================================================
+// 修行場の試練（設計書 4.6・4.9・5.7）
+// 正解率の小テスト。声調ファームと漢字錬成工房で共通の画面。
+// adapter：その修行場の試練の部品
+//   { trials, status(state, data, id), questions(state, data, id, pool, opts), record(state, item, answer),
+//     finish(state, id, correctCount, now), host（説明する仲間）, rewardText(reward) }
+// ============================================================
+
+import { h, toast } from './dom.js';
+import { hasChineseVoice } from '../core/audio.js';
+import { sfx } from '../core/sound.js';
+import { faceIcon } from './portraits.js';
+import { questionView } from './quizview.js';
+import { learnedItems } from '../systems/learning.js';
+
+/**
+ * run がなければ試練の一覧（受けるボタンで onStart(id)）。run があれば、その試練を1問ずつ出す（終わったら onDone）。
+ */
+export function trialPanel(game, { adapter, run = null, onStart, onReward, onDone }) {
+  const s = game.state;
+  const data = game.data;
+  if (!run) {
+    return h('div', { class: 'card-panel trials' },
+      h('h2', { class: 'farm__h2' }, '試練'),
+      h('ul', { class: 'trials__list' }, Object.entries(adapter.trials).map(([id, t]) => {
+        const st = adapter.status(s, data, id);
+        return h('li', { class: `trial${st.passed ? ' trial--passed' : ''}` },
+          h('div', { class: 'trial__head' },
+            h('strong', {}, t.name),
+            st.passed && h('span', { class: 'trial__badge' }, '越えた')),
+          h('p', { class: 'trial__desc' }, t.desc),
+          h('div', { class: 'trial__foot' },
+            h('span', { class: 'trial__reward' }, st.passed ? 'もう一度受けて腕試しできる' : `初めて越えると：${adapter.rewardText(t.reward)}`),
+            st.ok
+              ? h('button', { class: 'btn btn--small btn--primary', onclick: () => onStart(id) }, st.passed ? 'もう一度' : '受ける')
+              : h('span', { class: 'trial__lock' }, st.reason)));
+      })));
+  }
+
+  // 試練の本番
+  const t = adapter.trials[run];
+  const audio = hasChineseVoice();
+  const pool = { learned: learnedItems(s, data.items), all: [...data.items.values()] };
+  const qs = adapter.questions(s, data, run, pool, { audio });
+  const wrap = h('div', { class: 'trial-run' });
+  let index = 0;
+  let correct = 0;
+
+  const draw = () => {
+    if (index >= qs.length) return wrap.replaceChildren(result());
+    const { item, q } = qs[index];
+    const allow = t.count - t.pass - (index - correct);
+    wrap.replaceChildren(
+      h('div', { class: 'trial-run__bar' },
+        h('strong', {}, t.name),
+        h('span', {}, `${index + 1} / ${qs.length}問・正解 ${correct}・${allow >= 0 ? `あと${allow}問まではまちがえてよい` : '今回は届かない（最後まで練習できる）'}`)),
+      h('div', { class: 'progress' }, h('span', { style: `width:${(index / qs.length) * 100}%` })),
+      questionView(q, item, {
+        onAnswer: (ok, ms) => {
+          if (ok) correct++;
+          adapter.record(s, item, { correct: ok, ms, skill: q.skill, now: Date.now() });
+          game.save();
+        },
+        nextLabel: index + 1 < qs.length ? '次へ' : '結果を見る',
+        onNext: () => { index++; draw(); wrap.querySelector('.q__choices button, .trial-run__done')?.focus({ preventScroll: true }); },
+      }),
+    );
+  };
+
+  const result = () => {
+    const r = adapter.finish(s, run, correct, Date.now());
+    game.save();
+    if (r.first) onReward?.(r.reward);
+    sfx(r.passed ? 'win' : 'lose');
+    if (r.first) toast(`${t.name}を越えた！ ${adapter.rewardText(r.reward)}`);
+    return h('div', { class: 'card-panel trial-run__result' },
+      faceIcon(adapter.host, { face: r.passed ? 'laugh' : 'troubled', cls: 'avatar--small' }),
+      h('p', { class: 'empty__big' }, r.passed ? `${t.name}、合格！` : 'あと少し。'),
+      h('p', {}, `${qs.length}問中 ${correct}問正解（合格は ${t.pass}問）。`),
+      r.first && h('p', {}, `手に入れた：${adapter.rewardText(r.reward)}`),
+      !r.passed && h('p', {}, '何度でも受けられる。畑や工房で練習してから、また来よう。'),
+      h('div', { class: 'form__actions' },
+        h('button', { class: 'btn btn--primary trial-run__done', onclick: onDone }, '戻る')));
+  };
+
+  draw();
+  return wrap;
+}

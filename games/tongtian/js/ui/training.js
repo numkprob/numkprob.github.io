@@ -13,7 +13,7 @@ import {
 import { IDLE_CAP_HOURS } from '../systems/idle.js';
 
 // 修行場ごとの画面（作ったものから足していく）
-const SCREEN_OF = {};
+const SCREEN_OF = { toneFarm: 'farm' };
 
 export function trainingScreen(game) {
   const s = game.state;

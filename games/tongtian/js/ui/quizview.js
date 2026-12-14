@@ -16,14 +16,19 @@ const ASK = {
   tone: '聞こえた音の声調は？',
   hear: '聞こえた音のピンインは？',
   order: 'この意味になる、正しい語順は？',
+  sandhi: '実際に発音するときの声調は？',
 };
+
+// 修行場だけのスキル（間隔反復の SKILLS にはない）
+const EXTRA_SKILLS = { sandhi: { name: '変調' } };
 
 /**
  * 1問を描く。
  * @param {object} q quiz.js の makeQuestion の結果
  * @param {object} item 出題した項目（答えのあとに字・読み・意味を見せる）
  * @param {object} opts { showPinyin, onAnswer(correct, ms, timedOut), onNext(), nextLabel,
- *                        timeLimit（ミリ秒。戦闘用。過ぎると不正解）, header（問題の上に出す要素）}
+ *                        timeLimit（ミリ秒。戦闘用。過ぎると不正解）, header（問題の上に出す要素）,
+ *                        replays（「もう一度聞く」の回数。省略＝何度でも）, slow（ゆっくり聞けるか。省略＝聞ける）}
  */
 export function questionView(q, item, opts) {
   const startedAt = performance.now();
@@ -35,13 +40,32 @@ export function questionView(q, item, opts) {
     promptEl = zh(q.prompt.text, 'q__hanzi');
   } else if (q.prompt.kind === 'meaning') {
     promptEl = h('span', { class: 'q__meaning' }, q.prompt.text);
+  } else if (q.prompt.kind === 'sandhi') {
+    // 声調の変化：字と書き方（元の声調）を見せて、音も聞ける
+    promptEl = h('div', { class: 'q__sandhi' },
+      zh(q.prompt.text, 'q__hanzi'),
+      h('span', { class: 'q__written', lang: 'zh-Latn' }, `書き方：${q.prompt.pinyin}`),
+      h('div', { class: 'q__audio' }, ...audioButtons()));
+    queueMicrotask(() => speak(q.speakText));
   } else {
-    promptEl = h('div', { class: 'q__audio' },
-      playButton(() => speak(q.speakText), 'もう一度聞く', 'play--big'),
-      playButton(() => speak(q.speakText, { slow: true }), 'ゆっくり聞く', 'play--slow'),
-    );
+    promptEl = h('div', { class: 'q__audio' }, ...audioButtons());
     // 表示したらすぐに1回鳴らす
     queueMicrotask(() => speak(q.speakText));
+  }
+
+  // 音のボタン。replays があれば「もう一度聞く」を回数で区切る（声調ファームの水やり）
+  function audioButtons() {
+    let left = opts.replays ?? Infinity;
+    const note = Number.isFinite(left) ? h('span', { class: 'q__replays' }, `もう一度 あと${left}回`) : null;
+    const again = playButton(() => {
+      if (!answered && Number.isFinite(left)) {
+        left -= 1;
+        note.textContent = `もう一度 あと${Math.max(0, left)}回`;
+        if (left <= 0) setTimeout(() => { again.disabled = true; }, 0);
+      }
+      return speak(q.speakText);
+    }, 'もう一度聞く', 'play--big');
+    return [again, opts.slow !== false && playButton(() => speak(q.speakText, { slow: true }), 'ゆっくり聞く', 'play--slow'), note];
   }
 
   const feedback = h('div', { class: 'q__feedback', 'aria-live': 'polite' });
@@ -103,7 +127,7 @@ export function questionView(q, item, opts) {
   const root = h('div', { class: 'q' },
     opts.header,
     timerBar,
-    h('p', { class: 'q__ask' }, h('span', { class: 'q__skill' }, SKILLS[q.skill].name), ASK[q.skill]),
+    h('p', { class: 'q__ask' }, h('span', { class: 'q__skill' }, (SKILLS[q.skill] ?? EXTRA_SKILLS[q.skill]).name), ASK[q.skill]),
     h('div', { class: 'q__prompt' }, promptEl),
     h('div', { class: `q__choices q__choices--${q.choices[0].kind}`, 'data-sfx': 'none' }, buttons),
     feedback,

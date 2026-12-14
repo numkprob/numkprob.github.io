@@ -1,0 +1,23 @@
+{
+  "note": "声調ファームだけで使う作物（設計書 5.7 A）。pairs は語彙にない2音節の組み合わせを補う。sandhi は声調の変化（変調）。words：その語をすべて学ぶとまける。",
+  "crops": [
+    { "id": "f1-c-001", "tier": "pairs", "hanzi": "面包", "pinyin": "miànbāo", "pinyinNum": "mian4 bao1", "meaning": ["パン"] },
+    { "id": "f1-c-002", "tier": "pairs", "hanzi": "大家", "pinyin": "dàjiā", "pinyinNum": "da4 jia1", "meaning": ["みんな"] },
+    { "id": "f1-c-101", "tier": "sandhi", "hanzi": "你好", "pinyin": "nǐ hǎo", "pinyinNum": "ni3 hao3", "meaning": ["こんにちは"], "words": ["f1-w-0003"] },
+    { "id": "f1-c-102", "tier": "sandhi", "hanzi": "水果", "pinyin": "shuǐguǒ", "pinyinNum": "shui3 guo3", "meaning": ["果物"], "words": ["f1-w-0096"] },
+    { "id": "f1-c-103", "tier": "sandhi", "hanzi": "很好", "pinyin": "hěn hǎo", "pinyinNum": "hen3 hao3", "meaning": ["とてもよい"], "words": ["f1-w-0031", "f1-w-0002"] },
+    { "id": "f1-c-104", "tier": "sandhi", "hanzi": "两碗", "pinyin": "liǎng wǎn", "pinyinNum": "liang3 wan3", "meaning": ["（お碗）2杯"], "words": ["f1-w-0049", "f1-w-0097"] },
+    { "id": "f1-c-105", "tier": "sandhi", "hanzi": "几点", "pinyin": "jǐ diǎn", "pinyinNum": "ji3 dian3", "meaning": ["何時"], "words": ["f1-w-0065", "f1-w-0062"] },
+    { "id": "f1-c-106", "tier": "sandhi", "hanzi": "很贵", "pinyin": "hěn guì", "pinyinNum": "hen3 gui4", "meaning": ["とても高い"], "words": ["f1-w-0031", "f1-w-0086"] },
+    { "id": "f1-c-107", "tier": "sandhi", "hanzi": "不去", "pinyin": "bù qù", "pinyinNum": "bu4 qu4", "meaning": ["行かない"], "words": ["f1-w-0033", "f1-w-0123"] },
+    { "id": "f1-c-108", "tier": "sandhi", "hanzi": "不贵", "pinyin": "bù guì", "pinyinNum": "bu4 gui4", "meaning": ["高くない"], "words": ["f1-w-0033", "f1-w-0086"] },
+    { "id": "f1-c-109", "tier": "sandhi", "hanzi": "不吃", "pinyin": "bù chī", "pinyinNum": "bu4 chi1", "meaning": ["食べない"], "words": ["f1-w-0033", "f1-w-0082"] },
+    { "id": "f1-c-110", "tier": "sandhi", "hanzi": "不买", "pinyin": "bù mǎi", "pinyinNum": "bu4 mai3", "meaning": ["買わない"], "words": ["f1-w-0033", "f1-w-0078"] },
+    { "id": "f1-c-111", "tier": "sandhi", "hanzi": "不客气", "pinyin": "bù kèqi", "pinyinNum": "bu4 ke4 qi5", "meaning": ["どういたしまして"], "words": ["f1-w-0007"] },
+    { "id": "f1-c-112", "tier": "sandhi", "hanzi": "一个", "pinyin": "yī gè", "pinyinNum": "yi1 ge4", "meaning": ["1つ"], "words": ["f1-w-0036", "f1-w-0050"] },
+    { "id": "f1-c-113", "tier": "sandhi", "hanzi": "一天", "pinyin": "yī tiān", "pinyinNum": "yi1 tian1", "meaning": ["1日"], "words": ["f1-w-0036", "f1-w-0055"] },
+    { "id": "f1-c-114", "tier": "sandhi", "hanzi": "一年", "pinyin": "yī nián", "pinyinNum": "yi1 nian2", "meaning": ["1年"], "words": ["f1-w-0036", "f1-w-0056"] },
+    { "id": "f1-c-115", "tier": "sandhi", "hanzi": "一百", "pinyin": "yībǎi", "pinyinNum": "yi1 bai3", "meaning": ["100"], "words": ["f1-w-0036", "f1-w-0047"] },
+    { "id": "f1-c-116", "tier": "sandhi", "hanzi": "一起", "pinyin": "yīqǐ", "pinyinNum": "yi1 qi3", "meaning": ["いっしょに"], "words": ["f1-w-0127"] }
+  ]
+}

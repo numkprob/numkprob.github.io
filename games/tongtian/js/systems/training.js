@@ -7,6 +7,7 @@
 import { isJoined } from './companions.js';
 import { accrue, newIdle, collect, stashOf } from './idle.js';
 import { isMastered } from '../core/srs.js';
+import { masteredCrops } from './toneFarm.js';
 
 /**
  * 修行場の一覧。owner：その修行場の仲間。starter：初めて開いたときにもらう素材。
@@ -47,15 +48,13 @@ export function placeState(state, id) {
 
 /**
  * その修行場で習熟した項目の数（放置収益の元。設計書 4.9）。
- * 声調ファーム：声調・聞き分けを習熟した音（作物）。漢字錬成工房：意味を習熟した字。
- * counters で数え方を差し替えられる（各修行場の部品が自分の数え方を渡す）。
+ * 声調ファーム：習熟した作物（toneFarm.js）。漢字錬成工房：意味を習熟した字。
  */
 const counters = {
-  toneFarm: (state) => Object.values(state.srs).filter((r) => isMastered(r.tone) || isMastered(r.hear)).length,
+  toneFarm: (state, data) => masteredCrops(state, data),
   glyphForge: (state, data) => Object.entries(state.srs)
     .filter(([id, r]) => data.items.get(id)?.kind === 'hanzi' && isMastered(r.meaning)).length,
 };
-export function setMasteredCounter(id, fn) { counters[id] = fn; }
 export const masteredCount = (state, data, id) => counters[id](state, data);
 
 /** 1時間あたりの生産量（習熟した数 × 1つあたりの量 × 倍率） */
