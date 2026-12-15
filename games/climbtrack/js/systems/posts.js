@@ -21,7 +21,7 @@ export function records(session, problems, values, old = {}, video) {
 }
 
 export function historyOf(posts, id) {
-  const rows = posts.filter(p => p.problemId === id).sort((a,b)=>a.createdAt.localeCompare(b.createdAt));
+  const rows = posts.filter(p => p.problemId === id).sort((a,b)=>String(a.createdAt??a.date??'').localeCompare(String(b.createdAt??b.date??'')));
   const sessions = new Set();
   let first = 0;
   for (const p of rows) {

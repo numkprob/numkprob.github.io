@@ -1,6 +1,6 @@
 // 画面とコードを一組で更新する。開いている旧版が閉じるまで待つ。
 // アプリのファイルを変えたら必ず version を上げる。追加・廃止時は files も更新する。
-const version = 'climbtrack-v4';
+const version = 'climbtrack-v5';
 const files = [
   'data/parameters.json','data/goals.json','js/ui/abilities.js','js/systems/metrics.js',
   'data/rules.json','data/demo.json','js/ui/today.js','js/systems/readiness.js',

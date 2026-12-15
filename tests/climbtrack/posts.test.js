@@ -58,3 +58,8 @@ test('セッションなし・不正日付の投稿は週別だけ除外し、�
   assert.equal(rates.get(p.grade).sent.size, 1);
   assert.equal(metrics([p]).weeks.size, 0);
 });
+
+test('作成時刻が欠けた投稿も詳細から削除できるよう履歴を返す',()=>{
+  const rows=historyOf([{problemId:'q',createdAt:'2026-12-02'},{problemId:'q',date:'2026-12-01'}],'q').rows;
+  assert.equal(rows[0].date,'2026-12-01');
+});

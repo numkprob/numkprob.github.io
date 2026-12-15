@@ -115,3 +115,17 @@ test('まとめて入れ替えの中に悪い記録があれば、何も変え�
 test('IndexedDB がない環境では、わかる言葉で知らせる', async () => {
   await assert.rejects(openDB({ indexedDB: undefined }), /IndexedDB（記録の保存場所）が使えません/);
 });
+
+test('投稿の削除は共有動画を最後まで残し、課題・セッションを保護する', async () => {
+  const db = createMemoryDB();
+  await db.saveRecords({sessions:{id:'s_20261214'}, problems:{id:'pr_1'}, videos:{id:'v'}});
+  for (const id of ['a','b']) await db.put('posts', post(id,{videoId:'v'}));
+  await db.deletePost('a');
+  await db.deletePost('a');
+  assert.deepEqual(await db.getAll('posts'), [post('b',{videoId:'v'})]);
+  assert.equal(await db.count('videos'),1);
+  await db.deletePost('b');
+  assert.equal(await db.count('videos'),0);
+  assert.equal(await db.count('sessions'),1);
+  assert.equal(await db.count('problems'),1);
+});

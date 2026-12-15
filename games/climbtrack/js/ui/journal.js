@@ -1,6 +1,6 @@
 import {abilities} from './abilities.js';
 import {todayView,moreCharts} from './today.js';
-import {h,s,toast,todayStamp} from './dom.js';
+import {h,s,toast,todayStamp,confirmDialog} from './dom.js';
 import {grades,angles,results,records,uid,metrics,historyOf} from '../systems/posts.js';
 import {importVideo} from '../systems/video.js';
 
@@ -153,12 +153,27 @@ function timeline(app,{posts,sessions}) {
 }
 
 function detail(app,{posts,sessions},p) {
+  async function removePost() {
+    const ok=await confirmDialog({
+      title:'この投稿を削除しますか？',
+      body:[p.date,label(p)].filter(Boolean).join('　')+'。'+
+        (p.videoId?'この投稿だけで使っている動画も削除します。':'')+
+        '課題とセッション、他の投稿は残ります。削除は取り消せません。',
+      ok:'削除する',danger:true,
+    });
+    if(!ok) return;
+    try { await app.db.deletePost(p.id); }
+    catch { return toast('削除できませんでした。再読み込みして確認してください。','error'); }
+    app.go('timeline');
+    toast('投稿を削除しました');
+  }
   const {rows,first}=historyOf(posts,p.problemId);
   const r=sessions.find(r=>r.id===p.sessionId);
   return [h('a',{href:'#timeline'},'← タイムライン'),box(line(p.date,p.gym,r?.intensity,r?.minutes&&r.minutes+'分',r?.rpe!=null&&'RPE '+r.rpe),
     heading(label(p)),p.videoId&&media(app,p,true),line(outcome(p),p.highpoint!=null&&p.highpoint+'手目まで'),
     [p.holds,p.tags,p.causes].flat().filter(Boolean).join(' ・ '),h('p',{},p.note),
-    button('編集',()=>app.go('post/'+p.id))),box(heading('同じ課題の履歴'),
+    button('編集',()=>app.go('post/'+p.id)),
+      h('button',{type:'button',class:'btn btn--danger',onclick:removePost},'この投稿を削除')),box(heading('同じ課題の履歴'),
       first?first+'回目のセッションで完登':'挑戦中',
       rows.map(row=>h('a',{href:'#timeline/'+row.id},row.date+'　'+outcome(row)+(row.id===p.id?' ←':''))))];
 }

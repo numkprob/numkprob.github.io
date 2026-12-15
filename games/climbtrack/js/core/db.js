@@ -102,6 +102,8 @@ function wrap(name, backend) {
       return backend.put(store, record);
     },
     /** 1件消す */
+    /** 投稿と、その投稿だけで使う動画をまとめて削除する。 */
+    async deletePost(id) { return backend.deletePost(id); },
     async delete(store, id) { check(store); return backend.delete(store, id); },
     /** 件数 */
     async count(store) { check(store); return backend.count(store); },
@@ -159,6 +161,14 @@ export function createMemoryDB(name = DB_NAME) {
     get: (s, id) => clone(stores.get(s).get(id)),
     getAll: (s) => sorted(stores.get(s)),
     put: (s, r) => { stores.get(s).set(r.id, clone(r)); return r.id; },
+    deletePost(id) {
+      const posts = stores.get('posts');
+      const videoId = posts.get(id)?.videoId;
+      posts.delete(id);
+      if (videoId && ![...posts.values()].some(p => p.videoId === videoId)) {
+        stores.get('videos').delete(videoId);
+      }
+    },
     delete: (s, id) => { stores.get(s).delete(id); },
     count: (s) => stores.get(s).size,
     clear: (s) => { stores.get(s).clear(); },
@@ -220,6 +230,21 @@ function createIdbDB(idb) {
     get: (s, id) => run([s], 'readonly', (tx, set) => ask(tx.objectStore(s).get(id), set)),
     getAll: (s) => run([s], 'readonly', (tx, set) => ask(tx.objectStore(s).getAll(), set)),
     put: (s, r) => run([s], 'readwrite', (tx, set) => ask(tx.objectStore(s).put(r), set)),
+    deletePost: id => run(['posts', 'videos'], 'readwrite', tx => {
+      const posts = tx.objectStore('posts');
+      ask(posts.get(id), post => {
+        if (!post) return;
+        posts.delete(id);
+        if (!post.videoId) return;
+        // 同じトランザクションで削除後の参照を調べる。動画本体は読み込まない。
+        const request = posts.openCursor();
+        request.onsuccess = () => {
+          const cursor = request.result;
+          if (!cursor) tx.objectStore('videos').delete(post.videoId);
+          else if (cursor.value.videoId !== post.videoId) cursor.continue();
+        };
+      });
+    }),
     delete: (s, id) => run([s], 'readwrite', (tx) => { tx.objectStore(s).delete(id); }),
     count: (s) => run([s], 'readonly', (tx, set) => ask(tx.objectStore(s).count(), set)),
     clear: (s) => run([s], 'readwrite', (tx) => { tx.objectStore(s).clear(); }),
