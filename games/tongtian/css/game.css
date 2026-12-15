@@ -1161,3 +1161,33 @@ button.today__btn:hover { border-color: var(--bronze); }
 .bag__item-name { font-weight: 700; }
 .bag__desc { display: block; margin: 2px 0 0; font-size: .76rem; color: var(--bone-dim); }
 .bag__goods li { padding: 6px 10px; border: 1px solid var(--ink-3); border-radius: 8px; }
+
+/* ---------- 図鑑（段階5-3） ---------- */
+.dex__tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.dex__tab { display: flex; flex-direction: column; align-items: center; min-width: 4.6em; padding: 6px 10px; border: 1px solid var(--ink-3); border-radius: 8px; background: rgba(255, 255, 255, .02); color: var(--bone); font: inherit; cursor: pointer; }
+.dex__tab small { font-size: .7rem; color: var(--bone-dim); }
+.dex__tab.is-on { border-color: var(--bronze); background: rgba(194, 154, 91, .14); }
+.dex__sum { font-size: .82rem; color: var(--bone-dim); }
+.dex__grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.dex__grid--wide { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+.dex__card { padding: 8px 10px; border: 1px solid var(--ink-3); border-radius: var(--radius); background: rgba(255, 255, 255, .02); }
+.dex__card.is-mastered { border-color: rgba(95, 156, 138, .6); }
+.dex__card--unknown { display: flex; align-items: center; gap: 8px; color: var(--bone-dim); border-style: dashed; }
+.dex__q { font-size: 1.4rem; opacity: .5; }
+.dex__hint { font-size: .74rem; }
+.dex__card--foe, .dex__card--friend { display: grid; grid-template-columns: 72px 1fr; gap: 10px; align-items: start; }
+.dex__mon { width: 72px; height: 72px; }
+.dex__face { width: 64px; height: 64px; }
+.dex__head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; }
+.dex__zh { font-size: 1.3rem; }
+.dex__zh--small { font-size: 1rem; }
+.dex__ja { margin: 2px 0; font-size: .82rem; }
+.dex__ex { margin: 2px 0; font-size: .85rem; color: var(--bone-dim); }
+.dex__desc { margin: 2px 0; font-size: .78rem; color: var(--bone-dim); }
+.dex__meta { margin: 2px 0; font-size: .74rem; color: #9fd0c1; }
+.dex__boss, .dex__slot { font-size: .7rem; padding: 0 5px; border-radius: 4px; background: rgba(200, 85, 61, .25); }
+.dex__slot { background: rgba(194, 154, 91, .2); }
+.dex__stage { display: flex; align-items: center; gap: 3px; margin-top: 4px; }
+.dex__stage i { width: 8px; height: 8px; border-radius: 50%; background: var(--ink-3); }
+.dex__stage i.on { background: var(--bronze); }
+.dex__mastered { margin-left: 4px; font-size: .68rem; color: #9fd0c1; }

@@ -487,6 +487,14 @@ for (const sk of skillsData) {
   checkZh(where, sk.name, sk.pinyin);
 }
 
+// 共通データ（仲間のプロフィール。図鑑）
+for (const c of await readJson(path.join(DATA, 'common/companions.json'))) {
+  const where = `common/companions ${c.id}`;
+  if (!['xiaoyang', 'suyun', 'gumo'].includes(c.id)) err(where, '仲間の ID が不明');
+  for (const key of ['from', 'age', 'role', 'profile', 'likes', 'chatStyle']) if (c[key] === undefined) err(where, `${key} がない`);
+  if (c.fromPinyin) checkZh(where, c.from, c.fromPinyin);
+}
+
 // ------------------------------------------------------------
 const floors = (await readdir(DATA, { withFileTypes: true }))
   .filter((d) => d.isDirectory() && /^floor\d+$/.test(d.name))

@@ -13,6 +13,8 @@
 //     hp（null＝満タン）, run: { coins } }
 // ============================================================
 
+import { recordWin } from './dex.js';
+
 export const DIRS = {
   up: { dx: 0, dy: -1 },
   down: { dx: 0, dy: 1 },
@@ -201,6 +203,7 @@ export function winBattle(state, obj, reward) {
   const firstTime = !state.explore.cleared[obj.id];
   state.explore.cleared[obj.id] = true;
   if (obj.flag) state.story.flags[obj.flag] = true;
+  if (obj.enemy) recordWin(state, obj.enemy);
   grant(state, reward);
   return { firstTime };
 }
