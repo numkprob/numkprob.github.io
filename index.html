@@ -11,6 +11,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+SC:wght@700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/portfolio.css">
+  <!-- Gallery の区切りに最新の写真を並べる（写真の一覧は gallery/data/photos.json） -->
+  <script type="module" src="gallery/js/latest.js"></script>
 </head>
 <body>
   <a class="skip" href="#works">作品一覧へ移動</a>
@@ -20,6 +22,7 @@
     <a class="bar__logo" href="#top">HANDLE<span class="tmp">（仮）</span></a>
     <nav class="bar__nav" aria-label="ページ内の移動">
       <a href="#works">Works</a>
+      <a href="#gallery">Gallery</a>
       <a href="#about">About</a>
       <a href="#contact">Contact</a>
     </nav>
@@ -205,10 +208,21 @@
       </ul>
     </section>
 
-    <!-- 3. ABOUT -->
-    <section id="about" class="section" aria-labelledby="about-title">
+    <!-- 3. GALLERY：最新の写真を数枚（gallery/js/latest.js が並べる） -->
+    <section id="gallery" class="section" aria-labelledby="gallery-title">
       <header class="section__head">
         <span class="section__num">02</span>
+        <h2 id="gallery-title" class="section__title">Gallery</h2>
+      </header>
+      <p class="gallery__lead">Nikon Z fc で撮って、自分で仕上げた写真。</p>
+      <div id="gallery-latest" class="gallery__latest"></div>
+      <a class="gallery__all" href="gallery/">すべて見る <span aria-hidden="true">→</span></a>
+    </section>
+
+    <!-- 4. ABOUT -->
+    <section id="about" class="section" aria-labelledby="about-title">
+      <header class="section__head">
+        <span class="section__num">03</span>
         <h2 id="about-title" class="section__title">About</h2>
       </header>
       <div class="about">
@@ -217,10 +231,10 @@
       </div>
     </section>
 
-    <!-- 4. 連絡先 -->
+    <!-- 5. 連絡先 -->
     <section id="contact" class="section" aria-labelledby="contact-title">
       <header class="section__head">
-        <span class="section__num">03</span>
+        <span class="section__num">04</span>
         <h2 id="contact-title" class="section__title">Contact</h2>
       </header>
       <ul class="contact">
