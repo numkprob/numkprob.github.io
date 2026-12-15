@@ -22,6 +22,7 @@ import { CHARACTERS, ELEMENT_OF, joinedCompanions } from '../systems/companions.
 import { questionView } from './quizview.js';
 import { playerLevel } from './base.js';
 import { companionSkills } from '../systems/training.js';
+import { addStat, maxStat } from '../systems/achievements.js';
 
 export function battleScreen(game, params = {}) {
   const s = game.state;
@@ -276,6 +277,9 @@ export function battleScreen(game, params = {}) {
       onAnswer: (correct, ms) => {
         const stage = answerPractice(s, item.id, skill, correct, ms, Date.now());
         result = kind === 'defense' ? resolveDefense(b, { correct }) : resolveAnswer(b, { correct, ms, stage });
+        // 実績の記録：連撃ゲージの最高と、決めた合体技
+        maxStat(s, 'bestCombo', b.combo);
+        if (kind === 'combo' && result.next !== 'question' && result.damage) addStat(s, 'combos');
         save();
         // 答え合わせの間に、体力の変化と動きを先に見せる
         lastCrit = (result.crit ?? 1) > 1;

@@ -7,6 +7,7 @@
 // ============================================================
 
 import { addAffinity } from './companions.js';
+import { addStat } from './achievements.js';
 
 export const SLOTS = { brush: '筆', inkstone: '硯', ink: '墨', paper: '紙', stamp: '印章' };
 
@@ -27,7 +28,10 @@ export function buy(state, def) {
   if (!can.ok) return can;
   state.inventory.coins -= def.price;
   for (const [id, n] of Object.entries(def.materials ?? {})) state.inventory.materials[id] -= n;
-  if (def.gift) return { ok: true, affinity: addAffinity(state, def.gift, def.affinity ?? 3) };
+  if (def.gift) {
+    addStat(state, 'gifts');
+    return { ok: true, affinity: addAffinity(state, def.gift, def.affinity ?? 3) };
+  }
   if (def.consumable) {
     state.inventory.items[def.id] = (state.inventory.items[def.id] ?? 0) + 1;
     return { ok: true };

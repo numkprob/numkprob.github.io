@@ -14,6 +14,7 @@
 // ============================================================
 
 import { recordWin } from './dex.js';
+import { addStat } from './achievements.js';
 
 export const DIRS = {
   up: { dx: 0, dy: -1 },
@@ -217,6 +218,7 @@ export function openSeal(state, obj) {
 /** 負けた：拠点へ戻る。探索中に拾った銅銭の半分を失い、次は区域の入口から */
 export function defeat(state, area) {
   const lost = Math.floor(state.explore.run.coins / 2);
+  addStat(state, 'defeats');
   state.inventory.coins = Math.max(0, state.inventory.coins - lost);
   Object.assign(state.explore, { pos: { ...area.start }, face: 'up', hp: null, run: { coins: 0 } });
   return { lost };

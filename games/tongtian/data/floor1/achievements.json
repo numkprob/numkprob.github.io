@@ -1,0 +1,743 @@
+[
+  {
+    "id": "story-0",
+    "group": "story",
+    "name": "塔の入口",
+    "desc": "序章を終える",
+    "cond": {
+      "kind": "chapter",
+      "atLeast": 1
+    }
+  },
+  {
+    "id": "story-1",
+    "group": "story",
+    "name": "第1章「はじめまして」",
+    "desc": "第1章を終える",
+    "cond": {
+      "kind": "chapter",
+      "atLeast": 2
+    }
+  },
+  {
+    "id": "story-2",
+    "group": "story",
+    "name": "第2章「音の結界」",
+    "desc": "第2章を終える",
+    "cond": {
+      "kind": "chapter",
+      "atLeast": 3
+    }
+  },
+  {
+    "id": "story-3",
+    "group": "story",
+    "name": "第3章「甲骨の占い」",
+    "desc": "第3章を終える",
+    "cond": {
+      "kind": "chapter",
+      "atLeast": 4
+    }
+  },
+  {
+    "id": "story-4",
+    "group": "story",
+    "name": "第4章「青銅の工房」",
+    "desc": "第4章を終える",
+    "cond": {
+      "kind": "chapter",
+      "atLeast": 5
+    }
+  },
+  {
+    "id": "story-5",
+    "group": "story",
+    "name": "第5章「殷墟の市場」",
+    "desc": "第5章を終える",
+    "cond": {
+      "kind": "chapter",
+      "atLeast": 6
+    }
+  },
+  {
+    "id": "story-6",
+    "group": "story",
+    "name": "第6章「家族と好きなもの」",
+    "desc": "第6章を終える",
+    "cond": {
+      "kind": "chapter",
+      "atLeast": 7
+    }
+  },
+  {
+    "id": "story-7",
+    "group": "story",
+    "name": "第7章「言葉を食べる者」",
+    "desc": "第7章を終える",
+    "cond": {
+      "kind": "chapter",
+      "atLeast": 8
+    }
+  },
+  {
+    "id": "story-taotie",
+    "group": "story",
+    "name": "言葉の欠片",
+    "desc": "饕餮を倒し、第1層の言葉の欠片を取り戻す",
+    "cond": {
+      "kind": "flag",
+      "flag": "taotieDefeated"
+    }
+  },
+  {
+    "id": "story-end",
+    "group": "story",
+    "name": "野営地の夜",
+    "desc": "後日談まで見る",
+    "cond": {
+      "kind": "chapter",
+      "atLeast": 10
+    }
+  },
+  {
+    "id": "lesson-1",
+    "group": "learn",
+    "name": "はじめての竹简",
+    "desc": "竹简を1束学ぶ",
+    "cond": {
+      "kind": "lessons",
+      "count": 1
+    }
+  },
+  {
+    "id": "lesson-10",
+    "group": "learn",
+    "name": "竹简十束",
+    "desc": "竹简を10束学ぶ",
+    "cond": {
+      "kind": "lessons",
+      "count": 10
+    }
+  },
+  {
+    "id": "lesson-30",
+    "group": "learn",
+    "name": "竹简三十束",
+    "desc": "竹简を30束学ぶ",
+    "cond": {
+      "kind": "lessons",
+      "count": 30
+    }
+  },
+  {
+    "id": "lesson-all",
+    "group": "learn",
+    "name": "竹简の書庫",
+    "desc": "この層の竹简をすべて学ぶ",
+    "cond": {
+      "kind": "lessons",
+      "count": "all"
+    }
+  },
+  {
+    "id": "word-10",
+    "group": "learn",
+    "name": "十の言葉",
+    "desc": "語を10個学ぶ",
+    "cond": {
+      "kind": "learned",
+      "itemKind": "word",
+      "count": 10
+    }
+  },
+  {
+    "id": "word-50",
+    "group": "learn",
+    "name": "五十の言葉",
+    "desc": "語を50個学ぶ",
+    "cond": {
+      "kind": "learned",
+      "itemKind": "word",
+      "count": 50
+    }
+  },
+  {
+    "id": "word-100",
+    "group": "learn",
+    "name": "百の言葉",
+    "desc": "語を100個学ぶ",
+    "cond": {
+      "kind": "learned",
+      "itemKind": "word",
+      "count": 100
+    }
+  },
+  {
+    "id": "word-all",
+    "group": "learn",
+    "name": "第1層の言葉",
+    "desc": "この層の語をすべて学ぶ",
+    "cond": {
+      "kind": "learned",
+      "itemKind": "word",
+      "count": "all"
+    }
+  },
+  {
+    "id": "hanzi-10",
+    "group": "learn",
+    "name": "十の字",
+    "desc": "漢字を10字学ぶ",
+    "cond": {
+      "kind": "learned",
+      "itemKind": "hanzi",
+      "count": 10
+    }
+  },
+  {
+    "id": "hanzi-all",
+    "group": "learn",
+    "name": "字の蔵",
+    "desc": "この層の漢字をすべて学ぶ",
+    "cond": {
+      "kind": "learned",
+      "itemKind": "hanzi",
+      "count": "all"
+    }
+  },
+  {
+    "id": "grammar-10",
+    "group": "learn",
+    "name": "語順の心得",
+    "desc": "文法を10項目学ぶ",
+    "cond": {
+      "kind": "learned",
+      "itemKind": "grammar",
+      "count": 10
+    }
+  },
+  {
+    "id": "master-10",
+    "group": "learn",
+    "name": "身についた",
+    "desc": "10項目を習熟する（すべての力が段階4以上）",
+    "cond": {
+      "kind": "mastered",
+      "count": 10
+    }
+  },
+  {
+    "id": "master-50",
+    "group": "learn",
+    "name": "確かな記憶",
+    "desc": "50項目を習熟する",
+    "cond": {
+      "kind": "mastered",
+      "count": 50
+    }
+  },
+  {
+    "id": "master-100",
+    "group": "learn",
+    "name": "百の習熟",
+    "desc": "100項目を習熟する",
+    "cond": {
+      "kind": "mastered",
+      "count": 100
+    }
+  },
+  {
+    "id": "level-2",
+    "group": "learn",
+    "name": "一歩前へ",
+    "desc": "プレイヤーの Lv を2にする",
+    "cond": {
+      "kind": "level",
+      "level": 2
+    }
+  },
+  {
+    "id": "level-5",
+    "group": "learn",
+    "name": "塔に慣れた",
+    "desc": "プレイヤーの Lv を5にする",
+    "cond": {
+      "kind": "level",
+      "level": 5
+    }
+  },
+  {
+    "id": "level-10",
+    "group": "learn",
+    "name": "言葉の使い手",
+    "desc": "プレイヤーの Lv を10にする",
+    "cond": {
+      "kind": "level",
+      "level": 10
+    }
+  },
+  {
+    "id": "correct-100",
+    "group": "learn",
+    "name": "百の正解",
+    "desc": "問題に合わせて100回正解する（复习・戦闘・修行場）",
+    "cond": {
+      "kind": "stat",
+      "stat": "correct",
+      "count": 100
+    }
+  },
+  {
+    "id": "correct-1000",
+    "group": "learn",
+    "name": "千の正解",
+    "desc": "問題に合わせて1000回正解する",
+    "cond": {
+      "kind": "stat",
+      "stat": "correct",
+      "count": 1000
+    }
+  },
+  {
+    "id": "win-1",
+    "group": "battle",
+    "name": "初陣",
+    "desc": "敵に初めて勝つ",
+    "cond": {
+      "kind": "wins",
+      "count": 1
+    }
+  },
+  {
+    "id": "win-50",
+    "group": "battle",
+    "name": "五十戦",
+    "desc": "敵に合わせて50回勝つ",
+    "cond": {
+      "kind": "wins",
+      "count": 50
+    }
+  },
+  {
+    "id": "win-200",
+    "group": "battle",
+    "name": "歴戦",
+    "desc": "敵に合わせて200回勝つ",
+    "cond": {
+      "kind": "wins",
+      "count": 200
+    }
+  },
+  {
+    "id": "boss-xuangui",
+    "group": "battle",
+    "name": "占いの終わり",
+    "desc": "玄龟を倒す",
+    "cond": {
+      "kind": "flag",
+      "flag": "xuanguiDefeated"
+    }
+  },
+  {
+    "id": "boss-kui",
+    "group": "battle",
+    "name": "雷を鎮める",
+    "desc": "夔を倒す",
+    "cond": {
+      "kind": "flag",
+      "flag": "kuiDefeated"
+    }
+  },
+  {
+    "id": "boss-ding",
+    "group": "battle",
+    "name": "鼎を割る",
+    "desc": "饕餮纹鼎を倒す",
+    "cond": {
+      "kind": "flag",
+      "flag": "dingDefeated"
+    }
+  },
+  {
+    "id": "foes-all",
+    "group": "battle",
+    "name": "敵の図鑑",
+    "desc": "この層の敵をすべて倒す",
+    "cond": {
+      "kind": "foes",
+      "count": "all"
+    }
+  },
+  {
+    "id": "same-10",
+    "group": "battle",
+    "name": "復習の鬼",
+    "desc": "同じ敵に10回勝つ",
+    "cond": {
+      "kind": "sameFoe",
+      "count": 10
+    }
+  },
+  {
+    "id": "combo-full",
+    "group": "battle",
+    "name": "連撃",
+    "desc": "戦闘で連撃ゲージを満タンにする",
+    "cond": {
+      "kind": "stat",
+      "stat": "bestCombo",
+      "count": 5
+    }
+  },
+  {
+    "id": "combo-skill",
+    "group": "battle",
+    "name": "息を合わせて",
+    "desc": "合体技を決める",
+    "cond": {
+      "kind": "stat",
+      "stat": "combos",
+      "count": 1
+    }
+  },
+  {
+    "id": "combo-10",
+    "group": "battle",
+    "name": "名コンビ",
+    "desc": "合体技を10回決める",
+    "cond": {
+      "kind": "stat",
+      "stat": "combos",
+      "count": 10
+    }
+  },
+  {
+    "id": "defeat-1",
+    "group": "battle",
+    "name": "七転び八起き",
+    "desc": "戦闘に負けて、また立ち上がる",
+    "cond": {
+      "kind": "stat",
+      "stat": "defeats",
+      "count": 1
+    },
+    "hidden": true
+  },
+  {
+    "id": "puzzle-1",
+    "group": "explore",
+    "name": "看板を読む",
+    "desc": "謎解きを1つ解く",
+    "cond": {
+      "kind": "count",
+      "of": "solved",
+      "count": 1
+    }
+  },
+  {
+    "id": "chest-10",
+    "group": "explore",
+    "name": "宝探し",
+    "desc": "宝箱を10個開ける",
+    "cond": {
+      "kind": "count",
+      "of": "taken",
+      "count": 10
+    }
+  },
+  {
+    "id": "chest-all",
+    "group": "explore",
+    "name": "塔の宝",
+    "desc": "この層の宝箱をすべて開ける",
+    "cond": {
+      "kind": "count",
+      "of": "taken",
+      "count": "all"
+    }
+  },
+  {
+    "id": "seal-5",
+    "group": "explore",
+    "name": "封印を解く者",
+    "desc": "封印の扉を5つ開ける",
+    "cond": {
+      "kind": "count",
+      "of": "opened",
+      "count": 5
+    }
+  },
+  {
+    "id": "area-5",
+    "group": "explore",
+    "name": "祭殿へ",
+    "desc": "饕餮の祭殿にたどり着く",
+    "cond": {
+      "kind": "flag",
+      "flag": "a5Arrived"
+    }
+  },
+  {
+    "id": "aff-xiaoyang-5",
+    "group": "friends",
+    "name": "晓阳と親友",
+    "desc": "晓阳の親密度を Lv5 にする",
+    "cond": {
+      "kind": "affinity",
+      "companion": "xiaoyang",
+      "level": 5
+    }
+  },
+  {
+    "id": "aff-suyun-5",
+    "group": "friends",
+    "name": "苏云と親友",
+    "desc": "苏云の親密度を Lv5 にする",
+    "cond": {
+      "kind": "affinity",
+      "companion": "suyun",
+      "level": 5
+    }
+  },
+  {
+    "id": "aff-gumo-5",
+    "group": "friends",
+    "name": "顾墨と親友",
+    "desc": "顾墨の親密度を Lv5 にする",
+    "cond": {
+      "kind": "affinity",
+      "companion": "gumo",
+      "level": 5
+    }
+  },
+  {
+    "id": "aff-all-5",
+    "group": "friends",
+    "name": "三人の絆",
+    "desc": "3人の親密度をすべて Lv5 にする",
+    "cond": {
+      "kind": "affinity",
+      "companion": "all",
+      "level": 5
+    }
+  },
+  {
+    "id": "aff-all-10",
+    "group": "friends",
+    "name": "かけがえのない仲間",
+    "desc": "3人の親密度をすべて Lv10 にする",
+    "cond": {
+      "kind": "affinity",
+      "companion": "all",
+      "level": 10
+    }
+  },
+  {
+    "id": "gift-10",
+    "group": "friends",
+    "name": "贈り物上手",
+    "desc": "仲間に贈り物を10回渡す",
+    "cond": {
+      "kind": "stat",
+      "stat": "gifts",
+      "count": 10
+    }
+  },
+  {
+    "id": "harvest-10",
+    "group": "training",
+    "name": "初めての収穫",
+    "desc": "声調ファームで10回収穫する",
+    "cond": {
+      "kind": "minigame",
+      "place": "toneFarm",
+      "key": "harvests",
+      "count": 10
+    }
+  },
+  {
+    "id": "harvest-100",
+    "group": "training",
+    "name": "豊作",
+    "desc": "声調ファームで100回収穫する",
+    "cond": {
+      "kind": "minigame",
+      "place": "toneFarm",
+      "key": "harvests",
+      "count": 100
+    }
+  },
+  {
+    "id": "trial-fourTones",
+    "group": "training",
+    "name": "四声の試練を越える",
+    "desc": "修行場の「四声の試練」を越える",
+    "cond": {
+      "kind": "trial",
+      "trial": "toneFarm.fourTones"
+    }
+  },
+  {
+    "id": "trial-pairs",
+    "group": "training",
+    "name": "組み合わせの試練を越える",
+    "desc": "修行場の「組み合わせの試練」を越える",
+    "cond": {
+      "kind": "trial",
+      "trial": "toneFarm.pairs"
+    }
+  },
+  {
+    "id": "trial-sandhi",
+    "group": "training",
+    "name": "変調の試練を越える",
+    "desc": "修行場の「変調の試練」を越える",
+    "cond": {
+      "kind": "trial",
+      "trial": "toneFarm.sandhi"
+    }
+  },
+  {
+    "id": "trial-parts",
+    "group": "training",
+    "name": "部品の試練を越える",
+    "desc": "修行場の「部品の試練」を越える",
+    "cond": {
+      "kind": "trial",
+      "trial": "glyphForge.parts"
+    }
+  },
+  {
+    "id": "trial-allGlyphs",
+    "group": "training",
+    "name": "全字の試練を越える",
+    "desc": "修行場の「全字の試練」を越える",
+    "cond": {
+      "kind": "trial",
+      "trial": "glyphForge.allGlyphs"
+    }
+  },
+  {
+    "id": "tone-pairs",
+    "group": "training",
+    "name": "二十の調べ",
+    "desc": "声調の組み合わせ20通りを、それぞれ直近5回以上・正答率90%以上にする",
+    "cond": {
+      "kind": "toneClasses",
+      "prefix": "p",
+      "count": 20,
+      "min": 5,
+      "rate": 0.9
+    }
+  },
+  {
+    "id": "forge-1",
+    "group": "training",
+    "name": "簡体字まで",
+    "desc": "漢字錬成工房で、字を簡体字まで錬成する",
+    "cond": {
+      "kind": "minigame",
+      "place": "glyphForge",
+      "key": "completed",
+      "count": 1
+    }
+  },
+  {
+    "id": "forge-20",
+    "group": "training",
+    "name": "錬成の名人",
+    "desc": "字を簡体字まで20回錬成する",
+    "cond": {
+      "kind": "minigame",
+      "place": "glyphForge",
+      "key": "completed",
+      "count": 20
+    }
+  },
+  {
+    "id": "compose-5",
+    "group": "training",
+    "name": "部品を組む",
+    "desc": "合成で字を5つ見つける",
+    "cond": {
+      "kind": "minigame",
+      "place": "glyphForge",
+      "key": "composed",
+      "count": 5
+    }
+  },
+  {
+    "id": "market-50",
+    "group": "training",
+    "name": "名店員",
+    "desc": "市場の店番で50人に正しく売る",
+    "cond": {
+      "kind": "minigame",
+      "place": "market",
+      "key": "served",
+      "count": 50
+    }
+  },
+  {
+    "id": "market-8",
+    "group": "training",
+    "name": "満点の店番",
+    "desc": "店番で8人続けて当てる",
+    "cond": {
+      "kind": "minigame",
+      "place": "market",
+      "key": "best",
+      "count": 8
+    }
+  },
+  {
+    "id": "gear-1",
+    "group": "gear",
+    "name": "身支度",
+    "desc": "装備を1つ手に入れる",
+    "cond": {
+      "kind": "equipment",
+      "count": 1
+    }
+  },
+  {
+    "id": "gear-craft",
+    "group": "gear",
+    "name": "職人の腕",
+    "desc": "作业台で装備を作る",
+    "cond": {
+      "kind": "crafted",
+      "count": 1
+    }
+  },
+  {
+    "id": "gear-5slots",
+    "group": "gear",
+    "name": "五つの道具",
+    "desc": "筆・硯・墨・紙・印章の5つの枠すべてに装備を付ける",
+    "cond": {
+      "kind": "slots",
+      "count": 5
+    }
+  },
+  {
+    "id": "gear-10",
+    "group": "gear",
+    "name": "道具持ち",
+    "desc": "装備を10個持つ",
+    "cond": {
+      "kind": "equipment",
+      "count": 10
+    }
+  },
+  {
+    "id": "coins-1000",
+    "group": "gear",
+    "name": "小金持ち",
+    "desc": "铜钱を1000枚持つ",
+    "cond": {
+      "kind": "coins",
+      "count": 1000
+    }
+  }
+]

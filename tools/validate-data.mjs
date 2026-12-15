@@ -470,6 +470,25 @@ async function validateFloor(floorDir) {
 
   for (const ch of floorInfo.chapters) flagsSet.add(`${ch}Done`);
   for (const [where, f] of flagsNeeded) if (!flagsSet.has(f)) err(where, `フラグ「${f}」を立てるもの（台本の flag・地図の謎解き）がない`);
+
+  // 実績（段階5-4）
+  const ACH_KINDS = new Set(['chapter', 'flag', 'lessons', 'learned', 'mastered', 'level', 'stat', 'wins', 'sameFoe', 'foes', 'count', 'affinity', 'minigame', 'trial', 'toneClasses', 'equipment', 'crafted', 'slots', 'coins', 'rinne']);
+  const achievements = await readJson(path.join(floorDir, 'achievements.json'));
+  const achIds = new Set();
+  for (const a of achievements) {
+    const where = `${name}/achievements ${a.id}`;
+    if (achIds.has(a.id)) err(where, 'ID が重複している');
+    achIds.add(a.id);
+    if (!a.name || !a.desc || !a.group) err(where, 'name・desc・group のどれかがない');
+    const c = a.cond ?? {};
+    if (!ACH_KINDS.has(c.kind)) err(where, `条件の種類「${c.kind}」が不明`);
+    if (c.kind === 'flag' && !flagsSet.has(c.flag)) err(where, `フラグ「${c.flag}」を立てるものがない`);
+    if (c.kind === 'chapter' && !(c.atLeast >= 1 && c.atLeast <= floorInfo.chapters.length)) err(where, `章の番号 ${c.atLeast} が範囲の外`);
+    if (c.kind === 'trial') { const [place, id] = c.trial.split('.'); if (!PLACE_TRIALS[place]?.[id]) err(where, `試練「${c.trial}」がない`); }
+    if (c.kind === 'affinity' && !['xiaoyang', 'suyun', 'gumo', 'all'].includes(c.companion)) err(where, `仲間「${c.companion}」が不明`);
+    if (c.kind === 'learned' && c.itemKind && !['word', 'hanzi', 'grammar', 'syllable'].includes(c.itemKind)) err(where, `項目の種類「${c.itemKind}」が不明`);
+  }
+  if (achievements.length < 50) info('実績', `実績が ${achievements.length} 個（設計書の目安は1層あたり50個以上）`);
   return { items: items.size, words: vocab.length, hanzi: hanzi.length, grammar: grammar.length, syllables: syllables.length, chapters: floorInfo.chapters.length, lessons: lessons.length, enemies: enemies.length, rooms: map.areas.reduce((a, x) => a + (x.rooms?.length ?? 0), 0), objects: objectCount };
 }
 

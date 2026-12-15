@@ -23,8 +23,10 @@ export function createNewSave() {
     explore: { area: '', pos: null, face: 'up', fog: {}, cleared: {}, opened: {}, taken: {}, seen: {}, solved: {}, tries: {}, hp: null, run: { coins: 0 } },
     minigames: { toneFarm: {}, glyphForge: {} },
     story: { chapter: 0, flags: {} },
-    // 記録（図鑑・実績）：wins＝敵ごとに倒した回数
-    stats: { wins: {} },
+    // 記録（図鑑・実績）：wins＝敵ごとに倒した回数、correct＝正解の合計、bestCombo＝連撃ゲージの最高、combos＝合体技、defeats＝負け、gifts＝贈り物
+    stats: { wins: {}, correct: 0, bestCombo: 0, combos: 0, defeats: 0, gifts: 0 },
+    // 取った実績（ID → 時刻）
+    achievements: {},
     // 竹简で学んだ束（束ID → 学んだ時刻）と、その日の数（新しい語・復習）
     learning: { lessons: {}, daily: { day: '', newLearned: 0, reviewed: 0 } },
     // 传音：スレッドごとの進み具合（log：表示済みのノード、at：次に進むノード、awaiting：選択肢待ち）

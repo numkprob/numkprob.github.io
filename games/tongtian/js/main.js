@@ -25,6 +25,8 @@ import { craftScreen } from './ui/craft.js';
 import { marketScreen } from './ui/market.js';
 import { itemsScreen } from './ui/items.js';
 import { dexScreen } from './ui/dex.js';
+import { checkAchievements } from './systems/achievements.js';
+import { toast } from './ui/dom.js';
 
 const SCREENS = {
   title: titleScreen,
@@ -87,6 +89,12 @@ const game = {
   /** 今の状態を保存する（行動のたびに呼ぶ）。成功したら true */
   save() {
     if (!this.state) return false;
+    // 実績：条件を満たしたものを取り、お知らせを出す
+    if (this.data) {
+      const got = checkAchievements(this.state, this.data);
+      if (got.length > 2) toast(`🏅 実績を ${got.length} 個取った！（図鑑の「実績」で見られる）`);
+      else for (const a of got) toast(`🏅 実績「${a.name}」を取った！`);
+    }
     return saveGame(this.state);
   },
 };

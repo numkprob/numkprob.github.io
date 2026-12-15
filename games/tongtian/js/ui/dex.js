@@ -1,6 +1,6 @@
 // ============================================================
 // 図鑑の画面（設計書 4.10・5.8）
-// 欄：単語・漢字・音と文法・敵・装備・仲間。まだ載っていないものは「？」で数だけ見せる。
+// 欄：単語・漢字・音と文法・敵・装備・仲間・実績。まだ載っていないものは「？」で数だけ見せる。
 // 計算は systems/dex.js。
 // ============================================================
 
@@ -15,6 +15,12 @@ import { CHARACTERS, ELEMENT_OF, isJoined, toNextLevel } from '../systems/compan
 import { monster } from './monsters.js';
 import { faceIcon } from './portraits.js';
 import { effectText } from './items.js';
+import { progressOf } from '../systems/achievements.js';
+import { formatTime } from './dom.js';
+
+// 実績の欄（systems/dex.js の欄のあとに足す）と、実績のまとまりの名前
+const TABS = [...DEX_TABS, { id: 'badges', label: '実績' }];
+const GROUPS = { story: '物語', learn: '学び', battle: '戦い', explore: '探索', friends: '仲間', training: '修行場', gear: '装備・お金', rinne: '輪回' };
 
 export function dexScreen(game, params = {}) {
   const s = game.state;
@@ -84,21 +90,42 @@ export function dexScreen(game, params = {}) {
         h('p', { class: 'dex__meta' }, '技：', ...skills.flatMap((sk, i) => [i ? '・' : '', zh(sk.name), `（${sk.desc}）`]))));
   }));
 
+  const badgesView = () => {
+    const groups = {};
+    for (const a of data.achievements ?? []) (groups[a.group] ??= []).push(a);
+    return h('div', { class: 'dex__badges' }, Object.entries(groups).map(([g, list]) => [
+      h('h2', { class: 'bag__h' }, GROUPS[g] ?? g),
+      h('ul', { class: 'dex__grid dex__grid--wide' }, list.map((a) => {
+        const at = s.achievements?.[a.id];
+        if (!at && a.hidden) return h('li', { class: 'dex__card dex__card--unknown' }, h('span', { class: 'dex__q' }, '？'), h('span', { class: 'dex__hint' }, '隠し実績。条件はひみつ'));
+        const p = progressOf(s, data, a);
+        return h('li', { class: `dex__card badge${at ? ' is-got' : ''}` },
+          h('div', { class: 'dex__head' }, h('span', { class: 'badge__mark', 'aria-hidden': 'true' }, at ? '🏅' : '・'), h('strong', {}, a.name)),
+          h('p', { class: 'dex__desc' }, a.desc),
+          at ? h('p', { class: 'dex__meta' }, `取った日 ${formatTime(at)}`)
+            : h('div', { class: 'badge__bar', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(p.need), 'aria-valuenow': String(p.have) },
+              h('span', { style: `width:${p.progress * 100}%` }), h('small', {}, `${p.have} / ${p.need}`)));
+      })),
+    ]).flat());
+  };
+
   const draw = () => {
     const prog = dexProgress(s, data);
-    const current = DEX_TABS.find((t) => t.id === tab);
+    const all = data.achievements ?? [];
+    prog.badges = { have: all.filter((a) => s.achievements?.[a.id]).length, total: all.length };
+    const current = TABS.find((t) => t.id === tab);
     const body = current.kinds ? itemsView(current.kinds)
-      : tab === 'enemies' ? enemiesView() : tab === 'equipment' ? equipmentView() : companionsView();
+      : tab === 'enemies' ? enemiesView() : tab === 'equipment' ? equipmentView() : tab === 'badges' ? badgesView() : companionsView();
     const p = prog[tab];
     root.replaceChildren(
       h('div', { class: 'screen__top' },
         h('button', { class: 'btn btn--ghost btn--small', onclick: () => game.go('base') }, '← 野営地へ')),
       h('h1', { class: 'screen__title', tabindex: '-1' }, zh('图鉴'), ' ', h('small', {}, '図鑑')),
-      h('div', { class: 'dex__tabs', role: 'tablist' }, DEX_TABS.map((t) => h('button', {
+      h('div', { class: 'dex__tabs', role: 'tablist' }, TABS.map((t) => h('button', {
         class: `dex__tab${t.id === tab ? ' is-on' : ''}`, role: 'tab', 'aria-selected': String(t.id === tab),
         onclick: () => { tab = t.id; draw(); root.querySelector('.dex__tab.is-on')?.focus(); },
       }, t.label, h('small', {}, `${prog[t.id].have}/${prog[t.id].total}`)))),
-      h('p', { class: 'dex__sum' }, `載った ${p.have} / ${p.total}`,
+      h('p', { class: 'dex__sum' }, `${tab === 'badges' ? '取った' : '載った'} ${p.have} / ${p.total}`,
         p.mastered !== undefined ? `・習熟（すべての力が段階${MASTERED_STAGE}以上） ${p.mastered}` : ''),
       body,
     );

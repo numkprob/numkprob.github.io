@@ -4,6 +4,7 @@
 // ============================================================
 
 import { newRecord, review, practice, dayKey, buildQueue } from '../core/srs.js';
+import { addStat } from './achievements.js';
 import { skillsOf } from '../core/data.js';
 
 export const REVIEW_DAILY_CAP = 150; // 1日の復習の上限（設計書 4.2）
@@ -68,6 +69,7 @@ export function answerReview(state, itemId, skill, correct, ms, now) {
   const before = rec.stage;
   state.srs[itemId][skill] = review(rec, { correct, ms, now });
   today(state, now).reviewed += 1;
+  if (correct) addStat(state, 'correct');
   return { before, after: state.srs[itemId][skill].stage };
 }
 
@@ -80,6 +82,7 @@ export function answerPractice(state, itemId, skill, correct, ms, now) {
   if (!rec) return 0;
   if (rec.due <= now) today(state, now).reviewed += 1;
   state.srs[itemId][skill] = practice(rec, { correct, ms, now });
+  if (correct) addStat(state, 'correct');
   return rec.stage;
 }
 

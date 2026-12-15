@@ -17,6 +17,7 @@ import { buy, goodsOf, craft, canCraft } from '../games/tongtian/js/systems/equi
 import { openPlace } from '../games/tongtian/js/systems/training.js';
 import * as farm from '../games/tongtian/js/systems/toneFarm.js';
 import * as forge from '../games/tongtian/js/systems/glyphForge.js';
+import { checkAchievements } from '../games/tongtian/js/systems/achievements.js';
 
 const data = (f) => JSON.parse(readFileSync(new URL(`../games/tongtian/data/${f}`, import.meta.url), 'utf8'));
 const floor = (f) => data(`floor1/${f}`);
@@ -203,5 +204,11 @@ test('新しいセーブから後日談まで、関門を順に越えて進め�
   assert.deepEqual(unlearned, [], '関門で一度も求められない竹简がある');
   // 宝箱を全部開けても、エラーにならない
   for (const a of map.areas) for (const o of a.objects) if (o.type === 'chest') openChest(state, o);
+  // 実績（段階5-4）：物語の実績はすべて取れ、竹简・語・宝箱の「全部」も取れる
+  const achData = { items, lessons, enemies, areas: new Map(map.areas.map((a) => [a.id, a])), equipment: shopData.equipment, achievements: floor('achievements.json') };
+  const got = new Set(checkAchievements(state, achData, NOW).map((a) => a.id));
+  for (const a of achData.achievements.filter((x) => x.group === 'story')) assert.ok(got.has(a.id), `物語の実績「${a.name}」が取れない`);
+  for (const id of ['lesson-all', 'word-all', 'hanzi-all', 'chest-all', 'area-5', 'boss-ding']) assert.ok(got.has(id), `実績 ${id} が取れない`);
+  if (process.env.FULLGAME_LOG) console.log(`実績 ${got.size} / ${achData.achievements.length}`);
   if (process.env.FULLGAME_LOG) console.log(log.join('\n'));
 });

@@ -1191,3 +1191,10 @@ button.today__btn:hover { border-color: var(--bronze); }
 .dex__stage i { width: 8px; height: 8px; border-radius: 50%; background: var(--ink-3); }
 .dex__stage i.on { background: var(--bronze); }
 .dex__mastered { margin-left: 4px; font-size: .68rem; color: #9fd0c1; }
+
+/* ---------- 実績（段階5-4） ---------- */
+.badge.is-got { border-color: rgba(194, 154, 91, .6); background: rgba(194, 154, 91, .08); }
+.badge__mark { width: 1.4em; text-align: center; }
+.badge__bar { position: relative; height: 14px; margin-top: 6px; border-radius: 7px; background: var(--ink-3); overflow: hidden; }
+.badge__bar span { position: absolute; inset: 0 auto 0 0; background: var(--patina); }
+.badge__bar small { position: relative; display: block; font-size: .66rem; line-height: 14px; text-align: center; color: var(--bone); }
