@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ja" data-text="normal">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>climbtrack — クライミングの記録</title>
+  <meta name="description" content="登った1本を投稿として残し、記録と動画から弱点と次の練習を見つける、自分専用のクライミングアプリ。">
+  <meta name="theme-color" content="#f3f2ee">
+  <!-- ホーム画面に追加したときの名前・アイコン・全画面表示（設計書 5.1） -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="climbtrack">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <!-- 外部から読み込むのはフォントだけ（設計書 5.1） -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <main id="app">
+    <p class="boot">読み込み中…</p>
+  </main>
+  <!-- 下のタブの帯（js/main.js が中身を作る） -->
+  <nav id="tabs" class="tabs" aria-label="画面の切り替え"></nav>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- ファイルを直接開いたとき（file://）は ES モジュールが動かないので案内を出す -->
+  <script>
+    if (location.protocol === 'file:') {
+      document.getElementById('app').innerHTML =
+        '<p class="notice notice--error">このアプリは、ファイルを直接開くと動きません。' +
+        'リポジトリの一番上のフォルダで <code>python tools/serve.py</code> を実行し、' +
+        'ブラウザで http://localhost:8000/games/climbtrack/ を開いてください。</p>';
+    }
+  </script>
+  <noscript><p class="notice notice--error">このアプリを使うには JavaScript を有効にしてください。</p></noscript>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

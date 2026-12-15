@@ -1,7 +1,7 @@
 # クライミングの記録・分析アプリ「climbtrack」設計書
 
-版：v0.1（2026-12-14）
-状態：全体構想。段階1の中身まで決めた。段階2以降の細部は、その段階を実装するときにこの文書へ書き足す。
+版：v0.2（2026-12-15）
+状態：段階0（骨組み）まで実装した。段階1の中身まで決めた。段階2以降の細部は、その段階を実装するときにこの文書へ書き足す。
 
 ---
 
@@ -136,29 +136,55 @@
 - **ホーム画面に追加できるウェブアプリ（PWA）**にする：`manifest.webmanifest`（名前・アイコン・全画面表示）と、アプリのファイルを手元に覚えておく service worker（ジムの電波が弱くても開けるように）。service worker は古いファイルを出し続ける事故が起きやすいので、版番号を付けて入れ替え、開発中（localhost）は使わない。
 - 起動のたびに `navigator.storage.persist()`（消されにくい保存のお願い）を出し、結果を設定画面に出す。
 - 動画はファイルのまま（Blob）保存し、`<video>` で再生する。サムネイルは取り込むときに1コマ目を縮小して作る。1本が 200MB を超えたら注意を出す（目安。実機で直す）。
-- 見た目は Python 版と同じく、記録帳らしい落ち着いた画面（色は段階0で決める）。ジムやメーカーのブランドの色は使わない。
+- 見た目は Python 版と同じく、記録帳らしい落ち着いた画面。ジムやメーカーのブランドの色は使わない。
+  - 色は「チョークの帳面」（2026-12-14 に作者が3案から決定）：紙 `#f3f2ee`・少し濃い紙 `#e9e7e0`・カードの地 `#fbfaf7`・墨 `#1c1d1f`・薄い墨 `#5b5c5f`・罫線 `#cfccc3`、強調は藍 `#2d4a7c` の1色だけ。消す操作にだけ `#a3372b` を使う。値は `css/app.css` の先頭に置く。
+  - 文字の大きさは「ふつう・大きい・とても大きい」の3段階（16・18・20px）。
+  - ホーム画面のアイコンは、藍の地に白でホールドの点と登る順の点線（カードの絵と同じ並び）。`tools/climbtrack-icons.py` で SVG と PNG を作る。
+- service worker の登録は、https で localhost 以外のときだけ（`js/main.js`）。段階0の `sw.js` はファイルを覚えず、通信にも手を出さない。
 - 計算の式は Python 版（`climbtrack/metrics.py`・`planner.py`）から移し、**同じ入力で同じ結果になることをテストで確かめる**。根拠のラベル（根拠A/B・経験則・仮説）は設定の JSON に残す。
 
-### 5.2 フォルダ構成（予定）
+### 5.2 フォルダ構成
+段階0で作ったもの（2026-12-15）と、これから作る予定のもの（「予定」と書いたもの）。
 ```
 games/climbtrack/
   index.html
-  manifest.webmanifest
-  sw.js                 … service worker（段階0は空に近い）
+  manifest.webmanifest  … 名前・アイコン・全画面表示（standalone）
+  sw.js                 … service worker（段階0は置くだけ。段階1で中身）
   css/app.css
-  icons/                … ホーム画面のアイコン（SVG から作った PNG）
+  icons/                … icon.svg、apple-touch-icon.png（180）、icon-192.png、icon-512.png、icon-maskable-512.png
   js/
-    main.js             … 画面の切り替え（URL の #）
-    core/               … db.js（IndexedDB）、state.js（設定）、catalog.js、data.js、storage.js（容量・persist）
-    systems/            … posts.js（投稿・課題・セッション）、video.js（取り込み・サムネイル）、metrics.js、readiness.js、planner.js
-    ui/                 … dom.js、icons.js、timeline.js、compose.js（投稿する）、post.js（詳細）、charts.js（SVG のグラフ）、settings.js、soon.js
-  data/
+    main.js             … 画面の切り替え（URL の #。タイムラインは # なし、#post・#charts・#settings）、起動時の persist()
+    core/
+      db.js             … IndexedDB の部品。保存先と版（UPGRADES）。openDB({ memory: true }) でメモリの偽物に差し替え
+      backup.js         … 記録の書き出し・読み込み（JSON。ファイルの版 BACKUP_FORMAT。動画は入れない）
+      storage.js        … 容量（estimate）と消されにくい保存（persist）。navigator を差し替えられる
+      state.js          … 設定（文字の大きさ）。games/_shared/save.js で localStorage に保存
+      catalog.js        … 下のタブと、それぞれを作る段階
+      data.js           … 語彙などの JSON を読む（予定）
+    systems/            … posts.js（投稿・課題・セッション）、video.js（取り込み・サムネイル）、metrics.js、readiness.js、planner.js（予定）
+    ui/
+      dom.js            … 画面づくりの道具（シャッター日和と同じもの）
+      icons.js          … タブの印・アプリの印・ホーム画面に追加の手順の図
+      settings.js       … 設定画面
+      soon.js           … 準備中の画面
+      timeline.js、compose.js（投稿する）、post.js（詳細）、charts.js（SVG のグラフ）… 予定
+  data/                 … 予定
     vocab.json          … 傾斜・ホールド・技術タグ・失敗原因（Python 版の vocab.toml から）
     parameters.json     … 能力パラメータ（段階3）
     rules.json          … 体調判定・計画の閾値と重み（段階2〜4）
     demo.json           … 架空のデータ（段階2）
-tests/climbtrack/       … 保存（段階0）、投稿と集計（段階1）、指標と判定が Python 版と一致すること（段階2〜）
+tests/climbtrack/       … 保存（段階0：db・backup・settings の3本）、投稿と集計（段階1）、指標と判定が Python 版と一致すること（段階2〜）
+tools/climbtrack-icons.py … ホーム画面のアイコンを作る
 ```
+
+**書き出しのファイル**（段階0）
+```json
+{ "app": "climbtrack", "format": 1, "dbVersion": 1, "exportedAt": "2026-12-15T03:04:57.479Z",
+  "settings": { "text": "normal" },
+  "stores": { "sessions": [], "problems": [], "posts": [] } }
+```
+- 読み込むと、セッション・課題・投稿の中身がファイルの中身に置き換わる（全部入れ替わるか、何も変わらないかのどちらか）。動画は残る。
+- 違うアプリのファイル・新しい版のファイル・id のない記録や同じ id が2つある記録は、読み込む前に断る。
 
 ### 5.3 データの形（例）
 IndexedDB の保存先（object store）：`sessions`・`problems`・`posts`・`videos`（段階1）、`wellness`・`pain`（段階2）、`measurements`（段階3）。
@@ -187,7 +213,7 @@ IndexedDB の保存先（object store）：`sessions`・`problems`・`posts`・`
 
 ## 6. ポートフォリオの変更
 
-- Works に climbtrack のカードを1枚足す（「Coming soon」の前）：タイトル「climbtrack」、一言「登った1本を投稿として残し、記録と動画から弱点と次の練習を見つける、自分専用のクライミングアプリ。」、使った技術（HTML・CSS・JavaScript・SVG・IndexedDB・PWA）、「開く」ボタン。カードの絵は白黒の線画（壁とホールドの点、または段級の棒グラフ。段階0で作る）。
+- Works に climbtrack のカードを1枚足す（「Coming soon」の前）：タイトル「climbtrack」、一言「登った1本を投稿として残し、記録と動画から弱点と次の練習を見つける、自分専用のクライミングアプリ。」、使った技術（HTML・CSS・JavaScript・SVG・IndexedDB・PWA）、「開く」ボタン。カードの絵は白黒の線画で「壁とホールドの点」（正面から見た壁に、ホールドの点と登る順の点線。ゴールは塗りつぶし。2026-12-14 に作者が3案から決定）。マウスを乗せると点線が進み、ゴールが少し大きくなる。右下に「3級 · 強傾斜 · 4 tries」。
 - 区分の表記は「App / 2026 — 制作中」（シャッター日和と同じ）。
 
 ---
@@ -198,7 +224,7 @@ IndexedDB の保存先（object store）：`sessions`・`problems`・`posts`・`
 
 | 段階 | 中身 | 完了の条件 |
 |---|---|---|
-| 0 | 骨組み：入口・下のタブ・IndexedDB の部品・設定（書き出し・読み込み・保存の状態）・manifest とアイコン・ポートフォリオのカード | ポートフォリオから入れる。データが再読み込み後も残る。スマホ幅で崩れない |
+| 0 | 骨組み：入口・下のタブ・IndexedDB の部品・設定（書き出し・読み込み・保存の状態）・manifest とアイコン・ポートフォリオのカード | ポートフォリオから入れる。データが再読み込み後も残る。スマホ幅で崩れない（**2026-12-15 に完了**） |
 | 1 | 投稿（セッション・課題・結果・動画）、タイムライン、投稿の詳細と同じ課題の履歴、グラフ2枚、service worker | 作者がジムで iPhone から1回分を投稿し、動画つきでタイムラインに並ぶ。1件 30 秒以内で入力できる（**GitHub Pages での公開が先に要る**） |
 | 2 | 体調・痛み・今日の判定、グラフの追加、架空データのデモ | 判定が Python 版と同じ結果になる（テスト）。デモで全部の画面が見られる |
 | 3 | 能力パラメータの測定・レーダー・目標 | 作者が初回測定を入れ、ベースラインが表示される |
@@ -228,10 +254,10 @@ IndexedDB の保存先（object store）：`sessions`・`problems`・`posts`・`
 - 端末の間の同期（PC とスマホで同じ記録を見る）。今は端末の中だけ＋書き出し・読み込み。必要になったら、Google ドライブ経由の受け渡しか、ログイン付きのサービスを比べる。
 - 動画のバックアップ（書き出しに含めるか）。容量しだい。
 - 段階6で外の部品（姿勢推定など）を使うか。
-- 見た目の色とカードの絵（段階0で作者と決める）。
 
 ---
 
 ## 変更履歴
 
 - v0.1（2026-12-14）：初版。名前は climbtrack のまま、iPhone のホーム画面のウェブアプリ、段階1は「投稿＝記録」、動画はアプリの中（IndexedDB）に保存、データは端末の中だけ。
+- v0.2（2026-12-15）：段階0を実装。色（チョークの帳面・藍）とカードの絵（壁とホールドの点）を決定。実際のフォルダ構成、書き出しのファイルの形、service worker の登録の条件を書いた。

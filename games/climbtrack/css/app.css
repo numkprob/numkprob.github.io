@@ -1,0 +1,216 @@
+/* ============================================================
+   climbtrack の見た目（設計書 docs/climbtrack-design.md 5.1・2026-12-14 に作者が A 案に決定）
+   チョークの帳面：生成りの紙・墨の文字・藍を1色だけ。動画と記録が主役になるよう、飾りは少なく。
+   スマホ幅を基本に作り、PC 幅でも崩れないようにする。ジムやメーカーのブランドの色は使わない。
+   ============================================================ */
+
+:root {
+  --paper: #f3f2ee;      /* 紙（チョークの白） */
+  --paper-2: #e9e7e0;    /* 少し濃い紙（枠の中） */
+  --card: #fbfaf7;       /* カードの地 */
+  --ink: #1c1d1f;        /* 墨 */
+  --ink-2: #5b5c5f;      /* 薄い墨（補足の文） */
+  --line: #cfccc3;       /* 罫線 */
+  --ai: #2d4a7c;         /* 藍（強調に1色だけ使う） */
+  --ai-ink: #ffffff;     /* 藍の上の文字 */
+  --danger: #a3372b;     /* 消すときだけに使う */
+
+  --font-ja: "Noto Sans JP", "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif;
+  --font-en: "Space Grotesk", "Helvetica Neue", Arial, sans-serif;
+
+  --base: 16px;          /* 文字の大きさ（設定で変わる） */
+  --pad: clamp(16px, 5vw, 32px);
+  --radius: 10px;
+  --tabs-h: 64px;        /* 下のタブの帯の高さ（安全領域を除く） */
+  --ease: cubic-bezier(.2, .7, .2, 1);
+}
+:root[data-text="large"] { --base: 18px; }
+:root[data-text="xlarge"] { --base: 20px; }
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { font-size: var(--base); -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-ja);
+  line-height: 1.75;
+  min-height: 100dvh;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#app {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: calc(env(safe-area-inset-top) + 20px) var(--pad) calc(env(safe-area-inset-bottom) + var(--tabs-h) + 32px);
+  overflow-wrap: anywhere;
+}
+
+h1, h2, h3 { line-height: 1.35; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--ai); outline-offset: 2px; }
+[tabindex="-1"]:focus { outline: none; }
+
+.boot { color: var(--ink-2); }
+.visually-hidden {
+  position: absolute !important; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
+.icon { display: block; }
+.icon--inline { display: inline-block; vertical-align: -5px; margin: 0 2px; color: var(--ai); }
+
+/* ------------------------------------------------------------
+   ボタン
+   ------------------------------------------------------------ */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 44px; padding: 8px 20px;
+  border: 1.5px solid var(--ink); border-radius: 999px;
+  background: var(--ink); color: var(--paper);
+  font: inherit; font-weight: 700; letter-spacing: .04em;
+  cursor: pointer;
+  transition: background-color .2s var(--ease), color .2s var(--ease);
+}
+.btn--primary { background: var(--ai); border-color: var(--ai); color: var(--ai-ink); }
+.btn--ghost { background: transparent; color: var(--ink); }
+.btn--ghost:hover { background: var(--ink); color: var(--paper); }
+.btn--danger { background: transparent; border-color: var(--danger); color: var(--danger); }
+.btn--danger:hover { background: var(--danger); color: #fff; }
+.btn--small { min-height: 40px; padding: 4px 16px; font-size: .9rem; }
+
+/* ------------------------------------------------------------
+   画面の共通
+   ------------------------------------------------------------ */
+.screen__title { margin: 4px 0 18px; font-size: 1.6rem; }
+.lead { color: var(--ink-2); margin: 18px 0 0; }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+
+.notice {
+  margin: 16px 0; padding: 14px 16px;
+  border: 1px solid var(--line); border-radius: var(--radius);
+  background: var(--paper-2);
+}
+.notice--error { border-color: var(--danger); color: var(--danger); background: transparent; }
+.notice--ok { border-color: var(--ai); color: var(--ai); background: transparent; }
+
+/* アプリの名前と印（タイムラインの上） */
+.brand { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; color: var(--ink); }
+.brand .mark { flex: none; }
+.brand__name { margin: 0; font-family: var(--font-en); font-size: 1.5rem; font-weight: 700; letter-spacing: .02em; }
+
+/* 準備中の枠：投稿のカードの形をした空の枠 */
+.empty {
+  padding: 20px 18px;
+  border: 1.5px dashed var(--ink-2); border-radius: var(--radius);
+  background: var(--card);
+}
+.empty__badge {
+  display: inline-block; margin: 0 0 8px; padding: 0 10px;
+  border: 1px solid var(--ai); border-radius: 999px;
+  color: var(--ai); font-size: .8rem; font-weight: 700;
+}
+.empty__text { margin: 0; }
+
+/* ------------------------------------------------------------
+   下のタブの帯
+   ------------------------------------------------------------ */
+.tabs {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 5;
+  display: flex; justify-content: center;
+  padding: 0 max(8px, env(safe-area-inset-left)) env(safe-area-inset-bottom) max(8px, env(safe-area-inset-right));
+  background: var(--paper);
+  border-top: 1px solid var(--line);
+}
+.tabs:empty { display: none; }
+.tab {
+  flex: 1 1 0; max-width: 170px; min-width: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  min-height: var(--tabs-h); padding: 6px 2px;
+  color: var(--ink-2); text-decoration: none;
+  font-size: .72rem; line-height: 1.2;
+}
+.tab__label { white-space: nowrap; }
+.tab[aria-current="page"] { color: var(--ai); font-weight: 700; }
+.tab[aria-current="page"] .tab__icon:not(.tab--primary *) { box-shadow: inset 0 -2px 0 var(--ai); }
+/* どのタブも印の枠を同じ高さ（40px）にして、下の文字の位置をそろえる */
+.tab__icon { display: grid; place-items: center; width: 40px; height: 40px; }
+/* 真ん中の「投稿」は藍の丸 */
+.tab--primary .tab__icon { width: 40px; height: 40px; border-radius: 50%; background: var(--ai); color: var(--ai-ink); }
+.tab--primary[aria-current="page"] .tab__icon { box-shadow: 0 0 0 3px var(--paper), 0 0 0 5px var(--ai); }
+.tab:focus-visible { outline-offset: -4px; }
+
+/* ------------------------------------------------------------
+   設定
+   ------------------------------------------------------------ */
+.settings { display: grid; gap: 16px; }
+.settings .screen__title { margin-bottom: 2px; }
+.group { padding: 18px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
+.group__title { margin: 0 0 8px; font-size: 1.1rem; }
+.field { margin: 14px 0 0; }
+.field__label { display: block; margin: 0 0 6px; font-weight: 700; }
+.field__hint { margin: 6px 0 0; font-size: .86rem; color: var(--ink-2); }
+.field__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.field--danger { margin-top: 0; }
+
+/* 保存の状態の一覧 */
+.facts { display: grid; gap: 0; margin: 12px 0 0; border-top: 1px solid var(--line); }
+.facts div { display: grid; grid-template-columns: minmax(7.5em, auto) 1fr; gap: 4px 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.facts dt { font-weight: 700; font-size: .88rem; }
+.facts dd { margin: 0; font-size: .92rem; }
+@media (max-width: 380px) { .facts div { grid-template-columns: 1fr; } }
+
+/* ホーム画面に追加する手順 */
+.howto { margin: 12px 0 0; padding: 0; list-style: none; counter-reset: step; display: grid; gap: 8px; }
+.howto li {
+  counter-increment: step;
+  display: grid; grid-template-columns: 30px 1fr; gap: 10px; align-items: start;
+}
+.howto li::before {
+  content: counter(step);
+  display: grid; place-items: center; width: 28px; height: 28px; margin-top: 1px;
+  border-radius: 50%; background: var(--ai); color: var(--ai-ink);
+  font-family: var(--font-en); font-weight: 700; font-size: .9rem;
+}
+
+/* 1つ選ぶ部品：幅が足りなければ折り返す */
+.segmented { display: flex; flex-wrap: wrap; gap: 8px; }
+.segmented__item { position: relative; }
+.segmented__item input { position: absolute; opacity: 0; inset: 0; margin: 0; }
+.segmented__item label {
+  display: block; min-height: 40px; padding: 7px 16px; cursor: pointer; font-size: .9rem;
+  border: 1.5px solid var(--ink); border-radius: 999px;
+}
+.segmented__item input:checked + label { background: var(--ai); border-color: var(--ai); color: var(--ai-ink); font-weight: 700; }
+.segmented__item input:focus-visible + label { outline: 3px solid var(--ai); outline-offset: 2px; }
+
+.version { margin: 4px 0 0; font-family: var(--font-en); font-size: .8rem; letter-spacing: .04em; color: var(--ink-2); text-align: center; }
+
+/* ------------------------------------------------------------
+   知らせと確認の窓
+   ------------------------------------------------------------ */
+.toast {
+  position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + var(--tabs-h) + 14px); transform: translateX(-50%);
+  display: grid; gap: 8px; width: min(92vw, 420px); pointer-events: none; z-index: 10;
+}
+.toast__item {
+  margin: 0; padding: 10px 16px; border-radius: 8px;
+  background: var(--ink); color: var(--paper); font-size: .9rem;
+  transition: opacity .4s var(--ease);
+}
+.toast__item--error { background: var(--danger); color: #fff; }
+.toast__item--out { opacity: 0; }
+
+.dialog {
+  width: min(92vw, 440px); padding: 22px;
+  border: 1.5px solid var(--ink); border-radius: var(--radius);
+  background: var(--paper); color: var(--ink);
+}
+.dialog::backdrop { background: rgb(28 29 31 / .45); }
+.dialog__title { margin: 0 0 8px; font-size: 1.15rem; }
+.dialog__body { margin: 0 0 18px; }
+.dialog__actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}

@@ -166,6 +166,13 @@ a { color: inherit; }
 .card:hover .iris { transform: rotate(30deg); }
 .card:hover .iris__hole { transform: scale(1.6); }
 
+/* climbtrack の壁。マウスを乗せると登る順の点線が進み、ゴールが少し大きくなる */
+.wall { width: 64%; height: auto; }
+.wall__route { transition: stroke-dashoffset .8s var(--ease); }
+.wall__goal { transform-box: fill-box; transform-origin: center; transition: transform .5s var(--ease); }
+.card:hover .wall__route { stroke-dashoffset: -12; }
+.card:hover .wall__goal { transform: scale(1.4); }
+
 .card__body { display: flex; flex-direction: column; gap: 10px; padding: 22px 22px 24px; flex: 1; }
 .card__meta {
   margin: 0; font-family: var(--font-en); font-size: .78rem;

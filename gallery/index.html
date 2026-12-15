@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gallery — HANDLE</title>
+  <meta name="description" content="Nikon Z fc で撮って、自分で仕上げた写真のギャラリー。">
+  <meta name="theme-color" content="#0a0a0a">
+  <!-- 外部から読み込むのはフォントだけ -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+  <!-- 上の帯・下の帯・色はポートフォリオと同じ。写真の部分だけ gallery.css -->
+  <link rel="stylesheet" href="../css/portfolio.css">
+  <link rel="stylesheet" href="css/gallery.css">
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <a class="skip" href="#app">写真へ移動</a>
+
+  <header class="bar">
+    <a class="bar__logo" href="../">HANDLE<span class="tmp">（仮）</span></a>
+    <nav class="bar__nav" aria-label="サイトの移動">
+      <a href="../#works">Works</a>
+      <a href="./" aria-current="page">Gallery</a>
+      <a href="../#about">About</a>
+      <a href="../#contact">Contact</a>
+    </nav>
+  </header>
+
+  <main id="app" class="g-main">
+    <p class="g-none">読み込み中…</p>
+    <noscript><p class="g-none">写真を並べるのに JavaScript を使います。</p></noscript>
+  </main>
+
+  <footer class="foot">
+    <span>© 2026 HANDLE</span>
+    <a href="../">Portfolio <span aria-hidden="true">↑</span></a>
+  </footer>
+</body>
+</html>

@@ -154,6 +154,43 @@
           </article>
         </li>
         <li>
+          <article class="card">
+            <a class="card__link" href="games/climbtrack/" aria-label="climbtrack を開く">
+              <div class="card__media" aria-hidden="true">
+                <!-- 正面から見た壁に、ホールドの点と登る順の点線（モノクロ）。ゴールは塗りつぶし -->
+                <svg viewBox="0 0 120 90" class="wall">
+                  <g fill="none" stroke="currentColor" stroke-width="1.5">
+                    <rect x="15" y="6" width="90" height="78"/>
+                    <line x1="15" y1="32" x2="105" y2="32" stroke-width=".6"/>
+                    <line x1="15" y1="58" x2="105" y2="58" stroke-width=".6"/>
+                    <polyline points="38,76 52,62 46,46 64,36 60,22 78,12" stroke-dasharray="3 3" class="wall__route"/>
+                    <circle cx="38" cy="76" r="3.5"/>
+                    <circle cx="52" cy="62" r="3"/>
+                    <circle cx="46" cy="46" r="3"/>
+                    <circle cx="64" cy="36" r="3"/>
+                    <circle cx="60" cy="22" r="3"/>
+                    <circle cx="88" cy="68" r="2"/>
+                    <circle cx="28" cy="40" r="2"/>
+                    <circle cx="92" cy="44" r="2"/>
+                    <circle cx="30" cy="16" r="2"/>
+                  </g>
+                  <circle cx="78" cy="12" r="4" fill="currentColor" class="wall__goal"/>
+                </svg>
+                <span class="card__code">3級 · 強傾斜 · 4 tries</span>
+              </div>
+              <div class="card__body">
+                <p class="card__meta">App / 2026 — 制作中</p>
+                <h3 class="card__title">climbtrack <span class="card__en">クライミングの記録</span></h3>
+                <p class="card__desc">登った1本を投稿として残し、記録と動画から弱点と次の練習を見つける、自分専用のクライミングアプリ。</p>
+                <ul class="tags" aria-label="使った技術">
+                  <li>HTML</li><li>CSS</li><li>JavaScript</li><li>SVG</li><li>IndexedDB</li><li>PWA</li>
+                </ul>
+                <span class="card__cta">開く <span aria-hidden="true">→</span></span>
+              </div>
+            </a>
+          </article>
+        </li>
+        <li>
           <article class="card card--soon" aria-label="準備中の作品">
             <div class="card__media" aria-hidden="true">
               <span class="soon">Coming<br>soon</span>

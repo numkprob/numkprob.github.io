@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <!-- climbtrack のアイコン（tools/climbtrack-icons.py が作る。手で直さない） -->
+  <rect width="100" height="100" rx="22" fill="#2d4a7c"/>
+  <g fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round">
+    <polyline points="30,82 46,66 39,49 59,38 54,23 72,13" stroke-dasharray="4.5 4.5" stroke-width="2.40"/>
+    <circle cx="30" cy="82" r="5.2"/>
+    <circle cx="46" cy="66" r="5.2"/>
+    <circle cx="39" cy="49" r="5.2"/>
+    <circle cx="59" cy="38" r="5.2"/>
+    <circle cx="54" cy="23" r="5.2"/>
+    <circle cx="80" cy="70" r="3.0"/>
+    <circle cx="22" cy="42" r="3.0"/>
+    <circle cx="82" cy="45" r="3.0"/>
+    <circle cx="24" cy="17" r="3.0"/>
+  </g>
+  <circle cx="72" cy="13" r="6.5" fill="#fff"/>
+</svg>

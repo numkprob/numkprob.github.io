@@ -1,0 +1,4 @@
+{
+  "_note": "ギャラリーの写真（設計書 4.2）。tools/photo-export.py が足す。title・note・theme・tags は作者が書き足す。GPS・撮影時刻・製造番号・作者名は書かない（npm test で確かめる）。",
+  "photos": []
+}

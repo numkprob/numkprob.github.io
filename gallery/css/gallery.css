@@ -1,0 +1,166 @@
+/* ============================================================
+   ギャラリーの見た目（設計書 4.1）
+   ポートフォリオのモノクロ（css/portfolio.css の色と帯）のまま、写真だけ色を出す。
+   1枚の画面は黒い額縁にして、写真を引き立てる。
+   ============================================================ */
+
+.g-main { min-height: 70svh; }
+.g-none { padding: 40px var(--pad); color: var(--gray-2); }
+
+/* ---------- 一覧 ---------- */
+.g-list { padding: clamp(32px, 7vw, 88px) var(--pad) clamp(48px, 8vw, 96px); }
+.g-head { margin-bottom: clamp(20px, 4vw, 40px); }
+.g-head__title {
+  margin: 0;
+  font-family: var(--font-en); font-weight: 700;
+  font-size: clamp(2.8rem, 10vw, 7rem); line-height: .95; letter-spacing: -.04em;
+}
+.g-head__title:focus { outline: none; }
+.g-head__lead { margin: 14px 0 0; max-width: 40em; color: var(--gray-2); font-size: .95rem; }
+.g-head__lead a { color: var(--black); }
+
+/* タグで絞り込む */
+.g-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.g-chip {
+  display: inline-flex; align-items: baseline; gap: 6px;
+  padding: 4px 14px; border: 1px solid var(--black); border-radius: 999px;
+  font-size: .88rem; text-decoration: none;
+  transition: background-color .25s var(--ease), color .25s var(--ease);
+}
+.g-chip span { font-family: var(--font-en); font-size: .75rem; color: var(--gray-2); }
+.g-chip:hover, .g-chip[aria-current="true"] { background: var(--black); color: var(--white); }
+.g-chip[aria-current="true"] span, .g-chip:hover span { color: var(--gray-1); }
+
+.g-count {
+  margin: 0 0 14px; font-family: var(--font-en); font-size: .8rem;
+  letter-spacing: .1em; text-transform: uppercase; color: var(--gray-2);
+}
+
+/* 大きさのそろったグリッド：スマホ2列、PC 3〜4列 */
+.g-grid {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; gap: clamp(6px, 1.2vw, 14px);
+  grid-template-columns: repeat(2, 1fr);
+}
+@media (min-width: 760px) { .g-grid { grid-template-columns: repeat(3, 1fr); } }
+@media (min-width: 1180px) { .g-grid { grid-template-columns: repeat(4, 1fr); } }
+
+.g-tile {
+  position: relative; display: block; aspect-ratio: 1 / 1; overflow: hidden;
+  background: #e4e4e4;   /* 読み込むまでの下地 */
+  text-decoration: none;
+}
+.g-tile img {
+  width: 100%; height: 100%; object-fit: cover; display: block;
+  transition: transform .6s var(--ease);
+}
+.g-tile__cap {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  display: flex; justify-content: space-between; align-items: baseline; gap: 8px;
+  padding: 8px 10px;
+  background: var(--black); color: var(--white);
+  font-size: .82rem; line-height: 1.4;
+  transform: translateY(100%); transition: transform .35s var(--ease);
+}
+.g-tile__cap small { font-family: var(--font-en); font-size: .72rem; color: var(--gray-1); white-space: nowrap; }
+.g-tile:hover img, .g-tile:focus-visible img { transform: scale(1.04); }
+.g-tile:hover .g-tile__cap, .g-tile:focus-visible .g-tile__cap { transform: none; }
+.g-tile:focus-visible { outline-offset: 2px; }
+
+/* 写真がまだないとき */
+.g-empty {
+  border: 1px dashed var(--gray-2);
+  padding: clamp(28px, 6vw, 64px) clamp(20px, 5vw, 48px);
+  max-width: 44em;
+}
+.g-empty p { margin: 0 0 10px; }
+.g-empty__big {
+  font-family: var(--font-en); font-weight: 700;
+  font-size: clamp(1.5rem, 4vw, 2.2rem); line-height: 1.2;
+}
+.g-btn {
+  display: inline-block; margin-top: 10px;
+  font-weight: 700; letter-spacing: .08em; text-decoration: none;
+  border-bottom: 2px solid currentColor;
+}
+.g-btn:hover { background: var(--black); color: var(--white); }
+
+/* ---------- 1枚の画面 ---------- */
+.g-photo { padding-bottom: clamp(40px, 7vw, 80px); }
+.g-photo__bar {
+  display: flex; justify-content: space-between; align-items: baseline;
+  padding: 14px var(--pad);
+  font-family: var(--font-en); font-size: .85rem; letter-spacing: .06em;
+}
+.g-back { text-decoration: none; border-bottom: 1px solid currentColor; }
+.g-pos { color: var(--gray-2); }
+
+/* 黒い額縁。写真は画面の高さに収める */
+.g-frame {
+  position: relative; margin: 0;
+  display: grid; place-items: center;
+  background: var(--black);
+  padding: clamp(12px, 3vw, 40px) clamp(0px, 6vw, 88px);
+  min-height: 40svh;
+}
+.g-frame img {
+  display: block; max-width: 100%; height: auto;
+  max-height: min(78svh, 1100px); width: auto;
+}
+.g-arrow {
+  position: absolute; top: 50%; transform: translateY(-50%);
+  display: grid; place-items: center;
+  width: 44px; height: 44px;
+  font-family: var(--font-en); font-size: 1.3rem; text-decoration: none;
+  color: var(--white); background: rgba(10, 10, 10, .55);
+  border: 1px solid var(--gray-3);
+  transition: background-color .25s var(--ease), color .25s var(--ease);
+}
+.g-arrow--prev { left: clamp(4px, 1.5vw, 22px); }
+.g-arrow--next { right: clamp(4px, 1.5vw, 22px); }
+.g-arrow:hover { background: var(--white); color: var(--black); }
+.g-arrow:focus-visible { outline-color: var(--white); }
+.g-arrow--off { opacity: .25; }
+
+.g-info {
+  display: grid; gap: clamp(20px, 4vw, 48px);
+  padding: clamp(20px, 4vw, 44px) var(--pad) 0;
+}
+@media (min-width: 760px) { .g-info { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); } }
+.g-info__title { margin: 0 0 6px; font-size: clamp(1.4rem, 3.4vw, 2rem); line-height: 1.35; }
+.g-info__title:focus { outline: none; }
+.g-info__note { margin: 0 0 12px; }
+.g-label {
+  display: inline-block; margin-right: 10px;
+  font-family: var(--font-en); font-size: .75rem; letter-spacing: .1em; color: var(--gray-2);
+}
+.g-theme { margin: 0 0 12px; }
+.g-theme a { font-weight: 500; }
+.g-info__tags { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.g-info__tags a {
+  display: inline-block; padding: 1px 10px; border: 1px solid currentColor; border-radius: 999px;
+  font-size: .8rem; text-decoration: none;
+}
+.g-info__tags a:hover { background: var(--black); color: var(--white); }
+
+/* 撮影の設定：見出しと値の2列の表 */
+.g-settings {
+  margin: 0; display: grid; grid-template-columns: auto 1fr;
+  border-top: 1px solid var(--black);
+}
+.g-settings dt, .g-settings dd { margin: 0; padding: 7px 0; border-bottom: 1px solid var(--gray-1); }
+.g-settings dt { padding-right: 18px; color: var(--gray-2); font-size: .82rem; }
+.g-settings dd { font-family: var(--font-en); font-size: .95rem; }
+.g-hint { margin: 22px var(--pad) 0; color: var(--gray-2); font-size: .8rem; }
+@media (hover: none) { .g-hint { display: none; } }
+
+/* ---------- スマホ幅 ---------- */
+@media (max-width: 560px) {
+  .g-tile__cap { display: none; }  /* 指ではなぞれないので、題名は1枚の画面で見せる */
+  .g-frame { padding-left: 0; padding-right: 0; }
+  .g-arrow { width: 38px; height: 38px; font-size: 1.1rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .g-tile:hover img, .g-tile:focus-visible img { transform: none; }
+}
