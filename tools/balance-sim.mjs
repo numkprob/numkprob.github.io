@@ -10,6 +10,7 @@ import { readFileSync } from 'node:fs';
 import {
   createBattle, actions, chooseAction, resolveAnswer, enemyTurn, resolveDefense, partyMaxHp, wantsWord,
 } from '../games/tongtian/js/systems/battle.js';
+import { rinneEnemy, rinneBattleOpts } from '../games/tongtian/js/systems/rinne.js';
 
 const root = new URL('../games/tongtian/data/', import.meta.url);
 const load = (p) => JSON.parse(readFileSync(new URL(p, root), 'utf8'));
@@ -50,8 +51,8 @@ function party(setup) {
 }
 
 /** 1回戦う。hp：始めの体力。戻り値：{ won, turns, hp, tea } */
-function fight(enemy, p, hp, tea, rand = Math.random) {
-  const b = createBattle(enemy, { ...p, hp, tea });
+function fight(enemy, p, hp, tea, rand = Math.random, extra = {}) {
+  const b = createBattle(enemy, { ...p, hp, tea, ...extra });
   const answer = () => ({ correct: rand() < ACC, ms: 2500 + rand() * 5000, stage: rand() < 0.6 ? 2 : 4 });
   for (let guard = 0; guard < 200; guard++) {
     if (b.phase === 'won') return { won: true, turns: b.turn, hp: b.party.hp, tea: b.tea };
@@ -122,4 +123,14 @@ for (const area of map.areas) {
     if (dead) lost++; else { lowest.push(low); teaUsed.push(3 - tea); }
   }
   console.log(`${area.id} ${area.name.padEnd(7, '　')} 戦闘 ${stops.filter((o) => o.type === 'battle').length}・休み ${stops.filter((o) => o.type === 'rest').length}  途中で負ける ${pct(lost / RUNS).padStart(4)}  いちばん減ったとき 残り${pct(avg(lowest))}  热茶 ${avg(teaUsed).toFixed(1)}杯`);
+}
+
+// 輪回（段階5-5）：饕餮を輪ごとに。縛りなし（答えの速さは同じとして、時間の短さは数えない）
+console.log('\n輪回（饕餮・縛りなし。a5 の仲間と装備、満タン・热茶3杯から）');
+for (const round of [1, 2, 3, 5, 8]) {
+  const e = rinneEnemy(enemies.get('taotie'), round);
+  const p = party(SETUP.a5);
+  const o = rinneBattleOpts(round);
+  const rs = Array.from({ length: RUNS }, () => fight(e, p, p.maxHp, 3, Math.random, { timeScale: o.timeScale }));
+  console.log(`第${round}輪  体力 ${e.hp}・攻 ${e.atk}  ターン ${avg(rs.map((r) => r.turns)).toFixed(1)}  負け ${pct(1 - rs.filter((r) => r.won).length / RUNS)}`);
 }

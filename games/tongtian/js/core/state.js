@@ -27,6 +27,8 @@ export function createNewSave() {
     stats: { wins: {}, correct: 0, bestCombo: 0, combos: 0, defeats: 0, gifts: 0 },
     // 取った実績（ID → 時刻）
     achievements: {},
+    // 輪回（systems/rinne.js）：越えた輪の数・悟り・輪ごとの最速・縛りで勝った回数
+    rinne: { round: 0, wu: 0, best: {}, wins: { listen: 0, half: 0, type: 0 } },
     // 竹简で学んだ束（束ID → 学んだ時刻）と、その日の数（新しい語・復習）
     learning: { lessons: {}, daily: { day: '', newLearned: 0, reviewed: 0 } },
     // 传音：スレッドごとの進み具合（log：表示済みのノード、at：次に進むノード、awaiting：選択肢待ち）

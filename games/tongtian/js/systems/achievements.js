@@ -17,6 +17,7 @@
 //   trial { trial }            … 修行場の試練（"toneFarm.fourTones"）
 //   toneClasses { prefix, count, min, rate } … 声調の組の正答率（ファームの classHist）
 //   equipment { count } / crafted { count } / slots { count } / coins { count }
+//   rinne { key（round・wu・listen・half・type）, count } … 輪回（systems/rinne.js）
 // ============================================================
 
 import { MASTERED_STAGE, countMastered } from '../core/srs.js';
@@ -75,6 +76,11 @@ function measure(state, data, c) {
     case 'crafted': return { have: state.inventory.equipment.filter((id) => data.equipment.get(id)?.craft).length, need: c.count };
     case 'slots': return { have: Object.values(state.inventory.equipped ?? {}).filter(Boolean).length, need: c.count };
     case 'coins': return { have: state.inventory.coins, need: c.count };
+    case 'rinne': {
+      const r = state.rinne ?? {};
+      const have = c.key === 'round' || c.key === 'wu' ? r[c.key] ?? 0 : r.wins?.[c.key] ?? 0;
+      return { have, need: c.count };
+    }
     default: throw new Error(`不明な実績の条件：${c.kind}`);
   }
 }

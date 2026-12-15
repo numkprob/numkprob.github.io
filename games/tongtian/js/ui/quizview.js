@@ -7,6 +7,7 @@ import { speak } from '../core/audio.js';
 import { sfx } from '../core/sound.js';
 import { SKILLS } from '../core/srs.js';
 import { meaningLabel } from '../core/data.js';
+import { checkTyped } from '../systems/rinne.js';
 
 const ASK = {
   meaning: 'この中国語の意味は？',
@@ -153,5 +154,63 @@ export function questionView(q, item, opts) {
     h('div', { class: `q__choices q__choices--${q.choices[0].kind}`, 'data-sfx': 'none' }, buttons),
     feedback,
   );
+  return root;
+}
+
+/**
+ * ピンインを打って答える1問（輪回の「ピンイン入力」。設計書 4.2 の「入力」）。
+ * 字を見せ、読みを ni3 hao3 のように打つ。opts は questionView と同じ（showPinyin・hint・replays は使わない）。
+ */
+export function typedQuestionView(item, opts) {
+  const startedAt = performance.now();
+  let answered = false;
+  const input = h('input', {
+    class: 'q__type', type: 'text', lang: 'zh-Latn', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false',
+    placeholder: '例：ni3 hao3', 'aria-label': 'ピンインを数字の声調つきで打つ',
+  });
+  const feedback = h('div', { class: 'q__feedback', 'aria-live': 'polite' });
+  let timer = null;
+  let timerBar = null;
+  if (opts.timeLimit) {
+    timerBar = h('div', { class: 'q__timer', role: 'timer', 'aria-label': `制限時間 ${Math.round(opts.timeLimit / 1000)}秒` },
+      h('span', { style: `animation-duration:${opts.timeLimit}ms` }));
+    timer = setTimeout(() => { if (root.isConnected) answer(true); }, opts.timeLimit);
+  }
+  const submit = h('button', { class: 'btn btn--primary', type: 'submit' }, '答える');
+  function answer(timedOut = false) {
+    if (answered) return;
+    answered = true;
+    clearTimeout(timer);
+    timerBar?.classList.add('q__timer--stopped');
+    const ms = performance.now() - startedAt;
+    const correct = !timedOut && checkTyped(input.value, item.pinyinNum);
+    input.disabled = true;
+    submit.disabled = true;
+    sfx(correct ? 'correct' : timedOut ? 'timeout' : 'wrong');
+    opts.onAnswer?.(correct, ms, timedOut);
+    feedback.replaceChildren(
+      h('p', { class: correct ? 'q__result q__result--ok' : 'q__result q__result--ng' },
+        correct ? '○ 正解！' : timedOut ? '× 時間切れ。正しい読みはこちら' : `× 惜しい（${input.value || '空'}）。正しい読みはこちら`),
+      opts.extra?.(correct) ?? '',
+      h('div', { class: 'q__answer' },
+        ruby(item.hanzi, item.pinyin, true, 'q__answer-zh'),
+        playButton(() => speak(item.hanzi)),
+        h('span', { class: 'q__answer-py', lang: 'zh-Latn' }, item.pinyinNum),
+        h('span', { class: 'q__answer-ja' }, meaningLabel(item))),
+      h('button', { class: 'btn btn--primary q__next', onclick: () => opts.onNext?.() }, opts.nextLabel ?? '次へ'),
+    );
+    speak(item.hanzi);
+    feedback.querySelector('.q__next').focus();
+  }
+  const form = h('form', { class: 'q__typeform', onsubmit: (e) => { e.preventDefault(); answer(); } }, input, submit);
+  const root = h('div', { class: 'q' },
+    opts.header,
+    timerBar,
+    h('p', { class: 'q__ask' }, h('span', { class: 'q__skill' }, '入力'), 'この中国語の読みを打とう（声調は数字。軽声は数字なしでよい）'),
+    h('div', { class: 'q__prompt' }, zh(item.hanzi, 'q__hanzi')),
+    form,
+    feedback,
+  );
+  queueMicrotask(() => input.focus());
   return root;
 }

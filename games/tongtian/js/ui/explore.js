@@ -23,6 +23,7 @@ import { SLOTS, goodsOf, canBuy, buy, equip } from '../systems/equipment.js';
 import { openScenes, currentChapter, ensureThreads } from '../systems/chat.js';
 import { faceIcon } from './portraits.js';
 import { playerLevel } from './base.js';
+import { RINNE_BOSS, MODS, isUnlocked, rinneOf, nextRound, wuFor, wuMult } from '../systems/rinne.js';
 
 // 地図の上のものの印と名前（凡例にも使う）
 const TYPES = {
@@ -569,6 +570,7 @@ export function exploreScreen(game) {
         h('p', { class: 'room__foe' }, '倒した敵の影が、まだ残っている。', ' ', ruby(enemy.name, enemy.pinyin, true), `（${enemy.ja}）`),
         h('div', { class: 'form__actions form__actions--start' },
           h('button', { class: 'btn', onclick: () => encounter(o) }, 'もう一度戦う（復習になる）')));
+      if (o.enemy === RINNE_BOSS && isUnlocked(s)) body.push(rinneView(o));
     }
     if (o.type === 'event') {
       const reward = seeEvent(s, o);
@@ -724,6 +726,34 @@ export function exploreScreen(game) {
     wrap.append(list, h('p', { class: 'room__note' }, `持っている铜钱：${s.inventory.coins}`));
     return wrap;
   };
+
+  // ---------------- 輪回（饕餮を倒したあと） ----------------
+  function rinneView(o) {
+    const r = rinneOf(s);
+    const round = nextRound(s);
+    const mods = { listen: false, half: false, type: false };
+    const gain = h('strong');
+    const showGain = () => { gain.textContent = `悟り +${wuFor(mods)}`; };
+    showGain();
+    const boxes = Object.entries(MODS).map(([k, m]) => {
+      const off = k === 'listen' && !audio;
+      return h('label', { class: `rinne__mod${off ? ' is-off' : ''}` },
+        h('input', { type: 'checkbox', disabled: off, onchange: (e) => { mods[k] = e.target.checked; showGain(); } }),
+        h('span', {}, h('b', {}, m.name), h('small', {}, off ? '中国語の声がないため選べない' : m.desc)));
+    });
+    const best = r.best[round] ? `（この輪の最速 ${Math.round(r.best[round] / 1000)}秒）` : '';
+    return h('div', { class: 'rinne' },
+      h('h3', { class: 'rinne__title' }, zh('轮回'), ` 輪回 第${round}輪`),
+      h('p', { class: 'room__note' }, `饕餮が輪を重ねて蘇る。輪ごとに体力と攻撃が上がり、答える時間が短くなる。勝つと「悟り」がたまり、修行場の放置収益が増える（今 ${r.wu}・×${wuMult(s).toFixed(1)}）。${best}`),
+      h('div', { class: 'rinne__mods' }, boxes),
+      h('div', { class: 'form__actions form__actions--start' },
+        h('button', { class: 'btn btn--primary', onclick: () => {
+          busy = true;
+          sfx('encounter');
+          game.save();
+          game.go('battle', { roomId: o.id, rinne: { round, mods: { ...mods } } });
+        } }, `第${round}輪に挑む`), gain));
+  }
 
   // ---------------- 挑む条件（ボス） ----------------
   function showGate(o, ev) {

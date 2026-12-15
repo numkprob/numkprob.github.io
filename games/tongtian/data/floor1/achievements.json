@@ -739,5 +739,82 @@
       "kind": "coins",
       "count": 1000
     }
+  },
+  {
+    "id": "rinne-1",
+    "group": "rinne",
+    "name": "輪回の始まり",
+    "desc": "輪回の第1輪を越える",
+    "cond": {
+      "kind": "rinne",
+      "key": "round",
+      "count": 1
+    }
+  },
+  {
+    "id": "rinne-3",
+    "group": "rinne",
+    "name": "三度目の饕餮",
+    "desc": "輪回の第3輪を越える",
+    "cond": {
+      "kind": "rinne",
+      "key": "round",
+      "count": 3
+    }
+  },
+  {
+    "id": "rinne-5",
+    "group": "rinne",
+    "name": "五輪の悟り",
+    "desc": "輪回の第5輪を越える",
+    "cond": {
+      "kind": "rinne",
+      "key": "round",
+      "count": 5
+    }
+  },
+  {
+    "id": "rinne-listen",
+    "group": "rinne",
+    "name": "耳で戦う",
+    "desc": "「聞き取りだけ」で輪回に勝つ",
+    "cond": {
+      "kind": "rinne",
+      "key": "listen",
+      "count": 1
+    }
+  },
+  {
+    "id": "rinne-half",
+    "group": "rinne",
+    "name": "刹那の言葉",
+    "desc": "「制限時間半分」で輪回に勝つ",
+    "cond": {
+      "kind": "rinne",
+      "key": "half",
+      "count": 1
+    }
+  },
+  {
+    "id": "rinne-type",
+    "group": "rinne",
+    "name": "指で読む",
+    "desc": "「ピンイン入力」で輪回に勝つ",
+    "cond": {
+      "kind": "rinne",
+      "key": "type",
+      "count": 1
+    }
+  },
+  {
+    "id": "rinne-wu-10",
+    "group": "rinne",
+    "name": "悟りの道",
+    "desc": "悟りを10ためる",
+    "cond": {
+      "kind": "rinne",
+      "key": "wu",
+      "count": 10
+    }
   }
 ]

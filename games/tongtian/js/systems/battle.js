@@ -157,7 +157,10 @@ export function createBattle(enemy, p) {
     log: enemy.ward ? [`${enemy.name}が現れた！`, `${enemy.ward.name}が言葉の力を打ち消している。${enemy.ward.hint}。`] : [`${enemy.name}が現れた！`],
     // ボスの段階（phases があるときだけ）。eaten：饕餮の腹の中の語
     stage: -1, baseQuestion: enemy.question, timeMult: 1, stageAtk: 0, eaten: [], volleyLeft: 0,
+    // 輪回（systems/rinne.js）：timeScale＝答える時間の倍率、questionOverride＝出題の種類を固定（聞き取りだけ）
+    timeScale: p.timeScale ?? 1, questionOverride: p.questionOverride ?? null,
   };
+  if (b.questionOverride) b.enemy.question = b.questionOverride;
   if (enemy.phases?.length) enterStage(b, 0);
   return b;
 }
@@ -176,7 +179,7 @@ export const currentStage = (b) => (b.stage >= 0 ? b.enemy.phases[b.stage] : nul
 function enterStage(b, i) {
   const ph = b.enemy.phases[i];
   b.stage = i;
-  b.enemy.question = ph.question ?? b.baseQuestion;
+  b.enemy.question = b.questionOverride ?? ph.question ?? b.baseQuestion;
   b.enemy.ward = ph.ward ?? null;
   b.wardUp = !!ph.ward;
   b.timeMult = ph.timeMult ?? 1;
@@ -189,7 +192,7 @@ function enterStage(b, i) {
 /** 答える時間（装備の硯で延び、ボスの段階で縮む）。kind：'attack' | 'defense' */
 export function answerLimit(b, kind = 'attack') {
   const base = kind === 'defense' ? DEFENSE_LIMIT_MS : TIME_LIMIT_MS;
-  return Math.round((base + (b.party.timeMs ?? 0)) * (b.timeMult ?? 1));
+  return Math.round((base + (b.party.timeMs ?? 0)) * (b.timeMult ?? 1) * (b.timeScale ?? 1));
 }
 
 /** 敵の攻撃力（段階の上乗せと、腹の中の語の数） */

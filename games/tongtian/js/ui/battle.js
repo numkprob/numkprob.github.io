@@ -1,7 +1,7 @@
 // ============================================================
 // 戦闘の画面（設計書 4.4）
 // 計算は systems/battle.js。ここは見せ方と、問題への答えを学習の記録に残すところ。
-// params：{ roomId }（探索の地図の上の敵の ID）
+// params：{ roomId }（探索の地図の上の敵の ID）、輪回のときは rinne: { round, mods }（systems/rinne.js）
 // ============================================================
 
 import { h, zh, toast, reducedMotion } from './dom.js';
@@ -19,7 +19,8 @@ import {
 } from '../systems/battle.js';
 import { objectOf, winBattle, defeat } from '../systems/explore.js';
 import { CHARACTERS, ELEMENT_OF, joinedCompanions } from '../systems/companions.js';
-import { questionView } from './quizview.js';
+import { questionView, typedQuestionView } from './quizview.js';
+import { RINNE_BOSS, isUnlocked, rinneEnemy, rinneBattleOpts, finishRinne, rinneOf, wuMult } from '../systems/rinne.js';
 import { playerLevel } from './base.js';
 import { companionSkills } from '../systems/training.js';
 import { addStat, maxStat } from '../systems/achievements.js';
@@ -46,7 +47,13 @@ export function battleScreen(game, params = {}) {
     skills: companionSkills(s, data, id), // 修行場の試練・装備で強くなった技
   }));
   const gear = equipStats(s, data.equipment);
-  const b = createBattle(enemyData, {
+  // 輪回：饕餮が輪ごとに強くなり、縛り（聞き取りだけ・時間半分・ピンイン入力）が付く
+  const rinne = params.rinne && room.enemy === RINNE_BOSS && isUnlocked(s) ? params.rinne : null;
+  const ropts = rinne ? rinneBattleOpts(rinne.round, rinne.mods) : null;
+  const foeData = rinne ? { ...rinneEnemy(enemyData, rinne.round), ja: `${enemyData.ja}・輪回 第${rinne.round}輪` } : enemyData;
+  const startedAt = Date.now();
+  const b = createBattle(foeData, {
+    timeScale: ropts?.timeScale, questionOverride: ropts?.question ?? null,
     lv, maxHp, hp: s.explore.hp ?? maxHp, companions, tea: s.inventory.items.tea ?? 0,
     atkBonus: gear.atk, timeMs: gear.timeMs, guard: gear.guard, element: gear.element,
     hints: gear.hints, comboStart: gear.comboStart, critStage: gear.critStage ?? undefined,
@@ -269,13 +276,17 @@ export function battleScreen(game, params = {}) {
     const partyBefore = b.party.hp;
     // 敵の攻撃：構える（答えるまで）
     foeArt.classList.toggle('is-windup', kind === 'defense' && motion);
-    frame(questionView(q, item, {
+    // ピンイン入力（輪回の縛り）：読みのある項目は、打って答える。記録は「読み」に入れる
+    const typed = !!(ropts?.typing && item.pinyinNum && item.kind !== 'grammar');
+    const recSkill = typed && s.srs[item.id]?.reading ? 'reading' : skill;
+    const view = typed ? (o) => typedQuestionView(item, o) : (o) => questionView(q, item, o);
+    frame(view({
       header: h('p', { class: `bq__label bq__label--${kind}` }, LABEL[kind] + step),
       timeLimit: answerLimit(b, kind === 'defense' ? 'defense' : 'attack'),
       hint: b.hints > 0 ? { left: () => b.hints, use: () => useHint(b) } : null,
       showPinyin: s.settings.showPinyin,
       onAnswer: (correct, ms) => {
-        const stage = answerPractice(s, item.id, skill, correct, ms, Date.now());
+        const stage = answerPractice(s, item.id, recSkill, correct, ms, Date.now());
         result = kind === 'defense' ? resolveDefense(b, { correct }) : resolveAnswer(b, { correct, ms, stage });
         // 実績の記録：連撃ゲージの最高と、決めた合体技
         maxStat(s, 'bestCombo', b.combo);
@@ -344,12 +355,16 @@ export function battleScreen(game, params = {}) {
     sfx('win');
     const reward = rewardOf(enemyData);
     const { firstTime } = winBattle(s, room, reward);
+    const rin = rinne ? finishRinne(s, { round: rinne.round, mods: rinne.mods, ms: Date.now() - startedAt }) : null;
     save();
+    const secs = Math.round((Date.now() - startedAt) / 1000);
     const mats = Object.entries(reward.materials).map(([id, n]) => `${data.itemDefs.materials[id]?.name ?? id} ×${n}`);
     frame(h('div', { class: 'card-panel result' },
       h('p', { class: 'result__big' }, '勝利！'),
       h('p', {}, `铜钱 +${reward.coins}${mats.length ? `・${mats.join('・')}` : ''}`),
-      firstTime && h('p', {}, 'この先へ進めるようになった。'),
+      !rinne && firstTime && h('p', {}, 'この先へ進めるようになった。'),
+      rin && h('p', { class: 'result__rinne' }, `輪回 第${rinne.round}輪を越えた！ 悟り +${rin.wu}（合計 ${rinneOf(s).wu}・修行場の放置収益 ×${wuMult(s).toFixed(1)}）`),
+      rin && h('p', {}, `かかった時間 ${Math.floor(secs / 60)}分${secs % 60}秒${rin.best ? '（この輪の最速）' : ''}`),
       h('p', { class: 'result__note' }, '戦闘で答えた問題は、復習の記録にも残ります。'),
       h('div', { class: 'form__actions' },
         h('button', { class: 'btn btn--primary', onclick: () => game.go('explore') }, '探索へ戻る')),

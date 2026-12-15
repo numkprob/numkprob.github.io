@@ -9,6 +9,7 @@ import { accrue, newIdle, collect, stashOf } from './idle.js';
 import { masteredCrops } from './toneFarm.js';
 import { masteredGlyphs, forgeOf, POZI_BONUS } from './glyphForge.js';
 import { equipStats } from './equipment.js';
+import { wuMult } from './rinne.js';
 
 /**
  * 修行場の一覧。owner：その修行場の仲間。starter：初めて開いたときにもらう素材。
@@ -60,7 +61,7 @@ export const masteredCount = (state, data, id) => counters[id](state, data);
 /** 1時間あたりの生産量（習熟した数 × 1つあたりの量 × 倍率） */
 export function ratesOf(state, data, id) {
   const n = masteredCount(state, data, id);
-  const mult = placeState(state, id).idleMult ?? 1;
+  const mult = (placeState(state, id).idleMult ?? 1) * wuMult(state); // 試練の加護と、輪回の悟り
   const r = PLACES[id].rate;
   return {
     count: n,
