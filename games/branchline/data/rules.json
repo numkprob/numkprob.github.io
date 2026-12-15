@@ -198,6 +198,55 @@
       "suggest": { "research": ["what", "how", "data", "results"], "dev": ["what", "how", "license"] }
     },
     {
+      "id": "canonical", "ch": "ch6", "title": "正本の置き場所",
+      "question": "プロジェクトの正本（正しい置き場所）をどこにする？",
+      "options": [
+        { "id": "hub-private", "text": "本社（GitHub）の非公開リポジトリを正本にし、計算機と PC はそこから clone した写しにする" },
+        { "id": "compute", "text": "計算している計算機の写しを正本にし、本社は控え（毎日 push する）にする" },
+        { "id": "pc", "text": "PC の写しを正本にし、本社は控えにする" }
+      ],
+      "suggest": { "research": "hub-private", "dev": "hub-private" }
+    },
+    {
+      "id": "machine-roles", "ch": "ch6", "title": "計算機ごとの役割", "multi": true,
+      "question": "それぞれの計算機で何をする？（いくつでも）",
+      "options": [
+        { "id": "lab-compute", "text": "研究室の計算機：計算（学習・シミュレーション）。計算のコードの変更もここでコミットする" },
+        { "id": "pc-write", "text": "PC：執筆・図・確認・作品づくり" },
+        { "id": "hub-store", "text": "GitHub：保管と共有。ここで直接は編集しない" },
+        { "id": "drive-docs", "text": "クラウドドライブ：Git に入れない資料（論文の PDF・発表資料）だけを置く" }
+      ],
+      "suggest": { "research": ["lab-compute", "pc-write", "hub-store", "drive-docs"], "dev": ["pc-write", "hub-store"] }
+    },
+    {
+      "id": "folder-layout", "ch": "ch6", "title": "置き場所の決まり",
+      "question": "フォルダの形をどうそろえる？",
+      "options": [
+        { "id": "same-paths", "text": "全部の計算機で同じ形にする（作品は ~/dev/名前、研究は ~/research/テーマ）" },
+        { "id": "per-machine", "text": "計算機ごとに決め、どこに何があるかを README に書く" }
+      ],
+      "suggest": { "research": "same-paths", "dev": "same-paths" }
+    },
+    {
+      "id": "login", "ch": "ch6", "title": "ログインの方式",
+      "question": "GitHub（本社）にどうやって入る？",
+      "options": [
+        { "id": "https", "text": "全部 HTTPS にそろえる（PC は資格情報の管理か gh、計算機は gh auth login と gh auth setup-git）" },
+        { "id": "ssh", "text": "全部 SSH にそろえる（計算機ごとに鍵を作り、どの計算機の鍵か分かる名前で GitHub に登録する）" }
+      ],
+      "suggest": { "research": "https", "dev": "https" }
+    },
+    {
+      "id": "checkup", "ch": "ch6", "title": "点検の習慣",
+      "question": "路線網をいつ点検する？",
+      "options": [
+        { "id": "monthly", "text": "月に一度、道具で読み込み直して診断を見る" },
+        { "id": "before-big", "text": "大きな作業（締め切り・計算機の入れ替え）の前だけ" },
+        { "id": "anytime", "text": "気になったときだけ" }
+      ],
+      "suggest": { "research": "monthly", "dev": "monthly" }
+    },
+    {
       "id": "first-move", "ch": "incidents", "title": "困ったときの最初の一手", "multi": true,
       "question": "おかしなことになったら、まず何をする？（いくつでも）",
       "options": [

@@ -15,6 +15,7 @@ import { chapterScreen } from './ui/chapter.js';
 import { incidentsScreen, incidentScreen } from './ui/incidents.js';
 import { glossaryScreen } from './ui/glossary.js';
 import { rulebookScreen } from './ui/rulebook.js';
+import { netviewScreen } from './ui/netview.js';
 import { loadData } from './core/data.js';
 import { toast, h } from './ui/dom.js';
 
@@ -30,6 +31,7 @@ const SCREENS = {
   incident: { render: incidentScreen, label: '事故対応', needsSave: true, wide: true },
   glossary: { render: glossaryScreen, label: '用語カード', needsSave: true },
   rulebook: { render: rulebookScreen, label: '運用ルール帳', needsSave: true },
+  netmap: { render: netviewScreen, label: '自分の路線網', needsSave: true },
 };
 
 const app = document.getElementById('app');

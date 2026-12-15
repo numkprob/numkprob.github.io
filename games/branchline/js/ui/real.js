@@ -16,6 +16,8 @@ import {
   parseRepoRef, readRepo, API_JUDGES, apiErrorText,
 } from '../systems/hubapi.js';
 import { passReal, PLAYABLE } from '../systems/progress.js';
+import { ensureNet, judgeNetmap } from '../systems/netmap.js';
+import { netOptions } from './netview.js';
 
 const MARK = { ok: '✓', warn: '!', ng: '×' };
 
@@ -32,7 +34,7 @@ export function realScreen(game, ch, rec, { cleared = null } = {}) {
 
   function renderStatus() {
     status.replaceChildren(...(rec.real?.passed
-      ? [h('span', { class: 'badge badge--ok' }, '合格'), ` ${formatDateTime(rec.real.at)} に合格。駅の銘板を授与済み。もう一度貼って確かめることもできます。`]
+      ? [h('span', { class: 'badge badge--ok' }, '合格'), ` ${formatDateTime(rec.real.at)} に合格。駅の銘板を授与済み。${scene.check === 'netmap' ? 'もう一度判定することもできます。' : 'もう一度貼って確かめることもできます。'}`]
       : [h('span', { class: 'badge badge--wip' }, 'まだ'), ' 合格すると、指令室の路線図のこの章の駅に銘板が付きます。']));
   }
 
@@ -132,6 +134,36 @@ export function realScreen(game, ch, rec, { cleared = null } = {}) {
     );
   }
 
+  // ---------- 6章：自分の路線網で判定する（貼り付けのかわり） ----------
+  function netmapSection() {
+    const net = ensureNet(game.state);
+    const machines = Object.keys(net.latest);
+    const box = h('div', { class: 'real__result', 'aria-live': 'polite' });
+    return h('section', { class: 'group' },
+      h('h2', { class: 'group__title' }, '自分の路線網で判定する'),
+      h('p', { class: 'field__hint' }, rich(scene.privacy)),
+      h('p', { class: 'real__status' }, machines.length
+        ? `読み込んだ計算機：${machines.join('・')}（診断は「自分の路線網」で見られます）`
+        : 'まだ路線網を読み込んでいません。'),
+      h('div', { class: 'field__actions' },
+        h('button', { type: 'button', class: 'btn btn--ghost', onclick: () => game.go('netmap') }, '自分の路線網を開く'),
+        h('button', {
+          type: 'button', class: 'btn btn--primary',
+          onclick: () => {
+            const r = judgeNetmap(net, netOptions(game.state));
+            fill(box,
+              r.pass
+                ? h('p', { class: 'real__msg is-ok' }, h('strong', {}, '合格。'), ` 君の路線網が一歩整った。${ch.no}章「${ch.name}」の駅に銘板を授与する。`)
+                : h('p', { class: 'real__msg is-ng' }, h('strong', {}, 'まだ合格ではありません。'), ' 下の「×」を片付けてから、もう一度押してください。'),
+              renderItems(r),
+              r.pass && scene.after ? h('p', { class: 'real__after' }, rich(scene.after)) : null);
+            award(r);
+          },
+        }, '判定する')),
+      box,
+      status);
+  }
+
   renderStatus();
 
   return h('section', { class: 'screen real' },
@@ -162,7 +194,7 @@ export function realScreen(game, ch, rec, { cleared = null } = {}) {
         st.cmd ? copyable(st.cmd) : null))),
     ),
 
-    h('section', { class: 'group' },
+    scene.check === 'netmap' ? netmapSection() : h('section', { class: 'group' },
       h('h2', { class: 'group__title' }, '出力を貼る'),
       h('p', { class: 'field__hint' }, rich(scene.privacy)),
       area,
@@ -186,7 +218,7 @@ export function realScreen(game, ch, rec, { cleared = null } = {}) {
 }
 
 /** コマンドとコピーのボタン */
-function copyable(cmd) {
+export function copyable(cmd) {
   const code = h('code', { class: 'copy__code' }, cmd);
   return h('span', { class: 'copy' }, code,
     h('button', {

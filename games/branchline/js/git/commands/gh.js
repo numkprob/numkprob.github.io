@@ -13,6 +13,7 @@ import {
   closingRefs, pullCommits, mergePull,
 } from '../hub.js';
 import { parseArgs } from './common.js';
+import { push } from './remote.js';
 
 const REVIEW_WORD = { APPROVED: '承認（Approved）', CHANGES_REQUESTED: '直してほしい（Changes requested）', COMMENTED: 'コメント' };
 
@@ -52,7 +53,10 @@ export async function gh(ctx, args) {
 // gh repo create / view
 // ------------------------------------------------------------
 async function repoCmd(ctx, sub, args) {
-  const { opts, rest } = parseArgs(args, { public: 'flag', private: 'flag', d: 'value', description: 'value' });
+  const { opts, rest } = parseArgs(args, {
+    public: 'flag', private: 'flag', d: 'value', description: 'value',
+    s: 'value', source: 'value', r: 'value', remote: 'value', push: 'flag', 'default-branch': 'value',
+  });
   if (sub === 'create') {
     const name = rest[0];
     if (!name) throw new GitError('（模型）gh repo create のあとに名前を書いてください。例：gh repo create practice --public', 1);
@@ -60,10 +64,44 @@ async function repoCmd(ctx, sub, args) {
     const [owner, repoName] = name.includes('/') ? name.split('/') : [HUB_USER, name];
     if (!/^[A-Za-z0-9._-]{1,100}$/.test(repoName ?? '')) throw new GitError(`（模型）リポジトリの名前に使えるのは、英数字と . _ - だけです：${name}`, 1);
     if (owner.toLowerCase() !== HUB_USER) throw new GitError(`GraphQL: ${HUB_USER} cannot create a repository for ${owner}. (createRepository)`, 1);
+    const source = opts.s ?? opts.source;
+    const remoteName = opts.r ?? opts.remote ?? 'origin';
+    let repo = null;
+    if (source !== undefined) {
+      // 今あるリポジトリから作る（--source .）。手元に origin を登録し、--push なら届ける
+      if (source !== '.') throw new GitError('（模型）--source には . （今いるリポジトリ）だけが使えます。', 1);
+      repo = ctx.repo;
+      if (!repo) throw new GitError(`current directory is not a git repository. Run \`git -C "." init\` to initialize it`, 1);
+      if (repo.config[`remote.${remoteName}.url`]) throw new GitError(`Unable to add remote "${remoteName}"`, 1);
+    } else if (opts.push) {
+      throw new GitError('`--push` enabled but no `--source` specified', 1);
+    }
     const h = createHubRepo(ctx.sb, repoName, { visibility: opts.private ? 'private' : 'public' });
     if (!h) throw new GitError(`GraphQL: Name already exists on this account (createRepository)`, 1);
     ctx.out(`${c.green('✓')} Created repository ${HUB_USER}/${repoName} on GitHub`);
     ctx.out(`  ${hubUrl(h)}`);
+    if (repo) {
+      repo.config[`remote.${remoteName}.url`] = `${hubUrl(h)}.git`;
+      repo.config[`remote.${remoteName}.fetch`] = `+refs/heads/*:refs/remotes/${remoteName}/*`;
+      ctx.out(`${c.green('✓')} Added remote ${hubUrl(h)}.git`);
+      if (opts.push) {
+        const branch = currentBranch(repo);
+        if (!branch) throw new GitError('（模型）札に乗ってから --push してください（git switch main）。', 1);
+        const code = await push(ctx, ['-u', remoteName, branch]);
+        if (code !== 0) return code;
+        ctx.out(`${c.green('✓')} Pushed commits to ${hubUrl(h)}.git`);
+      }
+    }
+    return 0;
+  }
+  if (sub === 'edit') {
+    // GitHub の画面の Settings → Default branch
+    const h = currentHub(ctx);
+    const def = opts['default-branch'];
+    if (!def) throw new GitError('（模型）gh repo edit は --default-branch 札の名前 だけが使えます（Settings → Default branch）。', 1);
+    if (!hubBranch(h, def)) throw new GitError(`GraphQL: Could not set default branch: ${def} does not exist. Push it first (git push -u origin ${def}).`, 1);
+    h.repo.head = `ref: refs/heads/${def}`;
+    ctx.out(`${c.green('✓')} Edited repository ${h.owner}/${h.name}（既定のブランチ：${def}）`);
     return 0;
   }
   if (sub === 'view' || !sub) {
@@ -285,6 +323,8 @@ function helpLines() {
     '模型では、GitHub の画面のボタンの代わりに使います。',
     '',
     '  gh repo create 名前 --public       本社に新しい路線網を作る（New repository）',
+    '  gh repo create 名前 --private --source . --push   今のリポジトリから本社を作って届ける',
+    '  gh repo edit --default-branch main 本社の既定のブランチを変える（Settings → Default branch）',
     '  gh repo view                       本社の様子',
     '  gh issue create --title "…" --body "…"   Issue（困りごと・やること）を出す',
     '  gh issue list / view 番号 / close 番号',

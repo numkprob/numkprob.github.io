@@ -1,0 +1,28 @@
+{
+ "tool": "git-map", "format": 1, "machine": "lab", "kind": "server", "os": "linux",
+ "scannedAt": "2026-12-14T11:00:00", "roots": ["~"], "git": "2.43.5",
+ "options": { "depth": 4, "bigMB": 5, "fast": false },
+ "config": { "nameSet": true, "emailSet": true, "emailIsNoreply": false, "defaultBranch": null, "defaultBranchFrom": null,
+   "editor": null, "autocrlf": null, "credentialHelper": "gh", "pullRebase": null },
+ "ssh": { "hosts": [{ "alias": "github-notes", "hostName": "github.com", "keyFile": "id_ed25519_notes", "github": true }], "keyFiles": ["id_ed25519", "id_ed25519_notes"] },
+ "repos": [
+  { "path": "~/lab-notes", "name": "lab-notes", "branch": "main", "detached": false,
+    "branches": [{ "name": "main", "upstream": "origin/main", "ahead": 1, "behind": 0, "gone": false, "unpushed": 1 }],
+    "branchCount": 1, "remotes": [{ "name": "origin", "url": "git@github-notes:trainee/lab-notes.git", "host": "github.com", "repo": "trainee/lab-notes", "protocol": "ssh", "alias": "github-notes" }],
+    "remoteDefault": "main", "ahead": 1, "behind": 0, "dirty": 0, "untrackedFiles": 0, "stashes": 0, "commits": 121,
+    "lastCommit": "2026-12-14", "lastFetch": "2026-12-14", "gitSizeMB": 3.3, "bigFiles": [], "bigFileCount": 0,
+    "riskyFiles": [], "riskyFileCount": 0, "historyScanned": true,
+    "authorEmails": { "noreply": 121, "placeholder": 0, "other": 0, "otherKinds": 0 }, "authoredByMe": 121, "localEmail": { "isNoreply": true }, "nestedIn": null },
+  { "path": "~/research/thesis-analysis/external/shared-lib", "name": "shared-lib", "branch": null, "detached": true, "detachedAt": "1a2b3c4",
+    "branches": [{ "name": "master", "upstream": "origin/master", "ahead": 0, "behind": 0, "gone": false, "unpushed": 0 }],
+    "branchCount": 1, "remotes": [{ "name": "origin", "url": "https://github.com/someone-else/shared-lib.git", "host": "github.com", "repo": "someone-else/shared-lib", "protocol": "https" }],
+    "remoteDefault": "master", "ahead": 0, "behind": 0, "dirty": 4, "untrackedFiles": 0, "stashes": 0, "commits": 900,
+    "lastCommit": "2025-03-01", "lastFetch": "2026-01-10", "gitSizeMB": 80.0, "bigFiles": [], "bigFileCount": 0,
+    "riskyFiles": [], "riskyFileCount": 0, "historyScanned": false, "authorEmails": null, "localEmail": null, "nestedIn": null }
+ ],
+ "untracked": [
+  { "path": "~/research/thesis-analysis", "name": "thesis-analysis", "files": 20000, "filesCapped": true, "sizeMB": 5200.0, "codeFiles": true, "containsRepos": 1, "modified": "2026-12-13" },
+  { "path": "~/research/lecture-notes", "name": "lecture-notes", "files": 30, "filesCapped": false, "sizeMB": 700.0, "codeFiles": false, "containsRepos": 0, "modified": "2026-11-01" }
+ ],
+ "brokenGit": [{ "path": "~", "reason": "empty" }]
+}

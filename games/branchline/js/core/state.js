@@ -24,8 +24,10 @@ export function createNewSave(now = Date.now()) {
     incidents: {},
     // 用語カードの間隔反復の記録（段階2）。{ 用語ID: { meaning: { stage, due, hist }, command: {…} } }
     glossary: {},
-    // 自分の路線網（段階4から）。start：最初に読み込んだもの（終章で比べる）、latest：最後に読み込んだもの
-    netmap: { start: null, latest: null },
+    // 自分の路線網（段階4）。形は js/systems/netmap.js の ensureNet
+    // start：{ 計算機: 最初に読み込んだもの（出発点。終章で比べる） }、latest：{ 計算機: 最後に読み込んだもの }
+    // owner：自分の GitHub の名前、ignore：対象外にしたもの、plan：正本、roles：計算機ごとの役割
+    netmap: { start: {}, latest: {}, owner: null, ignore: {}, plan: {}, roles: {} },
     // 運用ルール帳（段階2）。研究用と個人開発用の2冊。{ 項目ID: { choice, note } }
     rulebook: { research: {}, dev: {} },
     // 練習場（段階1）：画面の中の PC の中身（ファイル・リポジトリ・打ったコマンド）。まだ入っていなければ null

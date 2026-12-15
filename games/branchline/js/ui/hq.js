@@ -1,7 +1,7 @@
 // ============================================================
 // 指令室（拠点。設計書 4.1・4.9）
 // 章の路線図（クリアした駅に明かり、実地ミッションに合格した駅に銘板）と、メニュー
-// 段階3では、章（0〜5章）・練習場・事故対応・用語カード・運用ルール帳・設定が開く。
+// 段階4では、章（0〜6章）・練習場・事故対応・用語カード・自分の路線網・運用ルール帳・設定が開く。
 // ============================================================
 
 import { h, s, formatDateTime } from './dom.js';
@@ -11,6 +11,8 @@ import { CHAPTERS, MENU } from '../core/catalog.js';
 import { DATA } from '../core/data.js';
 import { chapterStatus, summary, PLAYABLE } from '../systems/progress.js';
 import { countDue } from '../../../_shared/srs.js';
+import { diagnose } from '../systems/netmap.js';
+import { netOptions } from './netview.js';
 
 export function hqScreen(game) {
   const p = game.state.player;
@@ -55,7 +57,8 @@ function greeting(state) {
   const parts = [`おかえり。${sum.chapters}章ぶんの線路が開業した。`];
   if (sum.plaques < sum.chapters) parts.push('実地ミッションがまだの章がある。自分の PC でもやってこそ本物だ。');
   if (due) parts.push(`用語カードの復習が ${due} 枚たまっている。`);
-  if (sum.chapters >= 6) parts.push('6章から先は、君自身の路線網を読み込む工事の最中だ。事故対応で腕を磨いておけ。');
+  if (sum.chapters >= 6 && !Object.keys(state.netmap?.latest ?? {}).length) parts.push('「自分の路線網」で、君の PC と研究室の計算機を読み込んでみろ。');
+  if (sum.chapters >= PLAYABLE.length) parts.push(`${PLAYABLE.length}章から先は工事中だ。事故対応で腕を磨いておけ。`);
   return parts.join('');
 }
 
@@ -108,6 +111,13 @@ function menuNote(state, id) {
   if (id === 'glossary') {
     const due = countDue(state.glossary, Date.now());
     return due ? `今日の復習 ${due} 枚` : null;
+  }
+  if (id === 'netmap') {
+    const net = state.netmap?.latest ?? {};
+    const n = Object.keys(net).length;
+    if (!n) return null;
+    const diags = diagnose(Object.values(net), netOptions(state)).filter((d) => d.level !== 'info').length;
+    return `${n} 台・診断 ${diags}`;
   }
   if (id === 'incidents') {
     const n = DATA.incidents.incidents.filter((i) => state.incidents[i.id]?.cleared).length;

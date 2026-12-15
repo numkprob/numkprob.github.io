@@ -29,7 +29,7 @@ test('新しいセーブは版1で、Branch Line の印（game）と初期の設
   assert.equal(s.version, SAVE_VERSION);
   assert.equal(s.game, 'branchline');
   assert.deepEqual(s.settings, { sound: { se: 0.5 }, motion: 'auto' });
-  assert.deepEqual(s.netmap, { start: null, latest: null });
+  assert.deepEqual(s.netmap, { start: {}, latest: {}, owner: null, ignore: {}, plan: {}, roles: {} });
   assert.equal(s.player.visits, 0);
 });
 

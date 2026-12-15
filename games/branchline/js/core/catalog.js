@@ -1,6 +1,6 @@
 // ============================================================
 // 指令室に並べるもの（設計書 3章・4.1）
-// 章の中身は data/chapters/ に置く（段階3で 0〜5章）。
+// 章の中身は data/chapters/ に置く（段階4で 0〜6章）。
 // ============================================================
 
 /** 章（路線の駅として指令室の路線図に並べる） */
@@ -56,7 +56,7 @@ export const MENU = [
     ],
   },
   {
-    id: 'netmap', name: '自分の路線網', en: 'Network', color: 'remote', shape: 'diamond', stage: 4,
+    id: 'netmap', name: '自分の路線網', en: 'Network', color: 'remote', shape: 'diamond', stage: 4, ready: true,
     desc: '自分の PC・研究室の計算機・GitHub にあるリポジトリを1枚の路線網にして、問題を診断する。',
     plans: [
       '読み取りの道具（tools/git-map.py）の出力を読み込む。読むだけで、何も書き換えない',

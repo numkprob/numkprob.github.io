@@ -19,7 +19,7 @@ import {
   makeIgnore, subject, branchNames, remoteUrl, upstreamOf, remoteNames,
 } from '../git/repo.js';
 import {
-  applyHubStep, hubFor, hubBranch, parseHubUrl,
+  applyHubStep, hubFor, hubBranch, hubDefault, parseHubUrl,
 } from '../git/hub.js';
 
 // ------------------------------------------------------------
@@ -281,6 +281,16 @@ const CHECKS = {
     const a = parseHubUrl(url);
     const b = parseHubUrl(g.url);
     return !!a && !!b && a.key === b.key;
+  },
+  // 本社の URL の書き方（re に合う。HTTPS か SSH かを見る。6章）
+  remoteUrl: ({ repo }, g) => {
+    const url = repo ? remoteUrl(repo, g.name ?? 'origin') : null;
+    return !!url && new RegExp(g.re).test(url);
+  },
+  // 本社の既定のブランチ（GitHub の Settings → Default branch。6章）
+  hubDefault: (env, g) => {
+    const h = env.hub(g);
+    return !!h && hubDefault(h) === g.name;
   },
   // 本社に路線網がある（gh repo create したか）
   hubRepo: ({ sb }, g) => !!sb.hub?.[g.hub.toLowerCase()],

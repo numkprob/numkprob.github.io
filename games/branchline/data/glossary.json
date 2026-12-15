@@ -60,6 +60,18 @@
     { "id": "fetch-prune", "ch": "ch5", "term": "git fetch --prune", "meaning": "リモートで消えたブランチの、手元の追跡ブランチ（写し）を掃除する", "rail": "消えた札の写しを片付ける", "cmd": "git fetch --prune", "task": "GitHub で消したブランチの origin/… が、手元の一覧に残っている" },
     { "id": "protected-branch", "ch": "ch5", "term": "保護されたブランチ", "meaning": "直接の push を断り、プルリクエストや承認を必須にする、リモートのブランチの決まり", "rail": "保護された本線" },
     { "id": "readme", "ch": "ch5", "term": "README", "meaning": "リポジトリの一番上の説明書。何か・動かし方・データの置き場所などを書く", "rail": "路線網の案内板" },
-    { "id": "gh-cli", "ch": "ch5", "term": "gh（GitHub CLI）", "meaning": "GitHub の公式のコマンド。Issue やプルリクエストを、ターミナルから扱える", "rail": "本社の窓口をターミナルから" }
+    { "id": "gh-cli", "ch": "ch5", "term": "gh（GitHub CLI）", "meaning": "GitHub の公式のコマンド。Issue やプルリクエストを、ターミナルから扱える", "rail": "本社の窓口をターミナルから" },
+    { "id": "canonical", "ch": "ch6", "term": "正本", "meaning": "プロジェクトの「正しい置き場所」。ほかの置き場所は、本社から clone した写しにする", "rail": "路線の本籍地" },
+    { "id": "machine-role", "ch": "ch6", "term": "計算機ごとの役割", "meaning": "計算は研究室の計算機、執筆と確認は PC、保管と共有は GitHub、のように計算機ごとに決めた仕事", "rail": "街ごとの持ち場" },
+    { "id": "git-map", "ch": "ch6", "term": "git-map.py（路線網の読み取り）", "meaning": "指定したフォルダの下のリポジトリの様子を JSON に書き出す道具。読むだけで何も書き換えない", "rail": "路線網の測量", "cmd": "python git-map.py ~/research ~/dev --name pc", "task": "PC にあるリポジトリの様子をまとめて書き出したい" },
+    { "id": "borrowed-repo", "ch": "ch6", "term": "借りた路線", "meaning": "ほかの人が公開したリポジトリの写し。手直しは差分ファイル（patch）にして自分のリポジトリに残す", "rail": "よその会社の路線の写し" },
+    { "id": "config-align", "ch": "ch6", "term": "設定をそろえる", "meaning": "名前・公開用メール・既定のブランチ名・エディタを、全部の計算機で同じ値にする", "rail": "全部の街で同じ社員証", "cmd": "git config --global init.defaultBranch main", "task": "これから作るリポジトリの本線を main にしたい" },
+    { "id": "branch-rename", "ch": "ch6", "term": "git branch -m", "meaning": "札（ブランチ）の名前を変える。駅（コミット）は変わらない", "rail": "路線名の札の掛け替え", "cmd": "git branch -m master main", "task": "手元の本線 master の名前を main に変えたい" },
+    { "id": "hub-default-branch", "ch": "ch6", "term": "既定のブランチ（Default branch）", "meaning": "本社（GitHub）で最初に見せ、clone したときに乗る札。Settings → Default branch で変える", "rail": "本社の看板路線" },
+    { "id": "gh-repo-source", "ch": "ch6", "term": "gh repo create --source . --push", "meaning": "今のリポジトリから本社を作り、origin を登録して push まで一度にやる", "rail": "支社から本社を開く", "cmd": "gh repo create 名前 --private --source . --push", "task": "今のリポジトリから、非公開の本社を作って届けたい" },
+    { "id": "rm-cached", "ch": "ch6", "term": "git rm --cached", "meaning": "ファイルは作業フォルダに残したまま、Git の管理から外す", "rail": "車両は車庫に残し、時刻表から外す", "cmd": "git rm --cached data/big.csv", "task": "ファイルは残したまま、Git の管理から外したい" },
+    { "id": "remote-set-url", "ch": "ch6", "term": "git remote set-url", "meaning": "本社の URL を書き換える（HTTPS と SSH の付け替えなど）。中の駅は変わらない", "rail": "本社への道の付け替え", "cmd": "git remote set-url origin https://github.com/ユーザー名/名前.git", "task": "本社の URL を HTTPS の形に付け替えたい" },
+    { "id": "ssh-key", "ch": "ch6", "term": "SSH の鍵", "meaning": "計算機ごとに作る秘密鍵と公開鍵（.pub）の組。GitHub に登録するのは .pub だけ。秘密鍵は誰にも見せない", "rail": "街ごとの通行証" },
+    { "id": "sync-daily", "ch": "ch6", "term": "毎日の同期の型", "meaning": "始める前に pull、区切りでコミット、終えるときに push。二つの計算機で同じリポジトリを触る日は特に守る", "rail": "始発前の点呼と終電後の報告" }
   ]
 }

@@ -1,6 +1,6 @@
 # Branch Line（分岐線）設計書 — Git と GitHub を学ぶ路線図のゲーム
 
-版：v0.5（2026-12-14）
+版：v0.6（2026-12-15）
 状態：全体構想。章ごとの細かい問題は、その章を実装するときにこの文書へ書き足す。
 
 ---
@@ -82,7 +82,7 @@
 | 3 | 分岐と合流 | branch・switch・merge（早送り・3方向）・コンフリクトの解き方・ブランチの消し方 | 練習場で衝突を起こして解く |
 | 4 | 本社へ | GitHub、remote・clone・push・fetch・pull、追跡ブランチ、HTTPS と SSH、認証（ログインの仕組み） | 練習用リポジトリを GitHub に上げ、別のフォルダに clone して往復させる |
 | 5 | 申請書の作法 | Issue・プルリクエスト・レビュー・GitHub Flow・保護されたブランチ・README の書き方 | 練習場で Issue → ブランチ → プルリクエスト → マージ |
-| 6 | 自分の路線網 | **環境づくり**（5章）：置き場所の設計、計算機ごとの役割、SSH の鍵と設定、複数の計算機の同期、診断と直し方 | 道具で自分の路線網を読み込み、診断を一つずつ直す |
+| 6 | 自分の路線網 | **環境づくり**（5章）：置き場所の設計、計算機ごとの役割、設定とログイン方式をそろえる、複数の計算機の同期、診断と直し方（段階4で確定） | 道具で自分の路線網を読み込み、診断を一つ直して読み込み直す |
 | 7 | 研究所の依頼 | 研究での運用：作業前に pull・終わったら push、大きなデータを入れない、結果にハッシュとタグを付けて再現できるようにする、実験をブランチで分ける、計算機と PC の同期 | 研究のリポジトリについて、運用ルールを決め、ゲームの手順書を見ながら自分で整える |
 | 8 | 工房の依頼 | stash・cherry-pick・rebase・bisect・worktree、GitHub Actions（自動テスト）、GitHub Pages、Releases、鍵やパスワードを上げてしまったときの対処 | 自分の作品のリポジトリで、テストが自動で走るようにする |
 | 9 | 台帳を開ける | `.git` の中身（blob・tree・commit・refs・HEAD）、ハッシュの作り方 | 自分のリポジトリの中身を `git cat-file` で読み、ゲームの模型と見比べる |
@@ -128,6 +128,7 @@
 - **段階2で足したこと**：revert（`--no-edit`・`-n`・`--abort` など）。合流の駅を revert するとき（`-m` が要る）と、revert が衝突するときは、模型では扱わず「何も変えていません」と答える。
 - **段階3で足したこと**：本社（GitHub の模型）。`remote`（add・-v・remove・rename・get-url・set-url・show・prune）・`clone`・`fetch`（--prune・--all）・`pull`（早送り・`--no-rebase` の合流・`--ff-only`。分かれていて合わせ方が決まっていなければ本物と同じく止まる。`--rebase` は段階5）・`push`（-u・-d・--force・--force-with-lease・`src:dst`。fetch first と non-fast-forward の拒否、上流がないときの fatal、保護された札への GH006）。追跡ブランチ（origin/main・origin/HEAD）と上流を、status・`status -sb`・`branch -vv`・`branch -a/-r`・log の札に出す。`switch 札` で本社の札から手元の札を作る（DWIM）。
 - **GitHub の画面の操作は gh コマンドで表す**（段階3で作者が決定）：`gh repo create`・`gh issue create/list/view/close`・`gh pr create/list/view/review/merge/close`。説明には本物の画面のボタンの名前（New repository・Compare & pull request・Merge pull request・Delete branch など）を並べて書く。マージは `--merge`（合流駅「Merge pull request #N from …」）と `--squash`（「題名 (#N)」）。Issue と申請書は本物と同じ通し番号で、説明の `Closes #N` でマージ時に Issue が閉じる。自分の申請書は承認できない（本物と同じ）。同僚・指令長のレビューや、本社の画面での直接の編集は、場面の準備（`{ "hub": … }` の手順）で起こす。
+- **段階4で足したこと**（6章のため）：`gh repo create 名前 --private --source . --push`（今のリポジトリから本社を作り、origin を登録して push -u まで）、`gh repo edit --default-branch 札`（GitHub の Settings → Default branch。本社は既定のブランチを消させないので、先に切り替える）。目標の種類に `remoteUrl`（URL の書き方。HTTPS か SSH か）と `hubDefault`（本社の既定のブランチ）を足した。
 - 本社は URL（`https://github.com/trainee/名前.git`・`git@github.com:…`）で見分け、HTTPS と SSH は同じ本社とみなす。github.com 以外は「Could not resolve host」。作業台の右に本社の路線図と Issue・申請書の一覧を出し、手元との差（進んでいる・遅れている）を1行で示す。
 
 ### 4.4 実地ミッションの判定
@@ -138,6 +139,7 @@
 - **貼り付けの扱い**（段階2で決定）：貼った文字はセーブしない。判定の結果と、そこから分かった事実（例：メールが公開用か、既定のブランチ名、合流駅の数）だけを残す。名前やメールアドレスそのものは残さない。鍵らしい文字列があれば判定せずに止め、欄を空にする（4.8）。
 - 4〜5章の判定（段階3）：4章＝`git remote -v` と `git log --oneline -5` を続けて貼る（origin が github.com を指す・別のフォルダで建てた「支社2から」の駅が届いている。残すのは HTTPS か SSH かだけで、ユーザー名と URL は残さない）、5章＝`git log --oneline --graph -5`（「Merge pull request #N」か「… (#N)」の駅が手元の main にある）。
 - **公開 API の判定**（段階3で作者が決定：練習用リポジトリ branchline-practice は公開にする）：貼り付けのかわりに「ユーザー名/branchline-practice」か URL を入れて押すと、GitHub の公開 API を読む。4章＝リポジトリの情報と既定のブランチのコミット（公開・既定のブランチ名・「支社2から」の駅）、5章＝閉じた申請書と Issue（マージした申請書・閉じた Issue・`Closes` で結ばれているか）。1回の判定で2回読む。押したときだけ読み、鍵は送らず（`credentials: 'omit'`）、同じものは1分間覚えて読み直さない。見つからない（名前違いか非公開）・上限（あと何分）・つながらない を言い分け、残りの回数を見せる。入れた名前は保存しない。貼り付けと公開 API のどちらで合格してもよい。
+- 6章の判定（段階4）：貼り付けのかわりに、自分の路線網（4.6）で判定する。読み込んだ計算機が1台以上あり、出発点のあとに読み込み直した計算機で、出発点より減った診断が1つ以上ある（または「先に直す」「直すとよい」が0）と合格。2台目がないときは「直すとよい」として勧める。残すのは計算機の数と診断の数だけ。
 - 0〜3章の判定：0章＝`git config --global --list`（名前・メール・既定のブランチ名。メールが公開用でない、既定のブランチ名が main でないときは、合格にしたうえで直し方を見せる）、1章＝`git log --oneline`（駅が5つ以上）、2章＝`git reflog`（reset で離れた駅に、あとで戻っている）、3章＝`git log --oneline --graph --all`（合流駅がある）。
 
 ### 4.5 事故対応
@@ -152,7 +154,18 @@
   - 指定したフォルダの下にあるリポジトリを探し、それぞれについて次を JSON で出す：置き場所、今のブランチ、ブランチの一覧、リモートの URL（認証情報は消す）、本社より進んでいる／遅れている数、まだコミットしていない変更の数、最後のコミットの日付、`.git` の大きさ、大きいファイル、作者のメールが公開用か（メールそのものは出さず「公開用／それ以外」だけ）。
   - 計算機の設定：`git config` の要点、SSH の設定のホスト名と鍵のファイル名（**鍵の中身は読まない**）、ログインの方式（HTTPS・SSH）。
   - 読むだけで、何も書き換えない。
-- **路線網の画面**：計算機ごとに「街」（PC・研究室の計算機・GitHub 本社）を並べ、リポジトリを路線として描く。同じリポジトリの写しどうしを線で結び、進み・遅れを表示する。
+  - **段階4で決めた作り**：`python git-map.py 探すフォルダ… --name 呼び名`（既定の書き出し先は `git-map-呼び名.json`。`--out -` で画面に出す）。Python 3.6 以上の標準ライブラリだけ。
+    - 書き換えないために：`git status` などは `GIT_OPTIONAL_LOCKS=0` で呼ぶ（索引を書き直さない）。`fetch` もしない。進み・遅れは「最後に fetch した時点」の本社との比べで、`FETCH_HEAD` の日付（lastFetch）を添える。`safe.directory` は上書きしない（持ち主が違うリポジトリは「読めなかった」とだけ出す）。
+    - 出すもの：リポジトリごとに、置き場所（`~/…`）・今の札（札なしなら detached）・札ごとの上流と進み・遅れ・本社のどの札からもたどれない駅の数（unpushed）・リモート（ユーザー名とパスワードを消した URL、本当のホスト。`~/.ssh/config` のホストの別名は HostName に読み替える）・未コミットの変更と新しいファイルの数・stash の数・駅の数・最後の駅と fetch の日付・`.git` の大きさ・大きいファイル（既定 5 MB 以上、履歴も）・入れるべきでないもの（名前で見る：鍵・モデル・データ・文書・圧縮）・作者のメールの種類の数（公開用・仮・それ以外）・このリポジトリだけのメールの上書きが公開用か・入れ子。計算機ごとに、`git config` の要点（名前とメールは「ある・公開用か」だけ）、SSH のホストの別名・HostName・鍵のファイル名（鍵の中身は開かない）、Git のないフォルダ、中身のない `.git`。
+    - Git のないフォルダ：探したフォルダの直下を見る。中にリポジトリがあり、直下にコードがない入れ物なら、一段下を見る。コードがあるか（一段下まで）・ファイルの数（2万個で数えるのをやめる）・大きさを添える。
+    - `.git` が 1.5 GB より大きいとき、または `--fast` のときは、履歴の中を調べない（ログインノードでも軽く済むように）。
+    - 出力に鍵らしい文字列があれば、その部分を消して出す。
+- **路線網の画面**（`ui/netview.js`、段階4）：真ん中に本社（GitHub）、両側に計算機の「街」（1台目は左、2台目は右、3台目からは下へ）。リポジトリを駅として並べ、本社の同じリポジトリへ線を引く（同じ＝緑、届けていない駅＝黄と ↑、遅れ＝青の破線と ↓、両方＝赤）。名前が同じなのに本社でつながっていない写しは赤い点線と「？」。Git なしのフォルダは点線の四角。駅を押すと、その診断だけを一覧に出す。
+  - 読み込みは、ファイル（いくつでも）か貼り付け。鍵らしい文字列があれば読み込まない。
+  - 「自分の GitHub の名前」（空なら、いちばん多い持ち主を推し量る）と違う持ち主の写しは **借りた路線**（研究で使う他人の公開コードなど）として、手直しの記録（差分ファイル）だけを勧める。
+  - 「正本と役割を決める」の表：計算機ごとの役割（計算・執筆と確認・作品づくり・保管と共有）と、写しが2か所以上あるプロジェクトの正本。決めた正本は、診断「どれが正本か分からない」を「知っておく」に下げる。
+  - 診断ごとに「対象外にする」（資料の置き場など）。戻せる。
+  - セーブの形：`netmap: { start: { 計算機: 路線網 }, latest: { 計算機: 路線網 }, owner, ignore, plan, roles }`。
 - **診断**：次のようなものに印を付け、直し方の章へ案内する。
   - リモートがない（バックアップがない）
   - push していないコミットやブランチがある、本社より遅れている
@@ -162,11 +175,17 @@
   - 大きいファイルや、入れるべきでないもの（データ・学習済みモデル・論文の PDF・鍵）が履歴にある
   - 同じプロジェクトの写しが複数あり、どれが正本（正しい置き場）か分からない
   - Git で管理していないプロジェクトのフォルダがある（指定したフォルダの直下を見る）
+  - **段階4で決めた診断**（`systems/netmap.js` の `diagnose`）。重さは3つ：「先に直す」（消える・見られるおそれ）・「直すとよい」・「知っておく」。それぞれに「確かめる → 直す → 戻し方」のコマンドと、関係する章・事故対応を付ける。コマンドは PowerShell でも bash でも通る書き方にし、計算機の OS で書き分ける（フォルダを消すなど）。
+    - 先に直す：本社がない（no-remote）・本社に届けていない駅（unpushed）・手元だけの札で、本社にない駅がある（local-branch）・50 MB 以上のファイルが履歴にある（big-files）・鍵らしい名前のファイル（secret-files）・正本が分からない写し（unknown-canonical）
+    - 直すとよい：遅れている（behind）・未コミット（dirty）・本線が master（master-branch。ほかに main があるとき）・既定のブランチ名が main でない（default-branch）・メールが公開用でない（email-config・email-history）・大きいファイル・入れるべきでないもの（risky-files）・コードのある Git なしのフォルダ（untracked）・同じ本社の写しが同じ計算機に2つ（double-clone）
+    - 知っておく：エディタが決まっていない・決めたログイン方式と違う URL（login-mix）・stash・本社に全部ある手元だけの札（merged-branch）・本社で消えた札（gone）・30日以上 fetch していない・札なし運行・入れ子・中身のない `.git`・資料だけの Git なしのフォルダ・借りた路線の手直し
+    - 研究の計算機（server）のフォルダを扱う手順には、「動いている計算を確かめてから（ジョブの一覧：qstat・ps など）」の注意を付ける。
 - 読み込んだ路線網はブラウザの中だけに保存する（リポジトリにも公開 API にも送らない）。最初に読み込んだものを「出発点」として残し、終章で比べる。
 
 ### 4.7 運用ルール帳
 - 章を進めると、自分の運用ルールの項目が埋まっていく（例：ブランチ名の付け方、コミットの単位、同期の手順、データの置き場所、タグの付け方、鍵の置き場所）。
-- 研究用と個人開発用の2冊。Markdown で書き出して、自分のリポジトリや研究ノートに置ける。
+- 研究用と個人開発用の2冊。
+- 段階4で6章の5項目を足した：正本の置き場所・計算機ごとの役割・置き場所の決まり・ログインの方式（おすすめは HTTPS。ここで SSH を選ぶと、路線網の診断 login-mix の向きも変わる）・点検の習慣。Markdown で書き出して、自分のリポジトリや研究ノートに置ける。
 - 項目ごとに選択肢（1つ選ぶもの・いくつでも選べるもの）と自由なメモ。帳ごとに「おすすめ」の印を付けるが、決めるのは作者。項目は章のクリア（または事故対応を1問抜け出す）で書けるようになる。段階2では 0〜3章と事故対応の11項目。
 - メモに鍵らしい文字列が入ったら保存しない（4.8）。
 
@@ -229,7 +248,7 @@
   - `_shared` を直すときは、使っている全部のゲームのテスト（`npm test`）を通す。
 - ハッシュの計算はブラウザの SubtleCrypto（SHA-1）を使う。
 
-### 6.2 フォルダ構成（段階3の時点）
+### 6.2 フォルダ構成（段階4の時点）
 ```
 games/_shared/      … 通天塔と共有する部品：save.js・sound.js・srs.js
 games/branchline/
@@ -252,12 +271,12 @@ games/branchline/
                     real.js（実地ミッション）、incidents.js（事故対応）、glossary.js（用語カード）、rulebook.js（運用ルール帳）、
                     hq.js（指令室）、title.js、settings.js、netview.js（路線網の画面、段階4）
   data/
-    chapters/     … ch0.json … ch9.json、final.json（依頼・説明・目標・ヒント・実地ミッション）
+    chapters/     … ch0.json … ch6.json（段階4の時点）。あとで ch7〜ch9・final.json
     incidents.json … 事故対応
     glossary.json  … 用語カード
     rules.json     … 運用ルール帳の項目
 tools/git-map.py   … 自分の路線網を読み取る道具
-tests/branchline/  … 模型の Git・判定・診断のテスト
+tests/branchline/  … 模型の Git・判定・診断のテスト。fixtures/ に作り物の路線網（git-map-pc.json・git-map-lab.json）
 ```
 
 ### 6.3 データの形（例）
@@ -281,23 +300,30 @@ tests/branchline/  … 模型の Git・判定・診断のテスト
 { "id": "ch1-real", "kind": "real", "title": "…", "steps": [{ "text": "…", "cmd": "git log --oneline" }],
   "command": "git log --oneline", "check": "fiveCommits", "privacy": "貼った文字は保存しない、という説明" }
 ```
-**路線網（`git-map.py` の出力）**
+**路線網（`git-map.py` の出力。段階4で確定、形の版 format 1。全体の例は `tests/branchline/fixtures/`）**
 ```json
-{ "machine": "pc", "scannedAt": "2026-12-13T12:00:00",
-  "config": { "defaultBranch": "main", "emailIsNoreply": true, "editor": "code --wait", "autocrlf": "true" },
-  "ssh": { "hosts": [{ "alias": "lab", "keyFile": "id_ed25519_lab" }] },
+{ "tool": "git-map", "format": 1, "machine": "pc", "kind": "pc", "os": "windows", "scannedAt": "2026-12-14T10:00:00",
+  "roots": ["~/research", "~/dev"], "git": "2.47.0", "options": { "depth": 4, "bigMB": 5, "fast": false },
+  "config": { "nameSet": true, "emailSet": true, "emailIsNoreply": true, "defaultBranch": "master", "defaultBranchFrom": "system",
+    "editor": null, "autocrlf": "true", "credentialHelper": "manager", "pullRebase": null },
+  "ssh": { "hosts": [{ "alias": "lab", "hostName": "lab.example.ac.jp", "keyFile": "id_ed25519_lab", "github": false }], "keyFiles": ["id_ed25519_lab"] },
   "repos": [
-    { "path": "~/dev/portfolio", "branch": "main", "branches": ["main"], "remotes": [],
-      "ahead": 0, "behind": 0, "dirty": 0, "lastCommit": "2026-12-13", "gitSizeMB": 0.7,
-      "bigFiles": [], "authorEmails": { "noreply": 6, "other": 0 } }
+    { "path": "~/dev/portfolio-site", "name": "portfolio-site", "branch": "main", "detached": false,
+      "branches": [{ "name": "main", "upstream": "origin/main", "ahead": 3, "behind": 0, "gone": false, "unpushed": 3 }],
+      "remotes": [{ "name": "origin", "url": "https://github.com/trainee/portfolio-site.git", "host": "github.com", "repo": "trainee/portfolio-site", "protocol": "https" }],
+      "remoteDefault": "main", "ahead": 3, "behind": 0, "dirty": 2, "untrackedFiles": 0, "stashes": 0, "commits": 30,
+      "lastCommit": "2026-12-14", "lastFetch": "2026-12-14", "gitSizeMB": 1.1,
+      "bigFiles": [], "riskyFiles": [{ "path": ".env", "kind": "key", "inHead": false }], "historyScanned": true,
+      "authorEmails": { "noreply": 30, "placeholder": 0, "other": 0, "otherKinds": 0 }, "localEmail": null, "nestedIn": null }
   ],
-  "untracked": ["~/research/theme-b"] }
+  "untracked": [{ "path": "~/research/theme-b", "name": "theme-b", "files": 14, "sizeMB": 0.1, "codeFiles": true, "containsRepos": 0 }],
+  "brokenGit": [] }
 ```
 
 ### 6.4 テストと確認
 - `npm test`：模型の Git（コマンドごと・合流・衝突・リモート）、判定、路線網の診断。
 - 模型の出力は、本物の Git で同じ操作をしたときの出力と見比べるテストを用意する（本物の Git がある環境だけで動かす）。
-- `git-map.py` は、テスト用の小さなリポジトリをその場で作って動かす。
+- `git-map.py` は、テスト用の小さなリポジトリをその場で作って動かす（段階4：一時フォルダをホームにして動かし、どのファイルも変わらないこと・鍵の中身やパスワードやメールが出ないことを確かめる。python か git がなければ飛ばす）。
 
 ---
 
@@ -328,8 +354,7 @@ tests/branchline/  … 模型の Git・判定・診断のテスト
 
 ## 9. まだ決まっていないこと
 
-- GitHub へのログイン方式を、全部の計算機で SSH にそろえるか、HTTPS のままにするか（6章で作者が決める）。
-- 段階4（路線網）を前倒しするか。
+- （今はなし。段階4で、ログイン方式は「全部 HTTPS（gh でログイン）」を運用ルール帳のおすすめにすると作者が決めた。前倒しの話は、段階4に着いたので外した）
 
 ---
 
@@ -340,3 +365,4 @@ tests/branchline/  … 模型の Git・判定・診断のテスト
 - v0.3（2026-12-13）：段階1。指令室に「練習場」を追加（4.1）。路線図と3つの場所の描き方を決定（4.2）。模型でできるコマンドを記録（4.3）。フォルダ構成を実際に合わせた（6.2）。
 - v0.4（2026-12-13）：段階2。日本語の名前「分岐線」と、指令長（名前なし・記号の絵）を確定（2.1、9章から外した）。0〜3章の名前を確定（3）。章を場面の列にし、`setup`・`carry`・目標の種類を決めた（4.2）。revert を模型に追加（4.3）。貼り付けた文字は保存せず事実だけ残すことにした（4.4）。事故対応6問（4.5）・運用ルール帳の形（4.7）・用語カードの形（3）。`srs.js` を `_shared` に入れた（6.1）。フォルダ構成とデータの形を実際に合わせた（6.2・6.3）。
 - v0.5（2026-12-14）：段階3。本社（GitHub の模型）と remote・clone・fetch・pull・push・追跡ブランチを模型に追加（4.3）。GitHub の画面の操作は gh コマンドで表すことに決定（4.3）。練習用リポジトリは公開にすると決め、9章から外した。4〜5章の貼り付けの判定と公開 API の判定（4.4）。事故対応を4問足した（4.5）。フォルダ構成を実際に合わせた（6.2）。
+- v0.6（2026-12-15）：段階4。読み取りの道具 `tools/git-map.py` の作りと出力の形（4.6・6.3）、路線網の画面と診断の一覧（4.6）、6章の判定（4.4）、6章の名前と流れ（3）、運用ルール帳に6章の5項目（4.7）、gh repo create --source・gh repo edit と目標の種類 remoteUrl・hubDefault（4.3）。ログイン方式は HTTPS をおすすめにすると作者が決め、9章から外した。

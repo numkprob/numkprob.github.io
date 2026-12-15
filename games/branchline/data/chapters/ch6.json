@@ -1,0 +1,966 @@
+{
+ "id": "ch6",
+ "no": "6",
+ "name": "自分の路線網",
+ "lead": "環境づくり：置き場所の設計・計算機ごとの役割・設定とログイン方式をそろえる・複数の計算機の同期・路線網の診断。",
+ "terms": [
+  "canonical",
+  "machine-role",
+  "git-map",
+  "borrowed-repo",
+  "config-align",
+  "branch-rename",
+  "hub-default-branch",
+  "gh-repo-source",
+  "rm-cached",
+  "remote-set-url",
+  "ssh-key",
+  "sync-daily"
+ ],
+ "clear": "模型での練習は終わりだ。設定をそろえ、本線の名前を直し、Git なしのフォルダを路線にし、データを外し、二つの計算機を本社でつないだ。残りは、君自身の路線網で同じことをやるだけだ。",
+ "scenes": [
+  {
+   "id": "ch6-1",
+   "kind": "talk",
+   "title": "迷子の路線網",
+   "lines": [
+    "ここからは模型ではなく、君自身の路線網の話だ。PC・研究室の計算機・GitHub に、どの写しがあって、どれが新しいか。すぐに答えられるか？",
+    "答えられないなら、それがこの章で直すことだ。"
+   ],
+   "body": [
+    "どこに何があるか分からなくなる原因は、だいたい次の4つ。",
+    {
+     "list": [
+      "一つのプロジェクトの写しが、PC・研究室の計算機・GitHub・クラウドドライブに散らばり、どれが新しいか分からない。",
+      "Git で管理しているものと、ただのフォルダの写しが混ざっている。",
+      "計算機ごとに設定（名前・メール・既定のブランチ名・ログインの方式）が違う。",
+      "リモート（本社）がなく、その計算機が壊れたら消えるものがある。"
+     ]
+    },
+    "この章の流れ：",
+    {
+     "table": {
+      "head": [
+       "順番",
+       "やること",
+       "使うもの"
+      ],
+      "rows": [
+       [
+        "1. 読み込む",
+        "道具で、PC と研究室の計算機の路線網を読む（出発点）",
+        "**git-map.py**（読むだけ）"
+       ],
+       [
+        "2. 決める",
+        "プロジェクトごとに **正本**（正しい置き場所）と、計算機ごとの役割を決める",
+        "「自分の路線網」の表"
+       ],
+       [
+        "3. 直す",
+        "診断を一つずつ直す。手順は「確かめる → 直す → 戻し方」",
+        "自分のターミナル"
+       ],
+       [
+        "4. 確かめる",
+        "もう一度読み込み、診断が減ったことを見る",
+        "「自分の路線網」"
+       ]
+      ]
+     }
+    },
+    "この章の模型の場面では、2〜3の「直す」で使う操作を先に練習する。"
+   ]
+  },
+  {
+   "id": "ch6-2",
+   "kind": "talk",
+   "title": "路線網を読む道具",
+   "lines": [
+    "道具は読むだけだ。何も書き換えないし、どこにも送らない。だから安心して動かせ。"
+   ],
+   "body": [
+    "**git-map.py** は、指定したフォルダの下にあるリポジトリを探して、様子を1つの JSON ファイルに書き出す Python の道具。Python の標準のものだけで動くので、PC でも研究室の計算機でも同じように使える。",
+    {
+     "table": {
+      "head": [
+       "読むもの",
+       "分かること",
+       "付く診断の例"
+      ],
+      "rows": [
+       [
+        "リモートの URL",
+        "本社（GitHub）につながっているか",
+        "本社に写しがない"
+       ],
+       [
+        "札と上流",
+        "本社より進んでいる・遅れている駅の数",
+        "push していない・遅れている"
+       ],
+       [
+        "`git status`",
+        "まだ駅にしていない変更",
+        "未コミットの変更"
+       ],
+       [
+        "履歴の中のファイル",
+        "大きいファイル、PDF・モデル・鍵らしい名前",
+        "入れるべきでないもの"
+       ],
+       [
+        "作者のメール",
+        "公開用（noreply）かどうか（メールそのものは出さない）",
+        "公開用でないメール"
+       ],
+       [
+        "`git config`",
+        "既定のブランチ名・エディタ",
+        "master と main の混在"
+       ],
+       [
+        "`~/.ssh/config`",
+        "ホストの別名と鍵のファイル名（**鍵の中身は読まない**）",
+        "ログインの方式"
+       ],
+       [
+        "Git のないフォルダ",
+        "探したフォルダの直下で、Git で管理していないもの",
+        "Git で管理していない"
+       ]
+      ]
+     }
+    },
+    {
+     "note": "道具は `fetch` もしない（ネットにつながない）。だから「進み・遅れ」は、**最後に fetch した時点**の本社と比べた数。正確に知りたければ、先に自分で `git fetch` してから動かす。"
+    },
+    "動かし方は、章の最後の実地ミッションと、指令室の「自分の路線網」に書いてある。先に読み込んでおいてもかまわない。"
+   ]
+  },
+  {
+   "id": "ch6-3",
+   "kind": "quiz",
+   "title": "確認：写しのそろえ方",
+   "lines": [
+    "研究室の計算機と PC で、同じ解析のコードを触っている。"
+   ],
+   "question": "二つの写しを同じにしておく、いちばんよいやり方は？",
+   "choices": [
+    {
+     "text": "正本を本社（GitHub）に置き、どちらも本社から clone する。作業の前に pull、終えたら push",
+     "correct": true,
+     "why": "そのとおり。写しどうしは必ず本社を通してそろえる。どちらで何をしたかが駅として残り、食い違っても Git が教えてくれる。"
+    },
+    {
+     "text": "新しい方のフォルダを、USB やクラウドドライブで丸ごと上書きコピーする",
+     "why": "どちらが新しいかを人が判断することになり、片方だけの変更を消しやすい。.git ごと上書きすると、履歴まで食い違う。"
+    },
+    {
+     "text": "それぞれで自由に直しておき、月末にファイルを見比べて手で合わせる",
+     "why": "合わせる作業が大きくなり、間違えやすい。Git の合流（merge）に任せられるよう、こまめに pull と push をする。"
+    }
+   ]
+  },
+  {
+   "id": "ch6-4",
+   "kind": "task",
+   "title": "計算機の設定をそろえる",
+   "lines": [
+    "新しい計算機で最初にやることは、社員証の登録だ。全部の計算機で同じにしておけ。"
+   ],
+   "body": [
+    "名前・公開用のメール・既定のブランチ名・エディタは、計算機ごとに `--global` で決める。どの計算機でも同じ値にしておくと、どこで建てた駅も同じ人のものに見え、本線の名前も混ざらない。",
+    {
+     "table": {
+      "head": [
+       "設定",
+       "そろえる値",
+       "そろっていないと"
+      ],
+      "rows": [
+       [
+        "`user.email`",
+        "GitHub の公開用メール（…@users.noreply.github.com）",
+        "大学や個人のメールが履歴に刻まれる"
+       ],
+       [
+        "`init.defaultBranch`",
+        "`main`",
+        "git init のたびに master になる（Git を入れたときの初期設定のことがある）"
+       ],
+       [
+        "`core.editor`",
+        "PC は `code --wait`、計算機は `nano` など",
+        "慣れないエディタ（vim）が開く"
+       ]
+      ]
+     }
+    },
+    "この模型の計算機は、既定のブランチ名が master、メールが仮のもの（example.com）になっている。直せ。",
+    {
+     "note": "公開用のメールは、GitHub の **Settings → Emails** に書いてある（「Keep my email addresses private」をオンにすると出る）。模型では `12345678+trainee@users.noreply.github.com` を使う。"
+    }
+   ],
+   "setup": [
+    "git config --global init.defaultBranch master",
+    "clear"
+   ],
+   "cmds": [
+    {
+     "cmd": "git config --global --list",
+     "note": "今の設定を見る"
+    },
+    {
+     "cmd": "git config --global init.defaultBranch main",
+     "note": "本線の名前"
+    },
+    {
+     "cmd": "git config --global user.email \"12345678+trainee@users.noreply.github.com\"",
+     "note": "公開用のメール"
+    },
+    {
+     "cmd": "git config --global core.editor \"code --wait\"",
+     "note": "エディタ"
+    }
+   ],
+   "goals": [
+    {
+     "type": "config",
+     "key": "init.defaultBranch",
+     "value": "main",
+     "label": "既定のブランチ名を main にする"
+    },
+    {
+     "type": "config",
+     "key": "user.email",
+     "re": "@users\\.noreply\\.github\\.com$",
+     "label": "メールを GitHub の公開用にする"
+    },
+    {
+     "type": "config",
+     "key": "core.editor",
+     "label": "エディタを決める"
+    }
+   ],
+   "hints": [
+    "`git config --global 名前 値` で、この計算機全体の設定を書く。",
+    "init.defaultBranch・user.email・core.editor の3つ。",
+    "git config --global init.defaultBranch main → git config --global user.email \"12345678+trainee@users.noreply.github.com\" → git config --global core.editor \"code --wait\""
+   ],
+   "solution": [
+    "git config --global init.defaultBranch main",
+    "git config --global user.email \"12345678+trainee@users.noreply.github.com\"",
+    "git config --global core.editor \"code --wait\""
+   ],
+   "done": "これで、この計算機で建てる駅は公開しても困らない。研究室の計算機でも、同じ3行を打つのを忘れるな。"
+  },
+  {
+   "id": "ch6-5",
+   "kind": "task",
+   "title": "本線の名前を main にそろえる",
+   "lines": [
+    "古い路線は、本線が master という名前のままだ。本社の分も含めて、main に改名しろ。"
+   ],
+   "body": [
+    "札の名前を変えても、駅（コミット）は変わらない。本社にも届けた路線では、次の4つの手順になる。",
+    {
+     "table": {
+      "head": [
+       "順番",
+       "模型で打つコマンド",
+       "本物の GitHub の画面では"
+      ],
+      "rows": [
+       [
+        "1. 手元の札の名前を変える",
+        "`git branch -m master main`",
+        "（手元のターミナル）"
+       ],
+       [
+        "2. 新しい名前の札を本社へ",
+        "`git push -u origin main`",
+        "（手元のターミナル）"
+       ],
+       [
+        "3. 本社の既定のブランチを変える",
+        "`gh repo edit --default-branch main`",
+        "**Settings → Default branch** で main を選んで Update"
+       ],
+       [
+        "4. 本社の古い札を消す",
+        "`git push origin --delete master`",
+        "**Branches** で master のごみ箱"
+       ]
+      ]
+     }
+    },
+    {
+     "note": "3 を先にやらないと、4 は断られる（本社は、既定のブランチを消させない）。ほかの計算機の写しでは、`git branch -m master main` → `git fetch` → `git branch -u origin/main main` で付け直す。"
+    }
+   ],
+   "setup": [
+    "git config --global init.defaultBranch master",
+    "git init",
+    "echo \"中央\" > route.txt",
+    "git add route.txt",
+    "git commit -m \"本線を開く\"",
+    "gh repo create practice --private --source . --push",
+    "clear"
+   ],
+   "cmds": [
+    {
+     "cmd": "git branch -vv",
+     "note": "札と上流を見る"
+    },
+    {
+     "cmd": "git branch -m master main",
+     "note": "手元の札の名前を変える"
+    },
+    {
+     "cmd": "git push -u origin main",
+     "note": "本社へ届けて上流にする"
+    },
+    {
+     "cmd": "gh repo edit --default-branch main",
+     "note": "本社の既定のブランチ"
+    },
+    {
+     "cmd": "git push origin --delete master",
+     "note": "本社の古い札を消す"
+    }
+   ],
+   "goals": [
+    {
+     "type": "onBranch",
+     "name": "main",
+     "label": "手元の本線を main にする"
+    },
+    {
+     "type": "branch",
+     "name": "master",
+     "exists": false,
+     "label": "手元に master の札を残さない"
+    },
+    {
+     "type": "upstream",
+     "branch": "main",
+     "value": "origin/main",
+     "label": "main の上流を origin/main にする"
+    },
+    {
+     "type": "hubDefault",
+     "name": "main",
+     "label": "本社の既定のブランチを main にする"
+    },
+    {
+     "type": "hubBranch",
+     "name": "master",
+     "exists": false,
+     "label": "本社の master を消す"
+    }
+   ],
+   "hints": [
+    "手元で名前を変え、本社に新しい名前を届け、本社の既定を切り替えてから、古い札を消す。",
+    "git branch -m → git push -u → gh repo edit --default-branch → git push origin --delete",
+    "git branch -m master main → git push -u origin main → gh repo edit --default-branch main → git push origin --delete master"
+   ],
+   "solution": [
+    "git branch -m master main",
+    "git push -u origin main",
+    "gh repo edit --default-branch main",
+    "git push origin --delete master"
+   ],
+   "done": "駅は一つも変わっていない。名前の札を付け替えただけだ。自分の路線網の診断「本線の名前が master」は、この手順で直せる。"
+  },
+  {
+   "id": "ch6-6",
+   "kind": "task",
+   "title": "Git なしのフォルダを路線にする",
+   "lines": [
+    "~/theme-b は、コードもデータも入っているのに Git で管理していない。データは外して、コードだけを路線にしろ。"
+   ],
+   "body": [
+    "Git で管理していないフォルダは、変更の記録もバックアップもない。路線にする前に、**入れるもの** と **入れないもの** を決める。",
+    {
+     "table": {
+      "head": [
+       "入れる",
+       "入れない（.gitignore に書く）"
+      ],
+      "rows": [
+       [
+        "コード（.py）・設定・README・小さな結果の表",
+        "データ（data/）・学習済みモデル（checkpoints/）・ログ・論文の PDF・鍵"
+       ]
+      ]
+     }
+    },
+    "入れないものは、**先に** `.gitignore` に書いてから `git add .` する。順番を逆にすると、データが駅に入ってしまう。",
+    "最後に、本社に非公開で上げる。`gh repo create 名前 --private --source . --push` は、「本社を作る・origin を登録する・push -u する」を一度にやる（画面なら New repository → `git remote add origin …` → `git push -u origin main`）。",
+    {
+     "note": "研究室の計算機で計算に使っているフォルダなら、**動いている計算を確かめてから**（ジョブの一覧：`qstat`・`ps` など）。`git init` はファイルを動かさないが、名前や置き場所を変えると計算が止まる。"
+    }
+   ],
+   "setup": [
+    "git config --global init.defaultBranch main",
+    {
+     "cd": "~"
+    },
+    {
+     "write": "theme-b/analysis.py",
+     "text": "import csv\n\nrows = list(csv.reader(open('data/train.csv')))\nprint(len(rows))\n"
+    },
+    {
+     "write": "theme-b/README.md",
+     "text": "# テーマB\n\n解析のコード。データは data/ に置く（Git には入れない）。\n"
+    },
+    {
+     "write": "theme-b/data/train.csv",
+     "text": "id,value\n1,0.12\n2,0.34\n"
+    },
+    {
+     "write": "theme-b/checkpoints/model.ckpt",
+     "text": "（学習済みモデルのつもり。本物は数百 MB）\n"
+    },
+    {
+     "cd": "~/theme-b"
+    },
+    "clear"
+   ],
+   "cmds": [
+    {
+     "cmd": "ls",
+     "note": "中を見る"
+    },
+    {
+     "cmd": "edit .gitignore",
+     "note": "入れないものを書く（data/ と checkpoints/）"
+    },
+    {
+     "cmd": "git init",
+     "note": "Git を始める"
+    },
+    {
+     "cmd": "git status",
+     "note": "入るものを確かめる"
+    },
+    {
+     "cmd": "git add .",
+     "note": ""
+    },
+    {
+     "cmd": "git commit -m \"最初の駅\"",
+     "note": ""
+    },
+    {
+     "cmd": "gh repo create theme-b --private --source . --push",
+     "note": "本社に非公開で上げる"
+    }
+   ],
+   "goals": [
+    {
+     "type": "repo",
+     "path": "~/theme-b",
+     "label": "~/theme-b を Git で管理する"
+    },
+    {
+     "type": "tracked",
+     "at": "~/theme-b",
+     "path": "analysis.py",
+     "label": "コード（analysis.py）を駅に入れる"
+    },
+    {
+     "type": "tracked",
+     "at": "~/theme-b",
+     "path": ".gitignore",
+     "label": ".gitignore も駅に入れる"
+    },
+    {
+     "type": "ignored",
+     "at": "~/theme-b",
+     "path": "data/train.csv",
+     "label": "data/ を Git の外に置く"
+    },
+    {
+     "type": "ignored",
+     "at": "~/theme-b",
+     "path": "checkpoints/model.ckpt",
+     "label": "checkpoints/ を Git の外に置く"
+    },
+    {
+     "type": "hubSame",
+     "at": "~/theme-b",
+     "branch": "main",
+     "label": "本社に非公開で上げ、手元と同じにする"
+    }
+   ],
+   "hints": [
+    "先に .gitignore を書き、git status で data と checkpoints が出ないことを確かめてから add する。",
+    "edit .gitignore（data/ と checkpoints/ の2行） → git init → git add . → git commit → gh repo create … --private --source . --push",
+    "edit .gitignore で「data/」「checkpoints/」を書いて保存 → git init → git add . → git commit -m \"最初の駅\" → gh repo create theme-b --private --source . --push"
+   ],
+   "solution": [
+    {
+     "write": ".gitignore",
+     "text": "data/\ncheckpoints/\n"
+    },
+    "git init",
+    "git add .",
+    "git commit -m \"最初の駅\"",
+    "gh repo create theme-b --private --source . --push"
+   ],
+   "done": "コードには記録とバックアップができ、データは計算機に置いたまま。README に「データは data/ に置く」と書いてあるのが効いてくる。"
+  },
+  {
+   "id": "ch6-7",
+   "kind": "task",
+   "title": "入れてしまった大きなファイルを外す",
+   "lines": [
+    "こっちの路線は、データと論文の PDF まで駅に入れてしまっている。これからは入らないようにしろ。"
+   ],
+   "body": [
+    "`git rm --cached ファイル` は、**Git の管理から外すだけ** で、ファイルそのものは作業フォルダに残す（`--cached` を付けないと、ファイルも消える）。",
+    "外したら `.gitignore` に書いて、二度と入らないようにし、その変更を駅にする。",
+    {
+     "note": "これで次の駅からは入らないが、**前の駅には残っている**（`.git` は大きいまま）。履歴から消すには「履歴の書き換え」（8章）が要る。本社に上げる前に気づいたら考える。論文の PDF は他人の著作物なので、公開するリポジトリには、過去の駅にも置かない。"
+    }
+   ],
+   "setup": [
+    "git config --global init.defaultBranch main",
+    "git init",
+    {
+     "write": "analysis.py",
+     "text": "print('解析')\n"
+    },
+    {
+     "write": "data/big.csv",
+     "text": "id,value\n1,0.1\n（本物は数 GB のつもり）\n"
+    },
+    {
+     "write": "paper.pdf",
+     "text": "（論文の PDF のつもり）\n"
+    },
+    "git add .",
+    "git commit -m \"解析を始める\"",
+    "clear"
+   ],
+   "cmds": [
+    {
+     "cmd": "git ls-files",
+     "note": "駅に入っているファイル"
+    },
+    {
+     "cmd": "git rm --cached data/big.csv paper.pdf",
+     "note": "管理から外す（ファイルは残る）"
+    },
+    {
+     "cmd": "edit .gitignore",
+     "note": "data/ と *.pdf を書く"
+    },
+    {
+     "cmd": "git add .gitignore",
+     "note": ""
+    },
+    {
+     "cmd": "git commit -m \"データと論文を Git の外へ\"",
+     "note": ""
+    }
+   ],
+   "goals": [
+    {
+     "type": "tracked",
+     "path": "analysis.py",
+     "label": "コードは駅に残す"
+    },
+    {
+     "type": "ignored",
+     "path": "data/big.csv",
+     "label": "data/big.csv を Git の外に置く（ファイルは残す）"
+    },
+    {
+     "type": "ignored",
+     "path": "paper.pdf",
+     "label": "paper.pdf を Git の外に置く（ファイルは残す）"
+    },
+    {
+     "type": "tracked",
+     "path": ".gitignore",
+     "label": ".gitignore を駅に入れる"
+    },
+    {
+     "type": "clean",
+     "label": "変更を全部駅にする"
+    }
+   ],
+   "hints": [
+    "ファイルを残したまま管理だけ外すのは --cached。",
+    "git rm --cached → .gitignore に書く → git add .gitignore → git commit",
+    "git rm --cached data/big.csv paper.pdf → edit .gitignore（data/ と *.pdf） → git add .gitignore → git commit -m \"データと論文を Git の外へ\""
+   ],
+   "solution": [
+    "git rm --cached data/big.csv paper.pdf",
+    {
+     "write": ".gitignore",
+     "text": "data/\n*.pdf\n"
+    },
+    "git add .gitignore",
+    "git commit -m \"データと論文を Git の外へ\""
+   ],
+   "done": "ls をしてみろ。data/big.csv も paper.pdf も、フォルダには残っている。Git が見なくなっただけだ。"
+  },
+  {
+   "id": "ch6-8",
+   "kind": "talk",
+   "title": "正本と、計算機ごとの役割",
+   "lines": [
+    "写しがいくつあってもいい。ただし、正本は一つだ。"
+   ],
+   "body": [
+    "**正本**は、そのプロジェクトの「正しい置き場所」。ほかの写しは、正本を置いた本社から clone したものにする。たとえば、研究のコードなら「本社（GitHub）の非公開リポジトリを正本にし、計算機と PC はその写し」。",
+    "計算機ごとの**役割**を決めると、どこで何をコミットするか迷わない。",
+    {
+     "table": {
+      "head": [
+       "計算機",
+       "役割の例",
+       "そこでコミットするもの"
+      ],
+      "rows": [
+       [
+        "研究室の計算機",
+        "計算（学習・シミュレーション）",
+        "計算のコード・設定・小さな結果の表"
+       ],
+       [
+        "PC",
+        "執筆・確認・作品づくり",
+        "文章・図を作るコード・作品"
+       ],
+       [
+        "本社（GitHub）",
+        "保管と共有",
+        "（ここでは直接編集しない。全部の写しの合流点）"
+       ]
+      ]
+     }
+    },
+    "置き場所の決まりも、計算機どうしでそろえる。例：作品は `~/dev/作品の名前`、研究は `~/research/テーマ`。同じ名前のフォルダは、同じプロジェクトの写しにする。",
+    {
+     "note": "指令室の「自分の路線網」の **正本と役割を決める** の表で、自分の計算機とプロジェクトについて選べる。決めた正本は、診断「どれが正本か分からない」に反映される。"
+    }
+   ]
+  },
+  {
+   "id": "ch6-9",
+   "kind": "task",
+   "title": "二つの計算機で同じ路線を使う",
+   "lines": [
+    "研究室の計算機（~/lab）で、夜のうちに計算の結果を本社へ届けておいた。朝、PC（~/practice）で考察を書く。",
+    "毎日の型を守れ：始める前に pull、終えたら push。"
+   ],
+   "body": [
+    "二つの計算機で同じリポジトリを触る日は、**始める前に pull、区切りでコミット、終えるときに push**。この順番なら、合流駅を作らずに（早送りで）いつもまっすぐな路線のまま進む。",
+    "先にコミットしてから pull すると、二つの路線が分かれて合流駅ができる。間違いではないが、毎日だと路線図が読みにくくなる。",
+    "最後に、研究室の計算機の写しでも pull して、三か所（PC・本社・計算機）をそろえる。"
+   ],
+   "setup": [
+    "git init",
+    "echo \"中央\" > route.txt",
+    "git add route.txt",
+    "git commit -m \"本線を開く\"",
+    "gh repo create practice --private --source . --push",
+    {
+     "cd": "~"
+    },
+    "git clone https://github.com/trainee/practice.git lab",
+    {
+     "cd": "~/lab"
+    },
+    "echo \"結果 0.82\" > result.txt",
+    "git add result.txt",
+    "git commit -m \"計算の結果（研究室の計算機で）\"",
+    "git push",
+    {
+     "cd": "~/practice"
+    },
+    "clear"
+   ],
+   "cmds": [
+    {
+     "cmd": "git pull",
+     "note": "まず取り込む"
+    },
+    {
+     "cmd": "echo \"考察：よく合う\" > notes.txt",
+     "note": "作業する"
+    },
+    {
+     "cmd": "git add notes.txt",
+     "note": ""
+    },
+    {
+     "cmd": "git commit -m \"考察を書く\"",
+     "note": ""
+    },
+    {
+     "cmd": "git push",
+     "note": "終えたら届ける"
+    },
+    {
+     "cmd": "cd ~/lab",
+     "note": "研究室の計算機の写しへ"
+    },
+    {
+     "cmd": "git pull",
+     "note": "そろえる"
+    }
+   ],
+   "goals": [
+    {
+     "type": "exists",
+     "path": "result.txt",
+     "label": "PC に計算の結果（result.txt）を取り込む"
+    },
+    {
+     "type": "hubSubject",
+     "branch": "main",
+     "re": "考察",
+     "label": "本社に「考察」の駅を届ける"
+    },
+    {
+     "type": "noSubject",
+     "re": "^Merge",
+     "label": "合流駅を作らない（始める前に pull）"
+    },
+    {
+     "type": "hubSame",
+     "branch": "main",
+     "label": "PC の main を本社と同じにする"
+    },
+    {
+     "type": "hubSame",
+     "at": "~/lab",
+     "branch": "main",
+     "label": "研究室の計算機の main も本社と同じにする"
+    }
+   ],
+   "hints": [
+    "PC で書き始める前に、計算機が届けた駅を取り込む。最後に計算機の写しでも取り込む。",
+    "git pull → 書いてコミット → git push → cd ~/lab → git pull",
+    "git pull → echo \"考察：よく合う\" > notes.txt → git add notes.txt → git commit -m \"考察を書く\" → git push → cd ~/lab → git pull"
+   ],
+   "solution": [
+    "git pull",
+    "echo \"考察：よく合う\" > notes.txt",
+    "git add notes.txt",
+    "git commit -m \"考察を書く\"",
+    "git push",
+    "cd ~/lab",
+    "git pull"
+   ],
+   "done": "三か所が同じ駅にそろった。どちらの計算機でも、この型を毎日くり返す。運用ルール帳の「同期の手順」にも書いておけ。"
+  },
+  {
+   "id": "ch6-10",
+   "kind": "quiz",
+   "title": "確認：ログインの方式",
+   "lines": [
+    "本社に入る方法は二つある。どちらでも同じ本社につながる。"
+   ],
+   "question": "HTTPS と SSH について、正しいものは？",
+   "choices": [
+    {
+     "text": "どちらでも同じリポジトリにつながる。HTTPS はトークン（gh や資格情報の管理に預ける）、SSH は計算機ごとの鍵で入る。どちらかに決めて、全部の計算機でそろえる",
+     "correct": true,
+     "why": "そのとおり。違うのは「入り方」だけで、中の駅は同じ。方式がそろっていると、鍵やトークンの置き場所が一つになり、困ったときに調べる所も一つで済む。"
+    },
+    {
+     "text": "SSH の方が、駅を早く本社に届けられる",
+     "why": "届く速さはほとんど変わらない。違うのは認証（ログイン）のしかた。"
+    },
+    {
+     "text": "HTTPS なら、URL にユーザー名とトークンを書いておくと毎回入力しなくて済む",
+     "why": "それは危ない。URL は `.git/config` にそのまま残り、`git remote -v` で表示される。トークンは gh（`gh auth login`）や資格情報の管理に預ける。"
+    }
+   ]
+  },
+  {
+   "id": "ch6-11",
+   "kind": "task",
+   "title": "ログインの方式をそろえる",
+   "lines": [
+    "この路線だけ SSH でつないである。会社の決まり（HTTPS）にそろえろ。"
+   ],
+   "body": [
+    "運用ルール帳の「ログインの方式」で決めた方式に、全部のリポジトリをそろえる。この会社のおすすめは **HTTPS（gh でログイン）**。PC では資格情報の管理（Git Credential Manager）か gh が、計算機では `gh auth login` のあと `gh auth setup-git` が、トークンを預かってくれる。",
+    "URL を付け替えるのは `git remote set-url`。中の駅は何も変わらない。",
+    {
+     "table": {
+      "head": [
+       "方式",
+       "URL の形"
+      ],
+      "rows": [
+       [
+        "HTTPS",
+        "`https://github.com/trainee/practice.git`"
+       ],
+       [
+        "SSH",
+        "`git@github.com:trainee/practice.git`"
+       ]
+      ]
+     }
+    },
+    {
+     "note": "そのリポジトリ専用の SSH の鍵（`~/.ssh/config` のホストの別名、たとえば `git@github-別名:…`）で入っているものは、付け替えたあと、その鍵を GitHub の Settings → SSH keys（または Deploy keys）から外すかどうかも決める。"
+    }
+   ],
+   "setup": [
+    "git init",
+    "echo \"中央\" > route.txt",
+    "git add route.txt",
+    "git commit -m \"本線を開く\"",
+    "gh repo create practice --private",
+    "git remote add origin git@github.com:trainee/practice.git",
+    "git push -u origin main",
+    "clear"
+   ],
+   "cmds": [
+    {
+     "cmd": "git remote -v",
+     "note": "今の URL を見る"
+    },
+    {
+     "cmd": "git remote set-url origin https://github.com/trainee/practice.git",
+     "note": "HTTPS に付け替える"
+    },
+    {
+     "cmd": "git fetch",
+     "note": "つながるか確かめる"
+    }
+   ],
+   "goals": [
+    {
+     "type": "ran",
+     "re": "^git remote -v",
+     "label": "今の URL を確かめる"
+    },
+    {
+     "type": "remoteUrl",
+     "re": "^https://github\\.com/trainee/practice(\\.git)?$",
+     "label": "origin を HTTPS の URL にする"
+    },
+    {
+     "type": "ran",
+     "re": "^git (fetch|pull|push)\\b",
+     "label": "付け替えたあと、本社につながるか確かめる"
+    }
+   ],
+   "hints": [
+    "URL の書き方を変えるだけ。同じ本社なので、駅は何も変わらない。",
+    "git remote -v → git remote set-url origin https://… → git fetch",
+    "git remote -v → git remote set-url origin https://github.com/trainee/practice.git → git fetch"
+   ],
+   "solution": [
+    "git remote -v",
+    "git remote set-url origin https://github.com/trainee/practice.git",
+    "git fetch"
+   ],
+   "done": "自分の路線網の診断「決めたログイン方式と違うリポジトリ」は、この手順で直せる。戻すときは、元の URL で同じ set-url を打つ。"
+  },
+  {
+   "id": "ch6-12",
+   "kind": "talk",
+   "title": "毎日の型と、月に一度の点検",
+   "lines": [
+    "路線網は、一度整えて終わりではない。毎日の型と、月に一度の点検で保つ。"
+   ],
+   "body": [
+    {
+     "table": {
+      "head": [
+       "いつ",
+       "やること",
+       "コマンド"
+      ],
+      "rows": [
+       [
+        "作業を始める前",
+        "本社の最新を取り込む",
+        "`git pull`"
+       ],
+       [
+        "区切りごと",
+        "駅を建てる（小さく、意味のある単位で）",
+        "`git add` → `git commit`"
+       ],
+       [
+        "作業を終えるとき",
+        "本社に届ける",
+        "`git push`"
+       ],
+       [
+        "月に一度",
+        "道具で路線網を読み込み直し、診断を見る",
+        "`python git-map.py …`"
+       ]
+      ]
+     }
+    },
+    "読み込み直すと、指令室の「自分の路線網」に **出発点 → いま** の診断の数が出る。減っていれば、整っている証拠だ。",
+    {
+     "note": "研究のリポジトリの置き場所を変えるのは、**動いている計算を確かめてから**。計算が読み書きしているフォルダを動かすと、計算が止まったり、結果が消えたりする。"
+    },
+    "次は実地だ。自分の路線網を読み込み、診断を一つ直して、読み込み直す。"
+   ]
+  },
+  {
+   "id": "ch6-real",
+   "kind": "real",
+   "title": "実地：自分の路線網を整える",
+   "lines": [
+    "本番だ。君の PC と研究室の計算機の路線網を読み込み、診断を一つ直してみろ。",
+    "直すコマンドは手順書にある。打つのは君だ。ゲームは何も変えない。"
+   ],
+   "steps": [
+    {
+     "text": "指令室の **自分の路線網** を開き、**git-map.py を保存** を押して、道具を手に入れる（このあと下のボタンからも開ける）。"
+    },
+    {
+     "text": "保存したフォルダでターミナルを開き、PC の路線網を読む。探すフォルダ（研究・作品を置いている所）を並べる。",
+     "cmd": "python git-map.py ~/research ~/dev --name pc"
+    },
+    {
+     "text": "できた **git-map-pc.json** を「自分の路線網」で読み込む。これが PC の出発点になる。"
+    },
+    {
+     "text": "研究室の計算機にも道具を送る（計算機の別名は `~/.ssh/config` の Host の名前）。",
+     "cmd": "scp git-map.py 計算機の別名:~/"
+    },
+    {
+     "text": "計算機にログインして、ホーム全体を読む（ログインノードでの軽い作業。遅ければ `--fast`）。",
+     "cmd": "python3 git-map.py ~ --name lab"
+    },
+    {
+     "text": "PC に持ち帰って、同じように読み込む。",
+     "cmd": "scp 計算機の別名:~/git-map-lab.json ."
+    },
+    {
+     "text": "**正本と役割を決める** の表で、計算機ごとの役割と、写しが2か所以上あるプロジェクトの正本を選ぶ。"
+    },
+    {
+     "text": "診断から一つ選び（「先に直す」からがおすすめ）、手順書の **確かめる → 直す** を自分のターミナルで打つ。迷ったら **戻し方** を先に読む。"
+    },
+    {
+     "text": "直した計算機で道具をもう一度動かし、読み込み直す。最後に、下の **判定する** を押す。"
+    }
+   ],
+   "command": "python git-map.py",
+   "check": "netmap",
+   "privacy": "路線網は、このブラウザの中だけに置きます（どこにも送りません）。判定で残すのは、計算機の数と診断の数だけです。",
+   "after": "月に一度、同じように読み込み直せ。運用ルール帳の「点検の習慣」と「正本の置き場所」も書いておこう。"
+  }
+ ]
+}
