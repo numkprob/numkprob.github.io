@@ -16,16 +16,17 @@ import { STORE_NAMES, DB_VERSION } from '../core/db.js';
 import { CURRENT_STAGE } from '../core/catalog.js';
 
 /** 保存先の名前を、人に見せる言葉にする */
-export const STORE_LABELS = { sessions: 'セッション', problems: '課題', posts: '投稿', videos: '動画' };
+export const STORE_LABELS = { sessions: 'セッション', problems: '課題', posts: '投稿', videos: '動画', wellness: '体調', pain: '痛み（日数）', measurements:'能力測定', goals:'目標' };
 
 export function settingsScreen(app) {
   return h('section', { class: 'screen settings' },
     h('h1', { class: 'screen__title', tabindex: '-1' }, '設定'),
+    !app.demo && h('a',{class:'btn btn--ghost',href:'?demo'},'架空のデータで試す'),
     viewGroup(app),
-    storageGroup(app),
-    backupGroup(app),
+    !app.demo && storageGroup(app),
+    !app.demo && backupGroup(app),
     homeGroup(),
-    dangerGroup(app),
+    !app.demo && dangerGroup(app),
     h('p', { class: 'version' }, `climbtrack · 段階${CURRENT_STAGE} · 記録の保存場所 v${DB_VERSION}`),
   );
 }
@@ -157,7 +158,7 @@ function backupGroup(app) {
 
   return group('書き出し・読み込み',
     h('p', { class: 'field__hint' },
-      '記録（セッション・課題・投稿）と設定を、1つのファイル（.json）にします。機種を変えるときや、念のための控えに使ってください。動画は大きいので入りません。元の動画は iPhone の写真に残しておいてください。'),
+      '記録（セッション・課題・投稿・体調・痛み）と設定を、1つのファイル（.json）にします。体重なども入るので共有先に注意してください。機種を変えるときや、念のための控えに使ってください。動画は大きいので入りません。元の動画は iPhone の写真に残しておいてください。'),
     h('div', { class: 'field__actions' },
       h('button', { type: 'button', class: 'btn btn--primary btn--small', onclick: doExport }, 'ファイルに書き出す'),
       fileInput,
@@ -192,7 +193,7 @@ function dangerGroup(app) {
   const doClear = async () => {
     const ok = await confirmDialog({
       title: '記録をすべて消しますか？',
-      body: 'この端末に保存した climbtrack の記録（セッション・課題・投稿・動画）を消します。元に戻せません。残したいときは、先に「ファイルに書き出す」で控えを取ってください（動画は控えに入りません）。',
+      body: 'この端末に保存した climbtrack の記録（セッション・課題・投稿・体調・痛み・動画）を消します。元に戻せません。残したいときは、先に「ファイルに書き出す」で控えを取ってください（動画は控えに入りません）。',
       ok: 'すべて消す', danger: true,
     });
     if (!ok) return;

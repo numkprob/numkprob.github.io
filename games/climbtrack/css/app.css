@@ -214,3 +214,42 @@ a { color: inherit; }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
+
+/* 登攀記録 */
+.journal, .sheet, .field { display:grid; gap:12px; grid-template-columns:minmax(0,1fr); overflow-wrap:anywhere; }
+.journal header { border-bottom:2px solid var(--ai); padding:14px 0; }
+.journal strong, .journal a { color:var(--ai); }
+.journal h1, .journal h2, .journal p { margin:0; white-space:pre-wrap; }
+.journal h1 { font-size:1.55rem; }
+.journal h2 { font-size:1.2rem; }
+.sheet { padding:16px; background:var(--card); border:1px solid var(--line); border-radius:var(--radius); }
+.entry { text-decoration:none; gap:6px; }
+.entry h2 { font-size:1.45rem; color:var(--ink); }
+.row { display:flex; gap:7px; align-items:center; flex-wrap:wrap; }
+.journal :is(select,textarea,input:not([type=radio],[type=checkbox])) { min-width:0; max-width:100%; font:inherit; font-size:max(16px,1rem); padding:8px; background:white; border:1px solid var(--line); border-radius:7px; min-height:44px; }
+.journal select { flex:1; }
+.journal [name=tries] { width:4em; text-align:center; }
+.journal fieldset { border:0; margin:0; padding:0; min-width:0; }
+.journal legend, .field { font-weight:500; font-size:.9rem; padding:6px 0; }
+.chip { position:relative; display:grid; place-items:center; padding:6px 11px; min-height:44px; border:1px solid var(--line); border-radius:10px; cursor:pointer; }
+.chip input { position:absolute; opacity:0; width:100%; height:100%; cursor:pointer; }
+.chip:has(:checked) { background:var(--ai); color:white; }
+.chip:focus-within { outline:2px solid var(--ink); }
+.journal summary { min-height:44px; padding:10px 0; cursor:pointer; color:var(--ai); }
+.journal small { color:var(--ink-2); }
+.film { position:relative; text-align:center; color:white; background:var(--ink); border-radius:8px; overflow:hidden; }
+.film img, .film video { display:block; width:100%; max-height:62vh; }
+.film img { height:210px; object-fit:cover; }
+.film span { position:absolute; inset:0; display:grid; place-items:center; font-size:2rem; text-shadow:0 1px 8px black; }
+
+.demo { position:sticky; top:0; z-index:8; background:var(--ai); color:white; text-align:center; padding:8px; font-size:.85rem; }
+.demo a { color:white; padding:10px; text-decoration:underline; }
+.journal select { font:inherit; color:inherit; padding:10px; background:var(--paper); border:1px solid var(--line); border-radius:8px; }
+.journal a.btn, .ability .btn { background:var(--ai); color:var(--card); border-color:var(--ai); text-decoration:none; }
+.ability canvas { width:100%; max-width:400px; margin:auto; }
+.measure { display:grid; grid-template-columns:repeat(auto-fit,minmax(110px,1fr)); gap:10px; }
+.ability :is(input,select) { width:100%; }
+.metric { display:flex; justify-content:space-between; gap:8px; border-bottom:1px solid var(--line); padding-bottom:6px; }
+.series { font-variant-numeric:tabular-nums; line-height:1.7; }
+
+.demo ~ * .ability .sheet, .demo ~ * .ability .journal { scroll-margin-top: 54px; }

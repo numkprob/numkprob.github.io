@@ -4,7 +4,7 @@
 // ============================================================
 
 /** 今の段階（設定画面の下に出す） */
-export const CURRENT_STAGE = 0;
+export const CURRENT_STAGE = 3;
 
 /**
  * 下のタブ。id は URL の # の名前（timeline だけは # なし）。
@@ -12,9 +12,12 @@ export const CURRENT_STAGE = 0;
  */
 export const TABS = [
   {
-    id: 'timeline', label: 'タイムライン', icon: 'timeline', stage: 1,
+    id: 'timeline', label: '履歴', icon: 'timeline', stage: 1,
     title: 'タイムライン',
     desc: '登った1本ごとの投稿が、新しい順に並びます。動画があればサムネイルから再生でき、グレード・結果・傾斜で絞り込めます。',
+  },
+  {
+    id: 'today', label: '今日', icon: 'today', stage: 2, title: '今日',
   },
   {
     id: 'post', label: '投稿', icon: 'plus', stage: 1, primary: true,
@@ -24,7 +27,7 @@ export const TABS = [
   {
     id: 'charts', label: 'グラフ', icon: 'chart', stage: 1,
     title: 'グラフ',
-    desc: '週ごとの完登数（グレード別の積み上げ棒）と、グレード別の完登率の2枚から始めます。段階2で増やします。',
+    desc: '完登数・完登率・強傾斜・失敗原因・負荷',
   },
   {
     id: 'settings', label: '設定', icon: 'settings', stage: 0,

@@ -1,0 +1,219 @@
+import {abilities} from './abilities.js';
+import {todayView,moreCharts} from './today.js';
+import {h,s,toast,todayStamp} from './dom.js';
+import {grades,angles,results,records,uid,metrics,historyOf} from '../systems/posts.js';
+import {importVideo} from '../systems/video.js';
+
+const box = (...items)=>h('section',{class:'sheet'},items);
+const line = (...items)=>h('div',{class:'row'},items.map(item=>typeof item==='string'?h('span',{},item):item));
+const button = (title,onclick,primary=false)=>h('button',{type:'button',class:'btn btn--'+(primary?'primary':'ghost'),onclick},title);
+const heading = title=>h('h2',{},title);
+const input = (name,value,attrs={})=>h('input',{name,value,...attrs});
+const field = (title,control)=>h('label',{class:'field'},title,control);
+const number = (name,value,min=0,max)=>input(name,value,{type:'number',inputmode:'numeric',min,max});
+const option = (value,label)=>h('option',{value},label);
+const today = ()=>todayStamp().replace(/^(....)(..)/,'$1-$2-');
+const label = p=>[p.grade,p.angle,p.name].filter(Boolean).join(' · ');
+const outcome = p=>results[p.result]+'  /  '+p.tries+'回';
+
+function choices(title,name,list,value,multi=false) {
+  return h('fieldset',{},h('legend',{},title),line(list.map(k=>h('label',{class:'chip'},
+    input(name,k,{type:multi?'checkbox':'radio',required:!multi,checked:multi?value?.includes(k):value===k}),
+    name==='result'?results[k]:k))));
+}
+
+function editor(app,{sessions,problems,posts},old) {
+  const p = old ?? {};
+  const date = today();
+  const active = sessions.find(r=>old?r.id===p.sessionId:r.date===date&&!r.closed);
+  const gym = input('gym',active?.gym??posts[0]?.gym,{required:true,placeholder:'ジムの略称',readonly:!!active});
+  const name = input('name',p.name,{placeholder:'例　青の三角'});
+  const past = h('select',{'aria-label':'過去の課題'},option('','過去の課題から選ぶ'));
+  const tries = number('tries',p.tries??1,1);
+  tries.required = true;
+  const failure = choices('失敗原因','causes','左手で保持できない 足切れ 腰・重心の位置 ピンチが持てない スローパーが持てない 指で保持できない 足が滑った・乗れない ボディテンション不足 柔軟性（足が上がらない） ヒールが外れる・効かない トゥが外れる・効かない 引きつけ・ロックが足りない 取りにいって止められない ランジ・コーディネーション 届かない パンプ・持久 ムーブの読み違い 怖さ・思い切れない マントルで返せない その他'.split(' '),p.causes,true);
+  const file = input('video',null,{type:'file',accept:'video/*'});
+  const warning = h('small');
+  file.onchange = ()=>warning.textContent=file.files[0]?.size>200000000?'200 MBを超えています。空き容量を確認してください。':'';
+  const save = h('button',{class:'btn btn--primary'},old?'変更を保存':'投稿する');
+  const form = h('form',{class:'journal'},
+    active?h('small',{},active.date+'　'+active.gym+'　'+active.intensity+'強度'):
+      box(field('今日のジム',gym),choices('強度','intensity',['低','中','高'],'中')),
+    box(past,field('課題名・色',name),
+      choices('グレード','grade',grades,p.grade??posts[0]?.grade),
+      choices('傾斜','angle',angles,p.angle??posts[0]?.angle),
+      choices('結果','result',Object.keys(results),p.result),
+      line('トライ数',button('−',()=>tries.stepDown()),tries,button('＋',()=>tries.stepUp())),
+      failure,field(p.videoId?'動画を差し替える':'動画を撮影・選択',file),warning,
+      h('small',{},'1080p推奨。動画は書き出し対象外です。元の動画も端末に残してください。'),
+      h('details',{},h('summary',{},'到達・ホールド・技術・メモ'),
+        field('到達（手目）',number('highpoint',p.highpoint)),
+        choices('ホールド','holds','カチ ピンチ スローパー ポケット ガバ アンダー サイド ガストン ハリボテ カンテ 粒足 薄足'.split(' '),p.holds,true),
+        choices('技術','tags','ヒール トゥ キョン ランジ デッド コーディネーション マントル フラッグ コンプレッション ハイステップ スメア'.split(' '),p.tags,true),
+        field('メモ',h('textarea',{name:'note'},p.note))),save));
+  function refresh() {
+    past.replaceChildren(option('','過去の課題から選ぶ'),...problems.filter(r=>r.gym===gym.value.trim()&&r.name).map(r=>option(r.id,label(r))));
+  }
+  gym.oninput = refresh;
+  refresh();
+  past.onchange = ()=>{
+    const r = problems.find(r=>r.id===past.value);
+    if (r) { name.value=r.name; form.elements.grade.value=r.grade; form.elements.angle.value=r.angle; }
+  };
+  function sync() {
+    const result = form.elements.result.value;
+    failure.hidden = result!=='project';
+    tries.disabled = result==='flash';
+    if (tries.disabled) tries.value=1;
+    for (const btn of tries.parentElement.querySelectorAll('button')) btn.disabled=tries.disabled;
+  }
+  form.onchange=sync;
+  sync();
+  form.onsubmit=async e=>{
+    e.preventDefault();
+    if (save.disabled) return;
+    save.disabled=true;
+    save.textContent='保存中…';
+    const data = new FormData(form);
+    try {
+      const session = active??{id:uid(),date,gym:gym.value.trim(),intensity:data.get('intensity')};
+      const values = {name:name.value.trim(),grade:data.get('grade'),angle:data.get('angle'),
+        result:data.get('result'),tries:+tries.value,highpoint:data.get('highpoint')?+data.get('highpoint'):null,
+        holds:data.getAll('holds'),tags:data.getAll('tags'),causes:data.getAll('causes'),note:data.get('note')};
+      const video = file.files[0]?await importVideo(file.files[0],p.videoId??undefined):null;
+      const rows = records(session,problems,values,old,video);
+      if (active) delete rows.sessions;
+      await app.db.saveRecords(rows);
+      if(form.isConnected) app.go(old?'timeline/'+p.id:'timeline');
+      toast(video&&!video.thumb?'保存しました。動画の再生を確認してください。':'保存しました');
+    } catch(error) {
+      toast('保存できません。入力と空き容量を確認してください。'+(error?.message??''),'error');
+      save.disabled=false;
+      save.textContent='もう一度保存';
+    }
+  };
+  return form;
+}
+
+function finish(app,r) {
+  const minutes=number('minutes',r.minutes);
+  const rpe=number('rpe',r.rpe,0,10);
+  const form=h('form',{class:'sheet'},field('時間（分）',minutes),field('きつさ（RPE 0〜10）',rpe),
+    h('button',{class:'btn btn--primary'},'セッションを終了'));
+  form.onsubmit=async e=>{
+    e.preventDefault();
+    try {
+      await app.db.put('sessions',{...r,closed:true,minutes:minutes.valueAsNumber||null,rpe:rpe.value===''?null:+rpe.value});
+      app.go('timeline');
+    } catch { toast('終了を保存できませんでした','error'); }
+  };
+  return h('details',{},h('summary',{},r.gym+'　セッションを終了する'),form);
+}
+
+function media(app,p,full) {
+  const el=h('div',{class:'film'},'▶ 動画');
+  const observer=new IntersectionObserver(async entries=>{
+    if(!entries.some(e=>e.isIntersecting)) return;
+    observer.disconnect();
+    try {
+      const v=await app.db.get('videos',p.videoId);
+      const blob=full?v?.blob:v?.thumb;
+      if (!v?.blob) { el.textContent='端末に動画がありません'; return; }
+      if (!blob||!el.isConnected) return;
+      const url=URL.createObjectURL(blob);
+      const node=full?h('video',{controls:true,playsinline:true,src:url,onerror:()=>el.replaceChildren('この形式は再生できません')}):h('img',{src:url,alt:''});
+      el.replaceChildren(node,full?'':h('span',{},'▶'));
+      const cleanup=new MutationObserver(()=>{
+        if(!el.isConnected) { URL.revokeObjectURL(url); cleanup.disconnect(); }
+      });
+      cleanup.observe(document.getElementById('app'),{childList:true,subtree:true});
+    } catch { el.textContent='動画を読み込めません'; }
+  });
+  observer.observe(el);
+  return el;
+}
+
+function timeline(app,{posts,sessions}) {
+  const select=(title,items)=>h('select',{'aria-label':title},option('',title),items.map(k=>option(k,results[k]??k)));
+  const grade=select('級・段',grades), angle=select('傾斜',angles), result=select('結果',Object.keys(results));
+  const video=input('only',null,{type:'checkbox'});
+  const filters=line(grade,angle,result,h('label',{},video,' 動画あり'));
+  const list=h('div',{class:'journal'});
+  filters.onchange=()=>{
+    const rows=posts.filter(p=>(!grade.value||grade.value===p.grade)&&(!angle.value||p.angle===angle.value)&&
+      (!result.value||result.value===p.result)&&(!video.checked||p.videoId));
+    list.replaceChildren(...rows.map(p=>h('a',{class:'sheet entry',href:'#timeline/'+p.id},
+      line(p.date,p.gym),p.videoId&&media(app,p,false),heading(label(p)),h('strong',{},outcome(p)),
+      p.note&&h('small',{},p.note))));
+    if(!rows.length) list.append(box(posts.length?'条件に合う投稿はありません':'最初の1本を記録しましょう。'));
+  };
+  filters.onchange();
+  return [button('＋ 投稿する',()=>app.go('post'),true),
+    sessions.filter(r=>!r.closed&&r.date===today()).map(r=>finish(app,r)),posts.length?filters:null,list];
+}
+
+function detail(app,{posts,sessions},p) {
+  const {rows,first}=historyOf(posts,p.problemId);
+  const r=sessions.find(r=>r.id===p.sessionId);
+  return [h('a',{href:'#timeline'},'← タイムライン'),box(line(p.date,p.gym,r?.intensity,r?.minutes&&r.minutes+'分',r?.rpe!=null&&'RPE '+r.rpe),
+    heading(label(p)),p.videoId&&media(app,p,true),line(outcome(p),p.highpoint!=null&&p.highpoint+'手目まで'),
+    [p.holds,p.tags,p.causes].flat().filter(Boolean).join(' ・ '),h('p',{},p.note),
+    button('編集',()=>app.go('post/'+p.id))),box(heading('同じ課題の履歴'),
+      first?first+'回目のセッションで完登':'挑戦中',
+      rows.map(row=>h('a',{href:'#timeline/'+row.id},row.date+'　'+outcome(row)+(row.id===p.id?' ←':''))))];
+}
+
+function charts({posts}) {
+  const {weeks,rates}=metrics(posts);
+  const used=grades.filter(g=>rates.has(g));
+  const colors=['#162d51','#497bb0','#9b673c','#498272','#845787','#657240','#ad4853','#467283','#746044','#585999','#356044','#87456b','#504e48','#274470'];
+  const color=g=>colors[used.indexOf(g)];
+  const total=m=>[...m.values()].reduce((a,b)=>a+b,0);
+  const max=Math.max(1,...Array.from(weeks.values(),total));
+  function bar(counts,limit) {
+    let x=0;
+    return s('svg',{viewBox:'0 0 300 18',width:'100%','aria-hidden':true},
+      s('rect',{width:300,height:18,fill:'var(--paper-2)'}),
+      used.map(g=>{
+        const width=300*(counts.get(g)||0)/limit;
+        const rect=s('rect',{x,width,height:18,fill:color(g)});
+        x+=width;
+        return rect;
+      }));
+  }
+  return [box(heading('週ごとの完登数'),h('small',{},'月曜始まり · 投稿のある週のみ。フラッシュを含む'),
+    line(used.map(g=>h('strong',{style:'color:'+color(g)},'■ '+g))),
+    [...weeks.keys()].sort().reverse().map(w=>{
+      const counts=weeks.get(w);
+      return h('div',{},line(w+'〜',total(counts)+'本'),bar(counts,max),
+        h('small',{},[...counts].map(([g,n])=>g+' '+n+'本').join('　')));
+    })),
+    box(heading('グレード別の完登率'),'完登した課題 ÷ 触った課題',
+      used.map(g=>{
+        const {sent,all}=rates.get(g);
+        return h('div',{},line(g,Math.round(100*sent.size/all.size)+'%　'+sent.size+' / '+all.size+'課題'),
+          bar(new Map([[g,sent.size]]),all.size));
+      })),!posts.length&&'投稿するとグラフが表示されます。'];
+}
+
+export function journal(app,name) {
+  const [page,id]=name.split('/');
+  const root=h('div',{class:'journal'},'読み込み中…');
+  Promise.all(['sessions','problems','posts'].map(k=>app.db.getAll(k))).then(async ([sessions,problems,raw])=>{
+    const index=new Map(sessions.map(r=>[r.id,r]));
+    const posts=raw.map(p=>({...p,date:index.get(p.sessionId)?.date,gym:index.get(p.sessionId)?.gym}))
+      .sort((a,b)=>String(b.createdAt).localeCompare(a.createdAt));
+    const data={sessions,problems,posts};
+    const post=posts.find(p=>p.id===id);
+    if(page==='charts' && id==='ability') return root.replaceChildren(await abilities(app));
+    if(id&&!post) return root.replaceChildren('投稿が見つかりません');
+    const [title,content]=page==='post'?[id?'投稿を編集':'投稿する',editor(app,data,post)]:
+      page==='today'?['今日',await todayView(app,sessions)]:
+      page==='charts'?['グラフ',[h('a',{class:'btn',href:'#charts/ability'},'能力測定・目標・レーダー →'),charts(data),moreCharts(data)]]:id?['投稿の詳細',detail(app,data,post)]:['タイムライン',timeline(app,data)];
+    root.replaceChildren(h('header',{},h('strong',{},'climbtrack'),h('h1',{},title)),h('div',{class:'journal'},content));
+  }).catch(error=>{
+    console.error(error);
+    root.replaceChildren('記録を読み込めません。データを消さずに再読み込みしてください。');
+  });
+  return root;
+}

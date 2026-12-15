@@ -1,0 +1,43 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {status,symmetry,median} from '../../games/climbtrack/js/systems/metrics.js';
+import {createMemoryDB,upgradeSteps} from '../../games/climbtrack/js/core/db.js';
+import {applyBackup,parseBackup,exportBackup} from '../../games/climbtrack/js/core/backup.js';
+const p={id:'finger_half',scale:'ratio',cat:'A'};
+const rows=[{id:'1',param:p.id,date:'2026-01-01',L:40},{id:'2',param:p.id,date:'2026-01-02',L:41,R:44}];
+test('Python版の初回・左右比・変化率',()=>{
+  assert.equal(status(p,rows,{},'L').change,2.5);
+  assert.equal(status(p,rows,{},'R').base,44);
+  assert.equal(symmetry(rows).lsi,41/44*100);
+  assert.equal(symmetry([rows[0],{date:'2026-01-02',R:44}]),null);
+  assert.equal(symmetry([{L:1,R:0,date:'x'}]).lsi,null);
+  assert.equal(symmetry([...rows,{...rows[1],L:39}]).lsi,41/44*100);
+});
+test('低いほど良い回数・目標・中央値・技術点',()=>{
+  const data=rows.map((r,i)=>({...r,value:i?15:20}));
+  const s=status({...p,better:'lower'},data,{target_pct:50});
+  assert.deepEqual([s.change,s.target,s.progress],[25,10,50]);
+  assert.equal(status(p,data,{target:19}).progress,150);
+  assert.equal(status(p,data,{target:20}).progress,null);
+  assert.equal(status({...p,scale:'ordinal'},data).change,null);
+  assert.equal(status(p,[{...data[0],value:0}]).change,null);
+  assert.equal(median([null,20,-10]),5);
+  assert.equal(median([]),null);
+});
+test('v2からの移行と測定・目標の復元',async()=>{
+  assert.deepEqual(upgradeSteps(2).map(x=>x.name),['measurements','goals']);
+  const db=createMemoryDB(),copy=createMemoryDB();
+  await db.saveRecords({measurements:rows[0],goals:{id:p.id,target:50}});
+  const raw=await exportBackup(db,{});
+  await applyBackup(copy,parseBackup(raw));
+  assert.deepEqual(await copy.get('measurements','1'),rows[0]);
+  assert.equal((await copy.get('goals',p.id)).target,50);
+  const old=JSON.parse(raw);
+  old.stores.measurements[0].L=-2;
+  assert.throws(()=>parseBackup(JSON.stringify(old)));
+  delete old.stores.measurements;
+  delete old.stores.goals;
+  old.format=old.dbVersion=2;
+  old.stores.posts=[{id:'old'}];
+  assert.equal(parseBackup(JSON.stringify(old)).stores.posts[0].id,'old');
+});

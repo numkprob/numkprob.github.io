@@ -131,10 +131,35 @@ test('容量の見せ方', () => {
 // ------------------------------------------------------------
 // 画面の一覧
 // ------------------------------------------------------------
-test('下のタブはタイムライン・投稿・グラフ・設定の4つで、段階0で中身があるのは設定だけ', () => {
-  assert.deepEqual(TABS.map((t) => t.id), ['timeline', 'post', 'charts', 'settings']);
-  assert.equal(CURRENT_STAGE, 0);
-  assert.deepEqual(TABS.filter((t) => t.stage <= CURRENT_STAGE).map((t) => t.id), ['settings']);
+test('下のタブは履歴・今日・投稿・グラフ・設定の5つで、段階3ですべて使える', () => {
+  assert.deepEqual(TABS.map((t) => t.id), ['timeline', 'today', 'post', 'charts', 'settings']);
+  assert.equal(CURRENT_STAGE, 3);
+  assert.deepEqual(TABS.filter((t) => t.stage <= CURRENT_STAGE).map((t) => t.id), TABS.map(t => t.id));
   assert.equal(findTab('nope'), null);
   for (const t of TABS) assert.ok(t.label && t.title, `${t.id} に名前がない`);
+});
+
+test('破損時は起動だけで上書きせず、退避後の設定変更を再読込できる', () => {
+  localStorage.setItem(SETTINGS_KEY, '{bad');
+  const {state, blocked} = loadOrCreate(NOW);
+  assert.equal(blocked, null);
+  assert.equal(localStorage.getItem(SETTINGS_KEY), '{bad');
+  state.settings.text = 'large';
+  assert.ok(store.save(state));
+  assert.equal(loadOrCreate().state.settings.text, 'large');
+  assert.equal(localStorage.getItem(store.brokenKey), '{bad');
+});
+
+test('新しい版の設定は写しがあっても保護する', () => {
+  const raw = JSON.stringify({...createNewSettings(), version: store.version + 1});
+  localStorage.setItem(SETTINGS_KEY, raw);
+  assert.match(loadOrCreate().blocked, /新しい版/);
+  assert.equal(localStorage.getItem(SETTINGS_KEY), raw);
+});
+
+test('退避に失敗した場合は破損した原文も保護する', () => {
+  localStorage.setItem(SETTINGS_KEY, '{bad');
+  localStorage.setItem = () => { throw Error('容量不足'); };
+  assert.match(loadOrCreate().blocked, /空き容量/);
+  assert.equal(localStorage.getItem(SETTINGS_KEY), '{bad');
 });

@@ -11,15 +11,15 @@ const post = (id, extra = {}) => ({
   angle: '強傾斜', result: 'send', tries: 4, createdAt: '2026-12-14T19:32:00+09:00', ...extra,
 });
 
-test('保存先は sessions・problems・posts・videos の4つ（設計書 5.3）', () => {
-  assert.deepEqual(STORE_NAMES, ['sessions', 'problems', 'posts', 'videos']);
-  assert.equal(DB_VERSION, 1);
+test('保存先は sessions・problems・posts・videos・wellness・pain・measurements・goals の8つ（設計書 5.3）', () => {
+  assert.deepEqual(STORE_NAMES, ['sessions', 'problems', 'posts', 'videos', 'wellness', 'pain', 'measurements', 'goals']);
+  assert.equal(DB_VERSION, 3);
   assert.equal(DB_NAME, 'climbtrack');
 });
 
 test('版の上げ方：0 → 1 で4つの保存先を作り、どれも id で引ける', () => {
   const steps = upgradeSteps(0, 1);
-  assert.deepEqual(steps.map((x) => x.name), STORE_NAMES);
+  assert.deepEqual(steps.map((x) => x.name), STORE_NAMES.slice(0,4));
   for (const s of steps) {
     assert.equal(s.version, 1);
     assert.equal(s.keyPath, 'id');
@@ -32,7 +32,7 @@ test('版の上げ方：0 → 1 で4つの保存先を作り、どれも id で�
 });
 
 test('版の作り方が抜けていたら、黙って進まずに知らせる', () => {
-  assert.throws(() => upgradeSteps(0, DB_VERSION + 1), /v2 の作り方が見つかりません/);
+  assert.throws(() => upgradeSteps(0, DB_VERSION + 1), /v4 の作り方が見つかりません/);
   // 版の番号は 1 から順に、抜けなく並んでいる
   const versions = Object.keys(UPGRADES).map(Number).sort((a, b) => a - b);
   assert.deepEqual(versions, Array.from({ length: DB_VERSION }, (_, i) => i + 1));
@@ -88,7 +88,7 @@ test('id のない記録・知らない保存先は断る', async () => {
   const db = createMemoryDB();
   await assert.rejects(db.put('posts', { grade: '3級' }), /id が要ります/);
   await assert.rejects(db.put('posts', { id: '' }), /id が要ります/);
-  await assert.rejects(db.put('wellness', { id: 'w1' }), /保存先「wellness」はありません/);
+  await assert.rejects(db.put('unknown', { id: 'w1' }), /保存先「unknown」はありません/);
   await assert.rejects(db.getAll('nope'), /保存先「nope」はありません/);
 });
 
@@ -100,7 +100,7 @@ test('まとめて入れ替え：全部入れ替わり、渡さなかった保�
   assert.deepEqual((await db.getAll('posts')).map((p) => p.id), ['a', 'b']);
   assert.equal(await db.count('sessions'), 1);
   assert.equal(await db.count('videos'), 1); // 動画には触らない
-  assert.deepEqual(await db.counts(), { sessions: 1, problems: 0, posts: 2, videos: 1 });
+  assert.deepEqual(await db.counts(), { sessions: 1, problems: 0, posts: 2, videos: 1, wellness: 0, pain: 0, measurements: 0, goals: 0 });
 });
 
 test('まとめて入れ替えの中に悪い記録があれば、何も変えない', async () => {

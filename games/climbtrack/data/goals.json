@@ -1,0 +1,7 @@
+{
+  "param_targets": {},
+  "modes": {
+    "target": "目標値",
+    "target_pct": "初回からの改善率（%）"
+  }
+}

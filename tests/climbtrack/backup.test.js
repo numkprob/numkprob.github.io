@@ -23,11 +23,11 @@ test('書き出しには記録と設定が入り、動画は入らない（設�
   const data = JSON.parse(text);
   assert.equal(data.app, 'climbtrack');
   assert.equal(data.format, BACKUP_FORMAT);
-  assert.equal(data.dbVersion, 1);
+  assert.equal(data.dbVersion, 3);
   assert.equal(data.exportedAt, '2026-12-14T10:30:00.000Z');
   assert.deepEqual(data.settings, { text: 'large' });
-  assert.deepEqual(Object.keys(data.stores), ['sessions', 'problems', 'posts']);
-  assert.deepEqual(BACKUP_STORES, ['sessions', 'problems', 'posts']);
+  assert.deepEqual(Object.keys(data.stores), ['sessions', 'problems', 'posts', 'wellness', 'pain', 'measurements', 'goals']);
+  assert.deepEqual(BACKUP_STORES, ['sessions', 'problems', 'posts', 'wellness', 'pain', 'measurements', 'goals']);
   assert.equal('videos' in data.stores, false);
   assert.equal(data.stores.posts[0].note, '左手のピンチ'); // 日本語も壊れない
 });
@@ -40,7 +40,7 @@ test('書き出して読み込むと、同じ記録に戻る（動画はその�
   const other = createMemoryDB();
   await other.put('posts', { id: 'p_old', grade: '5級' });
   const parsed = parseBackup(text);
-  assert.deepEqual(parsed.counts, { sessions: 1, problems: 1, posts: 1 });
+  assert.deepEqual(parsed.counts, { sessions: 1, problems: 1, posts: 1, wellness: 0, pain: 0, measurements: 0, goals: 0 });
   await applyBackup(other, parsed);
   for (const s of BACKUP_STORES) assert.deepEqual(await other.getAll(s), await db.getAll(s));
   assert.equal(await other.get('posts', 'p_old'), undefined); // 前の記録は置き換わる
@@ -52,7 +52,7 @@ test('書き出して読み込むと、同じ記録に戻る（動画はその�
 
 test('足りない保存先は空として読む', () => {
   const parsed = parseBackup(JSON.stringify({ app: 'climbtrack', format: 1, stores: { posts: [{ id: 'p1' }] } }));
-  assert.deepEqual(parsed.counts, { sessions: 0, problems: 0, posts: 1 });
+  assert.deepEqual(parsed.counts, { sessions: 0, problems: 0, posts: 1, wellness: 0, pain: 0, measurements: 0, goals: 0 });
   assert.deepEqual(parsed.settings, {});
 });
 
@@ -72,7 +72,7 @@ test('中身のおかしいファイルも断る（id なし・id の重複・�
   assert.throws(() => parseBackup(file({ posts: [{ id: 'p1' }, { id: 'p1' }] })), /同じ id（p1）/);
   assert.throws(() => parseBackup(file({ posts: {} })), /中身が正しくありません/);
   assert.throws(() => parseBackup(file({ videos: [{ id: 'v1' }] })), /知らない記録の種類「videos」/);
-  assert.throws(() => parseBackup(file({ wellness: [] })), /知らない記録の種類「wellness」/);
+  assert.throws(() => parseBackup(file({ unknown: [] })), /知らない記録の種類「unknown」/);
 });
 
 test('書き出すファイルの名前は日付入り', () => {

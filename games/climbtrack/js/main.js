@@ -1,3 +1,6 @@
+import {daysAgo} from './systems/readiness.js';
+import {localDate} from './ui/today.js';
+import {createNewSettings} from './core/state.js';
 // ============================================================
 // climbtrack の入口：画面の切り替え・設定・記録の保存場所（設計書 docs/climbtrack-design.md 3.1・5.1）
 //
@@ -8,8 +11,8 @@
 import { loadOrCreate, recordVisit, store } from './core/state.js';
 import { openDB } from './core/db.js';
 import { requestPersist } from './core/storage.js';
-import { TABS, findTab, CURRENT_STAGE } from './core/catalog.js';
-import { soonScreen } from './ui/soon.js';
+import { TABS, findTab } from './core/catalog.js';
+import { journal } from './ui/journal.js';
 import { settingsScreen } from './ui/settings.js';
 import { tabIcon } from './ui/icons.js';
 import { h, toast } from './ui/dom.js';
@@ -19,6 +22,7 @@ const root = document.getElementById('app');
 const tabsNav = document.getElementById('tabs');
 
 const app = {
+  demo: location.search === "?demo",
   state: null,     // 設定（localStorage）
   db: null,        // 記録の保存場所（IndexedDB）
   persisted: null, // 消されにくい保存のお願いの結果
@@ -27,16 +31,16 @@ const app = {
   /** 画面を切り替える（URL の # も変える） */
   go(name) {
     const hash = name === 'timeline' ? '' : `#${name}`;
-    if (location.hash !== hash) history.pushState(null, '', hash || location.pathname);
+    if (location.hash !== hash) history.pushState(null, '', hash || location.pathname+location.search);
     this.render(name);
   },
 
   /** 画面を描く（URL は変えない） */
   render(name) {
-    const tab = findTab(name) ?? findTab('timeline');
+    const tab = findTab(name.split('/')[0]) ?? findTab('timeline');
     this.current = tab.id;
     root.dataset.screen = tab.id;
-    const screen = tab.stage > CURRENT_STAGE ? soonScreen(this, tab) : renderers[tab.id](this, tab);
+    const screen = tab.id === "settings" ? settingsScreen(this) : journal(this, name);
     root.replaceChildren(screen);
     document.title = tab.id === 'timeline' ? TITLE : `${tab.title} — climbtrack`;
     for (const a of tabsNav.querySelectorAll('a')) {
@@ -49,6 +53,8 @@ const app = {
 
   /** 設定を保存する（失敗したら知らせる） */
   save() {
+    if(this.demo) return;
+    if (this.settingsError) return toast(this.settingsError, "error");
     const ok = store.save(this.state);
     if (!ok) toast('設定を保存できませんでした（ブラウザの保存場所が使えない設定です）', 'error');
     return ok;
@@ -60,10 +66,7 @@ const app = {
   },
 };
 
-/** 中身を作ってある画面（それ以外は「準備中」） */
-const renderers = {
-  settings: settingsScreen,
-};
+
 
 /** 下のタブの帯を作る */
 function buildTabs() {
@@ -82,14 +85,14 @@ function buildTabs() {
 }
 
 function fromHash(hash) {
-  const name = hash.replace(/^#/, '').split('/')[0];
+  const name = hash.replace(/^#/, '');
   return name || 'timeline';
 }
 
 /**
  * service worker（アプリのファイルを手元に覚えておく仕組み）を登録する。
  * 開発中（localhost）は、古いファイルが出続ける事故を避けるため登録しない（設計書 5.1）。
- * 中身は段階1で作る。
+
  */
 function registerServiceWorker() {
   const local = ['localhost', '127.0.0.1', '[::1]', ''].includes(location.hostname);
@@ -101,14 +104,26 @@ function registerServiceWorker() {
 // 起動
 // ------------------------------------------------------------
 async function boot() {
-  const { state, error } = loadOrCreate();
+  const { state, error, blocked } = app.demo ? {state:createNewSettings()} : loadOrCreate();
+  app.settingsError = blocked;
   app.state = state;
   recordVisit(app.state);
-  app.save();
+  if (!error) app.save();
   app.applySettings();
 
   try {
-    app.db = await openDB();
+    app.db = await openDB({memory:app.demo});
+    if(app.demo) {
+      const data=await (await fetch('data/demo.json')).json();
+      for(const session of data.sessions) session.date=daysAgo(localDate(),session.offset);
+      for(const p of data.posts) {
+        const session=data.sessions.find(s=>s.id===p.sessionId);
+        Object.assign(p,data.problems.find(x=>x.id===p.problemId),{id:p.id,createdAt:session.date+'T12:00:00Z'});
+      }
+      data.wellness[0].id=localDate();
+      await app.db.replace(data);
+      document.body.prepend(h('aside',{class:'demo'},'架空のデータ · 再読込でリセット ',h('a',{href:'./#settings'},'終了')));
+    }
   } catch (e) {
     tabsNav.hidden = true;
     root.replaceChildren(h('p', { class: 'notice notice--error', role: 'alert' },
@@ -123,11 +138,11 @@ async function boot() {
 
   if (error) {
     root.prepend(h('p', { class: 'notice notice--error', role: 'alert' },
-      error, h('br'), '設定をはじめに戻しました（記録は別の場所にあるので、そのままです）。'));
+      error, h('br'), blocked ?? '元の設定の写しを残し、一時的に初期設定で表示しています。文字サイズを選ぶと設定を保存できます。登攀記録はそのままです。'));
   }
 
   // 起動のたびに、消されにくい保存をお願いする（設計書 5.1）。結果は設定画面に出る
-  app.persisted = await requestPersist();
+  if(!app.demo) app.persisted = await requestPersist();
   registerServiceWorker();
 }
 

@@ -15,7 +15,7 @@
 // ============================================================
 
 export const DB_NAME = 'climbtrack';
-export const DB_VERSION = 1;
+export const DB_VERSION = 3;
 
 /**
  * 版ごとに作る保存先。keyPath：記録の中の「名前（id）」にあたる項目、indexes：あとで探すための索引
@@ -34,6 +34,11 @@ export const UPGRADES = {
     },
     { name: 'videos', keyPath: 'id', indexes: [] },
   ],
+  2: [
+    { name: "wellness", keyPath: "id", indexes: [] },
+    { name: "pain", keyPath: "id", indexes: [] },
+  ],
+  3: ["measurements","goals"].map(name=>({name,keyPath:"id",indexes:[]})),
 };
 
 /** 今の版の保存先の名前の一覧 */
@@ -102,6 +107,14 @@ function wrap(name, backend) {
     async count(store) { check(store); return backend.count(store); },
     /** 1つの保存先を空にする */
     async clear(store) { check(store); return backend.clear(store); },
+    /** 投稿に必要な行だけを一括更新。 */
+    async saveRecords(data) {
+      for (const [store, row] of Object.entries(data)) {
+        check(store);
+        if (!row.id) throw new Error("ID が必要です");
+      }
+      return backend.saveRecords(data);
+    },
     /**
      * いくつかの保存先を、まとめて中身ごと入れ替える（読み込みで使う）。
      * 全部うまくいくか、何も変わらないかのどちらかになる（途中で失敗したら元のまま）。
@@ -149,6 +162,9 @@ export function createMemoryDB(name = DB_NAME) {
     delete: (s, id) => { stores.get(s).delete(id); },
     count: (s) => stores.get(s).size,
     clear: (s) => { stores.get(s).clear(); },
+    saveRecords: (data) => {
+      for (const [s, row] of Object.entries(clone(data))) stores.get(s).set(row.id, row);
+    },
     replace: (data) => {
       const copied = Object.entries(data).map(([s, list]) => [s, new Map(list.map((r) => [r.id, clone(r)]))]);
       for (const [s, m] of copied) stores.set(s, m);
@@ -207,6 +223,14 @@ function createIdbDB(idb) {
     delete: (s, id) => run([s], 'readwrite', (tx) => { tx.objectStore(s).delete(id); }),
     count: (s) => run([s], 'readonly', (tx, set) => ask(tx.objectStore(s).count(), set)),
     clear: (s) => run([s], 'readwrite', (tx) => { tx.objectStore(s).clear(); }),
+    saveRecords: (data) => run(Object.keys(data), "readwrite", (tx) => {
+      try {
+        for (const [s, row] of Object.entries(data)) tx.objectStore(s).put(row);
+      } catch (error) {
+        tx.abort();
+        throw error;
+      }
+    }),
     replace: (data) => run(Object.keys(data), 'readwrite', (tx) => {
       for (const [s, list] of Object.entries(data)) {
         const os = tx.objectStore(s);

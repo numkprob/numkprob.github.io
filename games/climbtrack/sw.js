@@ -1,23 +1,32 @@
-// ============================================================
-// climbtrack の service worker（アプリのファイルを手元に覚えておく仕組み。設計書 5.1）
-//
-// 段階0では「置くだけ」：ファイルを覚えず、通信にも手を出さない（fetch を扱わない）。
-// 段階1で、アプリのファイルを版番号つきで覚え、電波の弱いジムでも開けるようにする。
-// 開発中（localhost）は js/main.js が登録しない。
-// ============================================================
+// 画面とコードを一組で更新する。開いている旧版が閉じるまで待つ。
+// アプリのファイルを変えたら必ず version を上げる。追加・廃止時は files も更新する。
+const version = 'climbtrack-v4';
+const files = [
+  'data/parameters.json','data/goals.json','js/ui/abilities.js','js/systems/metrics.js',
+  'data/rules.json','data/demo.json','js/ui/today.js','js/systems/readiness.js',
+  './','index.html','manifest.webmanifest','css/app.css','../_shared/save.js',
+  'icons/icon.svg','icons/apple-touch-icon.png','icons/icon-192.png','icons/icon-512.png','icons/icon-maskable-512.png',
+  'js/main.js','js/core/backup.js','js/core/catalog.js','js/core/db.js','js/core/state.js','js/core/storage.js',
+  'js/systems/posts.js','js/systems/video.js','js/ui/dom.js','js/ui/icons.js','js/ui/settings.js','js/ui/journal.js'
+].map(path=>new URL(path,self.location.href).href);
 
-const VERSION = 'climbtrack-v0';
-
-self.addEventListener('install', () => {
-  // 新しい版は待たずに入れ替える
-  self.skipWaiting();
+self.addEventListener('install',event=>{
+  event.waitUntil(caches.open(version).then(cache=>cache.addAll(files.map(url=>new Request(url,{cache:'reload'})))));
 });
-
-self.addEventListener('activate', (event) => {
-  // 段階1より前の版で覚えたものがあれば消す（今は何も覚えていない）
-  event.waitUntil((async () => {
-    const keys = await caches.keys();
-    await Promise.all(keys.filter((k) => k.startsWith('climbtrack-') && k !== VERSION).map((k) => caches.delete(k)));
+self.addEventListener('activate',event=>{
+  event.waitUntil((async()=>{
+    for(const key of await caches.keys()) {
+      if(key.startsWith('climbtrack-')&&key!==version) await caches.delete(key);
+    }
     await self.clients.claim();
   })());
+});
+self.addEventListener('fetch',event=>{
+  const req=event.request;
+  const url = new URL(req.url);
+  url.hash = '';
+  if(url.search==='?demo') url.search='';
+  if(req.method==='GET'&&files.includes(url.href)) {
+    event.respondWith(caches.open(version).then(async cache=>await cache.match(url.href)??fetch(req)));
+  }
 });

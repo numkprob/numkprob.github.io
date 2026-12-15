@@ -24,6 +24,8 @@ export function tabIcon(name) {
         s('line', { x1: 12, y1: 5, x2: 12, y2: 19 }),
         s('line', { x1: 5, y1: 12, x2: 19, y2: 12 }),
       );
+    case 'today':
+      return svg(s('path',{d:'M2 12h5l3-8 4 16 3-8h5'}));
     case 'chart': // 段級の棒グラフ
       return svg(
         s('line', { x1: 3.5, y1: 20, x2: 20.5, y2: 20 }),

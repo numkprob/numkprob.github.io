@@ -1,0 +1,434 @@
+{
+  "categories": {
+    "Z": "身体データ",
+    "A": "指保持力",
+    "B": "上半身筋力",
+    "C": "体幹・下半身",
+    "D": "柔軟性",
+    "E": "登攀技術",
+    "F": "持久力・回復"
+  },
+  "params": [
+    {
+      "better": "none",
+      "scale": "ratio",
+      "id": "bodyweight_kg",
+      "cat": "Z",
+      "name": "体重",
+      "unit": "kg"
+    },
+    {
+      "better": "none",
+      "scale": "ratio",
+      "id": "arm_span_cm",
+      "cat": "Z",
+      "name": "アームスパン",
+      "unit": "cm",
+      "initial": true
+    },
+    {
+      "better": "higher",
+      "scale": "ratio",
+      "id": "finger_half",
+      "cat": "A",
+      "name": "片手ハーフクリンプ最大（20mm・7秒）",
+      "unit": "kg",
+      "sides": true,
+      "bw": true,
+      "initial": true
+    },
+    {
+      "better": "higher",
+      "scale": "ratio",
+      "id": "finger_open",
+      "cat": "A",
+      "name": "片手オープンハンド最大（20mm・7秒）",
+      "unit": "kg",
+      "sides": true,
+      "bw": true,
+      "initial": true
+    },
+    {
+      "better": "higher",
+      "scale": "ratio",
+      "id": "finger_2h_half_hang",
+      "cat": "A",
+      "name": "両手ハーフ7秒保持の総負荷（20mm）",
+      "unit": "kg",
+      "bw": true,
+      "initial": true
+    },
+    {
+      "better": "higher",
+      "scale": "ratio",
+      "id": "sloper_hang_s",
+      "cat": "A",
+      "name": "スローパー両手ぶら下がり時間",
+      "unit": "秒",
+      "initial": true
+    },
+    {
+      "better": "higher",
+      "scale": "ratio",
+      "id": "pinch",
+      "cat": "A",
+      "name": "片手ピンチ最大",
+      "unit": "kg",
+      "sides": true,
+      "bw": true,
+      "initial": true
+    },
+    {
+      "better": "higher",
+      "scale": "ratio",
+      "id": "pullup_max",
+      "cat": "B",
+      "name": "懸垂 最大回数",
+      "unit": "回",
+      "initial": true
+    },
+    {
+      "better": "higher",
+      "scale": "ratio",
+      "id": "lockoff_90_s",
+      "cat": "B",
+      "name": "両手ロック90°保持",
+      "unit": "秒",
+      "initial": true
+    },
+    {
+      "better": "higher",
+      "scale": "ratio",
+      "id": "scap_pullup_max",
+      "cat": "B",
+      "name": "肩甲骨懸垂 最大回数",
+      "unit": "回",
+      "initial": true
+    },
+    {
+      "better": "higher",
+      "scale": "ratio",
+      "id": "pushup_max",
+      "cat": "B",
+      "name": "腕立て伏せ 最大回数",
+      "unit": "回",
+      "initial": true
+    },
+    {
+      "better": "higher",
+      "scale": "ratio",
+      "id": "ckcuest_touches",
+      "cat": "B",
+      "name": "CKCUEST（15秒の回数、3回平均）",
+      "unit": "回",
+      "initial": true
+    },
+    {
+      "better": "higher",
+      "scale": "ratio",
+      "id": "toes_to_bar_max",
+      "cat": "C",
+      "name": "トゥズトゥバー 最大回数",
+      "unit": "回",
+      "initial": true
+    },
+    {
+      "better": "higher",
+      "scale": "ratio",
+      "id": "hollow_hold_s",
+      "cat": "C",
+      "name": "ホロウ保持",
+      "unit": "秒",
+      "initial": true
+    },
+    {
+      "better": "higher",
+      "scale": "ratio",
+      "id": "side_plank_s",
+      "cat": "C",
+      "name": "サイドプランク保持",
+      "unit": "秒",
+      "sides": true,
+      "initial": true
+    },
+    {
+      "better": "higher",
+      "scale": "ratio",
+      "id": "calf_raise",
+      "cat": "C",
+      "name": "片脚かかと上げ 最大回数",
+      "unit": "回",
+      "sides": true,
+      "initial": true
+    },
+    {
+      "better": "higher",
+      "scale": "ratio",
+      "id": "balance_s",
+      "cat": "C",
+      "name": "閉眼片脚立ち",
+      "unit": "秒",
+      "sides": true,
+      "initial": true
+    },
+    {
+      "better": "higher",
+      "scale": "ratio",
+      "id": "straddle_cm",
+      "cat": "D",
+      "name": "長座開脚（受動・外転）",
+      "unit": "cm",
+      "initial": true
+    },
+    {
+      "better": "higher",
+      "scale": "ratio",
+      "id": "hip_abd_active_deg",
+      "cat": "D",
+      "name": "股関節外転（能動）",
+      "unit": "度",
+      "sides": true,
+      "initial": true
+    },
+    {
+      "better": "higher",
+      "scale": "ratio",
+      "id": "slr_passive_deg",
+      "cat": "D",
+      "name": "股関節屈曲 SLR（受動）",
+      "unit": "度",
+      "sides": true,
+      "initial": true
+    },
+    {
+      "better": "higher",
+      "scale": "ratio",
+      "id": "slr_active_deg",
+      "cat": "D",
+      "name": "股関節屈曲 SLR（能動）",
+      "unit": "度",
+      "sides": true,
+      "initial": true
+    },
+    {
+      "better": "higher",
+      "scale": "ratio",
+      "id": "hip_er_deg",
+      "cat": "D",
+      "name": "股関節外旋",
+      "unit": "度",
+      "sides": true,
+      "initial": true
+    },
+    {
+      "better": "higher",
+      "scale": "ratio",
+      "id": "hip_ir_deg",
+      "cat": "D",
+      "name": "股関節内旋",
+      "unit": "度",
+      "sides": true,
+      "initial": true
+    },
+    {
+      "better": "higher",
+      "scale": "ratio",
+      "id": "high_step_cm",
+      "cat": "D",
+      "name": "ハイステップ高さ（能動）",
+      "unit": "cm",
+      "sides": true,
+      "initial": true
+    },
+    {
+      "better": "higher",
+      "scale": "ratio",
+      "id": "ankle_kwt_cm",
+      "cat": "D",
+      "name": "足首背屈（ニー・トゥ・ウォール）",
+      "unit": "cm",
+      "sides": true,
+      "initial": true
+    },
+    {
+      "better": "higher",
+      "scale": "ordinal",
+      "id": "tech_edging",
+      "cat": "E",
+      "name": "エッジング",
+      "unit": "点",
+      "initial": true
+    },
+    {
+      "better": "higher",
+      "scale": "ordinal",
+      "id": "tech_smearing",
+      "cat": "E",
+      "name": "スメアリング",
+      "unit": "点",
+      "initial": true
+    },
+    {
+      "better": "higher",
+      "scale": "ordinal",
+      "id": "tech_foot_precision",
+      "cat": "E",
+      "name": "フットワーク精度",
+      "unit": "点",
+      "initial": true
+    },
+    {
+      "better": "higher",
+      "scale": "ordinal",
+      "id": "tech_weight_shift",
+      "cat": "E",
+      "name": "重心移動",
+      "unit": "点",
+      "initial": true
+    },
+    {
+      "better": "higher",
+      "scale": "ordinal",
+      "id": "tech_steep_feet",
+      "cat": "E",
+      "name": "強傾斜での足切れ防止",
+      "unit": "点",
+      "initial": true
+    },
+    {
+      "better": "higher",
+      "scale": "ordinal",
+      "id": "tech_heel_hook",
+      "cat": "E",
+      "name": "ヒールフック",
+      "unit": "点",
+      "initial": true
+    },
+    {
+      "better": "higher",
+      "scale": "ordinal",
+      "id": "tech_toe_hook",
+      "cat": "E",
+      "name": "トゥフック",
+      "unit": "点",
+      "initial": true
+    },
+    {
+      "better": "higher",
+      "scale": "ordinal",
+      "id": "tech_drop_knee",
+      "cat": "E",
+      "name": "キョン",
+      "unit": "点",
+      "initial": true
+    },
+    {
+      "better": "higher",
+      "scale": "ordinal",
+      "id": "tech_flagging",
+      "cat": "E",
+      "name": "フラッギング",
+      "unit": "点",
+      "initial": true
+    },
+    {
+      "better": "higher",
+      "scale": "ordinal",
+      "id": "tech_compression",
+      "cat": "E",
+      "name": "コンプレッション",
+      "unit": "点",
+      "initial": true
+    },
+    {
+      "better": "higher",
+      "scale": "ordinal",
+      "id": "tech_deadpoint",
+      "cat": "E",
+      "name": "デッドポイント",
+      "unit": "点",
+      "initial": true
+    },
+    {
+      "better": "higher",
+      "scale": "ordinal",
+      "id": "tech_dynamic",
+      "cat": "E",
+      "name": "ダイナミックムーブ",
+      "unit": "点",
+      "initial": true
+    },
+    {
+      "better": "higher",
+      "scale": "ordinal",
+      "id": "tech_mantle",
+      "cat": "E",
+      "name": "マントル",
+      "unit": "点",
+      "initial": true
+    },
+    {
+      "better": "higher",
+      "scale": "ordinal",
+      "id": "tech_observation",
+      "cat": "E",
+      "name": "オブザベーション",
+      "unit": "点",
+      "initial": true
+    },
+    {
+      "better": "higher",
+      "scale": "ordinal",
+      "id": "tech_efficiency",
+      "cat": "E",
+      "name": "省エネルギーな登攀",
+      "unit": "点",
+      "initial": true
+    },
+    {
+      "better": "lower",
+      "scale": "ratio",
+      "id": "foot_resets_drill",
+      "cat": "E",
+      "name": "基準5課題での足の置き直し回数",
+      "unit": "回",
+      "initial": true
+    },
+    {
+      "better": "lower",
+      "scale": "ratio",
+      "id": "steep_footcut_rate",
+      "cat": "E",
+      "name": "強傾斜の足切れ回数/トライ",
+      "unit": "回/トライ",
+      "initial": true
+    },
+    {
+      "better": "higher",
+      "scale": "ratio",
+      "id": "repeater_ttf_s",
+      "cat": "F",
+      "name": "7:3リピーター失敗までの合計秒（最大の60%）",
+      "unit": "秒",
+      "initial": true
+    },
+    {
+      "better": "higher",
+      "scale": "ratio",
+      "id": "repeater_ttf2_s",
+      "cat": "F",
+      "name": "3分後の2回目リピーター",
+      "unit": "秒",
+      "initial": true
+    },
+    {
+      "better": "higher",
+      "scale": "ratio",
+      "id": "session_4kyu_sends",
+      "cat": "F",
+      "name": "既登4級の連続完登本数（3分おき）",
+      "unit": "本",
+      "initial": true
+    }
+  ]
+}

@@ -53,7 +53,22 @@ export function recordVisit(state, now = Date.now()) {
 /** 設定を読む。なければ新しく作る */
 export function loadOrCreate(now = Date.now()) {
   const { state, error } = store.load();
-  return { state: state ?? createNewSettings(now), error, isNew: !state };
+  let blocked = null;
+  if (error) {
+    // 共通部品の退避は容量不足などで失敗し得る。原文と写しが一致するか確認する。
+    blocked = '元の設定を保護しています。保存の許可と空き容量を確認し、再読み込みしてください。';
+    try {
+      const raw = localStorage.getItem(SETTINGS_KEY);
+      let version;
+      try { version = JSON.parse(raw)?.version; } catch { /* 壊れた JSON */ }
+      if (version > SETTINGS_VERSION) {
+        blocked = '新しい版の設定を保護しています。アプリを最新版で開き直してください。';
+      } else if (raw !== null && raw === localStorage.getItem(store.brokenKey)) {
+        blocked = null;
+      }
+    } catch { /* 保存場所を読めない間は上書きしない */ }
+  }
+  return { state: state ?? createNewSettings(now), error, blocked, isNew: !state };
 }
 
 /** 書き出したファイルの設定のうち、知っている値だけを今の設定に入れる（変な値は無視する） */

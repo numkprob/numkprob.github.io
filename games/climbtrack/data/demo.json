@@ -1,0 +1,158 @@
+{
+  "sessions": [
+    {
+      "offset": 15,
+      "id": "s0",
+      "gym": "雲の壁（架空）",
+      "closed": true,
+      "intensity": "中",
+      "minutes": 60,
+      "rpe": 5
+    },
+    {
+      "offset": 8,
+      "id": "s1",
+      "gym": "雲の壁（架空）",
+      "closed": true,
+      "intensity": "中",
+      "minutes": 70,
+      "rpe": 6
+    },
+    {
+      "offset": 2,
+      "id": "s2",
+      "gym": "雲の壁（架空）",
+      "closed": true,
+      "intensity": "中",
+      "minutes": 80,
+      "rpe": 7
+    }
+  ],
+  "problems": [
+    {
+      "id": "q0",
+      "angle": "垂壁",
+      "gym": "雲の壁（架空）",
+      "name": "青い星",
+      "grade": "5級"
+    },
+    {
+      "id": "q1",
+      "angle": "強傾斜",
+      "gym": "雲の壁（架空）",
+      "name": "月の舟",
+      "grade": "4級"
+    },
+    {
+      "id": "q2",
+      "angle": "ルーフ",
+      "gym": "雲の壁（架空）",
+      "name": "天の川",
+      "grade": "3級"
+    }
+  ],
+  "posts": [
+    {
+      "id": "p0",
+      "sessionId": "s0",
+      "problemId": "q0",
+      "tries": 3,
+      "result": "send",
+      "causes": [],
+      "tags": [],
+      "holds": [],
+      "note": ""
+    },
+    {
+      "id": "p1",
+      "sessionId": "s0",
+      "problemId": "q1",
+      "tries": 4,
+      "result": "project",
+      "causes": [
+        "足切れ"
+      ],
+      "tags": [],
+      "holds": [],
+      "note": ""
+    },
+    {
+      "id": "p2",
+      "sessionId": "s1",
+      "problemId": "q1",
+      "tries": 5,
+      "result": "send",
+      "causes": [],
+      "tags": [],
+      "holds": [],
+      "note": ""
+    },
+    {
+      "id": "p3",
+      "sessionId": "s2",
+      "problemId": "q2",
+      "tries": 6,
+      "result": "project",
+      "causes": [
+        "足切れ",
+        "腰・重心の位置"
+      ],
+      "tags": [],
+      "holds": [],
+      "note": ""
+    }
+  ],
+  "wellness": [
+    {
+      "sleep": 5.5,
+      "fatigue": 6,
+      "motivation": 8,
+      "soreness": 3
+    }
+  ],
+  "measurements": [
+    {"id":"2026-04-01finger_half","date":"2026-04-01","param":"finger_half","L":25,"R":30},
+    {"id":"2026-05-01finger_half","date":"2026-05-01","param":"finger_half","L":30,"R":32},
+    {"id":"2026-04-01pullup_max","date":"2026-04-01","param":"pullup_max","value":8},
+    {"id":"2026-05-01pullup_max","date":"2026-05-01","param":"pullup_max","value":10},
+    {"id":"2026-04-01hollow_hold_s","date":"2026-04-01","param":"hollow_hold_s","value":50},
+    {"id":"2026-05-01hollow_hold_s","date":"2026-05-01","param":"hollow_hold_s","value":45},
+    {"id":"2026-04-01high_step_cm","date":"2026-04-01","param":"high_step_cm","L":50,"R":50},
+    {"id":"2026-05-01high_step_cm","date":"2026-05-01","param":"high_step_cm","L":55,"R":55},
+    {"id":"2026-04-01foot_resets_drill","date":"2026-04-01","param":"foot_resets_drill","value":10},
+    {"id":"2026-05-01foot_resets_drill","date":"2026-05-01","param":"foot_resets_drill","value":8},
+    {"id":"2026-04-01repeater_ttf_s","date":"2026-04-01","param":"repeater_ttf_s","value":60},
+    {"id":"2026-05-01repeater_ttf_s","date":"2026-05-01","param":"repeater_ttf_s","value":63},
+    {"id":"2026-04-01tech_edging","date":"2026-04-01","param":"tech_edging","value":1},
+    {"id":"2026-05-01tech_edging","date":"2026-05-01","param":"tech_edging","value":2},
+    {"id":"2026-04-01tech_smearing","date":"2026-04-01","param":"tech_smearing","value":1},
+    {"id":"2026-05-01tech_smearing","date":"2026-05-01","param":"tech_smearing","value":3},
+    {"id":"2026-04-01tech_foot_precision","date":"2026-04-01","param":"tech_foot_precision","value":1},
+    {"id":"2026-05-01tech_foot_precision","date":"2026-05-01","param":"tech_foot_precision","value":2},
+    {"id":"2026-04-01tech_weight_shift","date":"2026-04-01","param":"tech_weight_shift","value":1},
+    {"id":"2026-05-01tech_weight_shift","date":"2026-05-01","param":"tech_weight_shift","value":1},
+    {"id":"2026-04-01tech_steep_feet","date":"2026-04-01","param":"tech_steep_feet","value":1},
+    {"id":"2026-05-01tech_steep_feet","date":"2026-05-01","param":"tech_steep_feet","value":2},
+    {"id":"2026-04-01tech_heel_hook","date":"2026-04-01","param":"tech_heel_hook","value":1},
+    {"id":"2026-05-01tech_heel_hook","date":"2026-05-01","param":"tech_heel_hook","value":2},
+    {"id":"2026-04-01tech_toe_hook","date":"2026-04-01","param":"tech_toe_hook","value":1},
+    {"id":"2026-05-01tech_toe_hook","date":"2026-05-01","param":"tech_toe_hook","value":3},
+    {"id":"2026-04-01tech_drop_knee","date":"2026-04-01","param":"tech_drop_knee","value":1},
+    {"id":"2026-05-01tech_drop_knee","date":"2026-05-01","param":"tech_drop_knee","value":2},
+    {"id":"2026-04-01tech_flagging","date":"2026-04-01","param":"tech_flagging","value":1},
+    {"id":"2026-05-01tech_flagging","date":"2026-05-01","param":"tech_flagging","value":1},
+    {"id":"2026-04-01tech_compression","date":"2026-04-01","param":"tech_compression","value":1},
+    {"id":"2026-05-01tech_compression","date":"2026-05-01","param":"tech_compression","value":2},
+    {"id":"2026-04-01tech_deadpoint","date":"2026-04-01","param":"tech_deadpoint","value":1},
+    {"id":"2026-05-01tech_deadpoint","date":"2026-05-01","param":"tech_deadpoint","value":2},
+    {"id":"2026-04-01tech_dynamic","date":"2026-04-01","param":"tech_dynamic","value":1},
+    {"id":"2026-05-01tech_dynamic","date":"2026-05-01","param":"tech_dynamic","value":3},
+    {"id":"2026-04-01tech_mantle","date":"2026-04-01","param":"tech_mantle","value":1},
+    {"id":"2026-05-01tech_mantle","date":"2026-05-01","param":"tech_mantle","value":2},
+    {"id":"2026-04-01tech_observation","date":"2026-04-01","param":"tech_observation","value":1},
+    {"id":"2026-05-01tech_observation","date":"2026-05-01","param":"tech_observation","value":1},
+    {"id":"2026-04-01tech_efficiency","date":"2026-04-01","param":"tech_efficiency","value":1},
+    {"id":"2026-05-01tech_efficiency","date":"2026-05-01","param":"tech_efficiency","value":2}
+  ],
+  "goals": [{"id":"finger_half","target":35}]
+}
