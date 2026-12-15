@@ -2,13 +2,17 @@
 
 モノクロのポートフォリオサイトと、そこから遊べる作品を置くリポジトリです。
 
+公開版：https://numkprob.github.io/ （GitHub Pages）
+
 ## 作品
 
 ### 通天塔（Tōngtiān Tǎ）— 中国語を学ぶ塔のRPG
 
 中国語を学ぶ日本語話者のためのブラウザゲームです。
 仲間とのチャットで親しくなり、中国語クイズで戦い、修行場（ミニゲーム）で装備を集めて、10層の塔を登ります。
-現在は第1層（入門）を制作中です。
+現在は第1層（入門）を序章から饕餮との戦い・後日談まで遊べます。第2層以降は制作中です。
+
+- 遊ぶ：https://numkprob.github.io/games/tongtian/
 
 - 中国語は標準語・簡体字
 - 静的サイト（HTML・CSS・素の JavaScript）。ビルド作業やフレームワークは使いません
@@ -27,6 +31,14 @@
 - 鍵・トークン・パスワードは受け取りません
 
 設計は [docs/branchline-design.md](docs/branchline-design.md) にあります。
+
+### シャッター日和（Shutter Days）— 写真を学ぶアプリ
+
+お題とカメラの使い方、写真の仕上げ方を学ぶアプリです（制作中）。作者の写真は [gallery/](gallery/) に並べます。設計は [docs/photo-design.md](docs/photo-design.md) にあります。
+
+### climbtrack — クライミングの記録
+
+登った1本を投稿として残し、記録と動画から弱点と次の練習を見つける、スマホ向けのアプリです（制作中）。記録は端末の中（IndexedDB）にだけ保存します。設計は [docs/climbtrack-design.md](docs/climbtrack-design.md) にあります。
 
 ## ローカルで開く
 
@@ -79,3 +91,9 @@ tools/validate-data.mjs  データの検証
 tools/serve.py        開発用の簡易サーバー
 docs/                 設計書（design.md＝通天塔、branchline-design.md＝Branch Line）
 ```
+
+## ライセンス
+
+- プログラム（HTML・CSS・JavaScript・Python・テスト）：MIT（[LICENSE](LICENSE)）
+- 作品のデータ・台本・絵・写真・設計書などの中身：CC BY-NC 4.0（[LICENSE-CONTENT.md](LICENSE-CONTENT.md)。名前を示せば使えますが、営利目的には使えません）
+- フォントは Google Fonts から読み込んでいます（SIL Open Font License）
