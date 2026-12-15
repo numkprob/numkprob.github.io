@@ -2,7 +2,7 @@
 // 輪回（りんね）と高難度モード（設計書 4.10・5.8）
 // 画面を持たない計算だけの部品。
 // 饕餮を倒すと、饕餮に「輪回」で何度でも挑める。輪を重ねるごとに強くなり、勝つと「悟り」がたまる。
-// 悟りは学習を飛ばさない種類の強化だけ：修行場の放置収益が 1つにつき +10%。
+// 悟りは学習を飛ばさない種類の強化だけ：修行場の放置収益が 1つにつき +10%（10個・×2 まで。お金が増えすぎないように）。
 // 高難度の縛り（mods）を付けると、もらえる悟りが増える：
 //   listen … 聞き取りだけ（言灵と守りの問題が、音を聞く問題だけになる。字が出ない）
 //   half   … 制限時間半分
@@ -14,6 +14,7 @@ import { parseNum, parseMarked } from '../core/pinyin.js';
 
 export const RINNE_BOSS = 'taotie';
 export const WU_RATE = 0.1; // 悟り1つあたりの放置収益の上乗せ
+export const WU_CAP = 10; // 放置収益に効く悟りの上限（それより先は記録と実績だけ）
 
 export const MODS = {
   listen: { name: '聞き取りだけ', desc: '言灵と守りの問題が、音を聞く問題だけになる（字が出ない）。中国語の声が要る' },
@@ -72,7 +73,7 @@ export function finishRinne(state, { round, mods = {}, ms }) {
 }
 
 /** 悟りによる放置収益の倍率 */
-export const wuMult = (state) => 1 + WU_RATE * (state.rinne?.wu ?? 0);
+export const wuMult = (state) => 1 + WU_RATE * Math.min(WU_CAP, state.rinne?.wu ?? 0);
 
 // ------------------------------------------------------------
 // ピンイン入力（読みを打つ）

@@ -48,6 +48,9 @@ test('輪回：勝つと次の輪へ進み、悟りは1＋縛りの数。悟り�
   finishRinne(s, { round: 2, mods: { type: true }, ms: 120000 });
   finishRinne(s, { round: 3, mods: { listen: true }, ms: 120000 });
   assert.equal(rinneOf(s).wu, 6);
+  rinneOf(s).wu = 25;
+  assert.equal(wuMult(s), 2, '放置収益は ×2 まで');
+  rinneOf(s).wu = 6;
   const data = { items: new Map(), lessons: [], enemies: new Map(), areas: new Map(), equipment: new Map(), achievements: load('floor1/achievements.json') };
   const got = checkAchievements(s, data).map((a) => a.id);
   for (const id of ['rinne-1', 'rinne-3', 'rinne-listen', 'rinne-half', 'rinne-type']) assert.ok(got.includes(id), id);
