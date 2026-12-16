@@ -306,6 +306,7 @@ a { color: inherit; }
 .wall img { display:block; width:100%; border-radius:10px; touch-action:manipulation; }
 .wall-editor img { cursor:crosshair; }
 .wall-pin { pointer-events:none; position:absolute; transform:translate(-50%,-50%); display:grid; place-items:center; width:25px; height:25px; border:2px solid white; background:#2d4a7c; color:white; border-radius:50%; font:bold 14px sans-serif; box-shadow:0 1px 5px #0009; }
+.wall .wall-hint { background:transparent; width:18px; height:18px; box-shadow:0 0 0 1px #222,inset 0 0 0 1px #222; }
 .wall-tools { display:flex; flex-wrap:wrap; gap:4px; }
 .wall-tools .btn { flex:auto; padding:6px; min-height:44px; font-size:.9rem; }
 .wall-tools [aria-pressed=true] { background:#2d4a7c; color:white; }

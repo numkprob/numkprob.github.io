@@ -1,4 +1,5 @@
 import {h,toast,confirmDialog} from './dom.js';
+import {candidates} from '../systems/holds.js';
 
 const symbols = {スタート:'S',ゴール:'G',手:'手',足:'足'};
 
@@ -30,6 +31,7 @@ async function resize(file) {
 }
 
 export function wallEditor() {
+  let selected='', color='', corner=null, hints=[], activeCard;
   let card, source, dirty=false, busy=false, kind='スタート';
   const host=h('div',{class:'journal'});
   const picker=h('input',{type:'file',hidden:true,accept:'image/*','aria-label':'壁の写真を撮影・選択'});
@@ -51,6 +53,9 @@ export function wallEditor() {
     finally { busy=picker.disabled=false; status.textContent=''; }
   };
   function draw(){
+    if(card!==activeCard){
+      activeCard=card; selected=''; color=''; corner=null; hints=[];
+    }
     choose.textContent=card?'写真を差し替える':'写真を撮影・選択';
     host.replaceChildren();
     if(!card) return;
@@ -64,9 +69,47 @@ export function wallEditor() {
     });
     const undo=button('ひとつ戻す',()=>{card.marks.pop();dirty=true;draw();});
     undo.disabled=!card.marks.length;
+    const view=wallView(card,(x,y)=>{
+      if(color && !corner){
+        corner={x,y};draw();return;
+      }
+      if(corner){
+        const image=view.querySelector('img');
+        if(!image.naturalWidth) return;
+        try {
+          hints=candidates(image,color,{x,y},corner);
+          if(!hints.length) toast('候補なし。手動で印を付けられます。');
+        } catch { toast('解析できません。手動で印を付けてください。','error'); }
+        corner=null;color='';draw();return;
+      }
+      const {width,height}=view.getBoundingClientRect();
+      let distance=15,target;
+      for(const p of visible){
+        const d=Math.hypot((p.x-x)*width,(p.y-y)*height);
+        if(d<distance){distance=d;target=p;}
+      }
+      card.marks.push({kind,x:target?.x??x,y:target?.y??y});
+      dirty=true;draw();
+    });
+
+    const visible=hints.filter(p=>!card.marks.some(m=>m.x===p.x&&m.y===p.y));
+    for(const p of corner?[corner]:visible){
+      view.append(h('span',{class:'wall-pin wall-hint',style:`left:${p.x*100}%;top:${p.y*100}%`}));
+    }
+    const colors=['赤','青','黄','手動'].map(label=>{
+      const btn=button(label,()=>{
+        selected=color=label==='手動'?'':label;corner=null;hints=[];draw();
+      });
+      btn.setAttribute('aria-pressed',String(label===(color||selected)&&!!(color||hints.length)||(!color&&!hints.length&&label==='手動')));
+      return btn;
+    });
     host.append(h('small',{},'印を選び、写真のホールドをタップ。S はスタート、G はゴールです。'),
       h('div',{class:'wall-tools'},tools),
-      wallView(card,(x,y)=>{card.marks.push({kind,x,y});dirty=true;draw();}),
+      h('small',{},'色の候補を探す（実験・端末内のみ）'),
+      h('div',{class:'wall-tools'},colors),
+      h('small',{role:'status'},color?(corner?'範囲の反対側の角をタップ。':'探す範囲の左上、右下を順にタップ。'):
+        hints.length?`残り${visible.length}件。白い輪をタップすると印になります。誤検出は無視し、微調整は「手動」で。`:'色を選ぶと範囲を指定できます。'),
+      view,
       h('div',{class:'row'},card.marks.length+'か所',undo,button('写真を外す',async()=>{
         if(await confirmDialog({title:'写真と印を外しますか？',body:'保存すると同じ課題の全投稿から外れます。'})){
           card=null; dirty=true; draw();
