@@ -13,7 +13,7 @@ import { TEXT_SIZES, mergeSettings } from '../core/state.js';
 import { storageStatus, requestPersist, formatBytes, usagePercent, persistLabel } from '../core/storage.js';
 import { exportBackup, parseBackup, applyBackup, backupFileName, BACKUP_STORES } from '../core/backup.js';
 import { STORE_NAMES, DB_VERSION } from '../core/db.js';
-import { CURRENT_STAGE } from '../core/catalog.js';
+import { VERSION } from '../core/catalog.js';
 
 /** 保存先の名前を、人に見せる言葉にする */
 export const STORE_LABELS = { sessions: 'セッション', problems: '課題', posts: '投稿', videos: '動画', wellness: '体調', pain: '痛み（日数）', measurements:'能力測定', goals:'目標', favorites:'お気に入りジム' };
@@ -27,7 +27,7 @@ export function settingsScreen(app) {
     !app.demo && backupGroup(app),
     homeGroup(),
     !app.demo && dangerGroup(app),
-    h('p', { class: 'version' }, `climbtrack · 段階${CURRENT_STAGE} · 記録の保存場所 v${DB_VERSION}`),
+    h('p', { class: 'version' }, `climbtrack · v${VERSION} · 記録の保存場所 v${DB_VERSION}`),
   );
 }
 

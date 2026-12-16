@@ -3,12 +3,12 @@
 // 下のタブの帯に出す4つと、それぞれを作る段階。
 // ============================================================
 
-/** 今の段階（設定画面の下に出す） */
-export const CURRENT_STAGE = 4;
+export const CURRENT_STAGE = 7;
+export const VERSION = '1.0';
 
 /**
  * 下のタブ。id は URL の # の名前（timeline だけは # なし）。
- * stage：中身を作る段階。CURRENT_STAGE より大きいものは「準備中」を出す。
+ * stage：中身を作る段階。
  */
 export const TABS = [
   {

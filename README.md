@@ -38,7 +38,11 @@
 
 ### climbtrack — クライミングの記録
 
-登った1本を投稿として残し、記録と動画から弱点と次の練習を見つける、スマホ向けのアプリです（制作中）。記録は端末の中（IndexedDB）にだけ保存します。設計は [docs/climbtrack-design.md](docs/climbtrack-design.md) にあります。
+登った1本を投稿として残し、記録と動画から弱点と次の練習を見つける、スマホ向けのアプリです。v1.0では課題写真への印付け、動画比較、能力測定、翌週の練習案まで使えます。記録は端末の中（IndexedDB）にだけ保存します。
+
+[アプリを開く](https://numkprob.github.io/games/climbtrack/) · [架空の記録で試す](https://numkprob.github.io/games/climbtrack/?demo) · [弱点分析のデモ](https://numkprob.github.io/games/climbtrack/?demo#charts/plan)
+
+履歴の「climbtrack について・分析のしくみ」で計算例を確認できます。設計は [docs/climbtrack-design.md](docs/climbtrack-design.md) にあります。
 
 ## ローカルで開く
 
