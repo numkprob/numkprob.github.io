@@ -1,7 +1,7 @@
 {
   "license": "© OpenStreetMap contributors, ODbL 1.0 https://www.openstreetmap.org/copyright",
   "areas": "国土交通省 国土数値情報（行政区域データ）を加工した ricewin/simplify-japan-geojson を用いて所在地を推定 https://github.com/ricewin/simplify-japan-geojson (CC BY 4.0 https://creativecommons.org/licenses/by/4.0/)",
-  "asOf": "2026-12-15",
+  "asOf": "2026-12-16",
   "gyms": [
     {
       "name": "NAC ニセコクライミングジム",
@@ -58,6 +58,14 @@
       "alias": " ベースキャンプ",
       "osm": "node/3761595513",
       "address": "埼玉県飯能市"
+    },
+    {
+      "name": "Boulder Park Base Camp 東村山",
+      "lat": 35.762483,
+      "lon": 139.466598,
+      "alias": "ベースキャンプ東村山 ベーキャン東村山 Base Camp Higashimurayama",
+      "address": "東京都東村山市本町2-7-1",
+      "source": "https://b-camp.jp/higashimurayama/access/"
     },
     {
       "name": "Base Camp Tokyo - Kinshicho",

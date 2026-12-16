@@ -7,6 +7,15 @@ import {parseBackup,exportBackup,applyBackup} from '../../games/climbtrack/js/co
 
 const {gyms}=JSON.parse(readFileSync(new URL('../../games/climbtrack/data/gyms.json',import.meta.url)));
 const position={lat:35.6998,lon:139.768};
+test('東村山店を略称で検索でき、店舗付近では最初に出る',()=>{
+  const name='Boulder Park Base Camp 東村山';
+  for(const query of ['basecamp東村山','ベースキャンプ東村山','ベーキャン東村山','東村山市']){
+    assert.equal(candidates(gyms,query)[0]?.name,name);
+  }
+  const [first]=candidates(gyms,'',{lat:35.7625,lon:139.4666});
+  assert.equal(first.name,name);
+  assert.ok(first.meters<10);
+});
 test('緯度と経度から距離を計算し、登録施設の近い5件を返す',()=>{
   assert.equal(distance(position,position),0);
   assert.ok(Math.abs(distance({lat:0,lon:140},{lat:0,lon:141})-111195)<1);
