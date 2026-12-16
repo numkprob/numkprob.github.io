@@ -15,7 +15,7 @@
 // ============================================================
 
 export const DB_NAME = 'climbtrack';
-export const DB_VERSION = 3;
+export const DB_VERSION = 4;
 
 /**
  * 版ごとに作る保存先。keyPath：記録の中の「名前（id）」にあたる項目、indexes：あとで探すための索引
@@ -39,6 +39,7 @@ export const UPGRADES = {
     { name: "pain", keyPath: "id", indexes: [] },
   ],
   3: ["measurements","goals"].map(name=>({name,keyPath:"id",indexes:[]})),
+  4: [{name:"favorites",keyPath:"id",indexes:[]}],
 };
 
 /** 今の版の保存先の名前の一覧 */

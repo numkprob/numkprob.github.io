@@ -16,7 +16,7 @@ import { STORE_NAMES, DB_VERSION } from '../core/db.js';
 import { CURRENT_STAGE } from '../core/catalog.js';
 
 /** 保存先の名前を、人に見せる言葉にする */
-export const STORE_LABELS = { sessions: 'セッション', problems: '課題', posts: '投稿', videos: '動画', wellness: '体調', pain: '痛み（日数）', measurements:'能力測定', goals:'目標' };
+export const STORE_LABELS = { sessions: 'セッション', problems: '課題', posts: '投稿', videos: '動画', wellness: '体調', pain: '痛み（日数）', measurements:'能力測定', goals:'目標', favorites:'お気に入りジム' };
 
 export function settingsScreen(app) {
   return h('section', { class: 'screen settings' },
@@ -193,7 +193,7 @@ function dangerGroup(app) {
   const doClear = async () => {
     const ok = await confirmDialog({
       title: '記録をすべて消しますか？',
-      body: 'この端末に保存した climbtrack の記録（セッション・課題・投稿・体調・痛み・動画）を消します。元に戻せません。残したいときは、先に「ファイルに書き出す」で控えを取ってください（動画は控えに入りません）。',
+      body: 'この端末に保存した climbtrack の記録（セッション・課題・投稿・体調・痛み・動画・測定・目標・お気に入りジム）を消します。元に戻せません。残したいときは、先に「ファイルに書き出す」で控えを取ってください（動画は控えに入りません）。',
       ok: 'すべて消す', danger: true,
     });
     if (!ok) return;

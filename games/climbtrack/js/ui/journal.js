@@ -1,3 +1,4 @@
+import {gymPicker} from './gyms.js';
 import {abilities} from './abilities.js';
 import {todayView,moreCharts} from './today.js';
 import {h,s,toast,todayStamp,confirmDialog} from './dom.js';
@@ -26,7 +27,7 @@ function editor(app,{sessions,problems,posts},old) {
   const p = old ?? {};
   const date = today();
   const active = sessions.find(r=>old?r.id===p.sessionId:r.date===date&&!r.closed);
-  const gym = input('gym',active?.gym??posts[0]?.gym,{required:true,placeholder:'ジムの略称',readonly:!!active});
+  const gym = input('gym',active?.gym??posts[0]?.gym,{required:true,placeholder:'ジム名または略称',autocomplete:'off',readonly:!!active});
   const name = input('name',p.name,{placeholder:'例　青の三角'});
   const past = h('select',{'aria-label':'過去の課題'},option('','過去の課題から選ぶ'));
   const tries = number('tries',p.tries??1,1);
@@ -38,7 +39,7 @@ function editor(app,{sessions,problems,posts},old) {
   const save = h('button',{class:'btn btn--primary'},old?'変更を保存':'投稿する');
   const form = h('form',{class:'journal'},
     active?h('small',{},active.date+'　'+active.gym+'　'+active.intensity+'強度'):
-      box(field('今日のジム',gym),choices('強度','intensity',['低','中','高'],'中')),
+      box(gymPicker(app,gym,sessions),choices('強度','intensity',['低','中','高'],'中')),
     box(past,field('課題名・色',name),
       choices('グレード','grade',grades,p.grade??posts[0]?.grade),
       choices('傾斜','angle',angles,p.angle??posts[0]?.angle),
@@ -72,6 +73,7 @@ function editor(app,{sessions,problems,posts},old) {
   form.onsubmit=async e=>{
     e.preventDefault();
     if (save.disabled) return;
+    if(!active&&!gym.value.trim()) {gym.focus();return toast('ジム名を入力してください');}
     save.disabled=true;
     save.textContent='保存中…';
     const data = new FormData(form);

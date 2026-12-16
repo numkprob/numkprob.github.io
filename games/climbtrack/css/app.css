@@ -253,3 +253,15 @@ a { color: inherit; }
 .series { font-variant-numeric:tabular-nums; line-height:1.7; }
 
 .demo ~ * .ability .sheet, .demo ~ * .ability .journal { scroll-margin-top: 54px; }
+.gym-picker { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; }
+.gym-current { display:grid; grid-template-columns:minmax(0,1fr) 48px; gap:8px; }
+.gym-picker .gym-star { font-size:1.4rem; padding:0; color:var(--ai); }
+.gym-picker summary { cursor:pointer; min-height:44px; padding:10px 0; color:var(--ai); }
+.gym-picker input { width:100%; }
+.gym-picker [hidden] { display:none; }
+.gym-option { display:flex; justify-content:space-between; align-items:center; gap:10px;
+ width:100%; min-height:48px; text-align:left; color:var(--ink); padding:10px 2px;
+ font:inherit; background:transparent; border:none; border-bottom:1px solid var(--line); }
+.gym-option small { display:block; color:var(--muted); }
+.gym-option strong { flex:none; font-variant-numeric:tabular-nums; }
+.gym-option:active { background:var(--paper-2); }

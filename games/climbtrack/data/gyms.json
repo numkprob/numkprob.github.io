@@ -1,0 +1,855 @@
+{
+  "license": "© OpenStreetMap contributors, ODbL 1.0 https://www.openstreetmap.org/copyright",
+  "areas": "国土交通省 国土数値情報（行政区域データ）を加工した ricewin/simplify-japan-geojson を用いて所在地を推定 https://github.com/ricewin/simplify-japan-geojson (CC BY 4.0 https://creativecommons.org/licenses/by/4.0/)",
+  "asOf": "2026-12-15",
+  "gyms": [
+    {
+      "name": "NAC ニセコクライミングジム",
+      "lat": 42.8623088,
+      "lon": 140.7082484,
+      "alias": "NAC Niseko Indoor Climbing Gym",
+      "osm": "node/1945975160",
+      "address": "北海道虻田郡倶知安町"
+    },
+    {
+      "name": "pump",
+      "lat": 34.7042702,
+      "lon": 135.4287577,
+      "alias": "",
+      "osm": "node/1996826202",
+      "address": "大阪府大阪市"
+    },
+    {
+      "name": "ロッキー (Rocky)",
+      "lat": 35.699957,
+      "lon": 139.9751321,
+      "alias": "クライミング＆ボルダリングジムロッキー Climbing and bouldering gym Rocky ロッキー",
+      "osm": "node/2000796576",
+      "address": "千葉県船橋市"
+    },
+    {
+      "name": "フィッツ クライミングジム",
+      "lat": 35.5840955,
+      "lon": 139.4718783,
+      "alias": "Fits Climbing Gym",
+      "osm": "node/2052831415",
+      "address": "東京都町田市"
+    },
+    {
+      "name": "クライミングジム Zen",
+      "lat": 35.519555,
+      "lon": 139.61165,
+      "alias": "",
+      "osm": "node/2733309054",
+      "address": "神奈川県横浜市"
+    },
+    {
+      "name": "Climbing Bum",
+      "lat": 34.6809684,
+      "lon": 135.5312313,
+      "alias": "",
+      "osm": "node/3698318926",
+      "address": "大阪府大阪市"
+    },
+    {
+      "name": "Boulder Park Base Camp",
+      "lat": 35.8517348,
+      "lon": 139.3299058,
+      "alias": " ベースキャンプ",
+      "osm": "node/3761595513",
+      "address": "埼玉県飯能市"
+    },
+    {
+      "name": "Base Camp Tokyo - Kinshicho",
+      "lat": 35.692955,
+      "lon": 139.817093,
+      "alias": " ベースキャンプ 錦糸町",
+      "osm": "node/3783519675",
+      "address": "東京都墨田区"
+    },
+    {
+      "name": "Hangout (climbing gym)",
+      "lat": 35.6566937,
+      "lon": 139.56555,
+      "alias": "",
+      "osm": "node/3812143562",
+      "address": "東京都調布市"
+    },
+    {
+      "name": "West Rock",
+      "lat": 35.6611748,
+      "lon": 139.5325623,
+      "alias": "",
+      "osm": "node/3812145793",
+      "address": "東京都調布市"
+    },
+    {
+      "name": "エナジークライミングジム 浦和店",
+      "lat": 35.8495483,
+      "lon": 139.6395721,
+      "alias": "",
+      "osm": "node/3812145794",
+      "address": "埼玉県さいたま市"
+    },
+    {
+      "name": "Rockmate Bouldering Gym",
+      "lat": 34.6967875,
+      "lon": 135.4844767,
+      "alias": "",
+      "osm": "node/4035985267",
+      "address": "大阪府大阪市"
+    },
+    {
+      "name": "High-Mount",
+      "lat": 36.1468307,
+      "lon": 137.2494304,
+      "alias": "Climbing Center",
+      "osm": "node/4416143903",
+      "address": "岐阜県高山市"
+    },
+    {
+      "name": "クライミングジム ROCKBEANS",
+      "lat": 35.6561194,
+      "lon": 139.3318196,
+      "alias": "Climbing Gym ROCK BEANS",
+      "osm": "node/4445038899",
+      "address": "東京都八王子市"
+    },
+    {
+      "name": "ボルダリングジム「そらよん」",
+      "lat": 35.6385819,
+      "lon": 139.7227445,
+      "alias": "Climbing Gym “Sora Yon”",
+      "osm": "node/4516534498",
+      "address": "東京都港区"
+    },
+    {
+      "name": "クライミングジム ボルズ",
+      "lat": 38.2564169,
+      "lon": 140.9125786,
+      "alias": "Bolz",
+      "osm": "node/4770527134",
+      "address": "宮城県仙台市"
+    },
+    {
+      "name": "Rocky",
+      "lat": 35.6274759,
+      "lon": 139.7564465,
+      "alias": " ロッキー",
+      "osm": "node/4877141244",
+      "address": "東京都港区"
+    },
+    {
+      "name": "ボラーレ・エスカラーダ",
+      "lat": 34.7538391,
+      "lon": 135.4449698,
+      "alias": "",
+      "osm": "node/4917102005",
+      "address": "兵庫県尼崎市"
+    },
+    {
+      "name": "Bravo Climbing",
+      "lat": 33.5859634,
+      "lon": 130.3919648,
+      "alias": "",
+      "osm": "node/4938218910",
+      "address": "福岡県福岡市"
+    },
+    {
+      "name": "B-PUMP TOKYO",
+      "lat": 35.699909,
+      "lon": 139.768037,
+      "alias": "秋葉原 ビーパンプ 東京 御茶ノ水",
+      "osm": "node/4999139710",
+      "address": "東京都文京区"
+    },
+    {
+      "name": "Bee　Nee　We　WaBo　（ボルダリングジム）",
+      "lat": 34.2198925,
+      "lon": 135.2136765,
+      "alias": "",
+      "osm": "node/5293273706",
+      "address": "和歌山県和歌山市"
+    },
+    {
+      "name": "ナカガイクライミングジム 高槻店",
+      "lat": 34.8376277,
+      "lon": 135.5901109,
+      "alias": "",
+      "osm": "node/5311802524",
+      "address": "大阪府高槻市"
+    },
+    {
+      "name": "ロックスター クライミングジム",
+      "lat": 34.7732454,
+      "lon": 134.8448535,
+      "alias": "",
+      "osm": "node/5392206847",
+      "address": "兵庫県加古川市"
+    },
+    {
+      "name": "クライミングジム コーティ",
+      "lat": 38.134668,
+      "lon": 140.8766104,
+      "alias": "Climbing Gym Kotih",
+      "osm": "node/5502327137",
+      "address": "宮城県名取市"
+    },
+    {
+      "name": "ガラパカ クライミングジム",
+      "lat": 39.7339608,
+      "lon": 140.0994866,
+      "alias": "",
+      "osm": "node/5560630625",
+      "address": "秋田県秋田市"
+    },
+    {
+      "name": "ボルダリングジム　クレイガーズ",
+      "lat": 39.1412541,
+      "lon": 141.1403448,
+      "alias": "",
+      "osm": "node/5762666957",
+      "address": "岩手県奥州市"
+    },
+    {
+      "name": "ナカガイクライミングジム 白鷺店",
+      "lat": 34.5495956,
+      "lon": 135.5118401,
+      "alias": "",
+      "osm": "node/5769889956",
+      "address": "大阪府堺市"
+    },
+    {
+      "name": "クライミングジム ハレロック",
+      "lat": 37.6700887,
+      "lon": 140.0780324,
+      "alias": "",
+      "osm": "node/5793144357",
+      "address": "福島県耶麻郡北塩原村"
+    },
+    {
+      "name": "グッぽる ボルダリングCafe",
+      "lat": 35.2452277,
+      "lon": 136.2514552,
+      "alias": "",
+      "osm": "node/5887276087",
+      "address": "滋賀県彦根市"
+    },
+    {
+      "name": "ESCALADE Climbing Gym",
+      "lat": 35.6978815,
+      "lon": 139.6981916,
+      "alias": "エスカラードクライミングジム",
+      "osm": "node/5887957881",
+      "address": "東京都新宿区"
+    },
+    {
+      "name": "スハラクライミングジム 池田",
+      "lat": 34.8200683,
+      "lon": 135.4301867,
+      "alias": "Suhara Climbing Gym Ikeda",
+      "osm": "node/6070421306",
+      "address": "大阪府池田市"
+    },
+    {
+      "name": "B-PUMP荻窪",
+      "lat": 35.7048695,
+      "lon": 139.6187307,
+      "alias": "ビーパンプ 荻窪",
+      "osm": "node/6167811566",
+      "address": "東京都杉並区"
+    },
+    {
+      "name": "ボルダリングジム ハンピ",
+      "lat": 34.5756137,
+      "lon": 136.6098855,
+      "alias": "Hampi",
+      "osm": "node/6207440687",
+      "address": "三重県多気郡明和町"
+    },
+    {
+      "name": "アートマン クライミングジム & ヨガスタジオ",
+      "lat": 34.8806677,
+      "lon": 135.7366786,
+      "alias": "",
+      "osm": "node/6342820489",
+      "address": "京都府久世郡久御山町"
+    },
+    {
+      "name": "Boulbaka",
+      "lat": 26.2367623,
+      "lon": 127.6840588,
+      "alias": "",
+      "osm": "node/6418697815",
+      "address": "沖縄県那覇市"
+    },
+    {
+      "name": "池田町立クライミングウォール",
+      "lat": 35.8581204,
+      "lon": 136.3040232,
+      "alias": "",
+      "osm": "node/6431919691",
+      "address": "福井県今立郡池田町"
+    },
+    {
+      "name": "IMAICHI",
+      "lat": 35.3044735,
+      "lon": 139.5218986,
+      "alias": "",
+      "osm": "node/6637052839",
+      "address": "神奈川県鎌倉市"
+    },
+    {
+      "name": "クライミングジム モーメント 仙台南店",
+      "lat": 38.1855822,
+      "lon": 140.8887024,
+      "alias": "Climbing Gym Moment",
+      "osm": "node/6947806985",
+      "address": "宮城県名取市"
+    },
+    {
+      "name": "ボルダリング・クライミングジム ノースロック",
+      "lat": 40.4720423,
+      "lon": 141.5865206,
+      "alias": "",
+      "osm": "node/6991766403",
+      "address": "青森県三戸郡階上町"
+    },
+    {
+      "name": "ボルダリングジムキイストーン三川",
+      "lat": 38.8164492,
+      "lon": 139.836835,
+      "alias": "",
+      "osm": "node/7023077370",
+      "address": "山形県東田川郡三川町"
+    },
+    {
+      "name": "スハラクライミングジム 宝塚店",
+      "lat": 34.808672,
+      "lon": 135.3554099,
+      "alias": "",
+      "osm": "node/7043197798",
+      "address": "兵庫県宝塚市"
+    },
+    {
+      "name": "のっと",
+      "lat": 35.1761003,
+      "lon": 136.8920967,
+      "alias": "",
+      "osm": "node/7056286952",
+      "address": "愛知県名古屋市"
+    },
+    {
+      "name": "ベータクライミングジム",
+      "lat": 35.692195,
+      "lon": 139.7222314,
+      "alias": "",
+      "osm": "node/7165568237",
+      "address": "東京都新宿区"
+    },
+    {
+      "name": "Spider Climbing Gym",
+      "lat": 35.6516989,
+      "lon": 139.7336028,
+      "alias": "",
+      "osm": "node/7235445788",
+      "address": "東京都港区"
+    },
+    {
+      "name": "グランドワズー クライミングジム 大阪 柏原店",
+      "lat": 34.5844854,
+      "lon": 135.6311889,
+      "alias": "",
+      "osm": "node/7391477798",
+      "address": "大阪府柏原市"
+    },
+    {
+      "name": "クライミングジム・ゼロ さいたま店",
+      "lat": 35.9897755,
+      "lon": 139.6323625,
+      "alias": "",
+      "osm": "node/7465303196",
+      "address": "埼玉県北足立郡伊奈町"
+    },
+    {
+      "name": "Ruka Ra Ghaam",
+      "lat": 34.9152675,
+      "lon": 135.6887006,
+      "alias": "",
+      "osm": "node/7545037283",
+      "address": "京都府長岡京市"
+    },
+    {
+      "name": "大坂ボルダリング施設",
+      "lat": 31.4742601,
+      "lon": 130.4037589,
+      "alias": "",
+      "osm": "node/7658440392",
+      "address": "鹿児島県南さつま市"
+    },
+    {
+      "name": "クライミングジム モーメント",
+      "lat": 38.3334017,
+      "lon": 140.8866048,
+      "alias": "Climbing Gym Moment",
+      "osm": "node/7821721485",
+      "address": "宮城県仙台市"
+    },
+    {
+      "name": "ボルダリングジムエクストリーム",
+      "lat": 41.79234,
+      "lon": 140.7323581,
+      "alias": "",
+      "osm": "node/8336739757",
+      "address": "北海道函館市"
+    },
+    {
+      "name": "Base Camp Tokyo 江戸川橋",
+      "lat": 35.7096533,
+      "lon": 139.7373625,
+      "alias": "T-Wall 江戸川橋店 ベースキャンプ",
+      "osm": "node/8530699195",
+      "address": "東京都文京区"
+    },
+    {
+      "name": "Dogwood",
+      "lat": 35.6514442,
+      "lon": 139.5298735,
+      "alias": "",
+      "osm": "node/8559453895",
+      "address": "東京都調布市"
+    },
+    {
+      "name": "クライミングジム ビーナッツ 大崎古川店",
+      "lat": 38.5675959,
+      "lon": 140.9505009,
+      "alias": "Climbing Gym B'nuts",
+      "osm": "node/8692075617",
+      "address": "宮城県大崎市"
+    },
+    {
+      "name": "ボルダリングジム ゾーン",
+      "lat": 36.9728206,
+      "lon": 140.0469297,
+      "alias": "",
+      "osm": "node/9096777818",
+      "address": "栃木県那須塩原市"
+    },
+    {
+      "name": "Granny",
+      "lat": 35.7122855,
+      "lon": 139.7840386,
+      "alias": "",
+      "osm": "node/9288289792",
+      "address": "東京都台東区"
+    },
+    {
+      "name": "Urban Base Camp 新宿",
+      "lat": 35.6959888,
+      "lon": 139.6988386,
+      "alias": "Urban Base Camp ベースキャンプ",
+      "osm": "node/9496129972",
+      "address": "東京都新宿区"
+    },
+    {
+      "name": "ウィルダカイサ Rock-Climbing Hokkaido",
+      "lat": 42.9814365,
+      "lon": 140.5163162,
+      "alias": "Wilder Kaiser Rock-Climbing Hokkaido",
+      "osm": "node/9497028265",
+      "address": "北海道岩内郡岩内町"
+    },
+    {
+      "name": "にしきたクライミングウォール",
+      "lat": 34.7426274,
+      "lon": 135.3529964,
+      "alias": "",
+      "osm": "node/9504263656",
+      "address": "兵庫県西宮市"
+    },
+    {
+      "name": "クライミングジム ゼロ",
+      "lat": 36.3015037,
+      "lon": 139.1822747,
+      "alias": "",
+      "osm": "node/9568760503",
+      "address": "群馬県伊勢崎市"
+    },
+    {
+      "name": "travis",
+      "lat": 34.7832211,
+      "lon": 135.5383985,
+      "alias": "",
+      "osm": "node/9810393209",
+      "address": "大阪府吹田市"
+    },
+    {
+      "name": "カルチェロッシュ",
+      "lat": 35.8168843,
+      "lon": 139.9252353,
+      "alias": "",
+      "osm": "node/9981127521",
+      "address": "千葉県松戸市"
+    },
+    {
+      "name": "Zu.THoNES",
+      "lat": 35.1861626,
+      "lon": 136.8908973,
+      "alias": "",
+      "osm": "node/10246254778",
+      "address": "愛知県名古屋市"
+    },
+    {
+      "name": "Quail Climbing Gym",
+      "lat": 35.7562432,
+      "lon": 139.6496744,
+      "alias": "クエール・クライミングジム",
+      "osm": "node/10311044918",
+      "address": "東京都練馬区"
+    },
+    {
+      "name": "タカ・クライミングジム",
+      "lat": 39.3116334,
+      "lon": 140.5632561,
+      "alias": "",
+      "osm": "node/10720493506",
+      "address": "秋田県横手市"
+    },
+    {
+      "name": "ロックガーデン神戸",
+      "lat": 34.6835414,
+      "lon": 135.1836118,
+      "alias": "",
+      "osm": "node/10869787298",
+      "address": "兵庫県神戸市"
+    },
+    {
+      "name": "クライミングパーク東広島",
+      "lat": 34.417642,
+      "lon": 132.7539544,
+      "alias": "Climbing Park Higashi Hiroshima",
+      "osm": "node/11124625989",
+      "address": "広島県東広島市"
+    },
+    {
+      "name": "暮らしの杜登山gym",
+      "lat": 34.9263182,
+      "lon": 137.1613396,
+      "alias": "",
+      "osm": "node/11235541177",
+      "address": "愛知県岡崎市"
+    },
+    {
+      "name": "CLARICA",
+      "lat": 34.7078878,
+      "lon": 135.5202383,
+      "alias": "",
+      "osm": "node/11700123282",
+      "address": "大阪府大阪市"
+    },
+    {
+      "name": "アーチェリー・クライミングセンター",
+      "lat": 36.0249169,
+      "lon": 136.1807249,
+      "alias": "",
+      "osm": "node/11866436473",
+      "address": "福井県福井市"
+    },
+    {
+      "name": "ROCK SCAPE",
+      "lat": 36.0870377,
+      "lon": 136.2320883,
+      "alias": "",
+      "osm": "node/12105668785",
+      "address": "福井県福井市"
+    },
+    {
+      "name": "Treasures Island",
+      "lat": 35.6259004,
+      "lon": 139.876777,
+      "alias": "",
+      "osm": "node/12107177348",
+      "address": "千葉県浦安市"
+    },
+    {
+      "name": "Speedy",
+      "lat": 35.431385,
+      "lon": 139.5630229,
+      "alias": "",
+      "osm": "node/12180393771",
+      "address": "神奈川県横浜市"
+    },
+    {
+      "name": "style",
+      "lat": 34.7296227,
+      "lon": 135.4281837,
+      "alias": "",
+      "osm": "node/12249474101",
+      "address": "兵庫県尼崎市"
+    },
+    {
+      "name": "Favour",
+      "lat": 33.5811165,
+      "lon": 130.3511655,
+      "alias": "",
+      "osm": "node/12629755433",
+      "address": "福岡県福岡市"
+    },
+    {
+      "name": "Rocky climbing&fitness gym",
+      "lat": 35.8031967,
+      "lon": 140.1633839,
+      "alias": " ロッキー",
+      "osm": "node/12718482331",
+      "address": "千葉県印西市"
+    },
+    {
+      "name": "Urban Base Camp Shinbashi",
+      "lat": 35.6647337,
+      "lon": 139.7529462,
+      "alias": " ベースキャンプ 新橋",
+      "osm": "node/12759315719",
+      "address": "東京都港区"
+    },
+    {
+      "name": "Hoa Hoa",
+      "lat": 33.5911995,
+      "lon": 130.4307457,
+      "alias": "",
+      "osm": "node/12797408673",
+      "address": "福岡県福岡市"
+    },
+    {
+      "name": "ドーンクライミングジム",
+      "lat": 34.7587438,
+      "lon": 135.4228048,
+      "alias": "",
+      "osm": "node/12809256392",
+      "address": "兵庫県尼崎市"
+    },
+    {
+      "name": "Bare Hands Climbing Gym",
+      "lat": 33.5519414,
+      "lon": 130.3650518,
+      "alias": "",
+      "osm": "node/13441440260",
+      "address": "福岡県福岡市"
+    },
+    {
+      "name": "クライミングジム POCKET",
+      "lat": 35.5742157,
+      "lon": 139.6445507,
+      "alias": "",
+      "osm": "node/13722830649",
+      "address": "神奈川県川崎市"
+    },
+    {
+      "name": "Pinnacle 2 Sakae",
+      "lat": 35.1621855,
+      "lon": 136.9143849,
+      "alias": "",
+      "osm": "node/14488855550",
+      "address": "愛知県名古屋市"
+    },
+    {
+      "name": "Rainbow Cliff",
+      "lat": 43.0510696,
+      "lon": 141.3843711,
+      "alias": "",
+      "osm": "way/115115841",
+      "address": "北海道札幌市"
+    },
+    {
+      "name": "pb climbing Yokogawa",
+      "lat": 34.4088247,
+      "lon": 132.4469671,
+      "alias": "",
+      "osm": "way/173145107",
+      "address": "広島県広島市"
+    },
+    {
+      "name": "フィットネス＆ボルダリング DAINO",
+      "lat": 33.8214509,
+      "lon": 132.7545944,
+      "alias": "",
+      "osm": "way/204632455",
+      "address": "愛媛県松山市"
+    },
+    {
+      "name": "J-Wall",
+      "lat": 35.4070471,
+      "lon": 139.453141,
+      "alias": "",
+      "osm": "way/265197072",
+      "address": "神奈川県藤沢市"
+    },
+    {
+      "name": "日進市スポーツセンター",
+      "lat": 35.1295457,
+      "lon": 137.0391975,
+      "alias": "",
+      "osm": "way/473322170",
+      "address": "愛知県日進市"
+    },
+    {
+      "name": "2NDWALLY BOULDERING",
+      "lat": 40.5250019,
+      "lon": 141.4775932,
+      "alias": "セカンドウォーリー ボルダリング",
+      "osm": "way/561981405",
+      "address": "青森県八戸市"
+    },
+    {
+      "name": "Sunny Space 岩んちゅ",
+      "lat": 34.8342578,
+      "lon": 137.4134223,
+      "alias": "",
+      "osm": "way/586667566",
+      "address": "愛知県豊川市"
+    },
+    {
+      "name": "セントラルフィットネスクラブ湘南ライフタウン",
+      "lat": 35.3602908,
+      "lon": 139.4471463,
+      "alias": "",
+      "osm": "way/588008863",
+      "address": "神奈川県藤沢市"
+    },
+    {
+      "name": "ボルダリングジムSORA",
+      "lat": 34.5599681,
+      "lon": 133.3469434,
+      "alias": "",
+      "osm": "way/601092991",
+      "address": "広島県福山市"
+    },
+    {
+      "name": "ピナクルロックジム",
+      "lat": 36.6290034,
+      "lon": 140.6834084,
+      "alias": "",
+      "osm": "way/681554230",
+      "address": "茨城県日立市"
+    },
+    {
+      "name": "ビッグロック 日吉",
+      "lat": 35.5421517,
+      "lon": 139.6499285,
+      "alias": "Big Rock Hiyoshi",
+      "osm": "way/682828709",
+      "address": "神奈川県横浜市"
+    },
+    {
+      "name": "Fish and Bird",
+      "lat": 35.6760404,
+      "lon": 139.8180127,
+      "alias": "",
+      "osm": "way/743301677",
+      "address": "東京都江東区"
+    },
+    {
+      "name": "クライミングジムペンギン",
+      "lat": 35.8472981,
+      "lon": 139.6262022,
+      "alias": "",
+      "osm": "way/822558371",
+      "address": "埼玉県さいたま市"
+    },
+    {
+      "name": "ボルダリングスペース CRACKER",
+      "lat": 32.561292,
+      "lon": 130.6508252,
+      "alias": "",
+      "osm": "way/823248928",
+      "address": "熊本県八代市"
+    },
+    {
+      "name": "ボルダリングジム・Key Stone",
+      "lat": 38.8953583,
+      "lon": 139.8417495,
+      "alias": "",
+      "osm": "way/863456352",
+      "address": "山形県酒田市"
+    },
+    {
+      "name": "ボルダリングハウス358",
+      "lat": 38.2814407,
+      "lon": 140.3404212,
+      "alias": "",
+      "osm": "way/880493235",
+      "address": "山形県山形市"
+    },
+    {
+      "name": "Climb Park BASE CAMP入間",
+      "lat": 35.8263901,
+      "lon": 139.4029041,
+      "alias": " ベースキャンプ",
+      "osm": "way/966753237",
+      "address": "埼玉県入間市"
+    },
+    {
+      "name": "宮城県クライミングウォール",
+      "lat": 38.2375826,
+      "lon": 140.8861202,
+      "alias": "",
+      "osm": "way/993218109",
+      "address": "宮城県仙台市"
+    },
+    {
+      "name": "FLATボルダリング",
+      "lat": 38.2677675,
+      "lon": 140.3300737,
+      "alias": "",
+      "osm": "way/1034950693",
+      "address": "山形県山形市"
+    },
+    {
+      "name": "Kクライム",
+      "lat": 35.4695305,
+      "lon": 133.0633603,
+      "alias": "",
+      "osm": "way/1082326241",
+      "address": "島根県松江市"
+    },
+    {
+      "name": "M-WALL",
+      "lat": 35.5108605,
+      "lon": 133.1250605,
+      "alias": "",
+      "osm": "way/1104194409",
+      "address": "島根県松江市"
+    },
+    {
+      "name": "はだの丹沢クライミングパーク",
+      "lat": 35.405262,
+      "lon": 139.17491,
+      "alias": "Hadano Tanzawa Climbing Park",
+      "osm": "way/1292571358",
+      "address": "神奈川県秦野市"
+    },
+    {
+      "name": "Climb Center CERO Climbing Gym",
+      "lat": 34.3883511,
+      "lon": 132.5038384,
+      "alias": "",
+      "osm": "way/1343705964",
+      "address": "広島県安芸郡府中町"
+    },
+    {
+      "name": "クライミングジムＢＵＢＵ",
+      "lat": 35.3667104,
+      "lon": 136.7270257,
+      "alias": "",
+      "osm": "way/1354417238",
+      "address": "岐阜県岐阜市"
+    },
+    {
+      "name": "ボルダリングスペース APE",
+      "lat": 34.2133794,
+      "lon": 135.2062214,
+      "alias": "",
+      "osm": "way/1435743273",
+      "address": "和歌山県和歌山市"
+    }
+  ]
+}

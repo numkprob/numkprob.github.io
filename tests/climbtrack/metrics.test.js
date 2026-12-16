@@ -25,7 +25,7 @@ test('低いほど良い回数・目標・中央値・技術点',()=>{
   assert.equal(median([]),null);
 });
 test('v2からの移行と測定・目標の復元',async()=>{
-  assert.deepEqual(upgradeSteps(2).map(x=>x.name),['measurements','goals']);
+  assert.deepEqual(upgradeSteps(2,3).map(x=>x.name),['measurements','goals']);
   const db=createMemoryDB(),copy=createMemoryDB();
   await db.saveRecords({measurements:rows[0],goals:{id:p.id,target:50}});
   const raw=await exportBackup(db,{});

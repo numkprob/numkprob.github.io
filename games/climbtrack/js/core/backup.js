@@ -1,3 +1,4 @@
+import {validFavorite} from '../systems/gyms.js';
 import {validRecord} from '../systems/metrics.js';
 // ============================================================
 // 記録の書き出し・読み込み（設計書 docs/climbtrack-design.md 3.8）
@@ -13,12 +14,12 @@ import {validRecord} from '../systems/metrics.js';
 import { STORE_NAMES } from './db.js';
 
 export const BACKUP_APP = 'climbtrack';
-export const BACKUP_FORMAT = 3;
+export const BACKUP_FORMAT = 4;
 /** 書き出しに入れる保存先（動画は入れない） */
 export const BACKUP_STORES = STORE_NAMES.filter((s) => s !== 'videos');
 
 /** 版 N のファイルを版 N+1 に直す関数 */
-const MIGRATIONS = {1: data=>({...data,format:2}), 2: data=>({...data,format:3})};
+const MIGRATIONS = {1: data=>({...data,format:2}), 2: data=>({...data,format:3}), 3: data=>({...data,format:4})};
 
 /**
  * 書き出す。db の記録と設定から、JSON の文字列を作る。
@@ -74,6 +75,7 @@ export function parseBackup(text) {
   }
   for (const name of BACKUP_STORES) {
     const list = given[name] ?? [];
+    if (name==='favorites' && Array.isArray(list) && !list.every(validFavorite)) throw new Error('お気に入りの形式が正しくありません。');
     if (['goals','measurements'].includes(name) && Array.isArray(list) && list.some(r=>!validRecord(name,r))) throw new Error('能力測定・目標の形式が正しくありません。');
     if (name === 'pain' && Array.isArray(list) && list.some(day =>
       !Array.isArray(day?.items) || day.items.some(p => !p || typeof p.site !== 'string' ||
