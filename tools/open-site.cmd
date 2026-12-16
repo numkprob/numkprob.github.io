@@ -11,4 +11,4 @@ if errorlevel 1 (
   timeout /t 2 /nobreak >nul
 )
 
-start "" "http://localhost:8000/"
+start "" "http://localhost:8000/studio/"
