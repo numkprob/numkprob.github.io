@@ -4,6 +4,7 @@
 
 export const data = {
   levels: [],
+  cards: [],
   themes: [],
   features: [],
   themeById: new Map(),
@@ -12,10 +13,12 @@ export const data = {
 
 /** JSON を読み込んで data に入れる（起動のときに1回） */
 export async function loadData() {
-  const [t, f] = await Promise.all([
+  const [t, f, g] = await Promise.all([
     fetchJson('../../data/themes.json'),
     fetchJson('../../data/features.json'),
+    fetchJson('../../data/glossary.json'),
   ]);
+  data.cards = g.cards;
   setData(t, f);
 }
 

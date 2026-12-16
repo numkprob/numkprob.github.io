@@ -12,10 +12,21 @@ import { soonScreen } from './ui/soon.js';
 import { settingsScreen } from './ui/settings.js';
 import { themesScreen, themeScreen } from './ui/themes.js';
 import { featuresScreen, featureScreen } from './ui/features.js';
-import { loadData } from './core/data.js';
+import { data, loadData } from './core/data.js';
 import { h, toast } from './ui/dom.js';
 
+import { lessonsScreen, lessonScreen } from './ui/lessons.js';
+
+import { logScreen } from './ui/log.js';
+import { glossaryScreen } from './ui/glossary.js';
+import { unlockCards } from './systems/cards.js';
+
+
 const SCREENS = {
+  log: { render: logScreen, label: '撮影の記録' },
+  glossary: { render: glossaryScreen, label: '用語カード' },
+  lessons: { render: lessonsScreen, label: '加工の講座' },
+  lesson: { render: lessonScreen, label: '加工の講座' },
   top: { render: topScreen, label: null },
   soon: { render: soonScreen, label: '準備中' },
   settings: { render: settingsScreen, label: '設定' },
@@ -88,11 +99,12 @@ async function boot() {
   try {
     await loadData();
   } catch (e) {
-    root.replaceChildren(h('p', { class: 'notice notice--error' }, `お題と解説のデータを読めませんでした。再読み込みしてください。（${e.message}）`));
+    root.replaceChildren(h('p', { class: 'notice notice--error' }, `お題・解説・用語のデータを読めませんでした。再読み込みしてください。（${e.message}）`));
     return;
   }
   const { state, error } = loadOrCreate();
   app.state = state;
+  unlockCards(state, data.cards);
   recordVisit(app.state);
   app.save();
   app.applySettings();

@@ -1,0 +1,21 @@
+{
+  "cards": [
+    {"id":"iris","themes":["t01","t02","t13"],"feature":"aperture","term":"絞り","answer":"レンズを通る光の量を開口部で調整する"},
+    {"id":"fnumber","themes":["t01","t02","t13"],"feature":"aperture","term":"F値","answer":"同じ焦点距離なら、小さいほど絞りが開く"},
+    {"id":"depth","themes":["t01","t02","t13"],"feature":"aperture","term":"被写界深度","answer":"ピントが合って見える奥行きの範囲"},
+    {"id":"ev","themes":["t03","t04","t14"],"feature":"compensation","term":"露出補正","answer":"カメラが決めた明るさを意図してずらす"},
+    {"id":"zoom","themes":["t05","t13"],"feature":"start","term":"焦点距離","answer":"同じカメラなら長いほど写る範囲が狭い"},
+    {"id":"angle","themes":["t06"],"feature":"variangle","term":"ローアングル","answer":"カメラを上に向けて見上げる撮り方"},
+    {"id":"picture","themes":["t07"],"feature":"picturecontrol","term":"ピクチャーコントロール","answer":"色の鮮やかさや明暗の差など、仕上がりを選ぶ"},
+    {"id":"speed","themes":["t08","t09"],"feature":"shutter","term":"シャッタースピード","answer":"撮影時に光を取り込む時間"},
+    {"id":"iso","themes":["t08","t10","t13"],"feature":"iso","term":"ISO感度","answer":"上げると暗い場所で速いシャッターを使いやすい"},
+    {"id":"wb","themes":["t11"],"feature":"whitebalance","term":"ホワイトバランス","answer":"光の色に合わせて白の見え方を調整する"},
+    {"id":"backlight","themes":["t12","t14"],"feature":"exposure","term":"逆光","answer":"被写体の後ろからカメラに向かって光が来る状態"},
+    {"id":"raw","themes":["t01","t07","t11"],"feature":"quality","term":"RAW","answer":"現像する前の画像データを記録する形式"},
+    {"id":"meter","themes":["t15","t23","t27","t31","t35","t39"],"feature":"meter","term":"スポット測光","answer":"画面の狭い範囲の明るさを基準にする測光方式"},
+    {"id":"manual","themes":["t17","t18"],"feature":"manual","term":"マニュアル露出","answer":"撮影者が絞りとシャッター速度の両方を決めるモード"},
+    {"id":"motion","themes":["t19"],"feature":"motion","term":"被写体ぶれ","answer":"露光中に被写体が動いて輪郭が流れること"},
+    {"id":"light","themes":["t16","t20","t21","t22","t25","t26","t29","t30","t33","t34","t37","t38","t41","t42"],"feature":"light","term":"サイド光","answer":"被写体の横から当たり、表面の凹凸に影を作る光"},
+    {"id":"open","feature":"aperture","term":"開放絞り","answer":"その焦点距離で選べる最も小さいF値","themes":["t24","t28","t32","t36","t40"]}
+  ]
+}

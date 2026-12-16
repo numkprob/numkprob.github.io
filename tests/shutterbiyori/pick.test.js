@@ -26,19 +26,20 @@ test('はじめは、入門のお題と今月の季節のお題だけが候補',
 
 test('ほかの月の季節のお題は出ない', () => {
   const c = candidates(d.themes, d.levels, {}, 6);
-  for (const t of c) assert.equal(t.month, null, t.id);
+  assert.ok(c.some(t => t.month === 6));
+  for (const t of c) assert.ok(t.month === null || t.month === 6, t.id);
 });
 
 test('入門を全部やると、基本のお題が候補になる。全部やったら全部からもう一度', () => {
   const records = {};
-  for (const t of d.themes) if (t.level === '入門') records[t.id] = { done: true };
+  for (const t of d.themes) if (t.level === '入門' || t.month === 6) records[t.id] = { done: true };
   const c = candidates(d.themes, d.levels, records, 6);
   assert.ok(c.length > 0);
   for (const t of c) assert.equal(t.level, '基本', t.id);
 
   for (const t of d.themes) records[t.id] = { done: true };
   const all = candidates(d.themes, d.levels, records, 6);
-  assert.equal(all.length, d.themes.filter((t) => t.month === null).length);
+  assert.equal(all.length, d.themes.filter((t) => t.month === null || t.month === 6).length);
 });
 
 test('同じ日なら同じお題、やったお題は選ばれない', () => {
@@ -83,4 +84,15 @@ test('やった印とメモ', () => {
   assert.equal(s.themes.t02.note.length, NOTE_MAX);
   setDone(s, 't03', true, DEC);
   assert.equal(doneCount(s, d.themes), 1);
+});
+
+test('毎月2題以上あり、基本を終えると応用と当月の季節だけが出る', () => {
+  const records = {};
+  for (const t of d.themes) if (['入門', '基本'].includes(t.level)) records[t.id] = { done: true };
+  for (let m = 1; m <= 12; m++) {
+    const pool = candidates(d.themes, d.levels, records, m);
+    assert.ok(pool.filter(t => t.month === m).length >= 2);
+    assert.ok(pool.some(t => t.level === '応用'));
+    assert.ok(pool.every(t => t.level === '応用' || t.month === m));
+  }
 });

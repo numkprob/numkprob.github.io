@@ -293,3 +293,33 @@ a { color: inherit; }
   .menu__list { display: grid; grid-template-columns: 1fr 1fr; column-gap: 24px; border-top: 0; }
   .menu__list li { border-top: 1px solid var(--line); }
 }
+
+.lesson ol { padding-left: 1.6em; line-height: 1.9; }
+.lesson li { margin-block: 1.1em; padding-left: .4em; }
+.lesson li::marker { color: var(--seal); font-weight: bold; }
+.lesson-nav { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; }
+.compare label { display: block; margin-top: 1em; }
+.compare input { display: block; width: 100%; min-width: 0; padding-block: .6em; accent-color: var(--seal); }
+.compare table { width: 100%; table-layout: fixed; font-size: .9em; }
+.compare th { text-align: left; font-weight: normal; border-bottom: 1px solid var(--line); }
+.compare caption { margin: 1em 0; font-weight: bold; }
+.split { --cut: 50%; position: relative; background: #242321; aspect-ratio: 3/2; overflow: hidden; }
+.split img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.split img:nth-child(2) { clip-path: inset(0 calc(100% - var(--cut)) 0 0); }
+.split i { position: absolute; left: var(--cut); height: 100%; border-left: 2px solid white; box-shadow: 0 0 4px black; }
+
+.photo-check { margin-block: 1.5rem; overflow-wrap: anywhere; }
+.pick-jpeg { position: relative; cursor: pointer; }
+.pick-jpeg input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.pick-jpeg:focus-within { outline: 2px solid var(--ink); outline-offset: 3px; }
+.exposure-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.4rem), 1fr)); gap: .8em; }
+.exposure-grid dt { font-size: .82em; color: var(--ink-2); }
+.exposure-grid dd { margin: 0; font-size: .94em; font-weight: bold; font-variant-numeric: tabular-nums; }
+.log-note { white-space: pre-wrap; overflow-wrap: anywhere; }
+.quiz { margin-bottom: 2rem; }
+.quiz h2 { margin: 0 0 .6em; }
+.quiz button { display: block; width: 100%; white-space: normal; text-align: left; margin-top: .6rem; padding: .7em 1em; }
+.quiz button:disabled { opacity: .65; cursor: default; }
+.quiz [role=status]:not(:empty) { margin-top: 1rem; border-top: 1px solid var(--line); padding-top: 1rem; }
+.word { padding: .9em 0; border-top: 1px solid var(--line); }
+.word summary { cursor: pointer; font-weight: bold; }

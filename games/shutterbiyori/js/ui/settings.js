@@ -1,3 +1,5 @@
+import { data as catalog } from '../core/data.js';
+import { unlockCards } from '../systems/cards.js';
 // ============================================================
 // 設定画面
 // - 文字の大きさ・動きを減らす（変えたらすぐ保存）
@@ -30,7 +32,7 @@ function gearSettings() {
         h('div', {}, h('dt', {}, 'レンズ'), h('dd', {}, 'NIKKOR Z DX 16-50mm f/3.5-6.3 VR（キットレンズ）')),
         h('div', {}, h('dt', {}, '撮る形式'), h('dd', {}, 'RAW＋FINE（RAW と JPEG を両方残す）')),
       ),
-      h('p', { class: 'field__hint' }, 'お題と解説は、この機材に合わせてあります。ほかのレンズを選べるようにするのは、あとの段階です。'),
+      h('p', { class: 'field__hint' }, 'お題と解説は、この機材に合わせてあります。レンズの設定は固定です。'),
     ),
   );
 }
@@ -145,6 +147,7 @@ function saveSettings(app) {
       ok: '読み込む',
     });
     if (!ok) return;
+    unlockCards(data, catalog.cards);
     app.state = data;
     app.save();
     app.applySettings();

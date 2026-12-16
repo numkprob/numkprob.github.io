@@ -90,5 +90,5 @@ test('メニューの ID は重ならず、できているものには開く画�
   for (const m of MENU) {
     if (m.stage <= CURRENT_STAGE) assert.ok(m.screen, `${m.id} に screen がない`);
   }
-  assert.deepEqual(MENU.filter((m) => m.stage <= CURRENT_STAGE).map((m) => m.id), ['themes', 'features']);
+  assert.deepEqual(MENU.filter((m) => m.stage <= CURRENT_STAGE).map((m) => m.id), ['themes', 'features', 'lessons', 'log', 'glossary']);
 });

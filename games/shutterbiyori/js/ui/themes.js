@@ -6,6 +6,9 @@ import { h, toast } from './dom.js';
 import { data } from '../core/data.js';
 import { recordOf, setDone, setNote, doneCount, NOTE_MAX } from '../systems/records.js';
 
+import { photoCheck } from './log.js';
+import { unlockCards } from '../systems/cards.js';
+
 const MONTH_NAMES = ['', '1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'];
 
 /** お題の一覧：段ごとに並べる。季節のお題は今月のものだけ */
@@ -72,6 +75,7 @@ export function themeBody(app, t, { heading = 'h1', compact = false } = {}) {
     type: 'button', class: `btn ${r.done ? 'btn--ghost' : 'btn--primary'} stamp-btn`, 'aria-pressed': String(r.done),
     onclick: () => {
       const now = setDone(app.state, t.id, !r.done);
+      unlockCards(app.state, data.cards);
       app.save();
       toast(now.done ? `「${t.title}」をやった！` : 'やった印を外しました');
       app.render(app.current, { id: t.id });
@@ -116,6 +120,7 @@ export function themeBody(app, t, { heading = 'h1', compact = false } = {}) {
       h('ul', { class: 'chips' }, features.map((f) => h('li', {},
         h('button', { type: 'button', class: 'chip', onclick: () => app.go('feature', { id: f.id }) }, f.title))))),
 
+    !compact && photoCheck(app, t),
     !compact && h('div', { class: 'field' },
       h('label', { class: 'field__label', for: `note-${t.id}` }, 'メモ'),
       note,
@@ -124,7 +129,7 @@ export function themeBody(app, t, { heading = 'h1', compact = false } = {}) {
 
     h('div', { class: 'tcard__actions' },
       doneBtn,
-      compact && h('button', { type: 'button', class: 'btn btn--ghost', onclick: () => app.go('theme', { id: t.id }) }, '詳しく・メモ'),
+      compact && h('button', { type: 'button', class: 'btn btn--ghost', onclick: () => app.go('theme', { id: t.id }) }, '詳しく・写真判定'),
     ),
   );
 }
