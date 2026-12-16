@@ -1,3 +1,4 @@
+import {reflection} from '../systems/reflection.js';
 import {gymPicker} from './gyms.js';
 import {abilities} from './abilities.js';
 import {todayView,moreCharts} from './today.js';
@@ -112,6 +113,50 @@ function finish(app,r) {
   return h('details',{},h('summary',{},r.gym+'　セッションを終了する'),form);
 }
 
+function replay(app,p,rows) {
+  const others=rows.filter(row=>row.id!==p.id && row.videoId && row.videoId!==p.videoId);
+  const title=row=>[row.date,outcome(row)].join(' · ');
+  const panel=row=>h('div',{},h('small',{},title(row)),media(app,row,true));
+  const pair=h('div',{class:'replays'},panel(p));
+  const select=h('select',{},option('','1本で見る'),
+    others.map((row,i)=>option(row.id,(i+1)+' · '+title(row))));
+  const speed=h('select',{},[1,0.5,0.25].map(n=>option(n,n+'倍速')));
+  const videos=()=>Array.from(pair.querySelectorAll('video'));
+  const pause=()=>videos().forEach(v=>v.pause());
+  const status=h('small',{role:'status'});
+  const controls=line(button('一緒に再生',async()=>{
+    const clips=videos();
+    if(clips.length!==2) {status.textContent='2本の読み込みを確認してください。';return;}
+    status.textContent='';
+    try {await Promise.all(clips.map(v=>v.play()));}
+    catch {clips.forEach(v=>v.pause());status.textContent='各動画の再生ボタンをお試しください。';}
+  }),button('両方停止',pause));
+  controls.hidden=true;
+  select.onchange=()=>{
+    pause();
+    status.textContent='';
+    pair.children[1]?.remove();
+    const other=others.find(row=>row.id===select.value);
+    if(other) pair.append(panel(other));
+    controls.hidden=!other;
+  };
+  speed.onchange=()=>videos().forEach(v=>v.playbackRate=+speed.value);
+  pair.addEventListener('loadedmetadata',event=>{
+    event.target.playbackRate=+speed.value;
+  },true);
+  return h('div',{class:'journal'},others.length>0&&field('同じ課題の動画と比較',select),
+    pair,field('再生速度',speed),controls,status);
+}
+
+function fineControls(video) {
+  function step(delta) {
+    video.pause();
+    if(video.readyState>0)
+      video.currentTime=Math.max(0,Math.min(video.duration,video.currentTime+delta));
+  }
+  return h('div',{class:'fine-steps'},button('−0.05秒',()=>step(-0.05)),button('＋0.05秒',()=>step(0.05)));
+}
+
 function media(app,p,full) {
   const el=h('div',{class:'film'},'▶ 動画');
   const observer=new IntersectionObserver(async entries=>{
@@ -124,9 +169,13 @@ function media(app,p,full) {
       if (!blob||!el.isConnected) return;
       const url=URL.createObjectURL(blob);
       const node=full?h('video',{controls:true,playsinline:true,src:url,onerror:()=>el.replaceChildren('この形式は再生できません')}):h('img',{src:url,alt:''});
-      el.replaceChildren(node,full?'':h('span',{},'▶'));
+      el.replaceChildren(node,full?fineControls(node):h('span',{},'▶'));
       const cleanup=new MutationObserver(()=>{
-        if(!el.isConnected) { URL.revokeObjectURL(url); cleanup.disconnect(); }
+        if(!node.isConnected) {
+          if(full) node.pause();
+          URL.revokeObjectURL(url);
+          cleanup.disconnect();
+        }
       });
       cleanup.observe(document.getElementById('app'),{childList:true,subtree:true});
     } catch { el.textContent='動画を読み込めません'; }
@@ -150,7 +199,11 @@ function timeline(app,{posts,sessions}) {
     if(!rows.length) list.append(box(posts.length?'条件に合う投稿はありません':'最初の1本を記録しましょう。'));
   };
   filters.onchange();
+  const focus=reflection(posts);
   return [button('＋ 投稿する',()=>app.go('post'),true),
+    focus&&box(heading('次回の着眼点 · '+focus.cause),
+      h('small',{},'原因を記録した直近の未完 '+focus.total+'件のうち'+focus.count+'件'),
+      h('p',{},focus.question),h('a',{href:'#timeline/'+focus.post.id},'この投稿を見返す →')),
     sessions.filter(r=>!r.closed&&r.date===today()).map(r=>finish(app,r)),posts.length?filters:null,list];
 }
 
@@ -172,7 +225,7 @@ function detail(app,{posts,sessions},p) {
   const {rows,first}=historyOf(posts,p.problemId);
   const r=sessions.find(r=>r.id===p.sessionId);
   return [h('a',{href:'#timeline'},'← タイムライン'),box(line(p.date,p.gym,r?.intensity,r?.minutes&&r.minutes+'分',r?.rpe!=null&&'RPE '+r.rpe),
-    heading(label(p)),p.videoId&&media(app,p,true),line(outcome(p),p.highpoint!=null&&p.highpoint+'手目まで'),
+    heading(label(p)),p.videoId&&replay(app,p,rows),line(outcome(p),p.highpoint!=null&&p.highpoint+'手目まで'),
     [p.holds,p.tags,p.causes].flat().filter(Boolean).join(' ・ '),h('p',{},p.note),
     button('編集',()=>app.go('post/'+p.id)),
       h('button',{type:'button',class:'btn btn--danger',onclick:removePost},'この投稿を削除')),box(heading('同じ課題の履歴'),

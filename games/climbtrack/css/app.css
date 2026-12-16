@@ -284,3 +284,11 @@ a { color: inherit; }
 .instructions li::marker { font-weight:700; color:var(--ai); }
 .scale-guide p { border-top:1px solid var(--line); padding:8px 0; }
 .guide-clock .btn { padding:8px; }
+
+.replays { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:8px; }
+.replays > div { min-width:0; }
+.replays video { background:#101414; }
+.replays .film:has(video) { overflow:visible; background:transparent; color:inherit; }
+.fine-steps { display:flex; flex-wrap:wrap; gap:4px; margin-top:4px; }
+.fine-steps .btn { flex:1; padding:6px 2px; font-size:.8rem; }
+.journal .row[hidden] { display:none; }

@@ -13,6 +13,7 @@ import { h, zh, toast, formatTime } from './dom.js';
 import { hasChineseVoice } from '../core/audio.js';
 import { levelProgress } from '../systems/level.js';
 import { levelRing } from './level.js';
+import { readingIds } from '../systems/quick.js';
 import { today, newRemaining, reviewQueue, REVIEW_SESSION } from '../systems/learning.js';
 import { ensureThreads, chatNotices, openScenes, currentChapter, pendingGoals } from '../systems/chat.js';
 import { backdrop } from './backdrops.js';
@@ -67,6 +68,8 @@ export function baseScreen(game, params = {}) {
   const friends = joinedCompanions(s);
   const progress = levelProgress(s);
   const goals = pendingGoals(s, chapter);
+  const quickCount = Math.min(3, readingIds(s, game.data.items).length);
+  const primary = { class: 'btn btn--primary', style: 'width:100%;min-height:48px' };
 
   return h('section', { class: 'screen base' },
     h('header', { class: 'camp' },
@@ -90,11 +93,14 @@ export function baseScreen(game, params = {}) {
     ),
     scenes.length > 0 && h('div', { class: 'story card-panel' },
       h('p', {}, '物語の続きがある。'),
-      h('button', { class: 'btn btn--primary', onclick: () => game.go('scene', { thread: scenes[0] }) },
+      h('button', { ...primary, onclick: () => game.go('scene', { thread: scenes[0] }) },
         `${CHARACTERS[scenes[0]]?.name ?? ''}と話す`)),
     goals.length > 0 && h('div', { class: 'story card-panel' },
       h('p', {}, h('strong', {}, 'いまの目標　'), goals[0].text),
-      h('button', { class: 'btn btn--primary', onclick: () => game.go('explore') }, '探索へ')),
+      h('button', { ...(scenes.length ? { class: 'btn btn--ghost' } : primary), onclick: () => game.go('explore') }, '探索へ')),
+    !scenes.length && !goals.length && h('button', {
+      ...primary, onclick: () => first ? openChat(first.id) : game.go(dueNow ? 'review' : 'explore')
+    }, first ? '届いた伝音を読む →' : dueNow ? '今日の復習を始める →' : '塔を探索する →'),
     params.welcome && chapter?.number === 0 && h('p', { class: 'lead' }, 'ようこそ、' + s.player.name + '。ここは塔の第1層にある野営地。まずは仲間を探そう。'),
     first ? h('div', { class: 'camp-inbox' }, notices.map(({ id, kind }) =>
       h('button', { class: 'camp-message', onclick: () => openChat(id) },
@@ -107,6 +113,8 @@ export function baseScreen(game, params = {}) {
     // 今日やること（設計書 4.1）
     h('div', { class: 'today card-panel' },
       h('h2', { class: 'today__title' }, '今日やること'),
+      quickCount > 0 && h('button', { class: 'btn btn--ghost btn--small', onclick: () => game.go('review', { quick: true }) },
+        'ピンイン ' + quickCount + '問だけ · 自主練習'),
       h('ul', { class: 'today__list' },
         todayItem('復習', dueNow >= REVIEW_SESSION ? `${dueNow}件以上` : `${dueNow}件`, () => game.go('review')),
         todayItem('新しい語', `${daily.newLearned} / ${s.settings.newPerDay}`, () => game.go('learn')),

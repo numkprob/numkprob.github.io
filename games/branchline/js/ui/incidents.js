@@ -28,6 +28,43 @@ export async function enterIncident(game, id) {
   game.go('incident', { id });
 }
 
+// ゲームの解答は作業ツリーを書き換える場合がある。実機用には確認コマンドだけを示す。
+export const checks = {
+  'detached-commit': 'git log -1 --oneline --decorate',
+  'commit-on-main': 'git branch -vv',
+  'deleted-branch': 'git reflog -10',
+  'stuck-merge': 'git status',
+  'reset-hard-oops': 'git reflog -10',
+  'secret-committed': 'git ls-files -- .env',
+  'push-rejected': 'git branch -vv',
+  'pull-conflict': 'git diff --name-only --diff-filter=U',
+  'no-upstream': 'git branch -vv',
+  'stale-branches': 'git branch --merged',
+  'large-file': 'git diff --cached --stat',
+  'two-machines': 'git status -sb',
+  'price-conflict': 'git diff --name-only --diff-filter=U',
+  'broken-test': 'git log -10 --oneline',
+  'failed-check': 'gh pr checks',
+};
+
+function fieldNote(inc) {
+  const cmd = checks[inc.id];
+  const status = h('small', { role: 'status' });
+  const code = h('code', { style: 'overflow-wrap:anywhere;user-select:all' }, cmd);
+  return h('details', { class: 'guide__sec' },
+    h('summary', { style: 'cursor:pointer' }, '現場メモ · ' + inc.title),
+    h('p', {}, inc.lesson),
+    h('p', {}, '作業先を確かめてから、まず状態を確認します。', inc.id === 'failed-check' ? ' GitHub CLI と対象の PR が必要です。' : ''),
+    code, ' ', h('button', { class: 'btn btn--ghost btn--small', type: 'button', onclick: async () => {
+      try {
+        await navigator.clipboard.writeText(cmd);
+        status.textContent = 'コピーしました';
+      } catch {
+        status.textContent = 'コードを選択してコピーしてください';
+      }
+    } }, '確認コマンドをコピー'), status);
+}
+
 export function incidentsScreen(game) {
   const st = game.state;
   const list = DATA.incidents.incidents;
@@ -48,7 +85,8 @@ export function incidentsScreen(game) {
           h('h2', { class: 'inc-card__name' }, inc.title,
             h('span', { class: `badge ${rec?.cleared ? 'badge--ok' : 'badge--wip'}` }, rec?.cleared ? `抜け出した（最少 ${rec.best} 手）` : 'まだ')),
           h('p', { class: 'inc-card__meta' }, `${LEVEL[inc.level]}・${inc.ch.replace('ch', '')}章まで進むと解きやすい`),
-          h('p', { class: 'inc-card__story' }, inc.story[0])),
+          h('p', { class: 'inc-card__story' }, inc.story[0]),
+          rec?.cleared && fieldNote(inc)),
         h('div', { class: 'inc-card__actions' },
           rec?.play && !rec.play.solved ? h('button', { type: 'button', class: 'btn btn--primary btn--small', onclick: () => game.go('incident', { id: inc.id }) }, '続きから') : null,
           h('button', { type: 'button', class: `btn ${rec?.play && !rec.play.solved ? 'btn--ghost' : 'btn--primary'} btn--small`, onclick: () => enterIncident(game, inc.id) }, rec?.cleared ? 'もう一度' : '挑む')));
@@ -106,6 +144,7 @@ export function incidentScreen(game, { id } = {}) {
     doneBox.replaceChildren(
       chiefBox(`抜け出した。${play.moves} 手だ（これまでの最少は ${r.best} 手）。${inc.lesson}`, { small: true }),
       h('section', { class: 'guide__sec' },
+        fieldNote(inc),
         h('h3', { class: 'guide__title' }, 'ほかのやり方'),
         h('ul', { class: 'alts' }, inc.alternatives.map((a) => h('li', { class: `alts__item ${a.safe ? 'is-safe' : 'is-risky'}` },
           h('span', { class: `badge ${a.safe ? 'badge--ok' : 'badge--danger'}` }, a.safe ? '安全' : '危ない'),

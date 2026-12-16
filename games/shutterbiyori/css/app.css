@@ -309,6 +309,7 @@ a { color: inherit; }
 .split i { position: absolute; left: var(--cut); height: 100%; border-left: 2px solid white; box-shadow: 0 0 4px black; }
 
 .photo-check { margin-block: 1.5rem; overflow-wrap: anywhere; }
+.photo-check.is-over { outline: 2px dashed var(--seal); background: var(--paper-2); }
 .pick-jpeg { position: relative; cursor: pointer; }
 .pick-jpeg input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .pick-jpeg:focus-within { outline: 2px solid var(--ink); outline-offset: 3px; }

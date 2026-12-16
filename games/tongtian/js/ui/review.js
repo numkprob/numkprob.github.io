@@ -8,15 +8,16 @@ import { hasChineseVoice } from '../core/audio.js';
 import { nextDue, SKILLS } from '../core/srs.js';
 import { makeQuestion } from '../systems/quiz.js';
 import { orderReview, reviewQueue, answerReview, learnedItems, today, REVIEW_DAILY_CAP, withoutAudioSkills } from '../systems/learning.js';
+import { quickReadings } from '../systems/quick.js';
 import { unitQueue } from '../systems/archive.js';
 import { questionView } from './quizview.js';
 
-export function reviewScreen(game, { unitId } = {}) {
+export function reviewScreen(game, { unitId, quick = false } = {}) {
   const s = game.state;
   const audio = hasChineseVoice();
   const unit = game.data.lessonById.get(unitId);
   const back = () => unitId ? game.go('archive', { tab: 'units', resume: unitId }) : game.go('base');
-  const queue = unitId ? unitQueue(s, game.data, unitId, audio) : orderReview(reviewQueue(s, Date.now(), { audio }));
+  const queue = quick ? quickReadings(s, game.data.items) : unitId ? unitQueue(s, game.data, unitId, audio) : orderReview(reviewQueue(s, Date.now(), { audio }));
   const root = h('section', { class: 'screen review' });
   const results = [];
   let index = 0;
@@ -24,7 +25,7 @@ export function reviewScreen(game, { unitId } = {}) {
   const header = () => [
     h('div', { class: 'screen__top' },
       h('button', { class: 'btn btn--ghost btn--small', onclick: back }, unitId ? '← 単元一覧へ' : '← 野営地へ')),
-    h('h1', { class: 'screen__title', tabindex: '-1' }, zh('复习'), ' ', h('small', {}, unitId ? '自主練習・' + (unit?.title ?? '') : '今日の復習')),
+    h('h1', { class: 'screen__title', tabindex: '-1' }, zh('复习'), ' ', h('small', {}, quick ? 'ピンインの自主練習' : unitId ? '自主練習・' + (unit?.title ?? '') : '今日の復習')),
   ];
 
   const noAudioNote = () => !audio && h('p', { class: 'notice' },
@@ -32,6 +33,10 @@ export function reviewScreen(game, { unitId } = {}) {
 
   // 何もないとき
   if (queue.length === 0) {
+    if (quick) {
+      root.append(...header(), h('p', {}, '竹简で語を学ぶと、ここで読みを練習できます。'));
+      return root;
+    }
     if (unitId) {
       root.append(...header(), h('p', { class: 'notice' }, 'この単元には今出せる問題がありません。'));
       return root;
@@ -69,11 +74,11 @@ export function reviewScreen(game, { unitId } = {}) {
     const q = makeQuestion(item, skill, pool());
     return h('div', {},
       h('p', { class: 'learn__step' }, `${index + 1} / ${queue.length}`),
-      index === 0 ? noAudioNote() : null,
+      !quick && index === 0 ? noAudioNote() : null,
       questionView(q, item, {
         showPinyin: s.settings.showPinyin,
         onAnswer: (correct, ms) => {
-          if (unitId) {
+          if (quick || unitId) {
             results.push({ item, skill, correct });
             return;
           }
@@ -92,7 +97,7 @@ export function reviewScreen(game, { unitId } = {}) {
     const wrong = results.filter((r) => !r.correct);
     return h('div', { class: 'card-panel result' },
       h('p', { class: 'result__big' }, `${ok} / ${results.length} 正解`),
-      h('p', {}, unitId ? '自主練習のため、復習予定と学習記録は変わりません。' : '正解した語は、次に出るまでの間隔が延びます。間違えた語は少し後にもう一度出ます。'),
+      h('p', {}, quick || unitId ? '自主練習のため、復習予定と学習記録は変わりません。' : '正解した語は、次に出るまでの間隔が延びます。間違えた語は少し後にもう一度出ます。'),
       wrong.length > 0 && h('div', {},
         h('p', { class: 'field__label' }, 'もう一度見ておきたい語'),
         h('ul', { class: 'wronglist' }, wrong.map((r) => h('li', {},
@@ -101,7 +106,7 @@ export function reviewScreen(game, { unitId } = {}) {
       ),
       h('div', { class: 'form__actions' },
         h('button', { class: 'btn btn--ghost', onclick: back }, unitId ? '単元一覧へ' : '野営地へ'),
-        h('button', { class: 'btn btn--primary', onclick: () => game.go('review', { unitId }) }, unitId ? 'もう一度' : '続けて復習'),
+        h('button', { class: 'btn btn--primary', onclick: () => game.go('review', { unitId, quick }) }, quick || unitId ? 'もう一度' : '続けて復習'),
       ),
     );
   };

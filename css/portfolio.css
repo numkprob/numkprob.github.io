@@ -124,11 +124,23 @@ a { color: inherit; }
 .works {
   list-style: none; margin: 0; padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: clamp(16px, 3vw, 32px);
 }
 
+@media (min-width: 800px) {
+  .works { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .works .card__media { aspect-ratio: 2 / 1; }
+  .card__media svg { max-height: 92%; }
+}
+.card__source {
+  position: absolute; right: 16px; bottom: 14px; padding: 10px 6px;
+  font: 500 .9rem var(--font-en); text-underline-offset: 5px;
+}
+.card__source:hover { text-decoration-thickness: 2px; }
+.card__source:focus-visible { outline: 2px solid currentColor; }
 .card {
+  position: relative;
   height: 100%;
   border: 1px solid var(--black);
   background: var(--white);
@@ -198,27 +210,18 @@ a { color: inherit; }
 .card__cta span { display: inline-block; transition: transform .35s var(--ease); }
 
 /* マウスを乗せると白黒が反転し、少しだけ動く */
-.card:not(.card--soon):hover,
-.card:not(.card--soon):focus-within {
+.card:hover,
+.card:focus-within {
   background: var(--black);
   color: var(--white);
   transform: translateY(-4px);
 }
-.card:not(.card--soon):hover .card__meta,
-.card:not(.card--soon):focus-within .card__meta { color: var(--gray-1); }
+.card:hover .card__meta,
+.card:focus-within .card__meta { color: var(--gray-1); }
 .card:hover .tower { transform: translateY(-4px); }
 .card:hover .railmap { transform: translateX(4px); }
 .card:hover .card__cta span { transform: translateX(6px); }
 .card__link:focus-visible { outline-color: var(--white); outline-offset: -6px; }
-
-/* 準備中の枠 */
-.card--soon { border-style: dashed; border-color: var(--gray-2); color: var(--gray-2); }
-.card--soon .card__media { border-bottom-style: dashed; }
-.soon {
-  font-family: var(--font-en); font-weight: 700; text-align: center;
-  font-size: clamp(1.8rem, 5vw, 2.6rem); line-height: 1; letter-spacing: -.02em;
-  text-transform: uppercase;
-}
 
 /* ---------- GALLERY：最新の写真（写真だけ色を出す） ---------- */
 .gallery__lead { margin: -12px 0 20px; color: var(--gray-2); }

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>4作品の画面確認（架空データ）</title>
+<link rel="stylesheet" href="../games/climbtrack/css/app.css">
+<body>
+<h1>画面確認用 · 架空の記録</h1>
+<ol id="log"></ol>
+<main id="app"></main>
+<script type="module">
+import { reviewScreen } from '../games/tongtian/js/ui/review.js';
+import { createNewSave } from '../games/tongtian/js/core/state.js';
+import { DATA } from '../games/branchline/js/core/data.js';
+import { incidentsScreen } from '../games/branchline/js/ui/incidents.js';
+import { journal } from '../games/climbtrack/js/ui/journal.js';
+import { photoCheck } from '../games/shutterbiyori/js/ui/log.js';
+const app=document.querySelector('#app');
+const show=text=>{
+  const row=document.createElement('li');
+  row.textContent=text;
+  document.querySelector('#log').append(row);
+};
+const check=(condition,text)=>{if(!condition) throw Error(text); show('OK　'+text);};
+const load=async path=>(await fetch('../games/'+path)).json();
+
+async function test() {
+  const words=(await load('tongtian/data/floor1/vocab.json')).slice(0,6);
+  const state=createNewSave();
+  for(const w of words) state.srs[w.id]={reading:{stage:1}};
+  const before=JSON.stringify(state.srs);
+  app.replaceChildren(reviewScreen({state,data:{items:new Map(words.map(w=>[w.id,w])),lessonById:new Map()}},{quick:true}));
+  for(let i=0;i<3;i++){
+    app.querySelector('.q__choices button').click();
+    app.querySelector('.q__next').click();
+  }
+  check(app.querySelector('.result') && before===JSON.stringify(state.srs),'3問終了・復習記録不変');
+
+  DATA.incidents=await load('branchline/data/incidents.json');
+  const id=DATA.incidents.incidents[0].id;
+  app.replaceChildren(incidentsScreen({state:{incidents:{[id]:{cleared:true,best:2}}}}));
+  check(app.querySelectorAll('.inc-card details').length===1 && app.querySelector('.is-cleared details code'),'解決済み1件だけに現場メモ');
+
+  const data={themes:{}};
+  const zone=photoCheck({state:data,save:()=>true},{id:'t01'});
+  app.replaceChildren(zone);
+  // 最小限のJPEGヘッダ。Exif IFDのISO値は400。
+  const bytes=new Uint8Array([255,216,255,225,0,52,69,120,105,102,0,0,73,73,42,0,8,0,0,0,
+    1,0,105,135,4,0,1,0,0,0,26,0,0,0,0,0,0,0,1,0,39,136,3,0,1,0,0,0,144,1,0,0,0,0,0,0,255,217]);
+  const file=new File([bytes],'sample.jpg',{type:'image/jpeg'});
+  const drop=files=>zone.ondrop({preventDefault(){},dataTransfer:{files}});
+  drop([file,file]);
+  check(!data.themes.t01 && zone.innerText.includes('1枚だけ'),'複数ファイルを拒否');
+  await drop([file]);
+  check(data.themes.t01?.photo?.values.iso===400 && !data.themes.t01.done,'JPEGドロップ・ISO取得・達成は手動');
+
+  // 実際の端末の動画・カメラ・マイクを使わずに短いテスト用動画を作る。
+  const canvas=document.createElement('canvas');
+  canvas.width=320;canvas.height=240;
+  const ctx=canvas.getContext('2d');
+  const stream=canvas.captureStream(20);
+  const recorder=new MediaRecorder(stream,{mimeType:'video/webm;codecs=vp8'});
+  const clip=new Promise(resolve=>recorder.ondataavailable=e=>resolve(e.data));
+  ctx.fillRect(0,0,320,240);
+  recorder.start();
+  for(let i=0;i<24;i++){
+    ctx.fillStyle='#284658';ctx.fillRect(0,0,320,240);
+    ctx.fillStyle='#fff';ctx.font='40px sans-serif';ctx.fillText(String(i),i*10,140);
+    await new Promise(resolve=>setTimeout(resolve,50));
+  }
+  recorder.stop();
+  const blob=await clip;
+  stream.getTracks().forEach(track=>track.stop());
+  const rows={sessions:[{id:'s',date:'2026-01-01',gym:'テスト'}],problems:[],
+    posts:['a','b','c'].map(id=>({id,videoId:id,sessionId:'s',problemId:id==='c'?'other':'test',
+      result:id==='a'?'project':'send',grade:'5級',tries:1,causes:id==='a'?['足切れ']:[]}))};
+  check(blob.size>0,'比較用の動画を生成');
+  const db={getAll:async k=>rows[k],get:async()=>({blob})};
+  app.replaceChildren(journal({db},'timeline/a'));
+}
+test().catch(error=>show('エラー '+error.message));
+</script>
+</body></html>
