@@ -18,6 +18,7 @@ export const c = {
   boldGreen: wrap('1;32'),
   boldCyan: wrap('1;36'),
   boldBlue: wrap('1;34'),
+  boldYellow: wrap('1;33'),
 };
 
 /** 色の印を取り除く */

@@ -16,11 +16,12 @@ import { Sandbox, PRACTICE_DIR } from '../git/shell.js';
 import { resolvePath } from '../git/fs.js';
 import {
   computeStatus, worktree, headCommit, currentBranch, resolveRev, ancestors, isAncestor, commitFiles,
-  makeIgnore, subject, branchNames, remoteUrl, upstreamOf, remoteNames,
+  makeIgnore, subject, branchNames, remoteUrl, upstreamOf, remoteNames, tagList,
 } from '../git/repo.js';
 import {
-  applyHubStep, hubFor, hubBranch, hubDefault, parseHubUrl,
+  applyHubStep, hubFor, hubBranch, hubDefault, parseHubUrl, hubTags,
 } from '../git/hub.js';
+import { runModelTests } from '../git/ci.js';
 
 // ------------------------------------------------------------
 // 場面の準備
@@ -36,8 +37,8 @@ export async function applySteps(sb, steps = []) {
     for (const step of steps) {
       if (typeof step === 'string') {
         const r = await sb.exec(step);
-        // 合流や pull の衝突は、場面の始まりの様子として作ることがある
-        if (r.code !== 0 && !/^git (merge|pull)\b/.test(step)) return { ok: false, step, lines: r.lines };
+        // 合流・pull・付け替え・複写の衝突は、場面の始まりの様子として作ることがある
+        if (r.code !== 0 && !/^git (merge|pull|rebase|cherry-pick)\b/.test(step)) return { ok: false, step, lines: r.lines };
       } else if (step.write !== undefined) {
         sb.fs.writeDeep(resolvePath(sb.cwd, step.write), step.text ?? '');
       } else if (step.cd !== undefined) {
@@ -342,6 +343,81 @@ const CHECKS = {
     return !!h && h.pulls.some((p) => (!g.state || p.state === g.state) && (!g.head || p.head === g.head)
       && (!g.closes || /\b(close[sd]?|fix(e[sd])?|resolve[sd]?)\s*:?\s+#\d+/i.test(`${p.title}\n${p.body}`))
       && (!g.method || p.method === g.method));
+  },
+
+  // ---------- 7〜9章・終章（段階5） ----------
+  // タグ（記念の銘板）がある。re：名前の形、annotated：注釈付き、subject：指している駅のメッセージ、exists: false でない
+  tag: ({ repo }, g) => {
+    if (!repo) return false;
+    const hits = tagList(repo).filter((t) => (g.name ? t.name === g.name : !g.re || new RegExp(g.re).test(t.name))
+      && (!g.annotated || t.annotated)
+      && (!g.subject || new RegExp(g.subject).test(subject(repo.objects[t.hash].message))));
+    return g.exists === false ? !hits.length : hits.length >= (g.min ?? 1);
+  },
+  // 本社にタグがある
+  hubTag: (env, g) => {
+    const h = env.hub(g);
+    return !!h && hubTags(h).some((t) => (g.name ? t.name === g.name : new RegExp(g.re ?? '.').test(t.name)));
+  },
+  // 車庫（stash）の数：count（ちょうど）・min・max
+  stash: ({ repo }, g) => {
+    const n = repo?.stash?.length ?? 0;
+    if (!repo) return false;
+    if (g.count !== undefined) return n === g.count;
+    if (g.max !== undefined) return n <= g.max;
+    return n >= (g.min ?? 1);
+  },
+  // 途中の作業がない（合流・rebase・cherry-pick・bisect のどれの途中でもなく、衝突も残っていない）
+  idle: ({ repo }) => !!repo && !repo.mergeHead && !repo.sequencer && !repo.bisect && !Object.keys(repo.conflicts).length,
+  // 札からたどれる駅に、合流駅（親が2つ）がない（まっすぐな路線）
+  linear: ({ repo }, g) => !!repo && ![...reachable(repo, g.branch)].some((h) => repo.objects[h].parents.length > 1),
+  // bisect で見つけた「壊れた最初の駅」のメッセージ
+  bisectFound: ({ repo }, g) => {
+    const h = repo ? repo.bisect?.found ?? repo.lastBisect?.found : null;
+    return !!h && new RegExp(g.re).test(subject(repo.objects[h].message));
+  },
+  // 追加の作業フォルダ（worktree）がある／ない。branch：そこで乗っている札
+  worktree: ({ sb }, g) => {
+    const r = sb.repos[home(g.path)];
+    if (g.exists === false) return !r;
+    return !!r?.linkedTo && (!g.branch || currentBranch(r) === g.branch);
+  },
+  // 本社の自動の仕事（Actions）：条件に合う記録の、いちばん新しいものの結果
+  hubRun: (env, g) => {
+    const h = env.hub(g);
+    const runs = (h?.runs ?? []).filter((r) => (!g.branch || r.branch === g.branch) && (!g.event || r.event === g.event));
+    const last = runs.at(-1);
+    return !!last && last.conclusion === (g.conclusion ?? 'success');
+  },
+  // 本社の Pages が公開されている（branch：そのブランチから。sameAs：公開しているのがその札の先頭）
+  hubPages: (env, g) => {
+    const h = env.hub(g);
+    const p = h?.pages;
+    if (g.exists === false) return !!h && !p;
+    if (!p || p.status !== 'built') return false;
+    if (g.source && p.source !== g.source) return false;
+    if (g.branch && p.branch !== g.branch) return false;
+    if (g.latest) return p.builtSha === hubBranch(h, g.latest);
+    return true;
+  },
+  // 本社のリリース
+  hubRelease: (env, g) => {
+    const h = env.hub(g);
+    return !!h && (h.releases ?? []).some((r) => (!g.tag || r.tag === g.tag) && !r.draft);
+  },
+  // 本社の札からたどれるどの駅にも、そのファイルが入っていない（大きなファイルを届けていない）
+  hubNeverFile: (env, g) => {
+    const h = env.hub(g);
+    const tip = h ? hubBranch(h, g.branch ?? hubDefault(h)) : null;
+    return !!tip && ![...ancestors(h.repo, tip)].some((x) => g.path in commitFiles(h.repo, x));
+  },
+  // 模型のテスト（npm test）が、HEAD の駅の中身で通る
+  testsPass: ({ repo }) => {
+    if (!repo) return false;
+    const files = {};
+    for (const [p, b] of Object.entries(commitFiles(repo, headCommit(repo)))) files[p] = repo.objects[b].content;
+    const r = runModelTests(files);
+    return r.ok && r.results.length > 0;
   },
 };
 

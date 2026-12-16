@@ -33,6 +33,8 @@ export function createBench({ sandbox, onChange, showTab, quick }) {
   const areasBox = h('div', { class: 'yard__areas' });
   const reflogList = h('ol', { class: 'reflog-mini' });
   const sync = h('p', { class: 'yard__sync', hidden: true });
+  // rebase・cherry-pick・bisect の途中、車庫（stash）、ほかの作業フォルダ（worktree）
+  const extra = h('ul', { class: 'yard__extra', hidden: true });
   // 本社（GitHub）の路線図：本社が登録されているときだけ出す
   const hubSeen = new Set();
   const hubMeta = h('p', { class: 'hub__meta' });
@@ -102,6 +104,7 @@ export function createBench({ sandbox, onChange, showTab, quick }) {
     });
 
     renderHub(repo);
+    renderExtra(repo);
 
     areasBox.replaceChildren(renderAreas(view, { onOpen: (p) => openFile(`${repo.root}/${p}`) }));
 
@@ -114,6 +117,23 @@ export function createBench({ sandbox, onChange, showTab, quick }) {
 
     renderDetail();
     return view;
+  }
+
+  /** 途中の作業・車庫・ほかの作業フォルダ */
+  function renderExtra(repo) {
+    const items = [];
+    const st = repo?.state;
+    if (st?.kind === 'rebase') items.push(h('li', { class: 'is-warn' }, `線路の付け替え（rebase）の途中：${Math.min(st.done, st.total)} / ${st.total} 駅目。`, st.current ? '衝突を直して git add → git rebase --continue（やめるなら --abort）' : 'git rebase --continue で続ける'));
+    if (st?.kind === 'cherry-pick') items.push(h('li', { class: 'is-warn' }, '写し（cherry-pick）の途中：衝突を直して git add → git cherry-pick --continue（やめるなら --abort）'));
+    if (st?.kind === 'bisect') {
+      items.push(h('li', { class: 'is-warn' }, st.found
+        ? `二分探索（bisect）：壊れた最初の駅は ${st.found.slice(0, 7)}。git bisect reset で元の札へ戻る`
+        : `二分探索（bisect）の途中：good ${st.good.length} 駅・bad ${st.bad ? '1 駅' : 'まだ'}。確かめて git bisect good か bad`));
+    }
+    if (repo?.stash?.length) items.push(h('li', {}, `車庫（stash）：${repo.stash.length} 件。いちばん上は「${repo.stash[0].message}」`));
+    for (const w of repo?.worktrees ?? []) items.push(h('li', {}, 'ほかの作業フォルダ（worktree）：', h('span', { class: 'mono' }, w.root), ` で ${w.branch ?? '札なし'} に乗っている`));
+    extra.hidden = !items.length;
+    extra.replaceChildren(...items);
   }
 
   /** 本社の路線図と、手元と本社の進み・遅れ */
@@ -147,10 +167,24 @@ export function createBench({ sandbox, onChange, showTab, quick }) {
       ...hub.issues.map((i) => ({ n: i.number, kind: 'Issue', state: i.state, text: i.title })),
     ].sort((a, b) => b.n - a.n);
     const word = { open: '開いている', merged: 'マージ済み', closed: '閉じた' };
-    fill(hubLists, items.length ? h('ul', { class: 'hub__list' }, items.map((x) => h('li', {},
-      h('span', { class: 'hub__num' }, `#${x.n}`),
-      h('span', { class: `hub__state is-${x.state}` }, word[x.state]),
-      h('span', {}, `${x.kind}：${x.text}`)))) : null);
+    const checkMark = (p) => (p.check === 'success' ? ' ✓' : p.check === 'failure' ? ' ✗確認失敗' : '');
+    for (const x of items) {
+      const pr = hub.pulls.find((p) => p.number === x.n && x.kind === '申請書');
+      if (pr) x.text += checkMark(pr);
+    }
+    const runs = (hub.runs ?? []).slice(0, 3);
+    fill(hubLists,
+      items.length ? h('ul', { class: 'hub__list' }, items.map((x) => h('li', {},
+        h('span', { class: 'hub__num' }, `#${x.n}`),
+        h('span', { class: `hub__state is-${x.state}` }, word[x.state]),
+        h('span', {}, `${x.kind}：${x.text}`)))) : null,
+      runs.length ? h('ul', { class: 'hub__list hub__runs' }, runs.map((r) => h('li', {},
+        h('span', { class: `hub__state is-${r.conclusion === 'success' ? 'open' : 'fail'}` }, r.conclusion === 'success' ? '✓ 成功' : '✗ 失敗'),
+        h('span', {}, `Actions「${r.workflow}」#${r.id}：${r.event === 'pull_request' ? `申請書 #${r.pr}` : r.branch} の「${r.title}」`)))) : null,
+      hub.pages || hub.releases?.length || hub.tags?.length ? h('p', { class: 'hub__meta' },
+        hub.pages ? h('span', {}, 'Pages：', h('span', { class: 'mono' }, hub.pages.url), hub.pages.status === 'built' ? '（公開中）' : '（準備中）') : null,
+        hub.pages && (hub.releases?.length || hub.tags?.length) ? ' ／ ' : null,
+        hub.releases?.length ? `リリース：${hub.releases.map((r) => r.tag).join('、')}` : hub.tags?.length ? `タグ：${hub.tags.map((t) => t.name).join('、')}` : null) : null);
   }
 
   function pick(node) {
@@ -167,6 +201,7 @@ export function createBench({ sandbox, onChange, showTab, quick }) {
       return;
     }
     const branches = view.repo.branches.filter((b) => b.hash === c.hash).map((b) => b.name);
+    const tags = (view.repo.tags ?? []).filter((t) => t.hash === c.hash).map((t) => t.name);
     fill(detail,
       h('p', { class: 'railmap__dtitle' },
         h('span', { class: 'mono' }, c.hash.slice(0, 7)), ` 「${c.subject}」`,
@@ -176,6 +211,7 @@ export function createBench({ sandbox, onChange, showTab, quick }) {
         h('dt', {}, '駅番号'), h('dd', { class: 'mono' }, c.hash),
         h('dt', {}, '親の駅'), h('dd', { class: 'mono' }, c.parents.length ? c.parents.map((p) => p.slice(0, 7)).join('、') : 'なし（始発駅）'),
         h('dt', {}, '札'), h('dd', {}, branches.length ? branches.join('、') : 'なし'),
+        tags.length ? h('dt', {}, '銘板') : null, tags.length ? h('dd', {}, tags.join('、')) : null,
       ),
       c.lost ? h('p', { class: 'railmap__hint' },
         'どの札からも HEAD からもたどれない駅です。台帳には残っているので、', h('code', {}, `git branch rescue ${c.hash.slice(0, 7)}`),
@@ -210,6 +246,7 @@ export function createBench({ sandbox, onChange, showTab, quick }) {
   const right = h('section', { class: 'yard__panel yard__right', id: 'yard-map', role: 'tabpanel', 'aria-labelledby': 'yard-tab-map' },
     where,
     sync,
+    extra,
     h('div', { class: 'yard__box' },
       h('h2', { class: 'yard__boxtitle' }, '路線図', h('span', { class: 'yard__en' }, 'commit graph')),
       h('div', { class: 'railmap' }, mapScroll),

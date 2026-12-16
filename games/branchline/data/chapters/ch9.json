@@ -1,0 +1,313 @@
+{
+ "id": "ch9",
+ "no": "9",
+ "name": "台帳を開ける",
+ "lead": "HEAD からファイルの中身まで、番号だけでたどる。",
+ "terms": [
+  "git-ref",
+  "git-tree",
+  "git-blob",
+  "hash-object",
+  "cat-file"
+ ],
+ "clear": "札から駅、一覧、中身までたどれた。駅を作り直すと番号が変わる理由も説明できる。",
+ "scenes": [
+  {
+   "kind": "talk",
+   "id": "ch9-1",
+   "title": "台帳の入口",
+   "lines": [
+    "車庫の案内板を二つ用意した。名前が違えば、中身も二つ保管するのだろうか。"
+   ],
+   "setup": [
+    "git init",
+    "echo hello > note.txt",
+    "git add note.txt",
+    "git commit -m \"案内を作る\"",
+    "echo hello > copy.txt",
+    "git add copy.txt",
+    "git commit -m \"同じ案内を別の名前でも置く\"",
+    "clear"
+   ],
+   "body": [
+    "まず列車 HEAD の行き先を調べよう。通常は refs/heads/main のような札を指す。札なし運行では直接、駅番号を指す。",
+    {
+     "table": {
+      "head": [
+       "台帳の記録",
+       "指すもの"
+      ],
+      "rows": [
+       [
+        "commit（駅）",
+        "tree の番号、親の駅番号、作者、時刻、説明など"
+       ],
+       [
+        "tree（一覧）",
+        "名前、種類や実行権限、次の tree や blob の番号"
+       ],
+       [
+        "blob（中身）",
+        "ファイルのバイト列。名前を含まない"
+       ]
+      ]
+     }
+    },
+    {
+     "note": "実物の .git は直接編集しない。圧縮やまとめて保管する仕組みがあるので、Git の読み取りコマンドを使う。"
+    }
+   ]
+  },
+  {
+   "kind": "task",
+   "id": "ch9-2",
+   "title": "札の向こうの駅",
+   "lines": [
+    "HEAD の指す札、札の指す番号、駅の記録を順に出そう。"
+   ],
+   "body": [
+    "symbolic-ref は札の名前、rev-parse は番号、cat-file -p は記録の中身を表示する。"
+   ],
+   "setup": [
+    "git init",
+    "echo hello > note.txt",
+    "git add note.txt",
+    "git commit -m \"案内を作る\"",
+    "echo hello > copy.txt",
+    "git add copy.txt",
+    "git commit -m \"同じ案内を別の名前でも置く\"",
+    "clear"
+   ],
+   "carry": [],
+   "solution": [
+    "git symbolic-ref HEAD",
+    "git rev-parse main",
+    "git cat-file -p HEAD"
+   ],
+   "goals": [
+    {
+     "type": "ran",
+     "label": "HEAD の指す札を読む",
+     "re": "^git\\s+symbolic-ref\\s+HEAD\\s*$"
+    },
+    {
+     "type": "ran",
+     "label": "main の番号を読む",
+     "re": "^git\\s+rev-parse\\s+main\\s*$"
+    },
+    {
+     "type": "ran",
+     "label": "先頭の駅の記録を読む",
+     "re": "^git\\s+cat-file\\s+-p\\s+HEAD\\s*$"
+    }
+   ],
+   "cmds": [
+    {
+     "cmd": "git symbolic-ref HEAD",
+     "note": "HEAD の指す札を読む"
+    },
+    {
+     "cmd": "git rev-parse main",
+     "note": "main の番号を読む"
+    },
+    {
+     "cmd": "git cat-file -p HEAD",
+     "note": "先頭の駅の記録を読む"
+    }
+   ],
+   "hints": [
+    "symbolic-ref は札の名前、rev-parse は番号、cat-file -p は記録の中身を表示する。",
+    "git symbolic-ref HEAD → git rev-parse main",
+    "git symbolic-ref HEAD → git rev-parse main → git cat-file -p HEAD"
+   ],
+   "done": "tree は今の一覧、parent は一つ前の駅だ。"
+  },
+  {
+   "kind": "task",
+   "id": "ch9-3",
+   "title": "名前から中身まで",
+   "lines": [
+    "二つの案内板の番号を比べてから、中身を一つ開こう。"
+   ],
+   "body": [
+    "HEAD:名前 は駅に保存されたファイルを表す。ls-tree の左の数字はモード、右の長い番号がハッシュだ。"
+   ],
+   "setup": [
+    "git init",
+    "echo hello > note.txt",
+    "git add note.txt",
+    "git commit -m \"案内を作る\"",
+    "echo hello > copy.txt",
+    "git add copy.txt",
+    "git commit -m \"同じ案内を別の名前でも置く\"",
+    "clear"
+   ],
+   "carry": [],
+   "solution": [
+    "git ls-tree HEAD",
+    "git cat-file -t HEAD:note.txt",
+    "git cat-file -p HEAD:note.txt"
+   ],
+   "goals": [
+    {
+     "type": "ran",
+     "label": "二つの名前と番号を比べる",
+     "re": "^git\\s+ls-tree\\s+HEAD\\s*$"
+    },
+    {
+     "type": "ran",
+     "label": "note.txt の種類を読む",
+     "re": "^git\\s+cat-file\\s+-t\\s+HEAD:note\\.txt\\s*$"
+    },
+    {
+     "type": "ran",
+     "label": "保存済みの中身を読む",
+     "re": "^git\\s+cat-file\\s+-p\\s+HEAD:note\\.txt\\s*$"
+    }
+   ],
+   "cmds": [
+    {
+     "cmd": "git ls-tree HEAD",
+     "note": "二つの名前と番号を比べる"
+    },
+    {
+     "cmd": "git cat-file -t HEAD:note.txt",
+     "note": "note.txt の種類を読む"
+    },
+    {
+     "cmd": "git cat-file -p HEAD:note.txt",
+     "note": "保存済みの中身を読む"
+    }
+   ],
+   "hints": [
+    "HEAD:名前 は駅に保存されたファイルを表す。ls-tree の左の数字はモード、右の長い番号がハッシュだ。",
+    "git ls-tree HEAD → git cat-file -t HEAD:note.txt",
+    "git ls-tree HEAD → git cat-file -t HEAD:note.txt → git cat-file -p HEAD:note.txt"
+   ],
+   "done": "二つの名前から同じ blob に着いた。"
+  },
+  {
+   "kind": "quiz",
+   "id": "ch9-4",
+   "title": "駅の番号は変わる？",
+   "lines": [
+    "図を頭に浮かべて考えよう。"
+   ],
+   "question": "同じファイルのまま、直前のコミットの説明だけを書き直した。どの番号が変わる？",
+   "choices": [
+    {
+     "text": "全部",
+     "why": "ファイルの中身と一覧はそのまま使える。",
+     "correct": false
+    },
+    {
+     "text": "commit だけ",
+     "why": "説明は commit の一部。tree と blob は同じだ。",
+     "correct": true
+    },
+    {
+     "text": "どれも同じ",
+     "why": "説明や親の番号も駅の番号を決める。",
+     "correct": false
+    }
+   ]
+  },
+  {
+   "kind": "task",
+   "id": "ch9-5",
+   "title": "作業中と記録済み",
+   "lines": [
+    "copy.txt の末尾に ! を足した。駅の記録と車庫のファイルを比べよう。"
+   ],
+   "body": [
+    "SHA-1 形式では「blob 6」、ゼロの1バイト、hello と改行の6バイトを順につなぎ、ハッシュを計算する。hash-object は -w を付けなければ番号を調べるだけ。"
+   ],
+   "setup": [
+    "git init",
+    "echo hello > note.txt",
+    "git add note.txt",
+    "git commit -m \"案内を作る\"",
+    "echo hello > copy.txt",
+    "git add copy.txt",
+    "git commit -m \"同じ案内を別の名前でも置く\"",
+    "clear",
+    "echo hello! > copy.txt"
+   ],
+   "carry": [
+    "echo hello! > copy.txt"
+   ],
+   "solution": [
+    "git hash-object note.txt",
+    "git hash-object copy.txt",
+    "git ls-tree HEAD"
+   ],
+   "goals": [
+    {
+     "type": "ran",
+     "label": "元の中身の番号を計算",
+     "re": "^git\\s+hash-object\\s+note\\.txt\\s*$"
+    },
+    {
+     "type": "ran",
+     "label": "変更後の番号を計算",
+     "re": "^git\\s+hash-object\\s+copy\\.txt\\s*$"
+    },
+    {
+     "type": "ran",
+     "label": "駅の番号と照合",
+     "re": "^git\\s+ls-tree\\s+HEAD\\s*$"
+    }
+   ],
+   "cmds": [
+    {
+     "cmd": "git hash-object note.txt",
+     "note": "元の中身の番号を計算"
+    },
+    {
+     "cmd": "git hash-object copy.txt",
+     "note": "変更後の番号を計算"
+    },
+    {
+     "cmd": "git ls-tree HEAD",
+     "note": "駅の番号と照合"
+    }
+   ],
+   "hints": [
+    "SHA-1 形式では「blob 6」、ゼロの1バイト、hello と改行の6バイトを順につなぎ、ハッシュを計算する。hash-object は -w を付けなければ番号を調べるだけ。",
+    "git hash-object note.txt → git hash-object copy.txt",
+    "git hash-object note.txt → git hash-object copy.txt → git ls-tree HEAD"
+   ],
+   "done": "hello と改行の番号は ce013625… のまま。車庫の変更で過去の駅は変わらない。"
+  },
+  {
+   "kind": "real",
+   "id": "ch9-real",
+   "title": "実地：本物の台帳と比べる",
+   "lines": [
+    "README.md を保存済みの練習用リポジトリを Git Bash で開こう。"
+   ],
+   "steps": [
+    {
+     "text": "駅の種類だけ表示する。以降の4行の結果を順に貼る。",
+     "cmd": "git cat-file -t HEAD"
+    },
+    {
+     "text": "一覧の種類。",
+     "cmd": "git cat-file -t 'HEAD^{tree}'"
+    },
+    {
+     "text": "保存したファイルの種類。名前が違う場合は置き換える。",
+     "cmd": "git cat-file -t HEAD:README.md"
+    },
+    {
+     "text": "Git Bash または macOS のターミナルで実行。PowerShell では printf が使えないため、VS Code では端末を Git Bash に切り替える。SHA-1 形式のリポジトリで、改行を LF に固定して模型と同じ内容を渡す。",
+     "cmd": "printf 'hello\\n' | git hash-object --stdin"
+    }
+   ],
+   "command": "printf 'hello\\n' | git hash-object --stdin",
+   "check": "objects",
+   "privacy": "貼った内容はこの画面だけで確認し、判定結果だけを保存します。鍵・メール・個人情報は貼らないでください。",
+   "after": "本物のコミット番号には時刻や作者も関わる。模型と比べたのは中身だけだ。"
+  }
+ ]
+}

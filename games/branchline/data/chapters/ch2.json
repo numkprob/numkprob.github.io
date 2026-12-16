@@ -269,9 +269,10 @@
       "steps": [
         { "text": "練習用のリポジトリに入る。", "cmd": "cd ~/branchline-practice" },
         { "text": "まだコミットしていない書き換えがないか確かめる。「nothing to commit, working tree clean」と出れば大丈夫。", "cmd": "git status" },
-        { "text": "わざと1駅消す。", "cmd": "git reset --hard HEAD~1" },
+        { "text": "branchline-practice の中で、未保存・未記録の変更がない場合だけ実行。変更は失われるので、ほかの場所では実行しない。", "cmd": "git reset --hard HEAD~1" },
         { "text": "駅が1つ減ったことを確かめる。", "cmd": "git log --oneline" },
-        { "text": "運行記録を見て、reset の前の位置（HEAD@{1}）へ戻る。", "cmd": "git reset --hard HEAD@{1}" },
+        { "text": "運行記録で先頭が今の reset、その次が戻りたい駅か確認する。違う場合はここで止める。", "cmd": "git reflog" },
+        { "text": "直前の駅へ戻る。PowerShell が波括弧を解釈しないよう、引用符ごとコピーする。", "cmd": "git reset --hard 'HEAD@{1}'" },
         { "text": "運行記録を出し、全部コピーして下に貼る。", "cmd": "git reflog" }
       ],
       "command": "git reflog",

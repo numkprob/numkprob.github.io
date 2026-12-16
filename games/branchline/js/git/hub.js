@@ -13,6 +13,7 @@
 import { putBlob, putCommit, writeTreeFromIndex } from './objects.js';
 import { createRepo, commitFiles, mergeBase, isAncestor, ancestors, subject } from './repo.js';
 import { merge3 } from './textdiff.js';
+import { readWorkflows, runModelTests } from './ci.js';
 
 /** 模型の中の GitHub のユーザー名（プレイヤー） */
 export const HUB_USER = 'trainee';
@@ -56,6 +57,7 @@ export function createHubRepo(sb, name, { owner = HUB_USER, visibility = 'public
     owner, name, visibility,
     repo: createRepo(`${HUB_HOST}/${owner}/${name}`, defaultBranch),
     issues: [], pulls: [], next: 1, protected: [],
+    runs: [], nextRun: 1, releases: [], pages: null,   // Actions の記録・リリース・Pages（段階5）
   };
   sb.hub[key] = h;
   return h;
@@ -67,6 +69,101 @@ export function hubBranches(h) {
 }
 
 export const hubBranch = (h, name) => h.repo.refs[`refs/heads/${name}`] ?? null;
+
+/** 本社のタグ（記念の銘板）[{ name, object, hash: 指している駅 }] */
+export function hubTags(h) {
+  return Object.keys(h.repo.refs).filter((r) => r.startsWith('refs/tags/')).sort().map((r) => {
+    const object = h.repo.refs[r];
+    let hash = object;
+    while (h.repo.objects[hash]?.type === 'tag') hash = h.repo.objects[hash].object;
+    return { name: r.slice(10), object, hash };
+  });
+}
+
+/** タグのオブジェクト（注釈付きタグ）と、その先の駅を写す */
+export function copyTag(from, to, object) {
+  let x = object;
+  while (from.objects[x]?.type === 'tag') {
+    if (!to.objects[x]) to.objects[x] = from.objects[x];
+    x = from.objects[x].object;
+  }
+  return copyObjects(from, to, [x]);
+}
+
+/** Pages の URL（持ち主.github.io という名前のリポジトリは、その名前の一番上） */
+export function pagesUrl(h) {
+  const host = `${h.owner.toLowerCase()}.github.io`;
+  return h.name.toLowerCase() === host ? `https://${host}/` : `https://${host}/${h.name}/`;
+}
+
+// ------------------------------------------------------------
+// 本社の自動の仕事（GitHub Actions）と Pages（段階5）
+// ------------------------------------------------------------
+
+/** 駅の中身を { path: 中身 } にする */
+function treeText(repo, hash) {
+  const out = {};
+  for (const [p, b] of Object.entries(commitFiles(repo, hash))) out[p] = repo.objects[b].content;
+  return out;
+}
+
+/**
+ * 駅 sha について、ワークフローを走らせる（模型では、その場で終わる）。
+ * event：'push' か 'pull_request'。
+ * @returns {Object[]} 新しく走った記録
+ */
+export function triggerRuns(sb, h, { event, branch, sha, title, pr = null }) {
+  h.runs ??= [];
+  h.nextRun ??= 1;
+  const files = treeText(h.repo, sha);
+  const made = [];
+  for (const wf of readWorkflows(files)) {
+    if (event === 'push' && !wf.push) continue;
+    if (event === 'pull_request' && !wf.pullRequest) continue;
+    const target = event === 'pull_request' ? pr.base : branch;
+    if (wf.branches && !wf.branches.includes(target)) continue;
+    const tests = wf.test ? runModelTests(files) : null;
+    const ok = !tests || tests.ok;
+    const run = {
+      id: h.nextRun++, workflow: wf.name, file: wf.file, event, branch, sha, title, pr: pr?.number ?? null,
+      conclusion: ok ? 'success' : 'failure',
+      tests: tests ? { pass: tests.pass, fail: tests.fail, error: tests.error, failed: tests.results.filter((r) => !r.pass).map((r) => r.name) } : null,
+      pages: wf.pages, time: Math.floor(sb.now() / 1000),
+    };
+    // Actions で公開する Pages：テストが通った本線の駅を載せる
+    if (wf.pages && ok && h.pages?.source === 'actions' && event === 'push') {
+      h.pages.builtSha = sha;
+      h.pages.status = 'built';
+    }
+    h.runs.push(run);
+    made.push(run);
+  }
+  return made;
+}
+
+/** 本社の札が新しい駅に進んだあと（push・マージ・画面での書き換え）：Actions と Pages を動かす */
+export function afterHubPush(sb, h, branch, sha) {
+  const subj = subject(h.repo.objects[sha]?.message ?? '');
+  const runs = triggerRuns(sb, h, { event: 'push', branch, sha, title: subj });
+  // ブランチから公開する Pages：その札が進んだら、作り直す
+  if (h.pages?.source === 'branch' && h.pages.branch === branch) {
+    h.pages.builtSha = sha;
+    h.pages.status = 'built';
+  }
+  // 開いている申請書の札が進んだら、申請書の確認（checks）も走る
+  for (const pr of h.pulls ?? []) {
+    if (pr.state === 'open' && pr.head === branch) runs.push(...triggerRuns(sb, h, { event: 'pull_request', branch, sha, title: pr.title, pr }));
+  }
+  return runs;
+}
+
+/** 申請書の札の先頭の駅の、いちばん新しい確認（なければ null） */
+export function latestCheck(h, pr) {
+  const sha = pr.state === 'merged' ? pr.headSha : hubBranch(h, pr.head);
+  const runs = (h.runs ?? []).filter((r) => r.sha === sha && (r.pr === pr.number || r.event === 'push'));
+  if (!runs.length) return null;
+  return runs.some((r) => r.conclusion === 'failure') ? 'failure' : 'success';
+}
 export const hubDefault = (h) => h.repo.head.replace(/^ref: refs\/heads\//, '');
 
 // ------------------------------------------------------------
@@ -151,6 +248,7 @@ export async function hubCommit(sb, h, { branch, files = {}, message, by = 'coll
   const sig = { ...PEOPLE[by] ?? PEOPLE.colleague, time: Math.floor(sb.now() / 1000), tz: sb.tz };
   const hash = await putCommit(repo, { tree, parents: parent ? [parent] : [], author: sig, committer: sig, message: `${message}\n` });
   repo.refs[`refs/heads/${branch}`] = hash;
+  afterHubPush(sb, h, branch, hash);
   return hash;
 }
 
@@ -212,6 +310,7 @@ export async function mergePull(sb, h, pr, { method = 'merge', by = 'trainee' } 
   }
   const hash = await putCommit(repo, { tree, parents, author, committer, message });
   repo.refs[`refs/heads/${pr.base}`] = hash;
+  afterHubPush(sb, h, pr.base, hash);
   pr.state = 'merged';
   pr.method = method;
   pr.headSha = head;
@@ -272,6 +371,7 @@ export function hubView(h) {
   const branches = hubBranches(h);
   const live = new Set();
   for (const b of branches) for (const x of ancestors(repo, b.hash)) live.add(x);
+  for (const t of hubTags(h)) for (const x of ancestors(repo, t.hash)) live.add(x);
   const commits = [...live].map((hash) => {
     const cm = repo.objects[hash];
     return {
@@ -295,7 +395,11 @@ export function hubView(h) {
     pending: false,
     protected: [...h.protected],
     issues: h.issues.map((i) => ({ ...i })),
-    pulls: h.pulls.map((p) => ({ ...p, commits: pullCommits(h, p).length })),
+    pulls: h.pulls.map((p) => ({ ...p, commits: pullCommits(h, p).length, check: latestCheck(h, p) })),
+    tags: hubTags(h).map((t) => ({ name: t.name, hash: t.hash })),
+    runs: (h.runs ?? []).slice(-5).reverse().map((r) => ({ ...r })),
+    releases: (h.releases ?? []).map((r) => ({ ...r })),
+    pages: h.pages ? { ...h.pages, url: pagesUrl(h) } : null,
     hub: true,
   };
 }

@@ -26,6 +26,9 @@ export function createRepo(root, defaultBranch = 'main') {
     reflog: [],               // HEAD の運行記録 [{ from, to, msg, time }]（古い順）
     config: {},
     remoteHead: {},           // { origin: 'main' }（本社の HEAD が指す札。origin/HEAD）
+    stash: [],                // 車庫に一時退避した変更（新しい順。stash.js）
+    sequencer: null,          // cherry-pick・rebase の途中（replay.js）
+    bisect: null,             // bisect の途中（bisect.js）
   };
 }
 
@@ -175,8 +178,11 @@ function resolveBase(repo, spec) {
     const entry = repo.reflog[repo.reflog.length - 1 - n];
     return entry ? entry.to : null;
   }
+  // 札の名前（本物と同じく、タグ → ブランチ の順に探す）。注釈付きタグは駅までたどる
+  if (repo.refs[`refs/tags/${spec}`]) return peel(repo, repo.refs[`refs/tags/${spec}`]);
   if (repo.refs[`refs/heads/${spec}`]) return repo.refs[`refs/heads/${spec}`];
-  if (spec.startsWith('refs/') && repo.refs[spec]) return repo.refs[spec];
+  if (spec.startsWith('refs/') && repo.refs[spec]) return peel(repo, repo.refs[spec]);
+  if (spec.startsWith('tags/') && repo.refs[`refs/${spec}`]) return peel(repo, repo.refs[`refs/${spec}`]);
   // 追跡ブランチ（本社の札の写し）：origin/main・remotes/origin/main
   if (repo.refs[`refs/remotes/${spec}`]) return repo.refs[`refs/remotes/${spec}`];
   if (spec.startsWith('remotes/') && repo.refs[`refs/${spec}`]) return repo.refs[`refs/${spec}`];
@@ -187,6 +193,21 @@ function resolveBase(repo, spec) {
     if (hits.length === 1) return hits[0];
   }
   return null;
+}
+
+/** 注釈付きタグ（tag オブジェクト）を、指している駅までたどる */
+export function peel(repo, hash) {
+  let h = hash;
+  for (let k = 0; k < 10 && repo.objects[h]?.type === 'tag'; k++) h = repo.objects[h].object;
+  return h ?? null;
+}
+
+/** タグ（記念の銘板）の一覧 [{ name, hash: 指している駅, object: ref が指すもの, annotated }]（名前の順） */
+export function tagList(repo) {
+  return Object.keys(repo.refs).filter((r) => r.startsWith('refs/tags/')).sort().map((r) => {
+    const object = repo.refs[r];
+    return { name: r.slice(10), object, hash: peel(repo, object), annotated: repo.objects[object]?.type === 'tag' };
+  });
 }
 
 // ------------------------------------------------------------

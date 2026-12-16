@@ -335,14 +335,16 @@
         "最後の実地だ。練習用のリポジトリ（branchline-practice）で、わざと衝突を起こし、自分の手で解いてもらう。"
       ],
       "steps": [
-        { "text": "練習用のリポジトリに入り、残りがないか確かめる。", "cmd": "cd ~/branchline-practice && git status" },
+        { "text": "練習用のリポジトリに入り、残りがないか確かめる。", "cmd": "cd ~/branchline-practice" },
+        { "text": "未記録の変更があればここで止める。", "cmd": "git status" },
         { "text": "札を作って乗り換える。", "cmd": "git switch -c feature/hello" },
         { "text": "エディタで README.md の1行目を書き換えて保存し、駅を建てる。", "cmd": "git commit -am \"README の1行目を変える（支線）\"" },
         { "text": "本線に戻る（本線の名前が master なら master）。", "cmd": "git switch main" },
         { "text": "README.md の同じ1行目を、さっきと違う文に書き換えて保存し、駅を建てる。", "cmd": "git commit -am \"README の1行目を変える（本線）\"" },
         { "text": "合流させる。CONFLICT と出れば成功（衝突が起きた）。", "cmd": "git merge feature/hello" },
         { "text": "エディタで README.md を開き、<<<<<<< ======= >>>>>>> の印を消して、残したい文だけにして保存する。" },
-        { "text": "解いたと知らせて、合流駅を建てる。--no-edit を付けると、メッセージを書くエディタが開かずに済む。", "cmd": "git add README.md && git commit --no-edit" },
+        { "text": "解決した内容をホームに載せる。", "cmd": "git add README.md" },
+        { "text": "衝突を解消した内容を載せられたら、合流駅を建てる。", "cmd": "git commit --no-edit" },
         { "text": "文字の路線図を出し、全部コピーして下に貼る。", "cmd": "git log --oneline --graph --all" }
       ],
       "command": "git log --oneline --graph --all",

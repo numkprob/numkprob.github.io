@@ -157,10 +157,19 @@ test('分かれたとき：push は fetch first で断られ、pull は合わせ
   assert.equal((await run(sb, 'git pull')).text, 'Already up to date.');
 });
 
-test('git pull --rebase は段階5、--force は押し通す（本社の駅が消える）', async () => {
-  const sb = await pushed();
+test('git pull --rebase は付け替えてまっすぐにする（段階5）、--force は押し通す（本社の駅が消える）', async () => {
+  let sb = await pushed();
   await runAll(sb, [`git clone ${URL} ~/lab`, 'cd ~/lab', 'git commit --allow-empty -m "lab"', 'git push', 'cd ~/practice', 'git commit --allow-empty -m "mine"']);
-  assert.match((await run(sb, 'git pull --rebase')).text, /段階5/);
+  const rb = await run(sb, 'git pull --rebase');
+  assert.match(rb.text, /Successfully rebased and updated refs\/heads\/main\./);
+  const repo = sb.repos['/home/trainee/practice'];
+  const tip = repo.objects[repo.refs['refs/heads/main']];
+  assert.equal(tip.message, 'mine\n');
+  assert.equal(tip.parents.length, 1);
+  assert.equal(repo.objects[tip.parents[0]].message, 'lab\n', 'lab の駅の先に付け替わる');
+
+  sb = await pushed();
+  await runAll(sb, [`git clone ${URL} ~/lab`, 'cd ~/lab', 'git commit --allow-empty -m "lab"', 'git push', 'cd ~/practice', 'git commit --allow-empty -m "mine"']);
   const r = await run(sb, 'git push --force');
   assert.match(r.text, / \+ [0-9a-f]{7}\.\.\.[0-9a-f]{7} main -> main \(forced update\)/);
   const msgs = Object.values(hub(sb).repo.objects).filter((o) => o.type === 'commit');

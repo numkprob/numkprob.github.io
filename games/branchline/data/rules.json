@@ -266,6 +266,126 @@
         { "id": "manager", "text": "パスワード管理のソフトに置き、使うときだけ取り出す" }
       ],
       "suggest": { "research": "outside", "dev": "env-ignored" }
+    },
+    {
+      "id": "storage",
+      "ch": "ch7",
+      "title": "データの置き場所",
+      "question": "大きな入力をどこで管理する？",
+      "options": [
+        {
+          "id": "a",
+          "text": "承認済みの保管場所に置き、取得方法と版を README に記す"
+        },
+        {
+          "id": "b",
+          "text": "再生成できるものは生成手順だけを記録する"
+        }
+      ],
+      "suggest": {
+        "research": "a",
+        "dev": "b"
+      }
+    },
+    {
+      "id": "experiment",
+      "ch": "ch7",
+      "title": "実験の記録",
+      "question": "結果をどう再現する？",
+      "options": [
+        {
+          "id": "a",
+          "text": "注釈付きタグと入力の版、実行条件、乱数の種を記す"
+        },
+        {
+          "id": "b",
+          "text": "実行記録にコミット番号と環境、入力の版を書く"
+        }
+      ],
+      "suggest": {
+        "research": "a",
+        "dev": "a"
+      }
+    },
+    {
+      "id": "ci",
+      "ch": "ch8",
+      "title": "自動の点検",
+      "question": "いつテストを走らせる？",
+      "options": [
+        {
+          "id": "a",
+          "text": "申請時と main への push 時"
+        },
+        {
+          "id": "b",
+          "text": "外部へ送れない計算は手元で実行して結果を記録する"
+        }
+      ],
+      "suggest": {
+        "research": "b",
+        "dev": "a"
+      }
+    },
+    {
+      "id": "replay",
+      "ch": "ch8",
+      "title": "履歴の付け替え",
+      "question": "どこまで rebase を使う？",
+      "options": [
+        {
+          "id": "a",
+          "text": "自分だけの未共有の作業に限る"
+        },
+        {
+          "id": "b",
+          "text": "合流は merge に統一する"
+        }
+      ],
+      "suggest": {
+        "research": "a",
+        "dev": "a"
+      }
+    },
+    {
+      "id": "reproduce",
+      "ch": "ch9",
+      "title": "版の照合",
+      "question": "同じ版かどうか、何で確かめる？",
+      "options": [
+        {
+          "id": "a",
+          "text": "作業中の変更がないことと HEAD の番号"
+        },
+        {
+          "id": "b",
+          "text": "タグが指す駅番号と作業状態"
+        }
+      ],
+      "suggest": {
+        "research": "a",
+        "dev": "a"
+      }
+    },
+    {
+      "id": "publish",
+      "ch": "final",
+      "title": "公開前の確認",
+      "question": "何を確認してから公開する？",
+      "options": [
+        {
+          "id": "a",
+          "text": "共有許可がないものは非公開を維持する"
+        },
+        {
+          "id": "b",
+          "text": "履歴・権利・個人情報・テスト・リンクを確認してから公開する"
+        }
+      ],
+      "suggest": {
+        "research": "a",
+        "dev": "b"
+      }
     }
   ]
 }

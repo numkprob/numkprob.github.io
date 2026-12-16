@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<base href="../../games/branchline/">
+<title>指令室の動作確認</title>
+<link rel="stylesheet" href="css/game.css">
+<p style="text-align:center">動作確認用の架空データです。変更は保存されません。</p>
+<main id="app"></main>
+<div id="toast" class="toast" role="status"></div>
+<script type="module">
+  import { store, startNewGame } from './js/core/state.js';
+  const original = localStorage.getItem('branchline.save');
+  const state = startNewGame(Date.now(), () => 0.1234);
+  if (!location.search.includes('intro')) state.chapters.ch0 = { cleared: true, real: { passed: true } };
+  if (location.search === '?review') {
+    state.chapters.ch2 = { cleared: true, scene: 7, reached: 7 };
+  }
+  // 実際の保存先には一切書かず、このタブだけで試す。
+  store.load = () => ({ state });
+  store.save = s => { s.lastSaved = Date.now(); return true; };
+  store.remove = () => {};
+  window.addEventListener('pagehide', () => {
+    console.assert(original === localStorage.getItem('branchline.save'), 'セーブの変更を検出');
+  });
+  await import('./js/main.js');
+</script>
+</html>

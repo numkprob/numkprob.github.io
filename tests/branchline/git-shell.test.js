@@ -59,13 +59,13 @@ test('* はファイルの名前に広がる', async () => {
   assert.deepEqual(Object.keys(repoOf(sb).index).sort(), ['a.txt', 'b.txt']);
 });
 
-test('知らないコマンドと、あとの段階で使えるコマンド', async () => {
+test('知らないコマンドと、模型では扱わないコマンド', async () => {
   const sb = makeSandbox();
   let r = await run(sb, 'sl');
   assert.equal(r.code, 127);
   assert.match(r.text, /^bash: sl: command not found/);
-  r = await run(sb, 'git stash');
-  assert.match(r.text, /git stash はまだ使えません。段階5/);
+  r = await run(sb, 'git lfs track "*.pt"');
+  assert.match(r.text, /模型では扱いません/);
   r = await run(sb, 'git frobnicate');
   assert.equal(r.text, "git: 'frobnicate' is not a git command. See 'git --help'.");
 });

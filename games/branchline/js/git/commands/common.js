@@ -7,7 +7,7 @@ import { hashBlob } from '../objects.js';
 import { splitLines, countChanges, unifiedHunks } from '../textdiff.js';
 import {
   GitError, commitFiles, headCommit, currentBranch, headRef, branchNames, short, subject, worktreeHashes,
-  remoteRefs, upstreamOf, aheadBehind,
+  remoteRefs, upstreamOf, aheadBehind, tagList,
 } from '../repo.js';
 import { relativePath } from '../fs.js';
 
@@ -88,6 +88,9 @@ export function decoration(repo, hash, { color = true } = {}) {
   const cy = color ? c.boldCyan : (t) => t;
   const gr = color ? c.boldGreen : (t) => t;
   if (head === hash) items.push(cur && repo.refs[headRef(repo)] === hash ? `${cy('HEAD')}${y(' -> ')}${gr(cur)}` : cy('HEAD'));
+  // タグ（記念の銘板）
+  const yb = color ? c.boldYellow : (t) => t;
+  for (const t of tagList(repo)) if (t.hash === hash) items.push(yb(`tag: ${t.name}`));
   for (const b of branchNames(repo)) {
     if (b === cur && head === hash) continue;
     if (repo.refs[`refs/heads/${b}`] === hash) items.push(gr(b));
@@ -292,9 +295,27 @@ export function statusLines(repo, st, cwdRel, { forCommit = false } = {}) {
   const rel = (p) => relativePath(cwdRel, p);
   const branch = currentBranch(repo);
   const head = headCommit(repo);
-  if (branch) out.push(`On branch ${branch}`);
-  else out.push(c.red(`HEAD detached at ${short(head)}`));
-  out.push(...trackingLines(repo));
+  const seq = repo.sequencer;
+  if (seq?.kind === 'rebase') {
+    out.push(`rebase in progress; onto ${short(seq.onto)}`);
+    out.push(`You are currently rebasing branch '${seq.headName ?? 'HEAD'}' on '${short(seq.onto)}'.`);
+    if (Object.keys(repo.conflicts).length) out.push('  (fix conflicts and then run "git rebase --continue")');
+    else out.push('  (all conflicts fixed: run "git rebase --continue")');
+    out.push('  (use "git rebase --skip" to skip this patch)', '  (use "git rebase --abort" to check out the original branch)', '');
+  } else {
+    if (branch) out.push(`On branch ${branch}`);
+    else out.push(c.red(`HEAD detached at ${short(head)}`));
+    out.push(...trackingLines(repo));
+  }
+  if (seq?.kind === 'cherry-pick' && seq.current) {
+    out.push(`You are currently cherry-picking commit ${short(seq.current)}.`);
+    if (Object.keys(repo.conflicts).length) out.push('  (fix conflicts and run "git cherry-pick --continue")');
+    else out.push('  (all conflicts fixed: run "git cherry-pick --continue")');
+    out.push('  (use "git cherry-pick --skip" to skip this patch)', '  (use "git cherry-pick --abort" to cancel the cherry-pick operation)', '');
+  }
+  if (repo.bisect) {
+    out.push(`You are currently bisecting, started from branch '${repo.bisect.startName ?? 'HEAD'}'.`, '  (use "git bisect reset" to get back to the original branch)', '');
+  }
 
   if (!head) out.push('', 'No commits yet', '');
 

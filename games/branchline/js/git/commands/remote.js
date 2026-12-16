@@ -12,8 +12,10 @@ import {
 } from '../repo.js';
 import { basename } from '../fs.js';
 import {
-  parseHubUrl, hubFor, hubBranches, hubBranch, hubDefault, copyObjects, hubUrl,
+  parseHubUrl, hubFor, hubBranches, hubBranch, hubDefault, copyObjects, hubUrl, hubTags, copyTag, afterHubPush,
 } from '../hub.js';
+import { modelSizeMB, GITHUB_WARN_MB, GITHUB_LIMIT_MB } from '../ci.js';
+import { ancestors, tagList } from '../repo.js';
 import { parseArgs } from './common.js';
 
 // ------------------------------------------------------------
@@ -80,6 +82,14 @@ function updateTracking(repo, remote, hub, { prune = false } = {}) {
         lines.push(` - ${col('[deleted]', 17)} ${col('(none)', 10)} -> ${r.name}`);
       }
     }
+  }
+  // タグ（記念の銘板）：本社にあって手元にないものを取り寄せる
+  for (const t of hubTags(hub)) {
+    const ref = `refs/tags/${t.name}`;
+    if (repo.refs[ref]) continue;
+    copyTag(hub.repo, repo, t.object);
+    repo.refs[ref] = t.object;
+    lines.push(` * ${col('[new tag]', 17)} ${col(t.name, 10)} -> ${t.name}`);
   }
   repo.remoteHead ??= {};
   if (hubBranch(hub, hubDefault(hub))) repo.remoteHead[remote] = hubDefault(hub);
@@ -383,9 +393,7 @@ export async function pull(ctx, args) {
     ], 128);
   }
   if (how === 'ff-only') throw new GitError('fatal: Not possible to fast-forward, aborting.', 128);
-  if (how === 'rebase') {
-    throw new GitError('（模型）git pull --rebase は、rebase と一緒に段階5（8章）で使えるようになります。今は git pull --no-rebase（合流）を使ってください。', 1);
-  }
+  if (how === 'rebase') return ctx.git(['rebase', trackName]);
   return ctx.git(['merge', '-m', `Merge branch '${remoteBranch ?? hubDefault(hub)}' of ${url.replace(/\.git$/, '')}`, trackName]);
 }
 
@@ -396,6 +404,7 @@ export async function push(ctx, args) {
   const repo = ctx.needRepo();
   const { opts, rest } = parseArgs(args, {
     u: 'flag', 'set-upstream': 'flag', f: 'flag', force: 'flag', 'force-with-lease': 'flag', d: 'flag', delete: 'flag', q: 'flag', v: 'flag',
+    tags: 'flag', 'follow-tags': 'flag',
   });
   const setUp = opts.u || opts['set-upstream'];
   const force = opts.f || opts.force;
@@ -423,6 +432,8 @@ export async function push(ctx, args) {
   }
   const { url, hub } = remoteTarget(ctx, repo, remoteName);
 
+  // --tags：手元のタグを全部届ける（札は届けない）
+  if (opts.tags && !specs.length) specs = tagList(repo).map((t) => `refs/tags/${t.name}`);
   if (!specs.length) {
     if (!branch) {
       throw new GitError([
@@ -464,13 +475,50 @@ export async function push(ctx, args) {
     }
   }
 
+  // --follow-tags：届ける駅に付いた注釈付きタグも一緒に届ける
+  if (opts['follow-tags']) {
+    const tips = specs.map((x) => x.replace(/^\+/, '').split(':')[0]).map((x) => branchHash(repo, x) ?? resolveRev(repo, x)).filter(Boolean);
+    const reach = new Set(tips.flatMap((t) => [...ancestors(repo, t)]));
+    for (const t of tagList(repo)) if (t.annotated && reach.has(t.hash)) specs.push(`refs/tags/${t.name}`);
+  }
+
   const results = [];
   let pushedObjects = 0;
+  const runs = [];
+  const warnings = [];
   for (let spec of specs) {
     let plus = false;
     if (spec.startsWith('+')) { plus = true; spec = spec.slice(1); }
     let [src, dst] = spec.includes(':') ? spec.split(':') : [spec, spec];
     if (del) { dst = src; src = ''; }
+
+    // タグ（記念の銘板）
+    const tagName = (x) => (x?.startsWith('refs/tags/') ? x.slice(10) : null);
+    const isTag = tagName(src) || tagName(dst) || (src && !branchHash(repo, src) && repo.refs[`refs/tags/${src}`])
+      || (!src && !hubBranch(hub, dst) && hub.repo.refs[`refs/tags/${dst}`]);
+    if (isTag) {
+      const name = tagName(dst) ?? tagName(src) ?? dst;
+      const ref = `refs/tags/${name}`;
+      const remoteObj = hub.repo.refs[ref];
+      if (!src) {
+        if (!remoteObj) { results.push({ err: true, line: ` ! ${col('[remote rejected]', 17)} ${name} (remote ref does not exist)` }); continue; }
+        delete hub.repo.refs[ref];
+        results.push({ line: ` - ${col('[deleted]', 17)} ${name}` });
+        continue;
+      }
+      const localObj = repo.refs[`refs/tags/${tagName(src) ?? src}`];
+      if (!localObj) throw new GitError([`error: src refspec ${src} does not match any`, `error: failed to push some refs to '${url}'`], 1);
+      if (remoteObj === localObj) { results.push({ same: true }); continue; }
+      if (remoteObj && !(force || plus)) {
+        results.push({ err: true, rejected: 'tag', line: ` ! ${col('[rejected]', 17)} ${name} -> ${name} (already exists)` });
+        continue;
+      }
+      pushedObjects += copyTag(repo, hub.repo, localObj) + 1;
+      hub.repo.refs[ref] = localObj;
+      results.push({ line: remoteObj ? ` + ${col(`${short(remoteObj)}...${short(localObj)}`, 17)} ${name} -> ${name} (forced update)` : ` * ${col('[new tag]', 17)} ${name} -> ${name}` });
+      continue;
+    }
+    if (src?.startsWith('refs/heads/')) src = src.slice(11);
     if (src === 'HEAD') src = branch ?? 'HEAD';
     if (dst === 'HEAD') dst = branch;
     dst = dst?.replace(/^refs\/heads\//, '');
@@ -517,8 +565,35 @@ export async function push(ctx, args) {
       continue;
     }
 
+    // 大きいファイル（GitHub の上限）：届ける駅の中身を、履歴ごと調べる
+    const fresh = [...ancestors(repo, local)].filter((x) => !hub.repo.objects[x]);
+    const big = new Map();
+    for (const x of fresh) {
+      for (const [p, b] of Object.entries(commitFiles(repo, x))) {
+        const mb = modelSizeMB(repo.objects[b].content);
+        if (mb > GITHUB_WARN_MB && (!big.has(p) || big.get(p) < mb)) big.set(p, mb);
+      }
+    }
+    const tooBig = [...big].filter(([, mb]) => mb > GITHUB_LIMIT_MB);
+    if (tooBig.length) {
+      results.push({
+        err: true,
+        remoteMsg: [
+          'remote: error: Trace: 0f1e2d3c4b5a69788796a5b4c3d2e1f0',
+          'remote: error: See https://gh.io/lfs for more information.',
+          ...tooBig.map(([p, mb]) => `remote: error: File ${p} is ${mb.toFixed(2)} MB; this exceeds GitHub's file size limit of 100.00 MB`),
+          'remote: error: GH001: Large files detected. You may want to try Git Large File Storage - https://git-lfs.github.com.',
+        ],
+        line: ` ! ${col('[remote rejected]', 17)} ${src} -> ${dst} (pre-receive hook declined)`,
+        bigFiles: tooBig.map(([p]) => p),
+      });
+      continue;
+    }
+    for (const [p, mb] of big) warnings.push(`remote: warning: File ${p} is ${mb.toFixed(2)} MB; this is larger than GitHub's recommended maximum file size of 50.00 MB`);
+
     pushedObjects += copyObjects(repo, hub.repo, [local]);
     hub.repo.refs[`refs/heads/${dst}`] = local;
+    runs.push(...afterHubPush(ctx.sb, hub, dst, local));
     repo.refs[`refs/remotes/${remoteName}/${dst}`] = local;
     // 空の本社に最初に届けた札が、本社の既定のブランチになる（本物の GitHub と同じ）
     if (!hubBranch(hub, hubDefault(hub))) hub.repo.head = `ref: refs/heads/${dst}`;
@@ -539,6 +614,7 @@ export async function push(ctx, args) {
     ctx.err(`Writing objects: 100% (${pushedObjects}/${pushedObjects}), done.`);
     ctx.err(`Total ${pushedObjects} (delta 0), reused 0 (delta 0), pack-reused 0`);
   }
+  for (const m of warnings) ctx.err(m);
   for (const r of results) for (const m of r.remoteMsg ?? []) ctx.err(m);
   for (const r of results.filter((x) => x.newBranch)) {
     ctx.err('remote: ');
@@ -550,6 +626,9 @@ export async function push(ctx, args) {
   for (const r of results.filter((x) => !x.same)) ctx.err(r.line);
   for (const r of results.filter((x) => x.msg)) ctx.err(r.msg);
   const failed = results.filter((r) => r.err);
+  for (const r of runs) {
+    ctx.err(`（模型）本社で自動の確認（Actions）が走りました：${r.conclusion === 'success' ? '✓' : 'X'} ${r.workflow}（${r.event === 'pull_request' ? `申請書 #${r.pr}` : r.branch}）→ gh run list で見られます`);
+  }
   if (setUp) {
     for (const r of results.filter((x) => x.src && !x.err && branchHash(repo, x.src))) {
       ctx.err(`branch '${r.src}' set up to track '${remoteName}/${r.dst}'.`);
@@ -566,6 +645,8 @@ export async function push(ctx, args) {
         "hint: 'git pull' before pushing again.",
         "hint: See the 'Note about fast-forwards' in 'git push --help' for details.",
       ].forEach((l) => ctx.err(l));
+    } else if (rej?.rejected === 'tag') {
+      ['hint: Updates were rejected because the tag already exists in the remote.'].forEach((l) => ctx.err(l));
     } else if (rej?.rejected === 'non-fast-forward') {
       [
         'hint: Updates were rejected because the tip of your current branch is behind',

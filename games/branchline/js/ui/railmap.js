@@ -87,6 +87,8 @@ export function layoutRail(repo) {
     .forEach((b) => claim(b.hash, b.name, 'branch'));
   // 追跡ブランチ（本社の札の写し）：fetch しただけの駅にも線を割り当てる
   for (const r of repo.remotes ?? []) claim(r.hash, r.name, 'remote');
+  // タグ（記念の銘板）だけが付いた駅にも線を割り当てる（札を消しても、銘板があれば残る）
+  for (const t of repo.tags ?? []) claim(t.hash, null, 'tag');
   if (repo.head.detached) claim(repo.head.hash, null, 'detached');
   if (repo.mergeHead) claim(repo.mergeHead, null, 'merge');
   for (const c of [...commits].reverse()) if (!c.lost) claim(c.hash, null, 'other');
@@ -104,6 +106,7 @@ export function layoutRail(repo) {
     const cur = here.find((b) => b.name === repo.head.branch);
     if (cur) labels.push({ kind: 'branch', text: cur.name, current: true });
     for (const r of (repo.remotes ?? []).filter((x) => x.hash === c.hash)) labels.push({ kind: 'remote', text: r.name });
+    for (const t of (repo.tags ?? []).filter((x) => x.hash === c.hash)) labels.push({ kind: 'tag', text: `◆ ${t.name}` });
     if (repo.head.hash === c.hash) labels.push({ kind: repo.head.detached ? 'detached' : 'head', text: repo.head.detached ? 'HEAD（札なし）' : 'HEAD' });
     if (repo.mergeHead === c.hash) labels.push({ kind: 'merging', text: 'MERGE_HEAD' });
     return labels;
@@ -305,5 +308,6 @@ function summary(repo) {
   const n = repo.commits.filter((c) => !c.lost).length;
   const lost = repo.commits.length - n;
   const head = repo.head.detached ? `HEAD は札なしで駅 ${repo.head.hash?.slice(0, 7)} に` : `HEAD は ${repo.head.branch} に乗っている`;
-  return `路線図。駅 ${n} 個${lost ? `、迷子の駅 ${lost} 個` : ''}。札：${repo.branches.map((b) => b.name).join('、') || 'なし'}。${head}。`;
+  const tags = (repo.tags ?? []).length ? `銘板（タグ）：${repo.tags.map((t) => t.name).join('、')}。` : '';
+  return `路線図。駅 ${n} 個${lost ? `、迷子の駅 ${lost} 個` : ''}。札：${repo.branches.map((b) => b.name).join('、') || 'なし'}。${tags}${head}。`;
 }

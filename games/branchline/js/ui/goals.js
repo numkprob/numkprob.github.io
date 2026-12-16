@@ -51,6 +51,6 @@ export function hintBox(hints, shown, onReveal) {
 /** 押すとターミナルの入力欄に入るコマンドの一覧 */
 export function cmdList(cmds, onUse) {
   return h('ol', { class: 'cmds' }, cmds.map((c) => h('li', {},
-    h('button', { type: 'button', class: 'cmd', onclick: () => onUse(c.cmd) }, c.cmd),
+    h('button', { type: 'button', class: 'cmd', title: c.note, onclick: () => onUse(c.cmd) }, c.cmd),
     c.note ? h('span', { class: 'cmd__note' }, c.note) : null)));
 }

@@ -25,6 +25,12 @@ export const sfx = createSfx({
     k.tone({ f: 330, to: 220, dur: 0.22, type: 'square', gain: 0.05 });
     k.noise({ dur: 0.08, gain: 0.08, freq: 900 });
   },
+  // 受章のチャイム
+  award: (k) => {
+    [79, 84, 88, 91].forEach((n, i) => k.tone({
+      t: 0.44 + i * 0.13, f: k.midi(n), dur: 0.22, type: 'sine', gain: 0.13, release: 0.45,
+    }));
+  },
   // 出発（タイトル → 指令室）
   depart: (k) => {
     [72, 76, 79, 84].forEach((n, i) => k.tone({ t: i * 0.09, f: k.midi(n), dur: 0.16, type: 'triangle', gain: 0.12, release: 0.3 }));

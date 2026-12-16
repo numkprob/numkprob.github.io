@@ -2,6 +2,7 @@
 // 札（ブランチ）と列車（HEAD）：branch・switch・checkout（3章）
 // ============================================================
 
+import { usedByWorktree } from './worktree.js';
 import { c } from '../ansi.js';
 import { putBlob } from '../objects.js';
 import {
@@ -67,8 +68,9 @@ export async function branch(ctx, args) {
     for (const name of rest) {
       const hash = branchHash(repo, name);
       if (!hash) { ctx.err(`error: branch '${name}' not found`); code = 1; continue; }
-      if (currentBranch(repo) === name) {
-        ctx.err(`error: cannot delete branch '${name}' used by worktree at '${repo.root}'`);
+      const usedAt = currentBranch(repo) === name ? repo.root : usedByWorktree(ctx.sb, repo, name);
+      if (usedAt) {
+        ctx.err(`error: cannot delete branch '${name}' used by worktree at '${usedAt}'`);
         code = 1;
         continue;
       }
@@ -207,6 +209,8 @@ async function moveTrain(ctx, repo, o) {
       ctx.err(`Already on '${o.branch}'`);
       return 0;
     }
+    const usedAt = usedByWorktree(ctx.sb, repo, o.branch);
+    if (usedAt) throw new GitError(`fatal: '${o.branch}' is already used by worktree at '${usedAt}'`, 128);
     const changes = await switchTree(ctx, repo, target, { force: o.force });
     const prev = headCommit(repo);
     repo.head = `ref: refs/heads/${o.branch}`;

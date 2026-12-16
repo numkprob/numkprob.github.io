@@ -1,0 +1,256 @@
+{
+ "id": "final",
+ "no": "終",
+ "name": "開業",
+ "lead": "テストを通し、公開した版を記録して、自分の路線網を振り返る。",
+ "terms": [
+  "publish-source",
+  "rollback"
+ ],
+ "clear": "全線開業。次に計算機やプロジェクトが増えたら、運用ルール帳に沿って自分で設計してみよう。",
+ "scenes": [
+  {
+   "kind": "talk",
+   "id": "final-1",
+   "title": "開業前の点検",
+   "lines": [
+    "工房の公開用サイトを預かった。ここで届けるのは模型の index.html 一つだ。"
+   ],
+   "setup": [
+    "git init",
+    "echo \"<h1>Branch Line</h1>\" > index.html",
+    "git add index.html",
+    "git commit -m \"案内所を作る\"",
+    "clear"
+   ],
+   "body": [
+    "実物では過去の履歴も含め、個人情報、研究データ、利用許可のない素材がないかを確認する。サイトに置くファイルと、リポジトリを公開したときに見える履歴を両方点検しよう。",
+    "プロジェクトのサイトは /リポジトリ名/ から始まる。画像やリンクは ./images/ のように相対パスで指定し、大小文字も合わせる。"
+   ]
+  },
+  {
+   "kind": "quiz",
+   "id": "final-2",
+   "title": "公開を止める判断",
+   "lines": [
+    "図を頭に浮かべて考えよう。"
+   ],
+   "question": "履歴に古いトークンを見つけた。最初にすることは？",
+   "choices": [
+    {
+     "text": "最新の駅から消して公開",
+     "why": "古い駅には残っている。",
+     "correct": false
+    },
+    {
+     "text": "公開を止め、発行元で失効させる",
+     "why": "必要なら再発行し、関係者と履歴や利用記録も点検する。",
+     "correct": true
+    }
+   ]
+  },
+  {
+   "kind": "task",
+   "id": "final-3",
+   "title": "公開対象を確かめて届ける",
+   "lines": [
+    "模型の main にある案内所を確認し、station-site に届けよう。"
+   ],
+   "body": [
+    "模型では gh repo create の --source . で現在地を指定し、--push で届ける。実物は公開前に許可を確認する。"
+   ],
+   "setup": [
+    "git init",
+    "echo \"<h1>Branch Line</h1>\" > index.html",
+    "git add index.html",
+    "git commit -m \"案内所を作る\"",
+    "clear"
+   ],
+   "carry": [],
+   "solution": [
+    "git status -sb",
+    "git ls-tree HEAD",
+    "gh repo create station-site --public --source . --push"
+   ],
+   "goals": [
+    {
+     "type": "ran",
+     "re": "^git status",
+     "label": "車庫とホームを確認"
+    },
+    {
+     "type": "ran",
+     "re": "^git ls-tree HEAD",
+     "label": "記録済みの一覧を確認"
+    },
+    {
+     "type": "hubFileHas",
+     "hub": "trainee/station-site",
+     "branch": "main",
+     "path": "index.html",
+     "text": "Branch Line",
+     "label": "案内所を本社の main に届ける"
+    }
+   ],
+   "cmds": [
+    {
+     "cmd": "git status -sb",
+     "note": "車庫とホームを確認"
+    },
+    {
+     "cmd": "git ls-tree HEAD",
+     "note": "記録済みの一覧を確認"
+    },
+    {
+     "cmd": "gh repo create station-site --public --source . --push",
+     "note": "案内所を本社の main に届ける"
+    }
+   ],
+   "hints": [
+    "模型では gh repo create の --source . で現在地を指定し、--push で届ける。実物は公開前に許可を確認する。",
+    "git status -sb → git ls-tree HEAD",
+    "git status -sb → git ls-tree HEAD → gh repo create station-site --public --source . --push"
+   ],
+   "done": "本社に届いた。Pages の公開元は別に設定しよう。"
+  },
+  {
+   "kind": "task",
+   "id": "final-4",
+   "title": "本線から開業",
+   "lines": [
+    "模型の main の一番上を公開元にし、結果を読み返そう。"
+   ],
+   "body": [
+    "本物の Settings → Pages → Deploy from a branch で main と / (root) を選ぶ操作に相当する。模型ではすぐに built になる。"
+   ],
+   "setup": [
+    "git init",
+    "echo \"<h1>Branch Line</h1>\" > index.html",
+    "git add index.html",
+    "git commit -m \"案内所を作る\"",
+    "clear",
+    "git status -sb",
+    "git ls-tree HEAD",
+    "gh repo create station-site --public --source . --push"
+   ],
+   "carry": [],
+   "solution": [
+    "gh api -X POST repos/{owner}/{repo}/pages -f \"source[branch]=main\" -f \"source[path]=/\"",
+    "gh api repos/{owner}/{repo}/pages"
+   ],
+   "goals": [
+    {
+     "type": "hubPages",
+     "branch": "main",
+     "latest": "main",
+     "label": "main の最新の駅を公開"
+    },
+    {
+     "type": "ran",
+     "re": "^gh api repos/.*pages$",
+     "label": "Pages の状態を確認"
+    }
+   ],
+   "cmds": [
+    {
+     "cmd": "gh api -X POST repos/{owner}/{repo}/pages -f \"source[branch]=main\" -f \"source[path]=/\"",
+     "note": "main の最新の駅を公開"
+    },
+    {
+     "cmd": "gh api repos/{owner}/{repo}/pages",
+     "note": "Pages の状態を確認"
+    }
+   ],
+   "hints": [
+    "本物の Settings → Pages → Deploy from a branch で main と / (root) を選ぶ操作に相当する。模型ではすぐに built になる。",
+    "gh api -X POST repos/{owner}/{repo}/pages -f \"source[branch]=main\" -f \"source[path]=/\" → gh api repos/{owner}/{repo}/pages",
+    "gh api -X POST repos/{owner}/{repo}/pages -f \"source[branch]=main\" -f \"source[path]=/\" → gh api repos/{owner}/{repo}/pages"
+   ],
+   "done": "html_url が入口だ。トップから先のリンクも確かめよう。"
+  },
+  {
+   "kind": "task",
+   "id": "final-5",
+   "title": "開業の駅に銘板を残す",
+   "lines": [
+    "公開した駅をあとで特定できるようにしよう。"
+   ],
+   "body": [
+    "タグは普通の push では届かないことがある。名前を指定して届けよう。"
+   ],
+   "setup": [
+    "git init",
+    "echo \"<h1>Branch Line</h1>\" > index.html",
+    "git add index.html",
+    "git commit -m \"案内所を作る\"",
+    "clear",
+    "git status -sb",
+    "git ls-tree HEAD",
+    "gh repo create station-site --public --source . --push",
+    "gh api -X POST repos/{owner}/{repo}/pages -f \"source[branch]=main\" -f \"source[path]=/\"",
+    "gh api repos/{owner}/{repo}/pages"
+   ],
+   "carry": [],
+   "solution": [
+    "git tag -a v1.0 -m \"開業\"",
+    "git push origin v1.0"
+   ],
+   "goals": [
+    {
+     "type": "tag",
+     "name": "v1.0",
+     "annotated": true,
+     "label": "注釈付きタグ v1.0 を作る"
+    },
+    {
+     "type": "hubTag",
+     "name": "v1.0",
+     "label": "本社にも銘板を届ける"
+    }
+   ],
+   "cmds": [
+    {
+     "cmd": "git tag -a v1.0 -m \"開業\"",
+     "note": "注釈付きタグ v1.0 を作る"
+    },
+    {
+     "cmd": "git push origin v1.0",
+     "note": "本社にも銘板を届ける"
+    }
+   ],
+   "hints": [
+    "タグは普通の push では届かないことがある。名前を指定して届けよう。",
+    "git tag -a v1.0 -m \"開業\" → git push origin v1.0",
+    "git tag -a v1.0 -m \"開業\" → git push origin v1.0"
+   ],
+   "done": "公開後に問題が出たら、原因の変更を revert で打ち消し、テストして届け直せる。"
+  },
+  {
+   "kind": "real",
+   "id": "final-real",
+   "title": "実地：開業点検と振り返り",
+   "lines": [
+    "自分の路線網とルール帳を確認しよう。公開済みの場合は設定を変えずに点検できる。"
+   ],
+   "steps": [
+    {
+     "text": "指令室 → 自分の路線網で、同じ範囲の最新の記録を読み込み、出発点と今の診断を比較する。直した点と、残す理由のある点を一つずつ探す。"
+    },
+    {
+     "text": "運用ルール帳で研究用と個人開発用の正本、同期、公開の決まりを確認し、Markdown で手元に書き出す。実際のパスや鍵は公開しない。"
+    },
+    {
+     "text": "未公開なら、許可が出るまでここで止める。承認後に管理者が Settings → Pages で公開元を選び、公開が完了するのを待つ。既存の Actions 設定はそのまま使う。"
+    },
+    {
+     "text": "サイトを開き、リンクとスマホ表示を確認。対象のリポジトリで次の読み取りコマンドを打ち、JSON を貼る。判定するのは公開状態と HTTPS の公開先。",
+     "cmd": "gh api 'repos/{owner}/{repo}/pages' --jq \"{status: .status, html_url: .html_url}\""
+    }
+   ],
+   "command": "gh api 'repos/{owner}/{repo}/pages' --jq \"{status: .status, html_url: .html_url}\"",
+   "check": "pages",
+   "privacy": "貼った内容はこの画面だけで確認し、判定結果だけを保存します。鍵・メール・個人情報は貼らないでください。",
+   "after": "開業おめでとう。次に直したいことを一つ、運用ルール帳に残そう。"
+  }
+ ]
+}

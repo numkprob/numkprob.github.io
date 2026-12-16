@@ -13,7 +13,7 @@ import { START } from './helpers.js';
 
 const DATA = resolve(import.meta.dirname, '../../games/branchline/data');
 const load = (p) => JSON.parse(readFileSync(resolve(DATA, p), 'utf8'));
-const IDS = ['ch0', 'ch1', 'ch2', 'ch3', 'ch4', 'ch5', 'ch6'];
+const IDS = ['ch0', 'ch1', 'ch2', 'ch3', 'ch4', 'ch5', 'ch6', 'ch7', 'ch8', 'ch9', 'final'];
 const CHAPTERS = IDS.map((id) => load(`chapters/${id}.json`));
 const GLOSSARY = load('glossary.json');
 const INCIDENTS = load('incidents.json');

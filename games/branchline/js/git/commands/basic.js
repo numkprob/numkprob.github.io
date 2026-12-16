@@ -8,6 +8,7 @@ import {
   GitError, createRepo, computeStatus, currentBranch, headCommit, moveHead, short, subject,
   writeIndexTree, commitFiles, makeIgnore,
 } from '../repo.js';
+import { pendingCommit, afterCommit } from './replay.js';
 import {
   parseArgs, statusLines, changedPaths, formatStat, formatModes, blobReader, formatGitDate, trackingShort,
 } from './common.js';
@@ -234,9 +235,12 @@ export async function commit(ctx, args) {
     return 1;
   }
 
+  // cherry-pick・rebase の衝突を解いたあとの commit：元の駅のメッセージと作者を使う
+  const picked = pendingCommit(repo);
   let message;
   if (messages.length) message = messages.join('\n\n');
   else if (repo.mergeHead) message = repo.mergeMsg;
+  else if (picked) message = picked.message;
   else if (opts.amend) message = repo.objects[head].message;
   else {
     ctx.err('（模型）この練習場ではエディタが開かないので、-m "メッセージ" でメッセージを付けてください。');
@@ -250,7 +254,7 @@ export async function commit(ctx, args) {
   }
 
   const sig = ctx.sig();
-  const author = opts.amend ? repo.objects[head].author : sig;
+  const author = opts.amend ? repo.objects[head].author : picked ? picked.author : sig;
   const hash = await putCommit(repo, { tree, parents, author, committer: sig, message: `${message}\n` });
 
   const kind = opts.amend ? 'commit (amend)' : repo.mergeHead ? 'commit (merge)' : parents.length ? 'commit' : 'commit (initial)';
@@ -259,6 +263,7 @@ export async function commit(ctx, args) {
   repo.mergeHead = null;
   repo.mergeMsg = null;
   repo.mergeLabel = null;
+  afterCommit(repo);
 
   if (opts.q) return 0;
   const branch = currentBranch(repo);

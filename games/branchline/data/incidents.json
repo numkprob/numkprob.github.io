@@ -438,6 +438,879 @@
         { "cmds": ["git branch -D feature/a feature/b"], "text": "-D は合流を確かめずに外す。本社でマージ済みと分かっているときだけ。", "safe": false }
       ],
       "lesson": "マージは本社で起きる。手元は pull するまで知らない。片付けは「取り込む → 札を外す → 写しを掃除」の順。"
+    },
+    {
+      "id": "large-file",
+      "title": "大きなファイルで push できない",
+      "level": 2,
+      "ch": "ch7",
+      "story": [
+        "研究所の本社（lab-analysis）を作って届けた。そのあと、いちばん良い重み **best.pt**（150 MB）を、うっかり一番上のフォルダに置いて駅に入れてしまった。",
+        "まず `git push` してみろ。断られたら、その駅から best.pt を外して届け直せ。"
+      ],
+      "setup": [
+        "git init",
+        {
+          "write": "README.md",
+          "text": "# 解析\n\n学習と評価のコード。\n"
+        },
+        {
+          "write": "train.py",
+          "text": "# 学習\nlr = 0.01\nprint('train')\n"
+        },
+        "git add .",
+        "git commit -m \"解析のコードを置く\"",
+        {
+          "write": "data/train.csv",
+          "text": "[模型の大きさ 300 MB]\nid,smiles,y\n"
+        },
+        {
+          "write": "checkpoints/model.pt",
+          "text": "[模型の大きさ 120 MB]\n"
+        },
+        {
+          "write": "results/score.csv",
+          "text": "lr,score\n0.01,0.82\n"
+        },
+        {
+          "write": ".gitignore",
+          "text": "data/\ncheckpoints/\n"
+        },
+        {
+          "write": "README.md",
+          "text": "# 解析\n\n学習と評価のコード。\n\n## データの置き場所\n\n研究室の共有フォルダの data/（Git には入れない）。\n"
+        },
+        "git add .",
+        "git commit -m \"データと重みを外し、結果を足す\"",
+        "gh repo create lab-analysis --private --source . --push",
+        {
+          "write": "best.pt",
+          "text": "[模型の大きさ 150 MB]\n"
+        },
+        {
+          "write": "results/score.csv",
+          "text": "lr,score\n0.01,0.82\n0.01,0.83\n"
+        },
+        "git add .",
+        "git commit -m \"学習を回す（いちばん良い重みも残す）\"",
+        "clear"
+      ],
+      "goals": [
+        {
+          "type": "ran",
+          "re": "^git push",
+          "anyCode": true,
+          "label": "git push して、断られるのを見る"
+        },
+        {
+          "type": "neverTracked",
+          "path": "best.pt",
+          "label": "手元のどの札の駅にも best.pt が入っていない"
+        },
+        {
+          "type": "ignored",
+          "path": "best.pt",
+          "label": "best.pt を無視する（*.pt）"
+        },
+        {
+          "type": "hubSubject",
+          "branch": "main",
+          "re": "学習を回す",
+          "label": "「学習を回す」の駅を本社に届ける"
+        },
+        {
+          "type": "hubNeverFile",
+          "path": "best.pt",
+          "label": "本社にも best.pt を届けていない"
+        },
+        {
+          "type": "hubSame",
+          "branch": "main",
+          "label": "手元の main と本社の main がそろう"
+        }
+      ],
+      "hints": [
+        "断られた駅は最後の駅。ファイルを外して、最後の駅を作り直す。",
+        "git rm --cached best.pt → .gitignore に *.pt → git add .gitignore → git commit --amend --no-edit → git push",
+        "git push（断られる）→ git rm --cached best.pt → echo \"*.pt\" >> .gitignore → git add .gitignore → git commit --amend --no-edit → git push"
+      ],
+      "solution": [
+        "git push",
+        "git rm --cached best.pt",
+        "echo \"*.pt\" >> .gitignore",
+        "git add .gitignore",
+        "git commit --amend --no-edit",
+        "git push"
+      ],
+      "alternatives": [
+        {
+          "cmds": [
+            "git log --oneline"
+          ],
+          "text": "未送信の最後の駅だけに含まれるか確認。過去の共有履歴は勝手に書き換えない。",
+          "safe": true
+        }
+      ],
+      "lesson": "未送信の最後の駅だけに含まれるか確認。過去の共有履歴は勝手に書き換えない。"
+    },
+    {
+      "id": "two-machines",
+      "title": "二台が別々に進んだ",
+      "level": 2,
+      "ch": "ch7",
+      "story": [
+        "研究室の計算機（~/lab）で結果を足して届けた。そのことを忘れて、PC（~/practice）でも考察を書き足して駅を建ててしまった。",
+        "PC から `git push` すると断られるはずだ。合流駅を作らずに、一列の路線にそろえて届けろ。研究室の計算機もそろえ、次からは pull がいつも一列になるように設定しておけ。"
+      ],
+      "setup": [
+        "git init",
+        {
+          "write": "README.md",
+          "text": "# 解析\n\n学習と評価のコード。\n"
+        },
+        {
+          "write": "train.py",
+          "text": "# 学習\nlr = 0.01\nprint('train')\n"
+        },
+        "git add .",
+        "git commit -m \"解析のコードを置く\"",
+        {
+          "write": "data/train.csv",
+          "text": "[模型の大きさ 300 MB]\nid,smiles,y\n"
+        },
+        {
+          "write": "checkpoints/model.pt",
+          "text": "[模型の大きさ 120 MB]\n"
+        },
+        {
+          "write": "results/score.csv",
+          "text": "lr,score\n0.01,0.82\n"
+        },
+        {
+          "write": ".gitignore",
+          "text": "data/\ncheckpoints/\n"
+        },
+        {
+          "write": "README.md",
+          "text": "# 解析\n\n学習と評価のコード。\n\n## データの置き場所\n\n研究室の共有フォルダの data/（Git には入れない）。\n"
+        },
+        "git add .",
+        "git commit -m \"データと重みを外し、結果を足す\"",
+        "gh repo create lab-analysis --private --source . --push",
+        {
+          "write": "best.pt",
+          "text": "[模型の大きさ 150 MB]\n"
+        },
+        {
+          "write": "results/score.csv",
+          "text": "lr,score\n0.01,0.82\n0.01,0.83\n"
+        },
+        "git add .",
+        "git commit -m \"学習を回す（いちばん良い重みも残す）\"",
+        "git rm --cached best.pt",
+        "echo \"*.pt\" >> .gitignore",
+        "git add .gitignore",
+        "git commit --amend --no-edit",
+        "git push",
+        {
+          "write": "train.py",
+          "text": "# 学習\nlr = 0.001\nprint('train')\n"
+        },
+        "git commit -am \"学習率を 0.001 にする\"",
+        {
+          "write": "results/score.csv",
+          "text": "lr,score\n0.01,0.82\n0.01,0.83\n0.001,0.85\n"
+        },
+        "git commit -am \"結果：lr 0.001 で 0.85 になった\"",
+        {
+          "write": "notes.md",
+          "text": "# 考察\n\n学習率を下げると良くなる。\n"
+        },
+        "git add notes.md",
+        "git commit -m \"考察のメモ\"",
+        "git push",
+        "git log --oneline",
+        "git tag -a exp-lr0.001 -m \"lr 0.001 で 0.85\" HEAD~1",
+        "git describe",
+        "git push origin exp-lr0.001",
+        "git switch -c exp/lr0.1",
+        {
+          "write": "train.py",
+          "text": "# 学習\nlr = 0.1\nprint('train')\n"
+        },
+        "git commit -am \"実験：lr 0.1（発散した）\"",
+        "git switch main",
+        "git switch -c exp/dropout",
+        {
+          "write": "train.py",
+          "text": "# 学習\nlr = 0.001\ndropout = 0.2\nprint('train')\n"
+        },
+        "git commit -am \"実験：dropout 0.2 を足す（良くなった）\"",
+        "git switch main",
+        "git branch",
+        "git merge exp/dropout",
+        "git tag archive/exp-lr0.1 exp/lr0.1",
+        "git branch -d exp/dropout",
+        "git branch -D exp/lr0.1",
+        "git push",
+        "git push origin archive/exp-lr0.1",
+        {
+          "cd": "~"
+        },
+        "git clone https://github.com/trainee/lab-analysis.git lab",
+        {
+          "cd": "~/lab"
+        },
+        {
+          "write": "results/score.csv",
+          "text": "lr,score\n0.01,0.82\n0.01,0.83\n0.001,0.85\n0.001,0.86\n"
+        },
+        "git commit -am \"結果を足す（研究室の計算機で）\"",
+        "git push",
+        {
+          "cd": "~/practice"
+        },
+        {
+          "write": "notes.md",
+          "text": "# 考察\n\n学習率を下げると良くなる。\ndropout も効く。\n"
+        },
+        "git commit -am \"考察を書き足す\"",
+        "clear"
+      ],
+      "goals": [
+        {
+          "type": "hubSubject",
+          "branch": "main",
+          "re": "考察を書き足す",
+          "label": "PC の「考察を書き足す」を本社に届ける"
+        },
+        {
+          "type": "linear",
+          "branch": "main",
+          "label": "合流駅を作らず、一列にする"
+        },
+        {
+          "type": "hubSame",
+          "branch": "main",
+          "label": "PC の main を本社と同じにする"
+        },
+        {
+          "type": "hubSame",
+          "at": "~/lab",
+          "branch": "main",
+          "label": "研究室の計算機の main も本社と同じにする"
+        },
+        {
+          "type": "config",
+          "key": "pull.rebase",
+          "value": "true",
+          "label": "pull をいつも付け替えにする（pull.rebase）"
+        }
+      ],
+      "hints": [
+        "断られたら、取り込んでから届ける。取り込むときに --rebase を付ける。",
+        "git pull --rebase → git push → cd ~/lab → git pull → git config --global pull.rebase true",
+        "git push（断られる）→ git pull --rebase → git push → cd ~/lab → git pull → git config --global pull.rebase true"
+      ],
+      "solution": [
+        "git push",
+        "git pull --rebase",
+        "git push",
+        "cd ~/lab",
+        "git pull",
+        "git config --global pull.rebase true"
+      ],
+      "alternatives": [
+        {
+          "cmds": [
+            "git fetch"
+          ],
+          "text": "先に本社の写しだけ取り寄せ、両方の変更を確かめる。",
+          "safe": true
+        }
+      ],
+      "lesson": "先に本社の写しだけ取り寄せ、両方の変更を確かめる。"
+    },
+    {
+      "id": "price-conflict",
+      "title": "付け替え中の価格衝突",
+      "level": 3,
+      "ch": "ch8",
+      "story": [
+        "値上げの札 `feature/price` でコーヒーを 450円 にした。その間に、main では店長の指示で 420円 に変えていた。",
+        "札を main に付け替えろ。同じ行がぶつかるはずだ。値上げ後の **450円** を正として直し、付け替えを最後まで進めてから main につなげ。"
+      ],
+      "setup": [
+        "git init",
+        {
+          "write": "index.html",
+          "text": "<h1>喫茶 分岐</h1>\n<p>ようこそ</p>\n"
+        },
+        {
+          "write": "hours.txt",
+          "text": "営業時間：10時〜71時\n"
+        },
+        {
+          "write": "price.txt",
+          "text": "コーヒー 400円\n紅茶 450円\n"
+        },
+        {
+          "write": "package.json",
+          "text": "{\n  \"name\": \"kissa-site\",\n  \"scripts\": { \"test\": \"node --test tests/\" }\n}\n"
+        },
+        {
+          "write": "tests/site.test.js",
+          "text": "// 見出しに店の名前がある\nexpect(\"index.html\").toContain(\"喫茶 分岐\");\n"
+        },
+        "git add .",
+        "git commit -m \"店のサイトを開く\"",
+        "gh repo create kissa-site --public --source . --push",
+        "git switch -c feature/menu",
+        {
+          "write": "index.html",
+          "text": "<h1>喫茶 分岐</h1>\n<p>ようこそ</p>\n<ul id=\"menu\">\n</ul>\n"
+        },
+        "git commit -am \"メニューの枠を作る\"",
+        {
+          "write": "index.html",
+          "text": "<h1>喫茶 分岐</h1>\n<p>ようこそ</p>\n<ul id=\"menu\">\n<li>コーヒー</li>\n</ul>\n"
+        },
+        "git stash",
+        "git switch main",
+        {
+          "write": "hours.txt",
+          "text": "営業時間：10時〜17時\n"
+        },
+        "git commit -am \"営業時間の誤字を直す\"",
+        "git push",
+        "git switch feature/menu",
+        "git stash pop",
+        "git commit -am \"メニューにコーヒーを足す\"",
+        {
+          "write": "price.txt",
+          "text": "コーヒー 400円\n紅茶 450円\nケーキ 500円\n"
+        },
+        "git commit -am \"価格表にケーキを足す\"",
+        "git log --oneline",
+        "git switch main",
+        "git cherry-pick feature/menu",
+        "git push",
+        "git switch feature/menu",
+        "git rebase main",
+        "git log --oneline --graph",
+        "git switch main",
+        "git merge feature/menu",
+        "git push",
+        "git branch -d feature/menu",
+        "git switch -c feature/price",
+        {
+          "write": "price.txt",
+          "text": "コーヒー 450円\n紅茶 450円\nケーキ 500円\n"
+        },
+        "git commit -am \"コーヒーを 450円 にする\"",
+        "git switch main",
+        {
+          "write": "price.txt",
+          "text": "コーヒー 420円\n紅茶 450円\nケーキ 500円\n"
+        },
+        "git commit -am \"コーヒーを 420円 にする（店長の指示）\"",
+        "clear"
+      ],
+      "goals": [
+        {
+          "type": "idle",
+          "label": "付け替えを最後まで終える（途中で止まっていない）"
+        },
+        {
+          "type": "headHas",
+          "path": "price.txt",
+          "text": "コーヒー 450円",
+          "label": "コーヒーは 450円"
+        },
+        {
+          "type": "headLacks",
+          "path": "price.txt",
+          "text": "<<<<<<<",
+          "label": "衝突の印を残さない"
+        },
+        {
+          "type": "onBranch",
+          "name": "main",
+          "label": "main に乗る"
+        },
+        {
+          "type": "hasSubject",
+          "branch": "main",
+          "re": "450円",
+          "label": "値上げの駅を main につなぐ"
+        },
+        {
+          "type": "linear",
+          "branch": "main",
+          "label": "一列のまま"
+        }
+      ],
+      "hints": [
+        "止まったら、ファイルを直して add して --continue。",
+        "git switch feature/price → git rebase main → edit price.txt → git add price.txt → git rebase --continue → git switch main → git merge feature/price",
+        "git switch feature/price → git rebase main → edit price.txt（コーヒー 450円 の1行にする）→ git add price.txt → git rebase --continue → git switch main → git merge feature/price → git branch -d feature/price"
+      ],
+      "solution": [
+        "git switch feature/price",
+        "git rebase main",
+        "cat price.txt",
+        {
+          "write": "price.txt",
+          "text": "コーヒー 450円\n紅茶 450円\nケーキ 500円\n"
+        },
+        "git add price.txt",
+        "git rebase --continue",
+        "git switch main",
+        "git merge feature/price",
+        "git branch -d feature/price"
+      ],
+      "alternatives": [
+        {
+          "cmds": [
+            "git rebase --abort"
+          ],
+          "text": "方針が決まらなければ付け替え開始前まで戻し、担当者と確認する。",
+          "safe": true
+        }
+      ],
+      "lesson": "方針が決まらなければ付け替え開始前まで戻し、担当者と確認する。"
+    },
+    {
+      "id": "broken-test",
+      "title": "テストを壊した駅を探せ",
+      "level": 3,
+      "ch": "ch8",
+      "story": [
+        "気づいたら、`npm test` が落ちるようになっていた。この6駅の間のどこかで壊れたらしい。どれも小さな変更で、見ただけでは分からない。",
+        "半分ずつ試して、壊した駅を見つけろ。見つけたら、その駅を打ち消して（revert）テストを通し、届けろ。"
+      ],
+      "setup": [
+        "git init",
+        {
+          "write": "index.html",
+          "text": "<h1>喫茶 分岐</h1>\n<p>ようこそ</p>\n"
+        },
+        {
+          "write": "hours.txt",
+          "text": "営業時間：10時〜71時\n"
+        },
+        {
+          "write": "price.txt",
+          "text": "コーヒー 400円\n紅茶 450円\n"
+        },
+        {
+          "write": "package.json",
+          "text": "{\n  \"name\": \"kissa-site\",\n  \"scripts\": { \"test\": \"node --test tests/\" }\n}\n"
+        },
+        {
+          "write": "tests/site.test.js",
+          "text": "// 見出しに店の名前がある\nexpect(\"index.html\").toContain(\"喫茶 分岐\");\n"
+        },
+        "git add .",
+        "git commit -m \"店のサイトを開く\"",
+        "gh repo create kissa-site --public --source . --push",
+        "git switch -c feature/menu",
+        {
+          "write": "index.html",
+          "text": "<h1>喫茶 分岐</h1>\n<p>ようこそ</p>\n<ul id=\"menu\">\n</ul>\n"
+        },
+        "git commit -am \"メニューの枠を作る\"",
+        {
+          "write": "index.html",
+          "text": "<h1>喫茶 分岐</h1>\n<p>ようこそ</p>\n<ul id=\"menu\">\n<li>コーヒー</li>\n</ul>\n"
+        },
+        "git stash",
+        "git switch main",
+        {
+          "write": "hours.txt",
+          "text": "営業時間：10時〜17時\n"
+        },
+        "git commit -am \"営業時間の誤字を直す\"",
+        "git push",
+        "git switch feature/menu",
+        "git stash pop",
+        "git commit -am \"メニューにコーヒーを足す\"",
+        {
+          "write": "price.txt",
+          "text": "コーヒー 400円\n紅茶 450円\nケーキ 500円\n"
+        },
+        "git commit -am \"価格表にケーキを足す\"",
+        "git log --oneline",
+        "git switch main",
+        "git cherry-pick feature/menu",
+        "git push",
+        "git switch feature/menu",
+        "git rebase main",
+        "git log --oneline --graph",
+        "git switch main",
+        "git merge feature/menu",
+        "git push",
+        "git branch -d feature/menu",
+        "git switch -c feature/price",
+        {
+          "write": "price.txt",
+          "text": "コーヒー 450円\n紅茶 450円\nケーキ 500円\n"
+        },
+        "git commit -am \"コーヒーを 450円 にする\"",
+        "git switch main",
+        {
+          "write": "price.txt",
+          "text": "コーヒー 420円\n紅茶 450円\nケーキ 500円\n"
+        },
+        "git commit -am \"コーヒーを 420円 にする（店長の指示）\"",
+        "git switch feature/price",
+        "git rebase main",
+        "cat price.txt",
+        {
+          "write": "price.txt",
+          "text": "コーヒー 450円\n紅茶 450円\nケーキ 500円\n"
+        },
+        "git add price.txt",
+        "git rebase --continue",
+        "git switch main",
+        "git merge feature/price",
+        "git branch -d feature/price",
+        {
+          "write": "news.txt",
+          "text": "1月：開店しました\n"
+        },
+        "git add news.txt",
+        "git commit -m \"お知らせを足す\"",
+        {
+          "write": "index.html",
+          "text": "<h1>喫茶店 ぶんき</h1>\n<p>ようこそ</p>\n<ul id=\"menu\">\n<li>コーヒー</li>\n</ul>\n"
+        },
+        "git commit -am \"見出しの書き方をそろえる\"",
+        {
+          "write": "hours.txt",
+          "text": "営業時間：10時〜17時\n定休日：水曜\n"
+        },
+        "git commit -am \"定休日を書く\"",
+        {
+          "write": "news.txt",
+          "text": "1月：開店しました\n2月：紅茶の種類を増やしました\n"
+        },
+        "git commit -am \"お知らせを足す（2月）\"",
+        {
+          "write": "price.txt",
+          "text": "コーヒー 450円\n紅茶 450円\nケーキ 500円\nプリン 350円\n"
+        },
+        "git commit -am \"プリンを足す\"",
+        {
+          "write": "news.txt",
+          "text": "1月：開店しました\n2月：紅茶の種類を増やしました\n3月：春の限定メニュ\n"
+        },
+        "git commit -am \"お知らせを足す（3月）\"",
+        "clear"
+      ],
+      "goals": [
+        {
+          "type": "bisectFound",
+          "re": "見出し",
+          "label": "bisect で壊した駅を見つける"
+        },
+        {
+          "type": "idle",
+          "label": "bisect を終える（reset）"
+        },
+        {
+          "type": "onBranch",
+          "name": "main",
+          "label": "main に戻る"
+        },
+        {
+          "type": "hasSubject",
+          "branch": "main",
+          "re": "^Revert",
+          "label": "壊した駅を打ち消す（revert）"
+        },
+        {
+          "type": "testsPass",
+          "label": "テストが通る"
+        },
+        {
+          "type": "hubSame",
+          "branch": "main",
+          "label": "本社に届ける"
+        }
+      ],
+      "hints": [
+        "悪いのは今の駅、良いのは6駅前。あとは bisect run にまかせる。",
+        "git bisect start → git bisect bad → git bisect good HEAD~6 → git bisect run npm test → git bisect reset → git revert --no-edit 見つけた駅 → git push",
+        "git bisect start → git bisect bad → git bisect good HEAD~6 → git bisect run npm test → git bisect reset → git revert --no-edit HEAD~4 → npm test → git push"
+      ],
+      "solution": [
+        "npm test",
+        "git bisect start",
+        "git bisect bad",
+        "git bisect good HEAD~6",
+        "git bisect run npm test",
+        "git bisect reset",
+        "git revert --no-edit HEAD~4",
+        "npm test",
+        "git push"
+      ],
+      "alternatives": [
+        {
+          "cmds": [
+            "git bisect reset"
+          ],
+          "text": "探索の途中で判定基準を間違えたら、いったん元の駅に戻る。",
+          "safe": true
+        }
+      ],
+      "lesson": "探索の途中で判定基準を間違えたら、いったん元の駅に戻る。"
+    },
+    {
+      "id": "failed-check",
+      "title": "申請書の自動点検が失敗",
+      "level": 3,
+      "ch": "ch8",
+      "story": [
+        "本社の main を保護した（直接の push はできず、点検に通った申請書だけがつながる）。",
+        "紅茶をメニューに足す申請書 #1 を出したら、点検が X になった。原因を調べて直し、✓ にしてからつなげ。手元の main もそろえておけ。"
+      ],
+      "setup": [
+        "git init",
+        {
+          "write": "index.html",
+          "text": "<h1>喫茶 分岐</h1>\n<p>ようこそ</p>\n"
+        },
+        {
+          "write": "hours.txt",
+          "text": "営業時間：10時〜71時\n"
+        },
+        {
+          "write": "price.txt",
+          "text": "コーヒー 400円\n紅茶 450円\n"
+        },
+        {
+          "write": "package.json",
+          "text": "{\n  \"name\": \"kissa-site\",\n  \"scripts\": { \"test\": \"node --test tests/\" }\n}\n"
+        },
+        {
+          "write": "tests/site.test.js",
+          "text": "// 見出しに店の名前がある\nexpect(\"index.html\").toContain(\"喫茶 分岐\");\n"
+        },
+        "git add .",
+        "git commit -m \"店のサイトを開く\"",
+        "gh repo create kissa-site --public --source . --push",
+        "git switch -c feature/menu",
+        {
+          "write": "index.html",
+          "text": "<h1>喫茶 分岐</h1>\n<p>ようこそ</p>\n<ul id=\"menu\">\n</ul>\n"
+        },
+        "git commit -am \"メニューの枠を作る\"",
+        {
+          "write": "index.html",
+          "text": "<h1>喫茶 分岐</h1>\n<p>ようこそ</p>\n<ul id=\"menu\">\n<li>コーヒー</li>\n</ul>\n"
+        },
+        "git stash",
+        "git switch main",
+        {
+          "write": "hours.txt",
+          "text": "営業時間：10時〜17時\n"
+        },
+        "git commit -am \"営業時間の誤字を直す\"",
+        "git push",
+        "git switch feature/menu",
+        "git stash pop",
+        "git commit -am \"メニューにコーヒーを足す\"",
+        {
+          "write": "price.txt",
+          "text": "コーヒー 400円\n紅茶 450円\nケーキ 500円\n"
+        },
+        "git commit -am \"価格表にケーキを足す\"",
+        "git log --oneline",
+        "git switch main",
+        "git cherry-pick feature/menu",
+        "git push",
+        "git switch feature/menu",
+        "git rebase main",
+        "git log --oneline --graph",
+        "git switch main",
+        "git merge feature/menu",
+        "git push",
+        "git branch -d feature/menu",
+        "git switch -c feature/price",
+        {
+          "write": "price.txt",
+          "text": "コーヒー 450円\n紅茶 450円\nケーキ 500円\n"
+        },
+        "git commit -am \"コーヒーを 450円 にする\"",
+        "git switch main",
+        {
+          "write": "price.txt",
+          "text": "コーヒー 420円\n紅茶 450円\nケーキ 500円\n"
+        },
+        "git commit -am \"コーヒーを 420円 にする（店長の指示）\"",
+        "git switch feature/price",
+        "git rebase main",
+        "cat price.txt",
+        {
+          "write": "price.txt",
+          "text": "コーヒー 450円\n紅茶 450円\nケーキ 500円\n"
+        },
+        "git add price.txt",
+        "git rebase --continue",
+        "git switch main",
+        "git merge feature/price",
+        "git branch -d feature/price",
+        {
+          "write": "news.txt",
+          "text": "1月：開店しました\n"
+        },
+        "git add news.txt",
+        "git commit -m \"お知らせを足す\"",
+        {
+          "write": "index.html",
+          "text": "<h1>喫茶店 ぶんき</h1>\n<p>ようこそ</p>\n<ul id=\"menu\">\n<li>コーヒー</li>\n</ul>\n"
+        },
+        "git commit -am \"見出しの書き方をそろえる\"",
+        {
+          "write": "hours.txt",
+          "text": "営業時間：10時〜17時\n定休日：水曜\n"
+        },
+        "git commit -am \"定休日を書く\"",
+        {
+          "write": "news.txt",
+          "text": "1月：開店しました\n2月：紅茶の種類を増やしました\n"
+        },
+        "git commit -am \"お知らせを足す（2月）\"",
+        {
+          "write": "price.txt",
+          "text": "コーヒー 450円\n紅茶 450円\nケーキ 500円\nプリン 350円\n"
+        },
+        "git commit -am \"プリンを足す\"",
+        {
+          "write": "news.txt",
+          "text": "1月：開店しました\n2月：紅茶の種類を増やしました\n3月：春の限定メニュ\n"
+        },
+        "git commit -am \"お知らせを足す（3月）\"",
+        "git bisect start",
+        "git bisect bad",
+        "git bisect good HEAD~6",
+        "git bisect run npm test",
+        "git bisect reset",
+        "git revert --no-edit HEAD~4",
+        "npm test",
+        "git push",
+        "git switch -c feature/about",
+        {
+          "write": "index.html",
+          "text": "<h1>喫茶 分岐</h1>\n<p>ようこそ</p>\n<ul id=\"menu\">\n<li>コーヒー</li>\n</ul>\n<a href=\"about.html\">店の紹介</a>\n"
+        },
+        {
+          "write": "about.html",
+          "text": "<h1>店の紹介</h1>\n（書きかけ）\n"
+        },
+        "git worktree add ../hotfix main",
+        "cd ../hotfix",
+        {
+          "write": "news.txt",
+          "text": "1月：開店しました\n2月：紅茶の種類を増やしました\n3月：春の限定メニュー\n"
+        },
+        "git commit -am \"お知らせの誤字を直す\"",
+        "git push",
+        "cd ~/practice",
+        "git worktree remove ../hotfix",
+        "git worktree list",
+        "git add .",
+        "git commit -m \"店の紹介のページを作る\"",
+        "git rebase main",
+        "git switch main",
+        "git merge feature/about",
+        "git branch -d feature/about",
+        "git push",
+        {
+          "write": "ci-sample.yml",
+          "text": "name: テスト\non:\n  push:\n    branches: [main]\n  pull_request:\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-node@v4\n        with:\n          node-version: 22\n      - run: npm test\n"
+        },
+        "mkdir -p .github/workflows",
+        "mv ci-sample.yml .github/workflows/test.yml",
+        "git add .github",
+        "git commit -m \"テストを自動で走らせる\"",
+        "git push",
+        "gh run list",
+        {
+          "hub": "protect",
+          "repo": "trainee/kissa-site",
+          "branch": "main"
+        },
+        "git switch -c feature/tea",
+        {
+          "write": "index.html",
+          "text": "<h1>喫茶 分技</h1>\n<p>ようこそ</p>\n<ul id=\"menu\">\n<li>コーヒー</li>\n<li>紅茶</li>\n</ul>\n<a href=\"about.html\">店の紹介</a>\n"
+        },
+        "git commit -am \"メニューに紅茶を足す\"",
+        "git push -u origin feature/tea",
+        "gh pr create --title \"メニューに紅茶を足す\" --body \"紅茶をメニューに足します。\"",
+        "clear"
+      ],
+      "goals": [
+        {
+          "type": "ran",
+          "re": "^gh (pr checks|run view|pr view)",
+          "label": "点検の結果を読む"
+        },
+        {
+          "type": "hubRun",
+          "event": "pull_request",
+          "conclusion": "success",
+          "label": "申請書の点検を ✓ にする"
+        },
+        {
+          "type": "hubPull",
+          "state": "merged",
+          "head": "feature/tea",
+          "label": "申請書 #1 をマージする"
+        },
+        {
+          "type": "onBranch",
+          "name": "main",
+          "label": "手元は main に戻る"
+        },
+        {
+          "type": "hubSame",
+          "branch": "main",
+          "label": "手元の main を本社とそろえる"
+        }
+      ],
+      "hints": [
+        "落ちたテストの名前を読めば、どのファイルの何が足りないか分かる。",
+        "gh pr checks 1 → gh run view → index.html の見出しを直す → git commit -am → git push → gh pr merge 1 --merge --delete-branch → git switch main → git pull",
+        "gh pr checks 1 → gh run view → edit index.html（喫茶 分技 を 喫茶 分岐 に）→ git commit -am \"見出しの誤字を直す\" → git push → gh pr merge 1 --merge --delete-branch → git switch main → git pull"
+      ],
+      "solution": [
+        "gh pr checks 1",
+        "gh run view",
+        "npm test",
+        {
+          "write": "index.html",
+          "text": "<h1>喫茶 分岐</h1>\n<p>ようこそ</p>\n<ul id=\"menu\">\n<li>コーヒー</li>\n<li>紅茶</li>\n</ul>\n<a href=\"about.html\">店の紹介</a>\n"
+        },
+        "git commit -am \"見出しの誤字を直す\"",
+        "git push",
+        "gh pr checks 1",
+        "gh pr merge 1 --merge --delete-branch",
+        "git switch main",
+        "git pull"
+      ],
+      "alternatives": [
+        {
+          "cmds": [
+            "gh pr checks 1"
+          ],
+          "text": "失敗した項目を調べ、修正は申請中の札へ届ける。",
+          "safe": true
+        }
+      ],
+      "lesson": "失敗した項目を調べ、修正は申請中の札へ届ける。"
     }
   ]
 }

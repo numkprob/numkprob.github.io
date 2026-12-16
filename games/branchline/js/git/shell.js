@@ -20,6 +20,16 @@ import { merge } from './commands/merge.js';
 import * as undo from './commands/undo.js';
 import * as remoteCmds from './commands/remote.js';
 import { gh } from './commands/gh.js';
+import { tag, describe } from './commands/tag.js';
+import { stash } from './commands/stash.js';
+import { cherryPick, rebase } from './commands/replay.js';
+import { bisect } from './commands/bisect.js';
+import { worktree as worktreeCmd, relinkAll } from './commands/worktree.js';
+import {
+  catFile, revParse, lsTree, updateRef, showRef, symbolicRef,
+} from './commands/plumbing.js';
+import { runModelTests, testReportLines } from './ci.js';
+import { tagList } from './repo.js';
 
 export const PRACTICE_DIR = `${HOME}/practice`;
 const SANDBOX_VERSION = 1;
@@ -48,11 +58,29 @@ const GIT_COMMANDS = {
   fetch: remoteCmds.fetch,
   pull: remoteCmds.pull,
   push: remoteCmds.push,
+  // 段階5（7〜9章）
+  tag,
+  describe,
+  stash,
+  'cherry-pick': cherryPick,
+  rebase,
+  bisect,
+  worktree: worktreeCmd,
+  'cat-file': catFile,
+  'rev-parse': revParse,
+  'ls-tree': lsTree,
+  'update-ref': updateRef,
+  'show-ref': showRef,
+  'symbolic-ref': symbolicRef,
 };
 
-/** 設計書にあり、あとの段階で使えるようになるコマンド */
-const LATER = {
-  tag: 5, stash: 5, 'cherry-pick': 5, rebase: 5, 'cat-file': 5,
+/** 本物にはあるが、模型では扱わないコマンド（短い説明で断る） */
+const NOT_IN_MODEL = {
+  lfs: '大きなファイルを Git の外に置く仕組み（Git LFS）は、模型では扱いません。データは .gitignore で外し、置き場所を README に書きます（7章）。',
+  'filter-repo': '履歴の書き換え（git filter-repo）は、模型では扱いません。手順は8章の「鍵を上げてしまったら」と運用ルール帳にあります。',
+  'filter-branch': '古い履歴の書き換えの道具です。今は git filter-repo を使います（模型では扱いません）。',
+  gc: '台帳の掃除（gc）は、模型では扱いません。本物では、ときどき自動で動きます（9章）。',
+  'count-objects': '模型では扱いません。台帳の中の数は ls .git/objects で見られます（9章）。',
 };
 
 export class Sandbox {
@@ -71,6 +99,7 @@ export class Sandbox {
       this.config = data.config ?? defaultConfig();
       this.history = data.history ?? [];
       this.hub = data.hub ?? {};
+      relinkAll(this); // 追加の作業フォルダ（git worktree）を親の台帳につなぎ直す
       if (!this.fs.isDir(this.cwd)) this.cwd = HOME;
     } else {
       this.fs = new VirtualFS();
@@ -106,10 +135,22 @@ export class Sandbox {
     let branch = null;
     if (repo) {
       const b = currentBranch(repo);
-      branch = b ?? `(${short(headCommit(repo))}...)`;
+      const seq = repo.sequencer;
+      branch = b ?? (seq?.kind === 'rebase' && seq.headName ? seq.headName : `(${short(headCommit(repo) ?? '0000000')}...)`);
       if (repo.mergeHead) branch += '|MERGING';
+      else if (seq?.kind === 'rebase') branch += `|REBASE ${Math.min(seq.done, seq.total)}/${seq.total}`;
+      else if (seq?.kind === 'cherry-pick' && seq.current) branch += '|CHERRY-PICKING';
+      if (repo.bisect) branch += '|BISECTING';
     }
     return { path: displayPath(this.cwd), branch };
+  }
+
+  /** 履歴（↑ キー）に残さずに1行を動かす（git bisect run で使う） */
+  async execQuiet(line) {
+    const keep = this.history.length;
+    const r = await this.exec(line);
+    this.history.length = Math.min(keep, this.history.length);
+    return r;
   }
 
   // ----------------------------------------------------------
@@ -252,6 +293,8 @@ export class Sandbox {
         const targets = args.filter((a) => !a.startsWith('-'));
         let code = 0;
         const show = (dir) => {
+          const inGit = this.listGitDir(dir);
+          if (inGit) { if (inGit.length) io.out(inGit.map((n) => (n.endsWith('/') ? c.boldBlue(n) : n)).join('  ')); return; }
           const names = [];
           if (all && this.repos[dir]) names.push(c.boldBlue('.git/'));
           for (const e of fs.list(dir)) {
@@ -263,7 +306,7 @@ export class Sandbox {
         if (!targets.length) show(this.cwd);
         for (const t of targets) {
           const abs = p(t);
-          if (fs.isDir(abs)) {
+          if (fs.isDir(abs) || this.listGitDir(abs)) {
             if (targets.length > 1) io.out(`${t}:`);
             show(abs);
           } else if (fs.isFile(abs)) io.out(t);
@@ -277,7 +320,7 @@ export class Sandbox {
         for (const a of args) {
           const abs = p(a);
           const peek = this.peekGitDir(abs);
-          if (peek !== null) { io.out(peek); continue; }
+          if (peek !== null) { peek.split('\n').forEach((l) => io.out(l)); continue; }
           if (fs.isDir(abs)) { io.err(`cat: ${a}: Is a directory`); code = 1; continue; }
           if (!fs.isFile(abs)) { io.err(`cat: ${a}: No such file or directory`); code = 1; continue; }
           const text = fs.read(abs);
@@ -361,6 +404,42 @@ export class Sandbox {
         io.effect({ open: abs });
         return 0;
       }
+      case 'cp': {
+        const recursive = args.some((a) => /^-[a-zA-Z]*r/i.test(a));
+        const [from, to] = args.filter((a) => !a.startsWith('-'));
+        if (!from || !to) { io.err('cp: missing file operand'); return 1; }
+        const src = p(from);
+        let dst = p(to);
+        if (fs.isDir(src)) {
+          if (!recursive) { io.err(`cp: -r not specified; omitting directory '${from}'`); return 1; }
+          if (fs.isDir(dst)) dst = `${dst}/${basename(src)}`;
+          for (const f of fs.walk(src)) fs.writeDeep(`${dst}/${relativeTo(src, f)}`, fs.read(f));
+          fs.mkdirp(dst);
+          return 0;
+        }
+        if (!fs.isFile(src)) { io.err(`cp: cannot stat '${from}': No such file or directory`); return 1; }
+        if (fs.isDir(dst)) dst = `${dst}/${basename(src)}`;
+        if (!fs.write(dst, fs.read(src))) { io.err(`cp: cannot create regular file '${to}': No such file or directory`); return 1; }
+        return 0;
+      }
+      case 'npm': {
+        const sub = args[0] === 'run' ? args[1] : args[0];
+        if (sub === 'test' || sub === 't') {
+          const repo = this.findRepo();
+          const root = repo ? repo.root : this.cwd;
+          const files = {};
+          for (const f of fs.walk(root)) files[relativeTo(root, f)] = fs.read(f);
+          const report = testReportLines(runModelTests(files));
+          report.lines.forEach((l) => (report.err ? io.err(l) : io.out(l)));
+          return report.code;
+        }
+        if (sub === 'install' || sub === 'ci' || sub === 'i') {
+          io.out('（模型）npm install は扱いません。模型のテストは、何も入れなくても npm test で動きます。');
+          return 0;
+        }
+        io.err(`（模型）npm で使えるのは npm test だけです。`);
+        return 1;
+      }
       case 'clear': io.effect({ clear: true }); return 0;
       case 'help': helpLines().forEach((l) => io.out(l)); return 0;
       default:
@@ -370,15 +449,67 @@ export class Sandbox {
     }
   }
 
-  /** cat .git/HEAD や cat .git/refs/heads/main で、台帳の中を少しのぞける */
-  peekGitDir(abs) {
+  /** .git の中の場所（リポジトリと、.git から見た相対パス）。.git の中でなければ null */
+  gitPathOf(abs) {
     for (const [root, repo] of Object.entries(this.repos)) {
+      if (repo.linkedTo) continue;
       const rel = relativeTo(`${root}/.git`, abs);
-      if (rel === null) continue;
-      if (rel === 'HEAD') return repo.head.startsWith('ref: ') ? repo.head : repo.head;
-      if (rel.startsWith('refs/heads/') && repo.refs[rel]) return repo.refs[rel];
-      if (rel === 'ORIG_HEAD' && repo.origHead) return repo.origHead;
-      if (rel === 'MERGE_HEAD' && repo.mergeHead) return repo.mergeHead;
+      if (rel !== null) return { repo, rel };
+    }
+    return null;
+  }
+
+  /** ls .git … で見せる名前の一覧（.git の中でなければ null。フォルダは名前の後ろに /） */
+  listGitDir(abs) {
+    const at = this.gitPathOf(abs);
+    if (!at) return null;
+    const { repo, rel } = at;
+    const refNames = (prefix) => {
+      const out = new Set();
+      for (const r of Object.keys(repo.refs)) {
+        if (!r.startsWith(`${prefix}/`)) continue;
+        const rest = r.slice(prefix.length + 1);
+        out.add(rest.includes('/') ? `${rest.split('/')[0]}/` : rest);
+      }
+      return [...out].sort();
+    };
+    if (rel === '') {
+      return ['HEAD', ...(repo.mergeHead ? ['MERGE_HEAD'] : []), ...(repo.origHead ? ['ORIG_HEAD'] : []), 'config', 'hooks/', 'index', 'logs/', 'objects/', 'refs/'];
+    }
+    if (rel === 'refs') return ['heads/', ...(Object.keys(repo.refs).some((r) => r.startsWith('refs/remotes/')) ? ['remotes/'] : []), 'tags/'];
+    if (rel.startsWith('refs/')) {
+      const names = refNames(rel);
+      return names.length || ['refs/heads', 'refs/tags'].includes(rel) ? names : null;
+    }
+    if (rel === 'objects') return [...new Set(Object.keys(repo.objects).map((h) => `${h.slice(0, 2)}/`))].sort().concat(['info/', 'pack/']);
+    const dir = rel.match(/^objects\/([0-9a-f]{2})$/);
+    if (dir) {
+      const names = Object.keys(repo.objects).filter((h) => h.startsWith(dir[1])).map((h) => h.slice(2)).sort();
+      return names.length ? names : null;
+    }
+    if (rel === 'objects/info' || rel === 'objects/pack' || rel === 'hooks') return [];
+    if (rel === 'logs') return ['HEAD'];
+    return null;
+  }
+
+  /** cat .git/HEAD や cat .git/refs/heads/main で、台帳の中をのぞける（中身の文字。なければ null） */
+  peekGitDir(abs) {
+    const at = this.gitPathOf(abs);
+    if (!at) return null;
+    const { repo, rel } = at;
+    if (rel === 'HEAD') return repo.head;
+    if (rel.startsWith('refs/') && repo.refs[rel]) return repo.refs[rel];
+    if (rel === 'ORIG_HEAD' && repo.origHead) return repo.origHead;
+    if (rel === 'MERGE_HEAD' && repo.mergeHead) return repo.mergeHead;
+    if (rel === 'config') return configText(repo);
+    if (rel === 'index') return '（模型）index（ステージ）は、本物では読めない形（バイナリ）で書いてあります。中身は git ls-files -s か、右の「3つの場所」で見ます。';
+    if (rel === 'logs/HEAD') {
+      const who = `${this.config['user.name'] ?? 'Trainee'} <${this.config['user.email'] ?? ''}>`;
+      return repo.reflog.map((e) => `${e.from} ${e.to} ${who} ${e.time} +0900\t${e.msg}`).join('\n');
+    }
+    const obj = rel.match(/^objects\/([0-9a-f]{2})\/([0-9a-f]{38})$/);
+    if (obj && repo.objects[obj[1] + obj[2]]) {
+      return `（模型）この中身は zlib で圧縮されていて、cat では読めません。git cat-file -p ${obj[1]}${obj[2].slice(0, 5)} で読みます。`;
     }
     return null;
   }
@@ -395,8 +526,8 @@ export class Sandbox {
     if (sub === '--version' || sub === 'version') { io.out('git version 2.47.0 (Branch Line の模型)'); return 0; }
     const fn = GIT_COMMANDS[sub];
     if (!fn) {
-      if (LATER[sub]) {
-        io.err(`（模型）git ${sub} はまだ使えません。段階${LATER[sub]}で使えるようになります。`);
+      if (NOT_IN_MODEL[sub]) {
+        io.err(`（模型）${NOT_IN_MODEL[sub]}`);
         return 1;
       }
       io.err(`git: '${sub}' is not a git command. See 'git --help'.`);
@@ -478,6 +609,9 @@ export class Sandbox {
     for (const b of branches) walk(b.hash, live);
     const remotes = remoteRefs(repo).map((r) => ({ name: r.name, hash: r.hash }));
     for (const r of remotes) walk(r.hash, live);
+    const tags = tagList(repo).map((t) => ({ name: t.name, hash: t.hash, annotated: t.annotated }));
+    for (const t of tags) walk(t.hash, live);
+    if (repo.sequencer?.origHead) walk(repo.sequencer.origHead, lost);
     if (head) walk(head, live);
     if (repo.mergeHead) walk(repo.mergeHead, live);
     const lost = new Set();
@@ -530,6 +664,11 @@ export class Sandbox {
         pending: files.some((f) => f.idxState !== 'same') || !!repo.mergeHead,
         reflog: repo.reflog.slice(-5).reverse(),
         remotes,
+        tags,
+        stash: (repo.stash ?? []).map((e) => ({ message: e.message })),
+        state: repo.sequencer ? { kind: repo.sequencer.kind, done: repo.sequencer.done ?? 0, total: repo.sequencer.total ?? 0, current: repo.sequencer.current }
+          : repo.bisect ? { kind: 'bisect', bad: repo.bisect.bad, good: [...repo.bisect.good], found: repo.bisect.found } : null,
+        worktrees: Object.values(this.repos).filter((r) => (r.linkedTo ?? r.root) === (repo.linkedTo ?? repo.root) && r.root !== repo.root).map((r) => ({ root: displayPath(r.root), branch: currentBranch(r) })),
         upstream: this.upstreamInfo(repo),
         hub: this.hubOf(repo),
       },
@@ -557,6 +696,19 @@ Sandbox.prototype.upstreamInfo = function upstreamInfo(repo) {
   if (!theirs || !ours) return { name: up.name, gone: !theirs, ahead: 0, behind: 0 };
   return { name: up.name, gone: false, ...aheadBehind(repo, ours, theirs) };
 };
+
+/** .git/config の中身（本物と同じ ini の形） */
+function configText(repo) {
+  const sections = new Map([['core', ['\trepositoryformatversion = 0', '\tfilemode = false', '\tbare = false']]]);
+  for (const [k, v] of Object.entries(repo.config)) {
+    const parts = k.split('.');
+    const key = parts.pop();
+    const head = parts.length > 1 ? `${parts[0]} "${parts.slice(1).join('.')}"` : parts[0];
+    if (!sections.has(head)) sections.set(head, []);
+    sections.get(head).push(`\t${key} = ${v}`);
+  }
+  return [...sections].map(([h, lines]) => `[${h}]\n${lines.join('\n')}`).join('\n');
+}
 
 function defaultConfig() {
   // 練習場の名前とメール。メールは example.com（例に使うための、実在しない宛先）
@@ -619,7 +771,10 @@ function helpLines() {
     '  git init / status / add / rm / commit / log / diff / show',
     '  git branch / switch / checkout / merge / restore / reset / revert / reflog',
     '  git remote / clone / fetch / pull / push',
-    '  git config / hash-object      （git help でくわしく）',
+    '  git tag / describe / stash / cherry-pick / rebase / bisect / worktree',
+    '  git cat-file / rev-parse / ls-tree / update-ref / hash-object（台帳を開ける）',
+    '  git config                    （git help でくわしく）',
+    '  npm test         模型のテスト（tests/ の expect の行）を走らせる',
     '  gh repo / issue / pr          GitHub の画面の操作の代わり（gh でくわしく）',
     '',
     c.bold('ファイルとフォルダ'),
@@ -629,7 +784,7 @@ function helpLines() {
     '  cat <ファイル>    中身を表示',
     '  echo 文字 > a.txt   ファイルに書く（>> なら最後に足す）',
     '  edit <ファイル>    エディタで開く（code・nano・vim でも同じ）',
-    '  touch / mkdir / rm / mv / clear',
+    '  touch / mkdir / rm / mv / cp / clear',
     '',
     '↑↓ で前に打ったコマンドを呼び出せます。',
   ];
@@ -664,6 +819,21 @@ function gitHelpLines() {
     '   clone      本社の路線網を丸ごと写して、支社を開く',
     '   fetch      本社の様子を取り寄せる（origin/main が新しくなる。手元の札は動かない）',
     '   pull       取り寄せて、今の札に合わせる（fetch ＋ merge）',
-    '   push       手元の駅を本社に届ける（-u で上流を覚える）',
+    '   push       手元の駅を本社に届ける（-u で上流を覚える。--tags でタグも）',
+    c.bold('研究所の依頼（7章）'),
+    '   tag        記念の銘板（-a -m で説明つき。-l で一覧）',
+    '   describe   いちばん近いタグからの道のり（--tags --always --dirty）',
+    c.bold('工房の依頼（8章）'),
+    '   stash      車庫に一時退避（list・pop・apply・drop）',
+    '   cherry-pick ほかの札の駅を1つ写す',
+    '   rebase     線路の付け替え（--continue・--skip・--abort）',
+    '   bisect     壊れた最初の駅を二分探索で探す（start・bad・good・run・reset）',
+    '   worktree   同じ台帳で、作業フォルダをもう一つ開く（add・list・remove）',
+    c.bold('台帳を開ける（9章）'),
+    '   cat-file   オブジェクトを読む（-t 種類、-p 中身、-s 大きさ）',
+    '   rev-parse  名前から駅番号を出す',
+    '   ls-tree    区画の一覧（tree）の中身',
+    '   update-ref 札のファイルに駅番号を書く',
+    '   hash-object ファイルの中身から blob のハッシュを計算する',
   ];
 }

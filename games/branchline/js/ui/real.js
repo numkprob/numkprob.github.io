@@ -6,6 +6,7 @@
 // ============================================================
 
 import { h, toast, formatDateTime } from './dom.js';
+import { review } from './review.js';
 import { fill } from './bench.js';
 import { chiefBox } from './chief.js';
 import { rich } from './rich.js';
@@ -16,7 +17,7 @@ import {
   parseRepoRef, readRepo, API_JUDGES, apiErrorText,
 } from '../systems/hubapi.js';
 import { passReal, PLAYABLE } from '../systems/progress.js';
-import { ensureNet, judgeNetmap } from '../systems/netmap.js';
+import { compareStart, ensureNet, judgeNetmap } from '../systems/netmap.js';
 import { netOptions } from './netview.js';
 
 const MARK = { ok: '✓', warn: '!', ng: '×' };
@@ -58,7 +59,7 @@ export function realScreen(game, ch, rec, { cleared = null } = {}) {
     const head = r.pass
       ? h('p', { class: 'real__msg is-ok' }, h('strong', {}, '合格。'), ` ${ch.no}章「${ch.name}」の駅に銘板を授与する。`)
       : h('p', { class: 'real__msg is-ng' }, h('strong', {}, 'まだ合格ではありません。'), ' 下の「×」を直してから、もう一度貼ってください。');
-    fill(result, head, renderItems(r), scene.after ? h('p', { class: 'real__after' }, rich(scene.after)) : null);
+    fill(result, head, renderItems(r), r.pass && scene.after ? h('p', { class: 'real__after' }, rich(scene.after)) : null);
     // 貼った URL から、公開 API の欄を補う（画面の中だけ。保存しない）
     if (r.repoRef && apiInput && !apiInput.value) apiInput.value = r.repoRef;
     award(r);
@@ -135,6 +136,19 @@ export function realScreen(game, ch, rec, { cleared = null } = {}) {
   }
 
   // ---------- 6章：自分の路線網で判定する（貼り付けのかわり） ----------
+  function openingReview() {
+    const net = ensureNet(game.state);
+    const cmp = compareStart(net, netOptions(game.state));
+    return h('section', { class: 'group' },
+      h('h2', {}, '出発点から開業まで'),
+      h('p', {}, cmp.rescanned.length
+        ? `要確認の診断　出発点 ${cmp.startCount} 件 → 今 ${cmp.nowCount} 件（再点検した計算機 ${cmp.rescanned.length} 台）`
+        : '同じ計算機で再点検した記録を読み込むと、ここで出発点と比べられます。'),
+      h('div', { class: 'field__row' },
+        h('button', { type: 'button', class: 'btn btn--ghost', onclick: () => game.go('netmap') }, '自分の路線網を開く'),
+        h('button', { type: 'button', class: 'btn btn--ghost', onclick: () => game.go('rulebook') }, '運用ルール帳を開く')));
+  }
+
   function netmapSection() {
     const net = ensureNet(game.state);
     const machines = Object.keys(net.latest);
@@ -185,12 +199,15 @@ export function realScreen(game, ch, rec, { cleared = null } = {}) {
       ),
     ) : h('p', { class: 'real__cleared' }, h('span', { class: 'badge badge--ok' }, 'クリア済み'), ` ${ch.no}章の模型の場面は終わっています。`),
 
+    review(ch.id),
     chiefBox(scene.lines),
+    ch.id === 'final' ? openingReview() : null,
 
     h('section', { class: 'group real__steps' },
       h('h2', { class: 'group__title' }, '自分の PC でやること'),
       h('ol', { class: 'steps' }, scene.steps.map((st) => h('li', { class: 'steps__item' },
         h('p', { class: 'steps__text' }, rich(st.text)),
+        st.ps ? [h('p', {}, 'PowerShell'), copyable(st.ps), h('p', {}, 'Git Bash / macOS')] : null,
         st.cmd ? copyable(st.cmd) : null))),
     ),
 

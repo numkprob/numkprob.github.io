@@ -1,0 +1,1210 @@
+{
+ "id": "ch7",
+ "no": "7",
+ "name": "研究所の依頼",
+ "lead": "研究のリポジトリ：データを路線の外に置く・大きなファイル・結果の駅に銘板（タグ）・実験の札の片付け・二つの計算機を一列にそろえる・計算中のジョブ。",
+ "terms": [
+  "data-outside",
+  "file-size-limit",
+  "git-tag",
+  "annotated-tag",
+  "push-tags",
+  "git-describe",
+  "experiment-branch",
+  "archive-tag",
+  "pull-rebase",
+  "job-safety"
+ ],
+ "clear": "研究所の路線が軽くなり、結果の駅に銘板が付いた。二台の計算機も一列でそろっている。あとは、君自身の研究のリポジトリで同じことをやるだけだ。",
+ "scenes": [
+  {
+   "id": "ch7-1",
+   "kind": "talk",
+   "title": "研究所からの依頼",
+   "lines": [
+    "研究所から依頼が来た。「解析のリポジトリが重くて届かない。どの結果がどのコードから出たのか分からない。二台の計算機で食い違う」。",
+    "研究の路線には、作品の路線にはない困りごとがある。データが大きい・計算に時間がかかる・同じ実験を何度もやり直す。順に片付けよう。"
+   ],
+   "body": [
+    "研究のリポジトリでよく起きることと、この章でやること：",
+    {
+     "table": {
+      "head": [
+       "困りごと",
+       "原因",
+       "この章でやること"
+      ],
+      "rows": [
+       [
+        "push が断られる・clone が遅い",
+        "データや学習済みの重み（大きなファイル）を駅に入れた",
+        "データは路線の外に置き、`.gitignore` に書く。入れてしまったら外す"
+       ],
+       [
+        "この結果、どのコードで出した？",
+        "結果と駅が結び付いていない",
+        "結果の駅に **タグ**（記念の銘板）を付ける。`git describe` で今の駅の名前を記録する"
+       ],
+       [
+        "実験の札が増えすぎた",
+        "やめた実験の札が残っている",
+        "残す価値のある実験は銘板にして、札は片付ける"
+       ],
+       [
+        "研究室の計算機と PC で食い違う",
+        "両方で別々に駅を建てた",
+        "`git pull --rebase` で一列にそろえる"
+       ],
+       [
+        "計算中にファイルが変わった",
+        "ジョブが読んでいるフォルダで作業した",
+        "ジョブの前にコミットし、計算中のフォルダでは乗り換えない"
+       ]
+      ]
+     }
+    },
+    {
+     "note": "模型の場面では、研究室の計算機は `~/lab`、PC は `~/practice` のフォルダで表す。本社のリポジトリの名前は **lab-analysis**（作り物）。"
+    }
+   ]
+  },
+  {
+   "id": "ch7-2",
+   "kind": "task",
+   "title": "データを路線に入れない",
+   "lines": [
+    "解析のフォルダに、データ（300 MB）と学習済みの重み（120 MB）と、結果の表が増えた。",
+    "データと重みは路線の外、結果の表とコードは路線の中。README には、データがどこにあるかを書いておけ。"
+   ],
+   "body": [
+    "GitHub は **1ファイル 100 MB** を超えると push を断り、50 MB を超えると警告する。リポジトリ全体も、数 GB を超えると clone が遅くなる。",
+    "データや重みは、研究室の共有フォルダやクラウドの置き場に置き、路線には **置き場所の説明** だけを入れる。フォルダごと外すなら、`.gitignore` に `data/` のように末尾に `/` を付けて書く。",
+    {
+     "table": {
+      "head": [
+       "路線に入れる",
+       "路線の外に置く"
+      ],
+      "rows": [
+       [
+        "コード・設定ファイル・README",
+        "生データ・前処理したデータ"
+       ],
+       [
+        "小さな結果の表（数 KB〜数 MB）・図を作るスクリプト",
+        "学習済みの重み（.pt・.ckpt など）・大きな出力"
+       ],
+       [
+        "データの置き場所と取り出し方の説明",
+        "鍵・パスワード（1章・事故対応）"
+       ]
+      ]
+     }
+    },
+    {
+     "note": "模型では、ファイルの1行目の `[模型の大きさ 300 MB]` を、そのファイルの大きさとみなす。`cat data/train.csv` で見られる。"
+    },
+    "`.gitignore` は `echo \"data/\" >> .gitignore` で1行ずつ足すか、`edit .gitignore` で書く。README も `edit README.md` で書き足す（「データの置き場所」と書く）。"
+   ],
+   "setup": [
+    "git init",
+    {
+     "write": "README.md",
+     "text": "# 解析\n\n学習と評価のコード。\n"
+    },
+    {
+     "write": "train.py",
+     "text": "# 学習\nlr = 0.01\nprint('train')\n"
+    },
+    "git add .",
+    "git commit -m \"解析のコードを置く\"",
+    {
+     "write": "data/train.csv",
+     "text": "[模型の大きさ 300 MB]\nid,smiles,y\n"
+    },
+    {
+     "write": "checkpoints/model.pt",
+     "text": "[模型の大きさ 120 MB]\n"
+    },
+    {
+     "write": "results/score.csv",
+     "text": "lr,score\n0.01,0.82\n"
+    },
+    "clear"
+   ],
+   "cmds": [
+    {
+     "cmd": "git status",
+     "note": "何が増えたか"
+    },
+    {
+     "cmd": "cat data/train.csv",
+     "note": "大きさを見る"
+    },
+    {
+     "cmd": "echo \"data/\" >> .gitignore",
+     "note": "データを外す"
+    },
+    {
+     "cmd": "echo \"checkpoints/\" >> .gitignore",
+     "note": "重みを外す"
+    },
+    {
+     "cmd": "edit README.md",
+     "note": "データの置き場所を書く"
+    },
+    {
+     "cmd": "git add .",
+     "note": ""
+    },
+    {
+     "cmd": "git commit -m \"データと重みを外し、結果を足す\"",
+     "note": ""
+    }
+   ],
+   "goals": [
+    {
+     "type": "ignored",
+     "path": "data/train.csv",
+     "label": "データ（data/）を無視する"
+    },
+    {
+     "type": "ignored",
+     "path": "checkpoints/model.pt",
+     "label": "学習済みの重み（checkpoints/）を無視する"
+    },
+    {
+     "type": "tracked",
+     "path": ".gitignore",
+     "label": ".gitignore を駅に入れる"
+    },
+    {
+     "type": "tracked",
+     "path": "results/score.csv",
+     "label": "結果の表（results/score.csv）は駅に入れる"
+    },
+    {
+     "type": "headHas",
+     "path": "README.md",
+     "text": "データの置き場所",
+     "label": "README に「データの置き場所」を書いて駅に入れる"
+    },
+    {
+     "type": "clean",
+     "label": "作業フォルダをきれいにする"
+    }
+   ],
+   "hints": [
+    "外すのは data/ と checkpoints/。結果の表とコードは入れる。README に置き場所を書く。",
+    "echo \"data/\" >> .gitignore → echo \"checkpoints/\" >> .gitignore → edit README.md → git add . → git commit",
+    "echo \"data/\" >> .gitignore → echo \"checkpoints/\" >> .gitignore → edit README.md（## データの置き場所 を書き足す）→ git add . → git commit -m \"データと重みを外し、結果を足す\""
+   ],
+   "solution": [
+    {
+     "write": ".gitignore",
+     "text": "data/\ncheckpoints/\n"
+    },
+    {
+     "write": "README.md",
+     "text": "# 解析\n\n学習と評価のコード。\n\n## データの置き場所\n\n研究室の共有フォルダの data/（Git には入れない）。\n"
+    },
+    "git add .",
+    "git commit -m \"データと重みを外し、結果を足す\""
+   ],
+   "done": "路線には、コードと結果の表と、データの置き場所の説明だけが乗った。`git status` に data/ と checkpoints/ は出てこない。"
+  },
+  {
+   "id": "ch7-3",
+   "kind": "task",
+   "title": "大きすぎて届かない",
+   "lines": [
+    "研究所の本社（lab-analysis）を作って届けた。そのあと、いちばん良い重み **best.pt**（150 MB）を、うっかり一番上のフォルダに置いて駅に入れてしまった。",
+    "まず `git push` してみろ。断られたら、その駅から best.pt を外して届け直せ。"
+   ],
+   "body": [
+    "100 MB を超えるファイルが入った駅は、本社が受け取らない（`GH001: Large files detected`）。手元の駅から外さない限り、何度 push しても断られる。",
+    "まだ本社に届いていない **最後の駅** なら、直し方は簡単：",
+    {
+     "list": [
+      "`git rm --cached best.pt`：ファイルは残したまま、ホーム（ステージ）から外す（6章）",
+      "`.gitignore` に `*.pt` を書いて、二度と入らないようにする",
+      "`git commit --amend --no-edit`：最後の駅を作り直す（2章）。best.pt の入った駅は、どの札からもたどれなくなる",
+      "もう一度 `git push`"
+     ]
+    },
+    {
+     "note": "大きなファイルが **何駅も前** に入っているときは、amend では直せない。履歴を書き換える道具（git filter-repo など）が要る。模型では扱わないので、そうなったら指令室の事故対応を読んでから、作者や先輩に相談する。"
+    },
+    "本物では、大きなファイルを Git で扱う **Git LFS** という仕組みもある。ただ、無料で置ける量に限りがあるので、研究のデータは路線の外に置くのがいちばん安全。"
+   ],
+   "setup": [
+    "git init",
+    {
+     "write": "README.md",
+     "text": "# 解析\n\n学習と評価のコード。\n"
+    },
+    {
+     "write": "train.py",
+     "text": "# 学習\nlr = 0.01\nprint('train')\n"
+    },
+    "git add .",
+    "git commit -m \"解析のコードを置く\"",
+    {
+     "write": "data/train.csv",
+     "text": "[模型の大きさ 300 MB]\nid,smiles,y\n"
+    },
+    {
+     "write": "checkpoints/model.pt",
+     "text": "[模型の大きさ 120 MB]\n"
+    },
+    {
+     "write": "results/score.csv",
+     "text": "lr,score\n0.01,0.82\n"
+    },
+    {
+     "write": ".gitignore",
+     "text": "data/\ncheckpoints/\n"
+    },
+    {
+     "write": "README.md",
+     "text": "# 解析\n\n学習と評価のコード。\n\n## データの置き場所\n\n研究室の共有フォルダの data/（Git には入れない）。\n"
+    },
+    "git add .",
+    "git commit -m \"データと重みを外し、結果を足す\"",
+    "gh repo create lab-analysis --private --source . --push",
+    {
+     "write": "best.pt",
+     "text": "[模型の大きさ 150 MB]\n"
+    },
+    {
+     "write": "results/score.csv",
+     "text": "lr,score\n0.01,0.82\n0.01,0.83\n"
+    },
+    "git add .",
+    "git commit -m \"学習を回す（いちばん良い重みも残す）\"",
+    "clear"
+   ],
+   "carry": [
+    "gh repo create lab-analysis --private --source . --push",
+    {
+     "write": "best.pt",
+     "text": "[模型の大きさ 150 MB]\n"
+    },
+    {
+     "write": "results/score.csv",
+     "text": "lr,score\n0.01,0.82\n0.01,0.83\n"
+    },
+    "git add .",
+    "git commit -m \"学習を回す（いちばん良い重みも残す）\"",
+    "clear"
+   ],
+   "cmds": [
+    {
+     "cmd": "git push",
+     "note": "まず届けてみる"
+    },
+    {
+     "cmd": "git rm --cached best.pt",
+     "note": "ホームから外す"
+    },
+    {
+     "cmd": "echo \"*.pt\" >> .gitignore",
+     "note": "二度と入れない"
+    },
+    {
+     "cmd": "git add .gitignore",
+     "note": ""
+    },
+    {
+     "cmd": "git commit --amend --no-edit",
+     "note": "最後の駅を作り直す"
+    },
+    {
+     "cmd": "git push",
+     "note": "届け直す"
+    }
+   ],
+   "goals": [
+    {
+     "type": "ran",
+     "re": "^git push",
+     "anyCode": true,
+     "label": "git push して、断られるのを見る"
+    },
+    {
+     "type": "neverTracked",
+     "path": "best.pt",
+     "label": "手元のどの札の駅にも best.pt が入っていない"
+    },
+    {
+     "type": "ignored",
+     "path": "best.pt",
+     "label": "best.pt を無視する（*.pt）"
+    },
+    {
+     "type": "hubSubject",
+     "branch": "main",
+     "re": "学習を回す",
+     "label": "「学習を回す」の駅を本社に届ける"
+    },
+    {
+     "type": "hubNeverFile",
+     "path": "best.pt",
+     "label": "本社にも best.pt を届けていない"
+    },
+    {
+     "type": "hubSame",
+     "branch": "main",
+     "label": "手元の main と本社の main がそろう"
+    }
+   ],
+   "hints": [
+    "断られた駅は最後の駅。ファイルを外して、最後の駅を作り直す。",
+    "git rm --cached best.pt → .gitignore に *.pt → git add .gitignore → git commit --amend --no-edit → git push",
+    "git push（断られる）→ git rm --cached best.pt → echo \"*.pt\" >> .gitignore → git add .gitignore → git commit --amend --no-edit → git push"
+   ],
+   "solution": [
+    "git push",
+    "git rm --cached best.pt",
+    "echo \"*.pt\" >> .gitignore",
+    "git add .gitignore",
+    "git commit --amend --no-edit",
+    "git push"
+   ],
+   "done": "届いた。best.pt は手元のフォルダに残っているが、路線にも本社にも入っていない。"
+  },
+  {
+   "id": "ch7-4",
+   "kind": "talk",
+   "title": "結果と駅を結ぶ",
+   "lines": [
+    "半年後に「この図の数字、どのコードで出した？」と聞かれて、答えられるか？",
+    "答えられるようにする方法は一つ。結果を出した駅に、名前を付けておくことだ。"
+   ],
+   "body": [
+    "結果を出したら、その駅に **タグ**（銘板）を付ける。タグは「この駅にこの名前」と固定する札で、ブランチと違って **列車が進んでも動かない**。",
+    {
+     "table": {
+      "head": [
+       "",
+       "ブランチ（札）",
+       "タグ（銘板）"
+      ],
+      "rows": [
+       [
+        "動くか",
+        "コミットするたびに先頭へ進む",
+        "動かない（付けた駅のまま）"
+       ],
+       [
+        "使い道",
+        "作業中の線路",
+        "結果・版（v1.0）・論文に使った駅の記録"
+       ],
+       [
+        "本社へ",
+        "`git push`",
+        "**別に** 届ける（`git push origin タグ名`。まとめてなら `--follow-tags`）"
+       ]
+      ]
+     }
+    },
+    "タグには2種類ある。研究の記録には、**注釈付き**（`-a -m`）を使う。付けた人・日時・説明が残る。",
+    {
+     "code": "git tag -a exp-lr0.001 -m \"lr 0.001 で 0.85\" HEAD~1   # 駅を指定して付ける\ngit tag                                           # 一覧\ngit describe                                      # 今の駅の名前（いちばん近い銘板から何駅目か）"
+    },
+    "`git describe` は `exp-lr0.001-1-g3f2a1bc` のように答える。「exp-lr0.001 から1駅進んだ、3f2a1bc の駅」という意味。`--always --dirty` を付けると、銘板がなくても駅の番号を出し、未コミットの変更があれば `-dirty` を付ける。",
+    {
+     "note": "計算を始めるとき、`git describe --always --dirty` の出力を結果のファイルやログに一緒に書いておくと、結果からいつでも駅に戻れる。`-dirty` が付いていたら、コミットしていないコードで計算したということ。"
+    }
+   ]
+  },
+  {
+   "id": "ch7-5",
+   "kind": "task",
+   "title": "結果の駅に銘板を付ける",
+   "lines": [
+    "学習率を下げたら 0.85 になった。その結果を記録した駅に、銘板 `exp-lr0.001` を付けて、本社にも届けろ。",
+    "最新の駅は「考察のメモ」だ。銘板を付けるのは、その一つ前の「結果：…」の駅。"
+   ],
+   "body": [
+    "`git log --oneline` で駅を探し、`git tag -a 名前 -m \"説明\" 駅` で付ける。駅は番号（ハッシュの先頭）でも `HEAD~1`（一つ前）でもよい。",
+    "`git describe` を打って、今の駅が銘板からどれだけ離れているかも見ておけ。",
+    "タグは `git push` だけでは届かない。`git push origin exp-lr0.001` で、名前を指定して届ける。"
+   ],
+   "setup": [
+    "git init",
+    {
+     "write": "README.md",
+     "text": "# 解析\n\n学習と評価のコード。\n"
+    },
+    {
+     "write": "train.py",
+     "text": "# 学習\nlr = 0.01\nprint('train')\n"
+    },
+    "git add .",
+    "git commit -m \"解析のコードを置く\"",
+    {
+     "write": "data/train.csv",
+     "text": "[模型の大きさ 300 MB]\nid,smiles,y\n"
+    },
+    {
+     "write": "checkpoints/model.pt",
+     "text": "[模型の大きさ 120 MB]\n"
+    },
+    {
+     "write": "results/score.csv",
+     "text": "lr,score\n0.01,0.82\n"
+    },
+    {
+     "write": ".gitignore",
+     "text": "data/\ncheckpoints/\n"
+    },
+    {
+     "write": "README.md",
+     "text": "# 解析\n\n学習と評価のコード。\n\n## データの置き場所\n\n研究室の共有フォルダの data/（Git には入れない）。\n"
+    },
+    "git add .",
+    "git commit -m \"データと重みを外し、結果を足す\"",
+    "gh repo create lab-analysis --private --source . --push",
+    {
+     "write": "best.pt",
+     "text": "[模型の大きさ 150 MB]\n"
+    },
+    {
+     "write": "results/score.csv",
+     "text": "lr,score\n0.01,0.82\n0.01,0.83\n"
+    },
+    "git add .",
+    "git commit -m \"学習を回す（いちばん良い重みも残す）\"",
+    "git rm --cached best.pt",
+    "echo \"*.pt\" >> .gitignore",
+    "git add .gitignore",
+    "git commit --amend --no-edit",
+    "git push",
+    {
+     "write": "train.py",
+     "text": "# 学習\nlr = 0.001\nprint('train')\n"
+    },
+    "git commit -am \"学習率を 0.001 にする\"",
+    {
+     "write": "results/score.csv",
+     "text": "lr,score\n0.01,0.82\n0.01,0.83\n0.001,0.85\n"
+    },
+    "git commit -am \"結果：lr 0.001 で 0.85 になった\"",
+    {
+     "write": "notes.md",
+     "text": "# 考察\n\n学習率を下げると良くなる。\n"
+    },
+    "git add notes.md",
+    "git commit -m \"考察のメモ\"",
+    "clear"
+   ],
+   "carry": [
+    {
+     "write": "train.py",
+     "text": "# 学習\nlr = 0.001\nprint('train')\n"
+    },
+    "git commit -am \"学習率を 0.001 にする\"",
+    {
+     "write": "results/score.csv",
+     "text": "lr,score\n0.01,0.82\n0.01,0.83\n0.001,0.85\n"
+    },
+    "git commit -am \"結果：lr 0.001 で 0.85 になった\"",
+    {
+     "write": "notes.md",
+     "text": "# 考察\n\n学習率を下げると良くなる。\n"
+    },
+    "git add notes.md",
+    "git commit -m \"考察のメモ\"",
+    "clear"
+   ],
+   "cmds": [
+    {
+     "cmd": "git push",
+     "note": "まず駅を届ける"
+    },
+    {
+     "cmd": "git log --oneline",
+     "note": "結果の駅を探す"
+    },
+    {
+     "cmd": "git tag -a exp-lr0.001 -m \"lr 0.001 で 0.85\" HEAD~1",
+     "note": "銘板を付ける"
+    },
+    {
+     "cmd": "git describe",
+     "note": "今の駅の名前"
+    },
+    {
+     "cmd": "git push origin exp-lr0.001",
+     "note": "銘板を届ける"
+    }
+   ],
+   "goals": [
+    {
+     "type": "tag",
+     "re": "^exp-",
+     "annotated": true,
+     "subject": "^結果",
+     "label": "「結果：…」の駅に、exp- で始まる注釈付きの銘板を付ける"
+    },
+    {
+     "type": "ran",
+     "re": "^git describe",
+     "label": "git describe で今の駅の名前を見る"
+    },
+    {
+     "type": "hubSame",
+     "branch": "main",
+     "label": "本社の main に駅を届ける"
+    },
+    {
+     "type": "hubTag",
+     "re": "^exp-",
+     "label": "本社に銘板を届ける"
+    }
+   ],
+   "hints": [
+    "銘板は一つ前の駅に付ける。-a と -m で注釈付き。",
+    "git push → git tag -a exp-lr0.001 -m \"説明\" HEAD~1 → git describe → git push origin exp-lr0.001",
+    "git push → git tag -a exp-lr0.001 -m \"lr 0.001 で 0.85\" HEAD~1 → git describe → git push origin exp-lr0.001"
+   ],
+   "solution": [
+    "git push",
+    "git log --oneline",
+    "git tag -a exp-lr0.001 -m \"lr 0.001 で 0.85\" HEAD~1",
+    "git describe",
+    "git push origin exp-lr0.001"
+   ],
+   "done": "路線図の「結果」の駅に ◆ の銘板が付いた。`git describe` は exp-lr0.001-1-g… と答えたはずだ。"
+  },
+  {
+   "id": "ch7-6",
+   "kind": "quiz",
+   "title": "確認：銘板は動かさない",
+   "lines": [
+    "exp-lr0.001 を本社に届けたあとで、付ける駅を一つ間違えていたと気づいた。"
+   ],
+   "question": "どうするのがよい？",
+   "choices": [
+    {
+     "text": "正しい駅に、新しい名前の銘板（例：exp-lr0.001-fix）を付けて届ける。間違えた方は、誰も使っていないと確かめてから消す",
+     "correct": true,
+     "why": "そのとおり。届けた銘板は、誰かが取り込んで論文やメモに書いているかもしれない。同じ名前のまま付け替えると、人によって指す駅が違ってしまう。"
+    },
+    {
+     "text": "`git tag -f` で付け替えて、`git push -f` で本社も上書きする",
+     "why": "本社は上書きされても、すでに取り込んだ人の手元の銘板は古い駅のまま。しかも Git は、取り込み済みの銘板を黙って更新しない。食い違いに誰も気づけなくなる。"
+    },
+    {
+     "text": "銘板はそのままにして、README に「本当は一つ後の駅」と書く",
+     "why": "間違いを残すことになる。銘板は「この名前ならこの駅」と信じて使うものなので、正しい駅に正しい銘板を付け直す方がよい。"
+    }
+   ]
+  },
+  {
+   "id": "ch7-7",
+   "kind": "task",
+   "title": "実験の札を片付ける",
+   "lines": [
+    "実験の札が2本ある。`exp/lr0.1` は発散して失敗、`exp/dropout` はうまくいった。",
+    "うまくいった方は main に合流させて札を外す。失敗した方も、あとで見返せるように銘板 `archive/exp-lr0.1` を付けてから札を外せ。銘板は本社にも届けておけ。"
+   ],
+   "body": [
+    "実験ごとに札を作るのはよい習慣（3章）。でも、終わった実験の札を残し続けると、`git branch` が読めなくなる。",
+    {
+     "table": {
+      "head": [
+       "実験の結果",
+       "片付け方"
+      ],
+      "rows": [
+       [
+        "うまくいった",
+        "main に合流させ、`git branch -d` で札を外す"
+       ],
+       [
+        "失敗したが、記録は残したい",
+        "先頭の駅に `archive/…` の銘板を付けてから、`git branch -D` で札を外す（-D は合流していない札を外す）"
+       ],
+       [
+        "何も残さなくてよい",
+        "`git branch -D` で札を外す"
+       ]
+      ]
+     }
+    },
+    "銘板は動かないので、札を外しても、その駅は銘板からたどれる。`git log archive/exp-lr0.1` で、いつでも見返せる。",
+    {
+     "note": "銘板の名前に `/` を入れると、`archive/…`・`exp/…` のように種類ごとに並ぶ。"
+    }
+   ],
+   "setup": [
+    "git init",
+    {
+     "write": "README.md",
+     "text": "# 解析\n\n学習と評価のコード。\n"
+    },
+    {
+     "write": "train.py",
+     "text": "# 学習\nlr = 0.01\nprint('train')\n"
+    },
+    "git add .",
+    "git commit -m \"解析のコードを置く\"",
+    {
+     "write": "data/train.csv",
+     "text": "[模型の大きさ 300 MB]\nid,smiles,y\n"
+    },
+    {
+     "write": "checkpoints/model.pt",
+     "text": "[模型の大きさ 120 MB]\n"
+    },
+    {
+     "write": "results/score.csv",
+     "text": "lr,score\n0.01,0.82\n"
+    },
+    {
+     "write": ".gitignore",
+     "text": "data/\ncheckpoints/\n"
+    },
+    {
+     "write": "README.md",
+     "text": "# 解析\n\n学習と評価のコード。\n\n## データの置き場所\n\n研究室の共有フォルダの data/（Git には入れない）。\n"
+    },
+    "git add .",
+    "git commit -m \"データと重みを外し、結果を足す\"",
+    "gh repo create lab-analysis --private --source . --push",
+    {
+     "write": "best.pt",
+     "text": "[模型の大きさ 150 MB]\n"
+    },
+    {
+     "write": "results/score.csv",
+     "text": "lr,score\n0.01,0.82\n0.01,0.83\n"
+    },
+    "git add .",
+    "git commit -m \"学習を回す（いちばん良い重みも残す）\"",
+    "git rm --cached best.pt",
+    "echo \"*.pt\" >> .gitignore",
+    "git add .gitignore",
+    "git commit --amend --no-edit",
+    "git push",
+    {
+     "write": "train.py",
+     "text": "# 学習\nlr = 0.001\nprint('train')\n"
+    },
+    "git commit -am \"学習率を 0.001 にする\"",
+    {
+     "write": "results/score.csv",
+     "text": "lr,score\n0.01,0.82\n0.01,0.83\n0.001,0.85\n"
+    },
+    "git commit -am \"結果：lr 0.001 で 0.85 になった\"",
+    {
+     "write": "notes.md",
+     "text": "# 考察\n\n学習率を下げると良くなる。\n"
+    },
+    "git add notes.md",
+    "git commit -m \"考察のメモ\"",
+    "git push",
+    "git log --oneline",
+    "git tag -a exp-lr0.001 -m \"lr 0.001 で 0.85\" HEAD~1",
+    "git describe",
+    "git push origin exp-lr0.001",
+    "git switch -c exp/lr0.1",
+    {
+     "write": "train.py",
+     "text": "# 学習\nlr = 0.1\nprint('train')\n"
+    },
+    "git commit -am \"実験：lr 0.1（発散した）\"",
+    "git switch main",
+    "git switch -c exp/dropout",
+    {
+     "write": "train.py",
+     "text": "# 学習\nlr = 0.001\ndropout = 0.2\nprint('train')\n"
+    },
+    "git commit -am \"実験：dropout 0.2 を足す（良くなった）\"",
+    "git switch main",
+    "clear"
+   ],
+   "carry": [
+    "git switch -c exp/lr0.1",
+    {
+     "write": "train.py",
+     "text": "# 学習\nlr = 0.1\nprint('train')\n"
+    },
+    "git commit -am \"実験：lr 0.1（発散した）\"",
+    "git switch main",
+    "git switch -c exp/dropout",
+    {
+     "write": "train.py",
+     "text": "# 学習\nlr = 0.001\ndropout = 0.2\nprint('train')\n"
+    },
+    "git commit -am \"実験：dropout 0.2 を足す（良くなった）\"",
+    "git switch main",
+    "clear"
+   ],
+   "cmds": [
+    {
+     "cmd": "git branch",
+     "note": "札を見る"
+    },
+    {
+     "cmd": "git merge exp/dropout",
+     "note": "うまくいった実験を合流"
+    },
+    {
+     "cmd": "git tag archive/exp-lr0.1 exp/lr0.1",
+     "note": "失敗した実験に銘板"
+    },
+    {
+     "cmd": "git branch -d exp/dropout",
+     "note": ""
+    },
+    {
+     "cmd": "git branch -D exp/lr0.1",
+     "note": "合流していない札は -D"
+    },
+    {
+     "cmd": "git push",
+     "note": ""
+    },
+    {
+     "cmd": "git push origin archive/exp-lr0.1",
+     "note": "銘板を届ける"
+    }
+   ],
+   "goals": [
+    {
+     "type": "hasSubject",
+     "branch": "main",
+     "re": "dropout",
+     "label": "dropout の実験を main に合流させる"
+    },
+    {
+     "type": "tag",
+     "name": "archive/exp-lr0.1",
+     "subject": "lr 0\\.1",
+     "label": "失敗した実験の先頭の駅に archive/exp-lr0.1 を付ける"
+    },
+    {
+     "type": "onlyBranches",
+     "names": [
+      "main"
+     ],
+     "label": "札は main だけにする"
+    },
+    {
+     "type": "hubSame",
+     "branch": "main",
+     "label": "本社の main に届ける"
+    },
+    {
+     "type": "hubTag",
+     "name": "archive/exp-lr0.1",
+     "label": "本社に archive/exp-lr0.1 を届ける"
+    }
+   ],
+   "hints": [
+    "合流 → 銘板 → 札を外す → 届ける、の順。",
+    "git merge exp/dropout → git tag archive/exp-lr0.1 exp/lr0.1 → git branch -d / -D → git push → git push origin archive/exp-lr0.1",
+    "git merge exp/dropout → git tag archive/exp-lr0.1 exp/lr0.1 → git branch -d exp/dropout → git branch -D exp/lr0.1 → git push → git push origin archive/exp-lr0.1"
+   ],
+   "solution": [
+    "git branch",
+    "git merge exp/dropout",
+    "git tag archive/exp-lr0.1 exp/lr0.1",
+    "git branch -d exp/dropout",
+    "git branch -D exp/lr0.1",
+    "git push",
+    "git push origin archive/exp-lr0.1"
+   ],
+   "done": "札は main だけになった。失敗した実験の駅は、路線図に ◆ archive/exp-lr0.1 として残っている。"
+  },
+  {
+   "id": "ch7-8",
+   "kind": "task",
+   "title": "二つの計算機で別々に進めた",
+   "lines": [
+    "研究室の計算機（~/lab）で結果を足して届けた。そのことを忘れて、PC（~/practice）でも考察を書き足して駅を建ててしまった。",
+    "PC から `git push` すると断られるはずだ。合流駅を作らずに、一列の路線にそろえて届けろ。研究室の計算機もそろえ、次からは pull がいつも一列になるように設定しておけ。"
+   ],
+   "body": [
+    "二つの計算機で別々に駅を建てると、路線が二股に分かれる。`git pull --no-rebase` は **合流駅** を作ってつなぐ（4章）。引数なしの pull は設定や Git の版によってはここで止まる。",
+    "`git pull --rebase` は、自分の駅を **本社の先頭の後ろに付け替えて** 一列にする。付け替えた駅は、番号（ハッシュ）が新しくなる。",
+    {
+     "table": {
+      "head": [
+       "",
+       "git pull（合流）",
+       "git pull --rebase（付け替え）"
+      ],
+      "rows": [
+       [
+        "路線",
+        "二股のあと合流駅",
+        "一列"
+       ],
+       [
+        "自分の駅",
+        "そのまま",
+        "作り直される（番号が変わる）"
+       ],
+       [
+        "使ってよいとき",
+        "いつでも",
+        "**まだ本社に届けていない駅** だけのとき"
+       ]
+      ]
+     }
+    },
+    "この模型では `git config --global pull.rebase true` で付け替えを既定にする。実物では全リポジトリに影響するので、個別に決めるなら --global を外す。共有済みの変更を付け替える前には必ず相談しよう。",
+    {
+     "note": "付け替えの途中で衝突したら、合流のときと同じように直して `git add` し、`git rebase --continue`。やめるなら `git rebase --abort`（8章でくわしく）。"
+    }
+   ],
+   "setup": [
+    "git init",
+    {
+     "write": "README.md",
+     "text": "# 解析\n\n学習と評価のコード。\n"
+    },
+    {
+     "write": "train.py",
+     "text": "# 学習\nlr = 0.01\nprint('train')\n"
+    },
+    "git add .",
+    "git commit -m \"解析のコードを置く\"",
+    {
+     "write": "data/train.csv",
+     "text": "[模型の大きさ 300 MB]\nid,smiles,y\n"
+    },
+    {
+     "write": "checkpoints/model.pt",
+     "text": "[模型の大きさ 120 MB]\n"
+    },
+    {
+     "write": "results/score.csv",
+     "text": "lr,score\n0.01,0.82\n"
+    },
+    {
+     "write": ".gitignore",
+     "text": "data/\ncheckpoints/\n"
+    },
+    {
+     "write": "README.md",
+     "text": "# 解析\n\n学習と評価のコード。\n\n## データの置き場所\n\n研究室の共有フォルダの data/（Git には入れない）。\n"
+    },
+    "git add .",
+    "git commit -m \"データと重みを外し、結果を足す\"",
+    "gh repo create lab-analysis --private --source . --push",
+    {
+     "write": "best.pt",
+     "text": "[模型の大きさ 150 MB]\n"
+    },
+    {
+     "write": "results/score.csv",
+     "text": "lr,score\n0.01,0.82\n0.01,0.83\n"
+    },
+    "git add .",
+    "git commit -m \"学習を回す（いちばん良い重みも残す）\"",
+    "git rm --cached best.pt",
+    "echo \"*.pt\" >> .gitignore",
+    "git add .gitignore",
+    "git commit --amend --no-edit",
+    "git push",
+    {
+     "write": "train.py",
+     "text": "# 学習\nlr = 0.001\nprint('train')\n"
+    },
+    "git commit -am \"学習率を 0.001 にする\"",
+    {
+     "write": "results/score.csv",
+     "text": "lr,score\n0.01,0.82\n0.01,0.83\n0.001,0.85\n"
+    },
+    "git commit -am \"結果：lr 0.001 で 0.85 になった\"",
+    {
+     "write": "notes.md",
+     "text": "# 考察\n\n学習率を下げると良くなる。\n"
+    },
+    "git add notes.md",
+    "git commit -m \"考察のメモ\"",
+    "git push",
+    "git log --oneline",
+    "git tag -a exp-lr0.001 -m \"lr 0.001 で 0.85\" HEAD~1",
+    "git describe",
+    "git push origin exp-lr0.001",
+    "git switch -c exp/lr0.1",
+    {
+     "write": "train.py",
+     "text": "# 学習\nlr = 0.1\nprint('train')\n"
+    },
+    "git commit -am \"実験：lr 0.1（発散した）\"",
+    "git switch main",
+    "git switch -c exp/dropout",
+    {
+     "write": "train.py",
+     "text": "# 学習\nlr = 0.001\ndropout = 0.2\nprint('train')\n"
+    },
+    "git commit -am \"実験：dropout 0.2 を足す（良くなった）\"",
+    "git switch main",
+    "git branch",
+    "git merge exp/dropout",
+    "git tag archive/exp-lr0.1 exp/lr0.1",
+    "git branch -d exp/dropout",
+    "git branch -D exp/lr0.1",
+    "git push",
+    "git push origin archive/exp-lr0.1",
+    {
+     "cd": "~"
+    },
+    "git clone https://github.com/trainee/lab-analysis.git lab",
+    {
+     "cd": "~/lab"
+    },
+    {
+     "write": "results/score.csv",
+     "text": "lr,score\n0.01,0.82\n0.01,0.83\n0.001,0.85\n0.001,0.86\n"
+    },
+    "git commit -am \"結果を足す（研究室の計算機で）\"",
+    "git push",
+    {
+     "cd": "~/practice"
+    },
+    {
+     "write": "notes.md",
+     "text": "# 考察\n\n学習率を下げると良くなる。\ndropout も効く。\n"
+    },
+    "git commit -am \"考察を書き足す\"",
+    "clear"
+   ],
+   "carry": [
+    {
+     "cd": "~"
+    },
+    "git clone https://github.com/trainee/lab-analysis.git lab",
+    {
+     "cd": "~/lab"
+    },
+    {
+     "write": "results/score.csv",
+     "text": "lr,score\n0.01,0.82\n0.01,0.83\n0.001,0.85\n0.001,0.86\n"
+    },
+    "git commit -am \"結果を足す（研究室の計算機で）\"",
+    "git push",
+    {
+     "cd": "~/practice"
+    },
+    {
+     "write": "notes.md",
+     "text": "# 考察\n\n学習率を下げると良くなる。\ndropout も効く。\n"
+    },
+    "git commit -am \"考察を書き足す\"",
+    "clear"
+   ],
+   "cmds": [
+    {
+     "cmd": "git push",
+     "note": "まず届けてみる"
+    },
+    {
+     "cmd": "git pull --rebase",
+     "note": "付け替えて一列に"
+    },
+    {
+     "cmd": "git log --oneline --graph",
+     "note": "一列になったか"
+    },
+    {
+     "cmd": "git push",
+     "note": ""
+    },
+    {
+     "cmd": "cd ~/lab",
+     "note": "研究室の計算機へ"
+    },
+    {
+     "cmd": "git pull",
+     "note": "そろえる"
+    },
+    {
+     "cmd": "git config --global pull.rebase true",
+     "note": "次からいつも付け替え"
+    }
+   ],
+   "goals": [
+    {
+     "type": "hubSubject",
+     "branch": "main",
+     "re": "考察を書き足す",
+     "label": "PC の「考察を書き足す」を本社に届ける"
+    },
+    {
+     "type": "linear",
+     "branch": "main",
+     "label": "合流駅を作らず、一列にする"
+    },
+    {
+     "type": "hubSame",
+     "branch": "main",
+     "label": "PC の main を本社と同じにする"
+    },
+    {
+     "type": "hubSame",
+     "at": "~/lab",
+     "branch": "main",
+     "label": "研究室の計算機の main も本社と同じにする"
+    },
+    {
+     "type": "config",
+     "key": "pull.rebase",
+     "value": "true",
+     "label": "pull をいつも付け替えにする（pull.rebase）"
+    }
+   ],
+   "hints": [
+    "断られたら、取り込んでから届ける。取り込むときに --rebase を付ける。",
+    "git pull --rebase → git push → cd ~/lab → git pull → git config --global pull.rebase true",
+    "git push（断られる）→ git pull --rebase → git push → cd ~/lab → git pull → git config --global pull.rebase true"
+   ],
+   "solution": [
+    "git push",
+    "git pull --rebase",
+    "git push",
+    "cd ~/lab",
+    "git pull",
+    "git config --global pull.rebase true"
+   ],
+   "done": "三か所が一列の路線でそろった。PC の「考察を書き足す」は、研究室の計算機の駅の後ろに付け替えられた。"
+  },
+  {
+   "id": "ch7-9",
+   "kind": "talk",
+   "title": "計算中のジョブがあるとき",
+   "lines": [
+    "研究の計算は、何時間も何日もかかる。その間に、計算が読んでいるフォルダで乗り換えたらどうなる？",
+    "途中から違うコードを読んでしまうかもしれない。ジョブがあるときの決まりを覚えておけ。"
+   ],
+   "body": [
+    {
+     "list": [
+      "**ジョブを出す前にコミットする**。`git describe --always --dirty` の出力をジョブのログに書く。`-dirty` なら出す前にコミットし直す。",
+      "**計算中のフォルダでは、乗り換え・pull・rebase をしない**。ファイルが書き換わり、計算が途中から違うコードを読むことがある。",
+      "計算中に別の作業をしたいなら、**別の作業フォルダ** を作る。同じ路線のまま、作業フォルダだけを増やす `git worktree`（8章）か、もう一つ clone する。",
+      "結果が出たら、ジョブのログにある駅の番号で、結果の駅に銘板を付ける。"
+     ]
+    },
+    {
+     "table": {
+      "head": [
+       "ジョブの前に",
+       "見るもの"
+      ],
+      "rows": [
+       [
+        "未コミットの変更がない",
+        "`git status`（clean）"
+       ],
+       [
+        "駅の名前を記録した",
+        "`git describe --always --dirty`"
+       ],
+       [
+        "本社にも届けた（計算機が壊れても残る）",
+        "`git status -sb` が `[ahead …]` でない"
+       ]
+      ]
+     }
+    },
+    {
+     "note": "研究室の計算機で実際にジョブを出すときは、研究室の決まり（計算は計算ノードで、など）に従う。この章で扱うのは、Git 側の準備だけ。"
+    }
+   ]
+  },
+  {
+   "id": "ch7-10",
+   "kind": "quiz",
+   "title": "確認：研究の路線に何を入れるか",
+   "lines": [
+    "新しい研究のリポジトリを作る。"
+   ],
+   "question": "路線（Git）に入れるものの組み合わせとして、いちばんよいものは？",
+   "choices": [
+    {
+     "text": "コード・設定・小さな結果の表・README（データの置き場所と取り出し方）",
+     "correct": true,
+     "why": "そのとおり。コードと設定があれば計算をやり直せ、結果の表があれば駅と数字が結び付く。データは置き場所を書いておけば足りる。"
+    },
+    {
+     "text": "コードと、データと、学習済みの重みを全部。あとで困らないように",
+     "why": "大きなファイルは本社に断られ（100 MB）、そうでなくても clone や pull が重くなる。データと重みは路線の外に置き、場所を README に書く。"
+    },
+    {
+     "text": "コードだけ。結果は毎回変わるので入れない",
+     "why": "小さな結果の表は入れた方がよい。どの駅でどの数字が出たかを、銘板と一緒に記録できる。"
+    }
+   ]
+  },
+  {
+   "id": "ch7-real",
+   "kind": "real",
+   "title": "実地：自分の研究のリポジトリを整える",
+   "lines": [
+    "本番だ。君の研究のリポジトリを一つ選び、この章の型にそろえろ。",
+    "どのリポジトリにするかは君が決める。打つのも君だ。ゲームは何も変えない。"
+   ],
+   "steps": [
+    {
+     "text": "研究のリポジトリのフォルダに入る（フォルダの名前は自分のものに置き換える）。",
+     "cmd": "cd 研究のリポジトリのフォルダ"
+    },
+    {
+     "text": "まず様子を見る。データや重みのファイルが `??`（未追跡）や `M`（変更）に出ていないか。",
+     "cmd": "git status -sb"
+    },
+    {
+     "text": "データ・重みのフォルダを `.gitignore` に書く（例：`data/`・`checkpoints/`・`*.pt`）。README に「データの置き場所」を書き足す。エディタで直してよい。"
+    },
+    {
+     "text": "もし大きなファイルがすでに駅に入っていたら、ここで止まって、指令室の事故対応「大きなファイルで push できない」を先に読む。"
+    },
+    {
+     "text": "実行中の計算と共有の決まりを確認し、自分の変更だけを選ぶ。関係のない変更がホームにあるときは先に作業者と相談する。",
+     "cmd": "git add .gitignore README.md"
+    },
+    {
+     "text": "内容と公開範囲を確認する。実データ、鍵、非公開のパスがあれば中止。差分が空ならコミットは省く。",
+     "cmd": "git diff --cached"
+    },
+    {
+     "text": "続けて打つ（メッセージは自分の言葉で）。",
+     "cmd": "git commit -m \"データの置き場所を README に書く\""
+    },
+    {
+     "text": "結果を出した駅を探す。",
+     "cmd": "git log --oneline -10"
+    },
+    {
+     "text": "その駅に注釈付きの銘板を付ける。名前・説明・駅の番号は自分のものに置き換える。",
+     "cmd": "git tag -a exp-名前 -m \"説明\" 駅の番号"
+    },
+    {
+     "text": "送信先と共有許可を確認する。他の未送信の注釈付きタグも届くことがある。許可のない場合はここで止める。",
+     "cmd": "git push --follow-tags"
+    },
+    {
+     "text": "今の様子を出す。出力を全部コピーする。",
+     "cmd": "git status -sb"
+    },
+    {
+     "text": "続けて打ち、この出力も同じ欄に貼る。銘板を付けた駅が最近の3つより前なら、`-3` を `-10` にする。",
+     "cmd": "git log --oneline --decorate -3"
+    }
+   ],
+   "command": "git status -sb と git log --oneline --decorate -3",
+   "check": "researchRepo",
+   "privacy": "貼った文字は、この画面で読むだけで保存しません（ファイル名やブランチ名が入るため）。残すのは「本社とそろっているか・未コミットがないか・銘板があるか」の結果だけです。",
+   "after": "実験が終わるたびに、結果の駅に銘板を付けて `--follow-tags` で届ける。運用ルール帳の「データの置き場所」「実験の記録」も書いておこう。"
+  }
+ ]
+}

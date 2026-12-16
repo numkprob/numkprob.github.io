@@ -52,7 +52,7 @@ export function titleScreen(game) {
 
     h('footer', { class: 'title__foot' },
       h('a', { class: 'link-back', href: '../../' }, '← ポートフォリオへ'),
-      h('span', { class: 'title__ver' }, '段階4（0〜6章）'),
+      h('span', { class: 'title__ver' }, '全11章（0章〜終章）'),
     ),
   );
 }

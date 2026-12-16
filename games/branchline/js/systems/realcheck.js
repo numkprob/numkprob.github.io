@@ -335,8 +335,59 @@ export function checkPullRequest(text) {
   return { pass: !!hit, recognized: commits.length, items, facts: { mergedPr: !!hit, squash: !merged && !!squashed } };
 }
 
+// 実地の出力には研究のファイル名や URL がある。保存用には真偽だけを作る。
+function report(checks) {
+  const facts = {};
+  const items = checks.map(([key, ok, yes, no]) => {
+    facts[key] = !!ok;
+    return { level: ok ? 'ok' : 'ng', text: ok ? yes : no };
+  });
+  return { pass: items.every(i => i.level === 'ok'), recognized: items.filter(i => i.level === 'ok').length, items, facts };
+}
+
+function researchRepo(text) {
+  const lines = cleanLines(text).filter(l => !isPromptLine(l));
+  const heads = lines.filter(l => l.startsWith('## '));
+  const log = /^[a-f\d]{4,64}\s+/i;
+  return report([
+    ['synced', heads.length === 1 && /^## \S+\.\.\.\S+$/.test(heads[0]), '上流の写しと同じ位置です。', 'git status -sb で上流と進み・遅れを確認しましょう。'],
+    ['clean', heads.length === 1 && lines[0] === heads[0] && lines.slice(1).every(l => log.test(l)), '未コミットの変更は見当たりません。', '変更と未追跡ファイルを確認し、出力だけを貼りましょう。'],
+    ['tagged', lines.some(l => /^[a-f\d]{4,64}\s+\((?:[^)]*, )?tag: [^, )]+(?:,|\))/i.test(l)), '結果の目印になるタグがあります。', 'タグが見える範囲まで log を延ばしましょう。'],
+  ]);
+}
+
+function readJson(text) {
+  try { return JSON.parse(text); } catch { return null; }
+}
+
+function actionsRun(text) {
+  const runs = readJson(text);
+  const run = Array.isArray(runs) && runs.length === 1 ? runs[0] : null;
+  return report([
+    ['main', run?.headBranch === 'main' && run.event === 'push', 'main への push の記録です。', '指定の gh run list の JSON を貼ってください。'],
+    ['passed', run?.conclusion === 'success', '自動テストに成功しました。', '実行中なら完了を待ち、失敗なら Actions でログを確認しましょう。'],
+  ]);
+}
+
+function objects(text) {
+  const lines = cleanLines(text).filter(l => !isPromptLine(l));
+  return report([
+    ['types', lines.slice(0, 3).join(' ') === 'commit tree blob', '駅から一覧をたどって中身に着きました。', 'cat-file -t の結果を3つ順に貼りましょう。'],
+    ['sameBlob', lines[3] === 'ce013625030ba8dba906f756967f9e9ca394464a', '模型の hello と同じ番号です。', 'Git Bash で hello の末尾を改行1個にして確認しましょう。'],
+  ]);
+}
+
+function pages(text) {
+  const site = readJson(text);
+  return report([
+    ['built', site?.status === 'built', 'Pages のビルドが完了しています。', 'Pages の状態を確認し、完了したら出力を貼り直してください。'],
+    ['url', typeof site?.html_url === 'string' && /^https:\/\/[^\s/]+(?:\/\S*)?$/.test(site.html_url), '公開先があります。表示は自分のブラウザでも確認しましょう。', 'HTTPS の公開先が含まれていません。'],
+  ]);
+}
+
 /** 判定の名前 → 関数（章のデータの real.check で指定する） */
 export const REAL_CHECKS = {
+  researchRepo, actionsRun, objects, pages,
   config: checkConfig,
   fiveCommits: checkFiveCommits,
   rescue: checkRescue,

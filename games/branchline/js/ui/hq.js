@@ -1,12 +1,15 @@
 // ============================================================
 // 指令室（拠点。設計書 4.1・4.9）
 // 章の路線図（クリアした駅に明かり、実地ミッションに合格した駅に銘板）と、メニュー
-// 段階4では、章（0〜6章）・練習場・事故対応・用語カード・自分の路線網・運用ルール帳・設定が開く。
+// 段階6では、章（0章〜終章）・練習場・事故対応・用語カード・自分の路線網・運用ルール帳・設定が開く。
 // ============================================================
 
 import { h, s, formatDateTime } from './dom.js';
+import { awards } from '../systems/awards.js';
+import { sfx } from '../core/sfx.js';
 import { shapeIcon } from './icons.js';
-import { chiefBox } from './chief.js';
+import { enterScene } from './chapter.js';
+import { chiefBox, conductor } from './chief.js';
 import { CHAPTERS, MENU } from '../core/catalog.js';
 import { DATA } from '../core/data.js';
 import { chapterStatus, summary, PLAYABLE } from '../systems/progress.js';
@@ -16,6 +19,19 @@ import { netOptions } from './netview.js';
 
 export function hqScreen(game) {
   const p = game.state.player;
+  const first = !Object.values(game.state.chapters).some(c => c.cleared || c.play);
+  if (first) {
+    return h('section', { class: 'screen induction' },
+      h('p', { class: 'hq__kicker' }, 'Branch Line ／ 指令室'),
+      h('h1', { class: 'screen__title', tabindex: '-1' }, '最初の乗務へ'),
+      conductor(),
+      chiefBox(['ようこそ、分岐線鉄道へ。まずは私と一緒に、Git と GitHub の違いを見てみよう。',
+        '練習はゲームの中の模型で行う。自分の PC を使うのは、章末の「実地」からだ。']),
+      h('button', { class: 'btn btn--primary', onclick: () => enterScene(game, 'ch0', 0) }, '0章「入社」を始める →'),
+      h('details', {}, h('summary', {}, 'ほかの機能を見る'),
+        MENU.map(item => menuCard(game, item))),
+      h('button', { class: 'btn btn--ghost', onclick: () => game.go('title') }, '← タイトルへ'));
+  }
 
   return h('section', { class: 'screen hq' },
     h('header', { class: 'hq__bar' },
@@ -32,7 +48,9 @@ export function hqScreen(game) {
 
     chiefBox(greeting(game.state)),
 
+    nextStop(game),
     chapterBoard(game.state),
+    awardBoard(game),
 
     h('nav', { class: 'menu', 'aria-label': '指令室のメニュー' },
       h('ul', { class: 'menu__list' }, MENU.map((item) => h('li', {}, menuCard(game, item, menuNote(game.state, item.id))))),
@@ -58,7 +76,7 @@ function greeting(state) {
   if (sum.plaques < sum.chapters) parts.push('実地ミッションがまだの章がある。自分の PC でもやってこそ本物だ。');
   if (due) parts.push(`用語カードの復習が ${due} 枚たまっている。`);
   if (sum.chapters >= 6 && !Object.keys(state.netmap?.latest ?? {}).length) parts.push('「自分の路線網」で、君の PC と研究室の計算機を読み込んでみろ。');
-  if (sum.chapters >= PLAYABLE.length) parts.push(`${PLAYABLE.length}章から先は工事中だ。事故対応で腕を磨いておけ。`);
+  if (sum.chapters >= PLAYABLE.length) parts.push(`全線開業だ。出発点と今の路線網を見比べてみよう。`);
   return parts.join('');
 }
 
@@ -100,7 +118,7 @@ function chapterBoard(state) {
       h('h2', { id: 'board-title', class: 'board__title' }, '章の路線図'),
       h('p', { class: 'board__status' },
         h('span', { class: 'badge badge--ok' }, `開業 ${sum.chapters} / ${n}`),
-        ` 銘板 ${sum.plaques}・事故対応 ${sum.solved} / ${sum.incidents}。${PLAYABLE.length}章から先は工事中`),
+        ` 銘板 ${sum.plaques}・事故対応 ${sum.solved} / ${sum.incidents}`),
     ),
     h('div', { class: 'board__scroll' }, svg),
   );
@@ -144,4 +162,31 @@ function menuCard(game, item, note = null) {
       h('span', { class: 'menu__desc' }, item.desc),
     ),
   );
+}
+
+function awardBoard(game) {
+  const rows = awards(game.state, DATA.incidents.incidents, netOptions(game.state));
+  const fresh = rows.filter(r => r.fresh);
+  if (fresh.length) {
+    game.save();
+    sfx.play('award');
+  }
+  return h('details', { class: 'board awards', open: fresh.length > 0 },
+    h('summary', {}, `実績・称号　${rows.filter(r => r.done).length} / ${rows.length}`,
+      fresh.length ? '　新着 ' + fresh.map(r => r.title).join('・') : ''),
+    h('ul', {}, rows.map(r => h('li', { class: r.done ? 'earned' : '' },
+      h('strong', {}, r.title),
+      h('span', {}, r.done ? '獲得済み' : `${r.value} / ${r.target}`),
+      h('small', {}, r.goal),
+    ))),
+  );
+}
+
+function nextStop(game) {
+  const c = CHAPTERS.find(c => !game.state.chapters[c.id]?.cleared);
+  if (!c) return null;
+  const rec = game.state.chapters[c.id];
+  return h('button', { class: 'btn btn--primary', onclick: () => rec?.play
+    ? game.go('chapter', { id: c.id }) : enterScene(game, c.id, 0) },
+    (rec?.play ? '続きから' : '次の駅へ') + '　' + c.no + '章「' + c.name + '」 →');
 }

@@ -279,11 +279,15 @@
         "本物の PC に、練習用の路線網を開いてもらう。名前は branchline-practice。2章から先の実地ミッションでも、危ない操作はここでしかやらない。"
       ],
       "steps": [
-        { "text": "ホームフォルダに練習用のフォルダを作って入る。", "cmd": "cd ~ && mkdir branchline-practice && cd branchline-practice" },
-        { "text": "台帳を作る。", "cmd": "git init" },
-        { "text": "README.md を作る。エディタ（VS Code なら code README.md、Windows のメモ帳なら notepad README.md）で1行書いて保存する。PowerShell の echo … > は文字の形（UTF-16）が Git と合わないことがあるので、エディタか Git Bash を使う。" },
-        { "text": "ホームに載せて、駅を建てる。", "cmd": "git add README.md && git commit -m \"最初の駅：README を置く\"" },
-        { "text": "ファイルを書き足すか新しく作り、駅を建てる。これを繰り返して5駅にする。メッセージは何をしたかが分かるように。", "cmd": "git add . && git commit -m \"何をしたか\"" },
+        { "text": "ホームへ移動する。次の手順で同名のフォルダがあれば中断し、中身を確認しよう。", "cmd": "cd ~" },
+        { "text": "練習専用のフォルダを作る。", "cmd": "mkdir branchline-practice" },
+        { "text": "作成に成功したら、そのフォルダに入る。", "cmd": "cd branchline-practice" },
+        { "text": "現在地が branchline-practice であることを確認し、台帳を作る。", "cmd": "git init -b main" },
+        { "text": "README.md を作る。エディタ（VS Code なら code README.md、Windows のメモ帳なら notepad README.md）で好きな内容を1行書いて保存する。例「今日から練習開始」。PowerShell の echo … > は文字の形（UTF-16）が Git と合わないことがあるので、エディタか Git Bash を使う。" },
+        { "text": "README.md だけをホームに載せる。", "cmd": "git add README.md" },
+        { "text": "README.md を載せられたら、最初の駅を建てる。", "cmd": "git commit -m \"最初の駅：README を置く\"" },
+        { "text": "**自由に書いてOK。** README.md に好きな一文を足して保存し、次の2コマンドで1駅。文章とメッセージを変えてあと3回、合計5駅にしよう。", "cmd": "git add README.md" },
+        { "text": "「何をしたか」を自分の言葉に書き換えて記録する。", "cmd": "git commit -m \"何をしたか\"" },
         { "text": "駅の一覧を出し、全部コピーして下に貼る。", "cmd": "git log --oneline" }
       ],
       "command": "git log --oneline",

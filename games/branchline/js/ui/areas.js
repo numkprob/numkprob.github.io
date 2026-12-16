@@ -5,7 +5,14 @@
 // 番号が同じなら中身も同じ。違う所が「次にすること」の手がかりになる。
 // ============================================================
 
-import { h } from './dom.js';
+import { h, s } from './dom.js';
+
+function place(label, caption, path, tip) {
+  return h('span', { class: 'areas__place', title: tip },
+    s('svg', { viewBox: '0 0 36 24', width: 36, height: 24, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.8, 'stroke-linejoin': 'round' },
+      s('path', { d: path })),
+    label, h('small', {}, caption));
+}
 
 const WT = {
   same: null,
@@ -53,11 +60,11 @@ export function renderAreas(view, { onOpen } = {}) {
 
   return h('div', { class: 'areas' },
     h('div', { class: 'areas__flow', 'aria-hidden': 'true' },
-      h('span', { class: 'areas__place' }, '作業フォルダ', h('small', {}, '車庫')),
+      place('作業フォルダ', '車庫・編集', 'M3 5H14L17 8H33V21H3Z M4 11H32', '今のファイル'),
       h('span', { class: 'areas__arrow' }, 'add →'),
-      h('span', { class: 'areas__place' }, 'ステージ', h('small', {}, 'ホーム')),
+      place('ステージ', 'ホーム・選択', 'M6 3H30V17H6Z M11 10L16 14L24 6 M3 21H33', '次の駅に入れる内容'),
       h('span', { class: 'areas__arrow' }, 'commit →'),
-      h('span', { class: 'areas__place' }, 'リポジトリ', h('small', {}, headText)),
+      place('リポジトリ', headText, 'M1 12H10 M26 12H35 M10 12A8 8 0 1 0 26 12A8 8 0 1 0 10 12 M16 12H20', '駅に記録した内容'),
     ),
     files.length
       ? h('div', { class: 'areas__scroll' }, h('table', { class: 'areas__table' },

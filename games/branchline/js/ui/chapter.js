@@ -84,7 +84,7 @@ export function chapterScreen(game, { id, cleared = null } = {}) {
     if (allMet(results) && !play.solved) {
       play.solved = true;
       sfx.play('ok');
-      toast('目標達成！');
+      toast('✓ 目標達成！　' + scene.title, 'arrival');
       showDone();
       if (window.matchMedia?.('(max-width: 1099px)').matches) tabs.set('guide');
     }
@@ -94,6 +94,7 @@ export function chapterScreen(game, { id, cleared = null } = {}) {
   function showDone() {
     doneBox.hidden = false;
     fill(doneBox,
+      scene.kind !== 'talk' ? h('strong', { class: 'arrival' }, '✓ 目標達成　' + (idx + 1) + ' / ' + ch.scenes.length) : null,
       scene.done ? chiefBox(scene.done, { small: true }) : null,
       next ? h('button', { type: 'button', class: 'btn btn--primary btn--wide', onclick: goNext },
         h('span', { class: 'btn__main' }, '次へ →'),
@@ -143,23 +144,24 @@ export function chapterScreen(game, { id, cleared = null } = {}) {
   if (scene.kind === 'quiz') main = quizPart(scene, play, () => { play.solved = true; game.save(); showDone(); }, () => game.save());
   else if (scene.kind === 'talk') main = null;
   else {
-    main = [
+    const commands =
       scene.cmds?.length ? h('section', { class: 'guide__sec' },
         h('h3', { class: 'guide__title' }, '使うコマンド'),
         h('p', { class: 'guide__lead' }, '押すと入力欄に入ります。Enter で実行。'),
-        cmdList(scene.cmds, (c) => bench.useCommand(c))) : null,
+        cmdList(scene.cmds, (c) => bench.useCommand(c))) : null;
+    main = [
       h('section', { class: 'guide__sec guide__sec--goals' },
         h('h3', { class: 'guide__title' }, '目標'),
         goals.el,
         hintBox(scene.hints, play.hints, (n) => { play.hints = n; game.save(); })),
+      commands,
     ];
   }
-
   const guide = h('aside', { class: 'yard__panel yard__guide chap-guide', id: 'yard-guide', role: 'tabpanel', 'aria-labelledby': 'yard-tab-guide' },
     nav,
     chiefBox(scene.lines, { small: true }),
-    scene.body ? h('section', { class: 'guide__sec' },
-      h('h2', { class: 'chap-guide__title' }, scene.title),
+    scene.body ? h(scene.kind === 'task' ? 'details' : 'section', { class: 'guide__sec' },
+      scene.kind === 'task' ? h('summary', { class: 'guide__title', title: '操作の意味と具体例を読む' }, '詳しい説明を読む') : null,
       renderBody(scene.body)) : null,
     main,
     doneBox,
@@ -167,7 +169,7 @@ export function chapterScreen(game, { id, cleared = null } = {}) {
       h('button', { type: 'button', class: 'btn btn--ghost btn--small', onclick: restart }, 'この場面をやり直す')) : null,
   );
 
-  root = h('section', { class: 'screen yard chap', 'data-tab': 'guide' },
+  root = h('section', { class: 'screen yard chap', 'data-mode': scene.kind !== 'task' ? 'read' : id === 'ch0' ? 'intro' : 'work', 'data-tab': 'guide' },
     h('header', { class: 'yard__bar' },
       h('button', { type: 'button', class: 'btn btn--ghost btn--small', onclick: () => game.go('chapters') }, '← 章の一覧'),
       h('div', { class: 'yard__heading' },
@@ -175,6 +177,14 @@ export function chapterScreen(game, { id, cleared = null } = {}) {
         h('h1', { class: 'screen__title', tabindex: '-1' }, scene.title),
       ),
     ),
+    scene.kind !== 'task' || id === 'ch0' ? h('button', {
+      class: 'btn btn--ghost btn--small bench-toggle', 'aria-expanded': 'false',
+      onclick: e => {
+        const open = root.classList.toggle('show-bench');
+        e.currentTarget.setAttribute('aria-expanded', String(open));
+        e.currentTarget.textContent = open ? '説明に集中する' : '路線図・作業台を表示';
+      },
+    }, '路線図・作業台を表示') : null,
     tabs.el,
     h('div', { class: 'yard__grid' }, guide, bench.center, bench.right),
   );
@@ -186,7 +196,7 @@ export function chapterScreen(game, { id, cleared = null } = {}) {
   bench.refresh().then(() => (scene.kind === 'task' ? evaluate() : null)).then(() => {
     if (play.solved) showDone();
   });
-  focusTerminalLater(root, bench.terminal);
+  if (scene.kind === 'task') focusTerminalLater(root, bench.terminal);
   return root;
 }
 

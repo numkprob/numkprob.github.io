@@ -454,6 +454,14 @@ details.yard__box[open] > summary { margin-bottom: 8px; }
 .hub__state.is-merged { color: #d9a3f5; border-color: #d9a3f5; }
 .hub__state.is-closed { color: var(--muted); }
 .yard__sync { margin: .2rem 0 0; font-size: .82rem; color: var(--muted); }
+/* 段階5：途中の作業・車庫・ほかの作業フォルダ、銘板（タグ）、Actions の結果 */
+.yard__extra { list-style: none; margin: .3rem 0 0; padding: 0; display: grid; gap: .25rem; font-size: .8rem; color: var(--muted); }
+.yard__extra li { padding-left: .6rem; border-left: 2px solid var(--line); line-height: 1.5; }
+.yard__extra li.is-warn { border-left-color: var(--hotfix); color: var(--text); }
+.railmap__pill.is-tag rect { fill: var(--panel); stroke: var(--docs); stroke-width: 1.5; }
+.railmap__pill.is-tag text { fill: var(--docs); }
+.hub__state.is-fail { color: var(--hotfix); border-color: var(--hotfix); }
+.hub__runs { margin-top: .35rem; }
 .yard__sync strong { color: var(--text); }
 
 .railmap__detail { margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--line); font-size: .84rem; }
@@ -853,3 +861,62 @@ details.yard__box[open] > summary { margin-bottom: 8px; }
   .net-table th { width: auto; display: block; border-top: 1px solid var(--line); }
   .net-table td { display: block; border-top: 0; padding-top: 0; }
 }
+
+.awards summary { cursor: pointer; color: var(--main); font-weight: 700; }
+.awards ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 10px;
+  list-style: none;
+  padding: 0;
+  margin: 14px 0 0;
+}
+.awards li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px;
+  padding: 12px;
+  border-left: 4px solid var(--faint);
+  border-radius: 5px;
+  background: var(--panel-2);
+}
+.awards small { grid-column: 1 / -1; color: var(--muted); }
+.awards span { font-size: .85rem; }
+.awards .earned { border-color: var(--main); color: var(--main); }
+.awards[open] .earned { animation: stamp .35s var(--ease); }
+@keyframes stamp {
+  from { opacity: .3; transform: translateY(-6px) scale(1.04); }
+  to { opacity: 1; transform: none; }
+}
+
+/* 読む場面では説明に、操作中は目標に視線を集める */
+.induction { max-width: 640px; margin: 8vh auto; }
+.induction .chief--icon { grid-template-columns: 64px minmax(0, 1fr); }
+.induction .chief__icon { width: 64px; height: 64px; }
+.induction summary { color: var(--muted); cursor: pointer; margin-bottom: 10px; }
+.bench-toggle { align-self: flex-end; }
+@media (min-width: 1100px) {
+  .chap[data-mode="read"]:not(.show-bench) .yard__grid { grid-template-columns: minmax(0, 800px); justify-content: center; }
+  .chap[data-mode="read"]:not(.show-bench) .yard__guide { position: static; max-height: none; font-size: 1rem; }
+  .chap[data-mode="read"]:not(.show-bench) .yard__center,
+  .chap:not([data-mode="work"]):not(.show-bench) .yard__right { display: none; }
+  .chap[data-mode="intro"]:not(.show-bench) .yard__grid { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+  .chap .yard__grid { grid-template-columns: minmax(0, 1.12fr) minmax(0, 1.2fr) minmax(0, 1fr); }
+}
+@media (max-width: 1099px) { .bench-toggle { display: none; } }
+.yard__guide, .guide__sec, .yard__right { grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
+.guide__sec--goals { border-left: 4px solid var(--feature); }
+.cmds { gap: 9px; }
+.cmds li { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: center; }
+.cmds li:not(:has(.cmd__note)) { grid-template-columns: minmax(0, 1fr); }
+.cmd__note { font-size: .8rem; line-height: 1.45; }
+.body__table table, .areas__table { table-layout: fixed; overflow-wrap: anywhere; }
+.body__table tbody th, .body__table td { min-width: 0; }
+.body__table th code, .body__table td code, .areas__cell { white-space: normal; }
+.body__code { white-space: pre-wrap; overflow-wrap: anywhere; }
+.areas__place { justify-items: center; gap: 4px; }
+.areas__place svg { color: var(--feature); }
+.areas__badge { margin: 2px 0; }
+.arrival { color: var(--main); font-size: 1.2rem; }
+.toast__item--arrival { font-size: clamp(1rem, 2vw, 1.4rem); font-weight: 700; padding: 16px 24px; background: var(--main); color: var(--bg); }
+.steps__text strong { color: var(--main); }

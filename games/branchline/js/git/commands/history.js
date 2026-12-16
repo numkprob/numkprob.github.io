@@ -4,7 +4,7 @@
 
 import { c } from '../ansi.js';
 import {
-  GitError, headCommit, currentBranch, resolveRev, branchNames, commitFiles, short, remoteRefs,
+  GitError, headCommit, currentBranch, resolveRev, branchNames, commitFiles, short, remoteRefs, tagList,
 } from '../repo.js';
 import { topoOrder, drawGraph } from '../graph.js';
 import {
@@ -50,6 +50,7 @@ export async function log(ctx, args) {
   if (opts.all) {
     for (const b of branchNames(repo)) tips.push(repo.refs[`refs/heads/${b}`]);
     for (const r of remoteRefs(repo)) tips.push(r.hash);
+    for (const t of tagList(repo)) tips.push(t.hash);
     if (headCommit(repo)) tips.push(headCommit(repo));
   }
   for (const spec of rest) {
@@ -120,6 +121,17 @@ export async function show(ctx, args) {
   const hash = resolveRev(repo, spec);
   if (!hash) throw unknownRevision(spec);
   const cm = repo.objects[hash];
+  // 注釈付きタグ：先にタグの説明を出す
+  const tagObj = repo.refs[`refs/tags/${spec}`];
+  if (tagObj && repo.objects[tagObj]?.type === 'tag' && !opts.oneline) {
+    const t = repo.objects[tagObj];
+    ctx.out(`${c.yellow('tag')} ${t.tag}`);
+    ctx.out(`Tagger: ${t.tagger.name} <${t.tagger.email}>`);
+    ctx.out(`Date:   ${formatGitDate(t.tagger)}`);
+    ctx.out('');
+    for (const l of t.message.replace(/\n$/, '').split('\n')) ctx.out(l);
+    ctx.out('');
+  }
   if (opts.oneline) ctx.out(`${c.yellow(short(hash))}${decoration(repo, hash)} ${cm.message.split('\n')[0]}`);
   else commitBlock(repo, hash).forEach((l) => ctx.out(l));
   if (cm.parents.length > 1) return 0; // 合流駅の差分（combined diff）は模型では出さない
