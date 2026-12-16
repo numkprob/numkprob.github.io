@@ -67,6 +67,28 @@ a { color: inherit; }
 }
 .bar__nav a:hover { background-size: 100% 1px; }
 
+.hero__links { display: flex; flex-wrap: wrap; gap: 16px 28px; }
+
+.profile {
+  max-width: 1080px;
+  margin: auto;
+  padding: 0 var(--pad);
+}
+.profile header, .profile article { padding-block: clamp(36px, 6vw, 80px); }
+.profile span { font: 500 .9rem var(--font-en); letter-spacing: .1em; }
+.profile h1 { font-size: clamp(2rem, 6vw, 5rem); margin: .15em 0; }
+.profile h2 { font-size: clamp(1.25rem, 3vw, 2rem); margin: 0; }
+.profile p { max-width: 42em; }
+.profile article {
+  border-top: 1px solid;
+  display: grid;
+  gap: 20px;
+}
+.profile a { display: inline-block; padding-block: 10px; text-underline-offset: 6px; }
+@media (min-width: 760px) {
+  .profile article { grid-template-columns: 1fr 3fr; }
+}
+
 /* ---------- 1. 最初の画面 ---------- */
 .hero {
   min-height: calc(100svh - 58px);
@@ -121,6 +143,31 @@ a { color: inherit; }
 }
 
 /* ---------- 2. WORKS ---------- */
+.work-filter { display: none; margin: 0 0 24px; padding: 0; border: 0; min-width: 0; }
+@supports selector(:has(*)) {
+  .work-filter { display: block; }
+  .work-filter legend { padding: 0; margin-bottom: 10px; font-size: .85rem; }
+  .work-filter div { display: flex; flex-wrap: wrap; gap: 10px; }
+  .work-filter label {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 44px; padding: 0 16px; border: 1px solid var(--gray-1);
+    border-radius: 24px; cursor: pointer; font-size: .9rem;
+  }
+  .work-filter input { margin: 0; accent-color: var(--black); cursor: pointer; }
+  .work-filter label:hover { border-color: var(--black); }
+  .work-filter label:has(:checked) {
+    background: var(--black); color: var(--white); border-color: var(--black);
+  }
+  .work-filter label:has(:focus-visible) { outline: 2px solid var(--black); outline-offset: 3px; }
+  .work-filter:has([value="learn"]:checked) + .works > :not([data-category="learn"]),
+  .work-filter:has([value="photo"]:checked) + .works > :not([data-category="photo"]),
+  .work-filter:has([value="sport"]:checked) + .works > :not([data-category="sport"]) { display: none; }
+  @media (max-width: 600px) {
+    .work-filter div { display: grid; grid-template-columns: repeat(2, 1fr); }
+    .work-filter label { padding: 0 4px; }
+  }
+}
+
 .works {
   list-style: none; margin: 0; padding: 0;
   display: grid;
@@ -251,9 +298,24 @@ a { color: inherit; }
 .gallery__all:hover span { transform: translateX(6px); }
 
 /* ---------- 3. ABOUT ---------- */
-.about { max-width: 46em; }
-.about__lead { font-size: clamp(1.2rem, 3vw, 1.7rem); font-weight: 700; margin: 0 0 12px; }
-.about p { margin: 0 0 8px; }
+.about { display: grid; gap: 36px; line-height: 1.9; }
+.about h3 {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px;
+  margin: 0 0 10px; font: 700 1.15rem/1.5 var(--font-en);
+}
+.about h3 span { font: 400 .85rem/1.5 var(--font-ja); color: #555; }
+.about p { margin: 0; max-width: 36em; }
+.about p + p { margin-top: 1em; }
+.about__name { font: 700 clamp(2.3rem, 5vw, 4.5rem)/1.15 var(--font-en); letter-spacing: -.05em; }
+.about__list { margin: 0; padding-left: 1.3em; }
+.about__list li { text-wrap: pretty; }
+.about__details { display: grid; gap: 22px; }
+.about__details > div { border-top: 1px solid var(--gray-1); padding-top: 18px; }
+.about .tags { margin-top: 14px; }
+@media (min-width: 840px) {
+  .about { grid-template-columns: 1fr 1.1fr; gap: 8vw; }
+  .about__profile { border-top: 1px solid var(--gray-1); padding-top: 18px; }
+}
 
 /* ---------- 4. 連絡先 ---------- */
 .contact { list-style: none; margin: 0; padding: 0; }
@@ -276,9 +338,9 @@ a { color: inherit; }
 
 /* ---------- スマホ幅 ---------- */
 @media (max-width: 560px) {
-  /* メニューが4つ（Works・Gallery・About・Contact）でも、名前が折れずに1行に収まるように */
+  .bar { flex-wrap: wrap; gap: 6px 12px; padding-block: 10px; }
   .bar__logo { white-space: nowrap; }
-  .bar__nav { gap: 12px; }
+  .bar__nav { flex-wrap: wrap; gap: 12px; }
   .bar__nav a { font-size: .72rem; letter-spacing: .03em; }
   .hero { min-height: 72svh; }
   .hero__title em { -webkit-text-stroke-width: 1.5px; }

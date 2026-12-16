@@ -37,7 +37,10 @@
         <span>to <em>learn</em>.</span>
       </h1>
       <p class="hero__lead">学ぶための道具を、自分で作る。</p>
-      <a class="hero__scroll" href="#works">Scroll <span aria-hidden="true">↓</span></a>
+      <div class="hero__links">
+        <a class="hero__scroll" href="#works">作品を探す <span aria-hidden="true">↓</span></a>
+        <a class="hero__scroll" href="profile.html">研究・開発経験 <span aria-hidden="true">→</span></a>
+      </div>
     </section>
 
     <!-- 2. WORKS：作品一覧 -->
@@ -47,8 +50,18 @@
         <h2 id="works-title" class="section__title">Works</h2>
       </header>
 
+      <fieldset class="work-filter">
+        <legend>目的で絞り込む</legend>
+        <div>
+          <label><input type="radio" name="category" value="all" checked>全作品</label>
+          <label><input type="radio" name="category" value="learn">学習ゲーム</label>
+          <label><input type="radio" name="category" value="photo">写真</label>
+          <label><input type="radio" name="category" value="sport">スポーツ</label>
+        </div>
+      </fieldset>
+
       <ul class="works">
-        <li>
+        <li data-category="learn">
           <article class="card">
             <a class="card__link" href="games/tongtian/" aria-label="通天塔を遊ぶ">
               <div class="card__media" aria-hidden="true">
@@ -84,7 +97,7 @@
             <a class="card__source" href="https://github.com/numkprob/numkprob.github.io/tree/main/games/tongtian" aria-label="通天塔 のコードを GitHub で見る">GitHub ↗</a>
           </article>
         </li>
-        <li>
+        <li data-category="learn">
           <article class="card">
             <a class="card__link" href="games/branchline/" aria-label="Branch Line を遊ぶ">
               <div class="card__media" aria-hidden="true">
@@ -125,7 +138,7 @@
             <a class="card__source" href="https://github.com/numkprob/numkprob.github.io/tree/main/games/branchline" aria-label="Branch Line のコードを GitHub で見る">GitHub ↗</a>
           </article>
         </li>
-        <li>
+        <li data-category="photo">
           <article class="card">
             <a class="card__link" href="games/shutterbiyori/" aria-label="シャッター日和を開く">
               <div class="card__media" aria-hidden="true">
@@ -159,7 +172,7 @@
             <a class="card__source" href="https://github.com/numkprob/numkprob.github.io/tree/main/games/shutterbiyori" aria-label="シャッター日和 のコードを GitHub で見る">GitHub ↗</a>
           </article>
         </li>
-        <li>
+        <li data-category="sport">
           <article class="card">
             <a class="card__link" href="games/climbtrack/" aria-label="climbtrack を開く">
               <div class="card__media" aria-hidden="true">
@@ -218,8 +231,36 @@
         <h2 id="about-title" class="section__title">About</h2>
       </header>
       <div class="about">
-        <p class="about__lead">小さな道具やゲームを作っています。</p>
-        <p>題材は、自分が身につけたいこと。中国語・Git・写真・クライミングなど。ビルドなしの素の JavaScript で、開けば読める作りを大事にしています。</p>
+        <div class="about__profile">
+          <p class="about__name">numkprob</p>
+          <p>化学を専攻する大学生。<br>研究と趣味の中で感じた不便や、もっと知りたいと思ったことをきっかけに、アプリやゲームを作っています。</p>
+          <p>学ぶための道具を、自分で作る。<br>それがこのポートフォリオの出発点です。</p>
+        </div>
+        <div class="about__details">
+          <div>
+            <h3>Research <span>— 研究</span></h3>
+            <ul class="about__list">
+              <li>ケモインフォマティクス（化学情報学）</li>
+              <li>機械学習</li>
+              <li>計算化学</li>
+            </ul>
+          </div>
+          <div>
+            <h3>Interests <span>— 興味・趣味</span></h3>
+            <ul class="about__list">
+              <li>ボルダリング</li>
+              <li>写真（Nikon Z fc）</li>
+              <li>中国語学習</li>
+              <li>個人開発</li>
+            </ul>
+          </div>
+          <div>
+            <h3>Tools <span>— 使用技術・環境</span></h3>
+            <ul class="tags" aria-label="研究と個人開発で使う技術">
+              <li>Python</li><li>JavaScript</li><li>HTML</li><li>CSS</li><li>Git</li><li>GitHub</li>
+            </ul>
+          </div>
+        </div>
       </div>
     </section>
 

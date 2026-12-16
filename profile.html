@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>研究・開発経験 — numkprob</title>
+  <link rel="stylesheet" href="css/portfolio.css">
+</head>
+<body>
+  <header class="bar">
+    <a class="bar__logo" href="index.html">numkprob</a>
+    <nav class="bar__nav" aria-label="ポートフォリオ">
+      <a href="index.html#works">Works</a>
+      <a href="index.html#contact">Contact</a>
+    </nav>
+  </header>
+  <main class="profile">
+    <header>
+      <span lang="en">Profile / numkprob</span>
+      <h1>研究・開発経験</h1>
+      <p>大学で化学を専攻し、化学データを扱うケモインフォマティクス（化学情報学）を研究しています。研究分野は機械学習と計算化学にもまたがります。</p>
+      <p>個人開発では、学習や趣味で感じた不便をブラウザで動く道具にしています。</p>
+      <ul class="tags" aria-label="研究と開発で使う技術">
+        <li>Python</li><li>JavaScript</li><li>HTML</li><li>CSS</li><li>Git</li><li>GitHub</li>
+      </ul>
+    </header>
+    <article>
+      <span lang="en">01 / Branch Line</span>
+      <div>
+        <h2>Git の履歴を路線図で読む</h2>
+        <p>変更の履歴が枝分かれすると、どの作業がどこで合流したのかを追いにくくなります。そこで、変更の記録を駅に、記録同士のつながりを線路に見立てました。</p>
+        <p>古い駅から左に並べ、分岐した作業には別の線を割り当てます。合流駅に線路が2本つながることや、隣り合う駅のラベルが重ならないことを自動テストで確認しています。</p>
+        <a href="games/branchline/">Branch Line を遊ぶ →</a>
+      </div>
+    </article>
+    <article>
+      <span lang="en">02 / climbtrack</span>
+      <div>
+        <h2>登った記録を安全に戻す</h2>
+        <p>クライミングの記録をバックアップから戻すとき、端末にある動画はそのまま残したい。そこで、記録と設定だけをファイルに書き出し、動画は復元の対象から外しました。</p>
+        <p>読み込み時には記録の識別番号の重複やファイル形式を検査します。書き出した記録を元に戻せることと、壊れたファイルを拒否できることの両方を自動テストで確認しています。</p>
+        <a href="games/climbtrack/">climbtrack を開く →</a>
+      </div>
+    </article>
+  </main>
+</body>
+</html>
