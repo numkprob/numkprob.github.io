@@ -1,0 +1,573 @@
+<!doctype html>
+<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>First Voyage | Kaggle 入門</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1090px;padding:24px;background:#f4f6f5;color:#183347;font:16px/1.8 system-ui,sans-serif}header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{margin-bottom:20px}strong{font: bold 23px Georgia}button,a,input,textarea{font:inherit}button,a{cursor:pointer;color:#096965}button,.link{background:white;border:1px solid #ccdcd9;border-radius:10px;padding:9px 15px;font-weight:600;text-decoration:none}button:hover,.link:hover{border-color:#108579;background:#edfaf5}.primary{background:#076c63;color:white}.primary:hover{background:#09534e}.hero{position:relative;overflow:hidden;background:#112f46;color:white;padding:28px 34px;border-radius:20px}.hero svg{position:absolute;right:0;bottom:0;width:42%;height:auto}.hero div{position:relative;width:55%}small,b{color:#087568;font-weight:700;letter-spacing:.06em}.hero small{color:#91e4cf}h1,h2,h3,p{margin:0 0 14px}h1{font-size:clamp(23px,3vw,34px)}progress{width:100%;height:12px;accent-color:#43c9af}main{display:grid;grid-template-columns:290px minmax(0,1fr);gap:20px;margin:20px 0;align-items:start}article,aside,dialog{background:white;border:1px solid #dce5e4;border-radius:18px;padding:28px;color:inherit}aside{padding:16px}nav button{display:block;width:100%;text-align:left;border:0;color:#42596b;padding:11px;font-size:15px}nav button[aria-current=true],.tip{background:#e4f5ee;color:#075f51}.tip{padding:14px;border-radius:10px;margin:18px 0}summary{cursor:pointer;font-weight:bold}details{padding:12px 0;border-top:1px solid #dde6e5}pre{background:#112f46;color:#ecfffa;padding:16px;overflow:auto;border-radius:10px;font:14px/1.7 monospace}footer{margin-top:18px}dialog{width:min(620px,96%)}dialog::backdrop{background:#102c42aa}textarea,input{display:block;width:100%;padding:8px;border:1px solid #aac2bf;border-radius:8px;margin-bottom:10px}#logs p{white-space:pre-wrap;overflow-wrap:anywhere}#warn{color:#983100}#status{font-size:14px}
+@media(max-width:760px){main{display:flex;flex-direction:column-reverse}article,aside{width:100%;padding:18px}body{padding:12px}.hero{padding:19px}.hero div{width:100%}.hero svg{opacity:.15;width:65%}strong{font-size:19px}h2{font-size:21px}}
+details p{margin:10px 0} #guide{margin-top:14px;padding:14px 18px;background:white;border-radius:14px}#guide a{display:inline-block;margin-right:14px}pre{white-space:pre-wrap;overflow-wrap:anywhere}button{max-width:100%} .route{padding:12px;background:#eff5f7;border-radius:10px;margin-bottom:12px} @media(max-width:760px){main{display:grid;grid-template-columns:100%}aside{order:2}} </style>
+<header><strong>⚓ First Voyage</strong><button id="advance" class="primary">第2章以降・航海マップ</button><button id="note">実験ノート <span id="count"></span></button></header>
+<section class="hero">
+<svg viewBox="0 0 425 190" aria-hidden="true">
+<circle cx="302" cy="100" r="74" fill="#ffca83"/>
+<path fill="#e4f2ef" d="M75 124H342V98H278V78H138V103H75Z"/>
+<path stroke="#eb885c" stroke-width="19" d="M161 78l6-34m32 34 6-34m32 34 6-34m32 54 6-54"/>
+<path stroke="#183347" stroke-dasharray="6 7" stroke-width="6" d="M92 113H331M146 91H266"/>
+<path fill="#081f33" d="M44 119L387 114 340 167H100Z"/>
+<path fill="#238c8a" d="M0 165Q65 135 160 154T425 141V190H0Z"/>
+<path fill="#52bfac" d="M0 175Q85 157 189 174T425 159V190H0Z"/></svg>
+<div><small>KAGGLE 入門　 /　 TITANIC</small><h1>初回はコピーで提出まで</h1><p>今日はサイトの操作だけ。コードの自作・精度改善・実験記録は次回から。</p><span id="meter"></span><progress aria-label="達成数"></progress></div></section>
+<p id="warn" role="alert"></p>
+<details id="guide"><summary>サイト案内　／　保存・提出・便利な機能を確認</summary>
+<p><b>ホームから大会へ</b>　Competitions（大会）で Titanic を探すと、以下のタブが並びます。</p>
+<p>Overview で目的と Evaluation（採点方法）を確認 → Rules で参加条件を確認 → Data でファイルを確認 → Code から Notebook（作業用ノート）を開く、の順です。</p>
+<p><b>作業を再開する</b>　自分の Code 一覧から以前のノート名を探して開き、Edit で編集します。New Notebook は新しい作業を作る時だけ。タイトルは Titanic-01 などにすると探しやすくなります。</p>
+<p><b>保存が増えた？</b>　同じタイトルのノート内で Version の番号が増えていれば、そのノートの保存履歴です。自分の一覧に別々のノートが並ぶ場合は、URL と更新日時を比べて作業先を決めましょう。消す必要はありません。</p>
+<p>Save Version は保存方法の選択。Quick Save は全体を再実行せずに現状を保存。Save &amp; Run All は別の実行環境で先頭から全セルを実行して版を作ります。作業中に何度も押す必要はありません。</p>
+<p><b>大会へ提出する</b>　Titanic の Submit Predictions で CSV を送ります。Submissions は自分の提出履歴、Leaderboard は順位表です。保存した回数と提出回数は別々です。</p>
+<p><b>便利な機能</b>　Shift + Enter でセル実行。エラーは最終行をコピーして Discussion（質問・議論）で検索。Learn で Python を復習できます。Code では他の参加者の公開ノートも読めます。</p>
+<a href="https://www.kaggle.com/code" target="_blank" rel="noopener">Code ↗</a>
+<a href="https://www.kaggle.com/competitions/titanic/submissions" target="_blank" rel="noopener">Submissions ↗</a>
+<a href="https://www.kaggle.com/learn" target="_blank" rel="noopener">Learn ↗</a>
+<a href="https://www.kaggle.com/docs/notebooks" target="_blank" rel="noopener">公式の保存ガイド ↗</a>
+<a href="https://www.kaggle.com/competitions/titanic" target="_blank" rel="noopener">大会公式ガイド ↗</a></details>
+<section id="academy" hidden>
+<div class="row"><strong>航海マップ</strong><button id="home1">第1章に戻る</button></div>
+<div id="pathways"></div>
+<div class="row"><button id="scoresBtn">提出・検証履歴</button><button id="dictBtn">操作・手法・エラー辞典</button><button id="bookBtn">コード帳</button></div>
+<article id="unit" tabindex="-1"></article>
+</section>
+<style>
+#academy{padding-top:20px}
+#pathways{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:10px;margin:18px 0}
+#pathways button{text-align:left;padding:16px;line-height:1.55}
+#pathways button.active{background:#12354a;color:white}
+#pathways button span{display:block;font-size:13px;opacity:.84}
+#unit{margin:18px auto;max-width:830px;outline:none}
+#unit h3{margin-top:20px}
+#unit select,#unit input{width:100%;min-width:0;font:inherit;padding:9px;border:1px solid #b9cfcd;border-radius:8px;background:white;color:inherit}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr));gap:14px}
+#unit .record{border-left:4px solid #298977;background:#f1f7f5;padding:12px;margin:12px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+#unit details{margin-top:10px}#unit summary{color:#125a57}
+#unit pre{line-height:1.7}
+#unit:focus-visible{outline:2px solid #087568}
+#academy[hidden],main[hidden],#practice[hidden]{display:none}
+</style>
+<main><aside><h3>学習ルート</h3><nav></nav><button id="review">提出後の練習・コード帳 →</button></aside><div><article id="lesson" tabindex="-1"></article><section id="practice" hidden>
+<h2>補足練習（旧版）</h2>
+<p>1回につき変えることは1つ。前回のノートを開き、まずステップ03〜05を実行してください。前回のコードが違うときは、下の例と混ぜず、初回の見本を使う別ノートで練習できます。</p>
+<div id="rounds"></div>
+<h3>自分のコード帳</h3>
+<p>次に使いたいコードと用途を保存します。保存先は実験ノートと同じブラウザです。</p>
+<label>用途<input id="purpose" placeholder="例　客室等級別の割合を見る"></label>
+<label>コード<textarea rows="4" id="snippet"></textarea></label>
+<button id="keep">コード帳に追加</button>
+<div id="library"></div>
+</section>
+</div></main>
+<p id="status"></p>
+<dialog><div class="row"><h2>実験ノート</h2><button id="closeNote">閉じる</button></div>
+<p>初回は記入不要です。個人情報や非公開データは書かずに進めましょう。</p>
+<form><label>仮説・気づき<textarea required placeholder="客室等級によって生存率は違う？"></textarea></label>
+<label>試したこと<input placeholder="使った列やモデルの設定"></label>
+<label>結果と評価方法<input placeholder="手元の検証と提出スコアは分けて記録"></label>
+<label>考察・次に試すこと<textarea></textarea></label>
+<button class="primary">記録を追加</button></form><p id="msg" role="status"></p><div id="logs"></div></dialog>
+<script>
+const steps=[
+  [
+    "サイトの地図を見る",
+    3,
+    "Competitions → Titanic → Overview",
+    "まず下のリンクから大会を開き、Overview（概要）、Data（データ）、Code（作業場所）を探します。今回は乗客の生存を予測します。",
+    "作業は Notebook で行い、できた CSV を大会ページで提出します。Save Version は作業の保存、Submit Predictions は採点の依頼です。",
+    "3つのタブを見つけた",
+    "overview"
+  ],
+  [
+    "参加とファイル確認",
+    4,
+    "Join Competition → Rules → Data",
+    "ログインして参加規約を読み、同意できたら参加します。参加済みならそのまま Data を開きます。ファイル名だけ見れば十分です。",
+    "train.csv は正解付きの練習用、test.csv は予測する本番用、gender_submission.csv は提出見本。ここでダウンロードする必要はありません。",
+    "3ファイルを確認した",
+    "data"
+  ],
+  [
+    "ノートを1つ開く",
+    5,
+    "Code → New Notebook → Python",
+    "大会から新規ノートを1つ作り、タイトルを Titanic-01 にします。再開時は自分の既存ノートを編集します。下のコードを + Code で追加したセル（入力欄）に貼り、Shift + Enter。",
+    "入力データから train.csv のある場所を探します。StopIteration と出たら大会データが未接続です。Add Input で Titanic 大会を追加して再実行してください。",
+    "Titanic の場所が表示された",
+    "code",
+    "from pathlib import Path\nfolder = next(Path('/kaggle/input').rglob('train.csv')).parent\nprint(folder)"
+  ],
+  [
+    "表を読み込む",
+    3,
+    "同じ Notebook → + Code → Shift + Enter",
+    "新しいセルに貼り付けて実行します。この先も同じノートを上から順番に使い、前のセルは残します。",
+    "pandas は表を扱う道具です。read_csv で練習用と本番用を読み込み、head で最初の5行を表示します。",
+    "5行の表が出た",
+    "",
+    "import pandas as pd\ntrain = pd.read_csv(folder / 'train.csv')\ntest = pd.read_csv(folder / 'test.csv')\ntrain.head()"
+  ],
+  [
+    "集計結果を見る",
+    3,
+    "+ Code → Shift + Enter",
+    "そのまま実行し、1・2・3の横に小数が並べば完了。仮説を立てたりノートを書いたりする必要はありません。",
+    "Pclass は客室等級。Survived は生存なら1、死亡なら0なので、等級別に平均すると生存した人の割合になります。",
+    "3つの割合が出た",
+    "",
+    "train.groupby('Pclass')['Survived'].mean()"
+  ],
+  [
+    "見本のモデルを動かす",
+    4,
+    "+ Code → Shift + Enter",
+    "設定は変えずに実行します。小数が出たら次へ。ここでの点数に合格ラインはありません。",
+    "等級・兄弟姉妹と配偶者の人数・親子の人数を使います。決定木は条件で枝分かれして予測する仕組み。練習用の8割で学び、残り2割で採点します。表示は手元の正解率です。",
+    "手元の正解率が出た",
+    "",
+    "from sklearn.model_selection import train_test_split\nfrom sklearn.tree import DecisionTreeClassifier\ncols = ['Pclass', 'SibSp', 'Parch']  # 等級、兄弟姉妹・配偶者数、親子数\nX, y = train[cols], train['Survived']\na, b, c, d = train_test_split(X, y, test_size=0.2, random_state=42, stratify=y)\nmodel = DecisionTreeClassifier(max_depth=3, random_state=42)\nmodel.fit(a, c)\nprint(model.score(b, d))"
+  ],
+  [
+    "ファイルを保存する",
+    6,
+    "+ Code → Save Version → Save &amp; Run All → Output",
+    "最後のコードを実行し (418, 2) を確認。上記の保存操作を1回行い、実行完了を待ちます。保存した版を開き、Output（出力）の submission.csv をダウンロードします。",
+    "全訓練データで学び直し、乗客番号と予測を418行・2列にして書き出します。Quick Save だけで出力が見つからないときは、全実行した版の完了状態とエラーを確認します。",
+    "submission.csv を入手した",
+    "",
+    "model.fit(X, y)\nout = pd.DataFrame({'PassengerId': test.PassengerId,\n                    'Survived': model.predict(test[cols])})\nsample = pd.read_csv(folder / 'gender_submission.csv')\nassert out.columns.equals(sample.columns) and len(out) == len(sample)\nout.to_csv('/kaggle/working/submission.csv', index=False)\nprint(out.shape)\nout.head()"
+  ],
+  [
+    "大会で提出する",
+    5,
+    "Titanic → Submit Predictions → Submissions",
+    "下のリンクから大会へ戻ります。Submit Predictions を押し、手元の submission.csv を選択。説明欄には Titanic-01 と書き、送信を確定します。Submissions で採点を待ちます。",
+    "点数が出たら初回は終了です。待機中は再送不要。ボタンが見つからない場合は大会の概要に戻り、ログインと参加状態を確認。形式エラーなら見本と列名・行数を比べます。",
+    "採点結果を確認した",
+    "overview"
+  ]
+]
+</script>
+<script>
+const $=s=>document.querySelector(s),key='firstvoyage.v1',box=$('dialog'),fields=[...document.querySelectorAll('dialog textarea,dialog input')]
+let data={done:[],notes:[],draft:[]},raw,blocked=false
+function warning(){
+ $('#warn').textContent=$('#msg').textContent='保存できません。別タブの変更や保存設定を確認し、必要な内容を控えてください。'
+}
+try{
+ raw=localStorage.getItem(key)
+ if(raw!==null){
+ const v=JSON.parse(raw)
+ if(![v.done,v.notes,v.draft].every(Array.isArray)||!v.notes.every(n=>Array.isArray(n)))throw Error()
+ data=v
+ if(data.draft.length===6){
+   data.clipDraft=data.draft.slice(0,2)
+   data.draft=data.draft.slice(2)
+ }
+ if(data.clipDraft){$('#purpose').value=data.clipDraft[0];$('#snippet').value=data.clipDraft[1]}
+ }
+}catch{blocked=true;warning()}
+function save(){
+ try{
+ if(blocked||localStorage.getItem(key)!==raw)throw Error()
+ const next=JSON.stringify(data)
+ localStorage.setItem(key,next)
+ raw=next
+ return true
+ }catch{warning();return false}
+}
+const first=()=>steps.findIndex((_,j)=>!data.done.includes(j))
+let i=first()
+function render(){
+ const total=steps.length,n=data.done.length
+ $('#meter').textContent=n+' / '+total+' 完了　・　'+(first()<0?'初提出達成！':'残り約 '+steps.reduce((s,t,j)=>s+(data.done.includes(j)?0:t[1]),0)+' 分')
+ $('progress').max=total;$('progress').value=n
+ $('nav').innerHTML=steps.map(([title],j)=>`<button aria-current="${i===j}">${data.done.includes(j)?'✓ ':String(j+1).padStart(2,'0')}　${title}</button>`).join('')
+ ;[...$('nav').children].forEach((el,j)=>el.onclick=()=>go(j))
+ const panel=$('#lesson')
+ $('#practice').hidden=i>=0
+ if(i<0){
+ panel.innerHTML='<small>自由練習</small><h2>提出後は、少しずつ自分で書こう</h2><p>初提出済みなら下の練習へ。初回の手順は学習ルートからいつでも見直せます。</p><button>実験ノートを開く</button>'
+ panel.querySelector('button').onclick=()=>box.showModal()
+ practice();const next=document.createElement('button');next.className='primary';next.textContent='第2章　使う列を選ぶ →';next.onclick=()=>openUnit(0);panel.prepend(next);return
+ }
+ const [title,min,route,body,why,link,path,code]=steps[i],done=data.done.includes(i)
+ panel.innerHTML=`<small>STEP 0${i+1}　 /　 約${min}分</small><h2>${title}</h2><div class="route">${route}</div><p>${body}</p>
+ ${path?`<a class="link" target="_blank" rel="noopener" href="https://www.kaggle.com/competitions/titanic/${path}">Titanic の ${path==='overview'?'Overview':path==='code'?'Code':'Data'} を開く ↗</a>`:''}
+ <div class="tip"><b>${code?'このコードの役割':'ここだけ覚えよう'}</b><br>${why}</div>
+ <div id="sample"></div>
+ <footer><button id="prev" ${i?'':'hidden'}>← 前へ</button><button class="primary" id="finish">${done?'完了を取り消す':link+' ✓'}</button></footer>`
+ if(code)block($('#sample'),code)
+ $('#prev').onclick=()=>go(i-1)
+ $('#finish').onclick=()=>{
+ data.done=done?data.done.filter(j=>j!==i):[...data.done,i]
+ save();go(done?i:first())
+ }
+}
+function go(j){$('#guide').open=j===0;i=j;render();$('#lesson').focus()}
+function logs(){
+ $('#count').textContent=data.notes.length+'件'
+ $('#logs').replaceChildren()
+ for(const [time,...values] of data.notes){
+ const el=document.createElement('p')
+ el.textContent=time+'\n'+values.map((v,j)=>v?(values.length===6?['コード用途','コード','仮説','条件','結果','考察']:['仮説','条件','結果','考察'])[j]+'　'+v:'').filter(Boolean).join('\n')
+ $('#logs').append(el)
+ }
+}
+fields.forEach((e,j)=>e.value=data.draft[j]||'')
+$('#note').onclick=()=>box.showModal()
+$('#closeNote').onclick=()=>box.close()
+$('form').oninput=()=>{data.draft=fields.map(e=>e.value);save()}
+$('form').onsubmit=e=>{
+ e.preventDefault()
+ const draft=fields.map(f=>f.value.trim())
+ if(!draft[0])return
+ data.notes.unshift([new Date().toLocaleString('ja-JP'),...draft]);data.draft=[]
+ if(!save()){data.notes.shift();data.draft=draft;return}
+ e.target.reset();logs();$('#msg').textContent='記録しました'
+}
+$('#status').textContent='非公式の学習ガイドです。進捗・下書き・記録はこのブラウザのこの場所にのみ保存します。Kaggle への提出はご自身で行います。'
+function block(el,code){
+ const btn=document.createElement('button'),pre=document.createElement('pre')
+ pre.textContent=code
+ btn.textContent='コードをコピー'
+ btn.onclick=async()=>{
+ try{await navigator.clipboard.writeText(code);btn.textContent='コピーしました ✓'}
+ catch{const r=document.createRange();r.selectNodeContents(pre);window.getSelection().removeAllRanges();window.getSelection().addRange(r);btn.textContent='選択しました。Ctrl+C でコピー'}
+ }
+ el.append(btn,pre)
+}
+function practice(){
+ const base=steps[5][7]
+ const second=base.replace('max_depth=3','max_depth=2')
+ const third=second.replace("'Parch']","'Parch', 'Sex']").replace('X, y = train[cols]',"for table in (train, test):\n    table['Sex'] = table['Sex'].replace({'male': 0, 'female': 1}).astype(int)\nX, y = train[cols]")
+ const rounds=[
+ ['2回目　数字を1つ変更','ステップ06の max_depth（枝分かれの深さ）を 3 から 2 に変えます。まず見本の3を実行し、その後2を実行。同じ分割で手元の正解率を比べます。',second],
+ ['3回目　使う列を増やす','深さは2のまま、Sex を加えてみましょう。文字を数値に変える作業を前処理と呼びます。練習用と本番用の両方に同じ変換が必要です。',third],
+ ['4回目以降　自分で選ぶ','03〜05を実行し直し、初回の3列から1列だけ外してみましょう。どの列を外すと結果が変わりそうですか？ コード帳から見本を探し、cols のリストを自分で編集します。',null]
+ ]
+ $('#rounds').replaceChildren()
+ rounds.forEach(([title,body,code],j)=>{
+ const d=document.createElement('details')
+ d.innerHTML='<summary>'+title+'</summary><p>'+body+'</p>'
+ if(code){
+ const hint=document.createElement('details')
+ hint.innerHTML='<summary>変更後のステップ06を見る</summary>'
+ block(hint,code);d.append(hint)
+ }
+ const p=document.createElement('p')
+ p.textContent='変更した06の後に07を再実行し、08で新しい CSV を提出。手元の点数同士、提出点数同士で比べ、条件と結果を実験ノートに残しましょう。'
+ d.append(p)
+ const btn=document.createElement('button')
+ btn.textContent=data.rounds?.includes(j)?'提出済み ✓（取り消す）':'この条件で提出した'
+ btn.onclick=()=>{const a=data.rounds||[];data.rounds=a.includes(j)?a.filter(x=>x!==j):[...a,j];save();practice()}
+ d.append(btn);if(data.rounds?.includes(j))d.querySelector('summary').prepend('✓ ')
+ $('#rounds').append(d)
+ })
+ const lib=$('#library');lib.replaceChildren()
+ for(const [title,code] of [...(data.clips||[]),...steps.filter(t=>t[7]).map(t=>[t[0],t[7]])]){
+ const d=document.createElement('details'),summary=document.createElement('summary')
+ summary.textContent=title;d.append(summary);block(d,code);lib.append(d)
+ }
+}
+for(const el of [$('#purpose'),$('#snippet')])el.oninput=()=>{data.clipDraft=[$('#purpose').value,$('#snippet').value];save()}
+$('#keep').onclick=()=>{
+ const t=$('#purpose'),c=$('#snippet')
+ if(!t.value.trim()||!c.value.trim()){(!t.value.trim()?t:c).focus();return}
+ data.clipDraft=[];data.clips=[[t.value,c.value],...(data.clips||[])]
+ if(save()){t.value=c.value='';practice();$('#library details').open=true}else data.clips.shift()
+}
+$('#guide').open=i===0
+$('#review').onclick=()=>go(-1)
+
+logs();render()
+const map=$('#academy'),unit=$('#unit')
+const courses=[
+ ['02 A','使う列を選ぶ','決定木を固定し、性別を表す Sex を加えたときの差だけを調べます。','まず基本の3列、次に4列で検証します。カテゴリ（種類を表す値）は、種類ごとに0と1の列に変換します。Sex はこの歴史的データの分析用です。現代の意思決定にそのまま持ち込めません。'],
+ ['02 B','欠損値を補う','年齢 Age が空欄の乗客も残して、補い方を比べます。','最初に年齢列を追加した影響を確認し、その後、同じ5列で平均値と中央値を比較します。中央値は並べたときの真ん中の値で、極端な値の影響を受けにくくなります。'],
+ ['02 C','特徴量を作る','家族人数 FamilySize を自分で作り、加える価値を検証します。','SibSp と Parch を足し、本人の1を加えます。元の情報が同じでも、決定木が一度の分岐で家族の大きさを判定できるようになります。'],
+ ['03','モデルを選ぶ','同じ6列・同じ分割で、決定木、ランダムフォレスト、ロジスティック回帰を比較します。','決定木は条件分岐、ランダムフォレストは多くの木の投票、ロジスティック回帰は特徴量の重み付き合計から確率を求める方法です。数値の尺度を揃える処理は全候補で共通です。'],
+ ['04','Titanic 自力攻略','自分で仮説を立て、列・補完・モデルを選んで提出します。','最初に過去の検証結果を見て、採用理由を実験ノートに1行書きます。次に自分で設定を書き、結果を予想と比べましょう。'],
+ ['05 A','宇宙船の乗客','Spaceship Titanic','spaceship-titanic'],
+ ['05 B','銀行の顧客離れ','Bank Churn','playground-series-s4e1'],
+ ['分岐 A','住宅価格の予測','House Prices','house-prices-advanced-regression-techniques'],
+ ['分岐 B','手書き数字の認識','Digit Recognizer','digit-recognizer']
+]
+const setup=`from pathlib import Path
+import pandas as pd
+from sklearn.model_selection import StratifiedKFold, cross_val_score
+from sklearn.pipeline import make_pipeline
+from sklearn.compose import ColumnTransformer
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.linear_model import LogisticRegression
+
+root = next(p.parent for p in Path('/kaggle/input').rglob('train.csv')
+            if (p.parent / 'gender_submission.csv').exists())
+train = pd.read_csv(root / 'train.csv')
+test = pd.read_csv(root / 'test.csv')
+for df in [train, test]:
+    df['FamilySize'] = df['SibSp'] + df['Parch'] + 1
+base = ['Pclass', 'SibSp', 'Parch']
+four = base + ['Sex']
+five = four + ['Age']
+six = five + ['FamilySize']
+y = train['Survived']
+cv = StratifiedKFold(5, shuffle=True, random_state=42)
+print(train[six].isna().sum())
+
+def check(cols, fill='median', model='tree'):
+    nums = [c for c in cols if c != 'Sex']
+    parts = [('num', make_pipeline(SimpleImputer(strategy=fill),
+                                    StandardScaler()), nums)]
+    if 'Sex' in cols:
+        parts.append(('cat', OneHotEncoder(handle_unknown='ignore'), ['Sex']))
+    choices = {
+        'tree': DecisionTreeClassifier(max_depth=3, random_state=42),
+        'forest': RandomForestClassifier(n_estimators=150, min_samples_leaf=4, random_state=42),
+        'logit': LogisticRegression(max_iter=1000)
+    }
+    pipe = make_pipeline(ColumnTransformer(parts), choices[model])
+    scores = cross_val_score(pipe, train[cols], y, cv=cv, scoring='accuracy')
+    print(cols, fill, model, scores.round(4), 'mean', round(scores.mean(), 4))
+    return pipe, cols`
+const exercises=[
+`a = check(base)
+b = check(four)`,
+`a = check(four)
+b = check(five, 'median')
+c = check(five, 'mean')`,
+`a = check(five)
+b = check(six)`,
+`a = check(six, model='tree')
+b = check(six, model='forest')
+c = check(six, model='logit')`]
+const submit=`# 最初の行を自分の候補に合わせる
+chosen = b
+pipe, cols = chosen
+pipe.fit(train[cols], y)
+out = pd.DataFrame({'PassengerId': test.PassengerId,
+                    'Survived': pipe.predict(test[cols])})
+assert out.shape == (418, 2)
+out.to_csv('/kaggle/working/submission.csv', index=False)
+print(out.head())`
+const routes=[
+ ['生存予測と同じ二択。Transported（転送されたか）を予測します。','HomePlanet は文字列。まず数値3列で動かし、次に補完後の HomePlanet を get_dummies で数値化して比較します。',`X = df[['Age','RoomService','FoodCourt']]
+y = df['Transported']
+model = make_pipeline(SimpleImputer(strategy='median'), RandomForestClassifier(random_state=42))
+print(cross_val_score(model, X, y, cv=5, scoring='accuracy').mean())`,'Accuracy（正解率）','PassengerId と Transported（True / False）'],
+ ['解約しそうな顧客を順位づけします。過去大会なので、手元での検証で完了です。','解約の割合を確認し、Age を外した場合と比較。ROC AUC は解約する人を継続する人より高く評価できた度合いです。',`X = df[['Age','Balance','NumOfProducts','IsActiveMember']]
+y = df['Exited']
+print(y.mean())
+model = RandomForestClassifier(n_estimators=50, random_state=42)
+print(cross_val_score(model, X, y, cv=3, scoring='roc_auc').mean())`,'ROC AUC（高いほど良い）','id と Exited の確率。0か1の二択に丸めない'],
+ ['数値を当てる回帰に挑戦。住宅の広さから販売価格を予測します。','まず GrLivArea だけで試し、次に OverallQual を追加。価格を対数にすると高額物件の影響を抑えられます。',`import numpy as np
+from sklearn.ensemble import RandomForestRegressor
+X = df[['GrLivArea']]
+y = np.log(df['SalePrice'])
+model = RandomForestRegressor(random_state=42)
+print(-cross_val_score(model, X, y, cv=5, scoring='neg_root_mean_squared_error').mean())`,'対数価格の RMSE（誤差なので小さいほど良い）','Id と SalePrice。予測した対数価格は np.exp で戻す'],
+ ['画像を0〜9の10種類に分けます。まず1枚を表示して、画素とラベルの対応を見ます。','28×28個の画素が1行に並びます。軽い練習用に先頭3000枚を使い、木の本数を20から50に変えて比較します。',`import matplotlib.pyplot as plt
+X = df.drop(columns='label').iloc[:3000]
+y = df.label.iloc[:3000]
+plt.imshow(X.iloc[0].to_numpy().reshape(28,28), cmap='gray')
+plt.show()
+model = RandomForestClassifier(n_estimators=20, random_state=42)
+print(cross_val_score(model, X, y, cv=3, scoring='accuracy').mean())`,'Accuracy（10種類の正解率）','ImageId（1から開始）と Label']
+]
+const starter=`from pathlib import Path
+import pandas as pd
+from sklearn.model_selection import cross_val_score
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.pipeline import make_pipeline
+from sklearn.impute import SimpleImputer
+df = pd.read_csv(next(Path('/kaggle/input').rglob('train.csv')))
+print(df.shape)
+`
+const historyList=()=>data.results||[]
+const names=['Titanic',...courses.slice(5).map(c=>c[2])]
+let current=data.page??0
+function add(tag,txt,parent=unit){
+ const el=document.createElement(tag);el.textContent=txt;parent.append(el);return el
+}
+function action(txt,fn,parent=unit){const b=add('button',txt,parent);b.onclick=fn;return b}
+function fold(label,txt,code,parent=unit){
+ const d=add('details','',parent);add('summary',label,d)
+ if(txt)add('p',txt,d)
+ if(code)block(d,code)
+ return d
+}
+function target(){
+ const scores=historyList().filter(r=>!r.task&&r.type==='提出').map(r=>r.val)
+ if(!scores.length)return 'まず「提出・検証履歴」に初回の提出値を登録してください。'
+ const best=Math.max(...scores)
+ if(best>=.80)return '最高 '+best+'。次の目標は再現性。分割の乱数を変えても改善するか確かめましょう。'
+ const goal=Math.min(.80,best+(best < 0.74 ? 0.03 : best < 0.78 ? 0.02 : 0.01))
+ return '最高 '+best+' → 次の目安 '+goal.toFixed(3)+'。提出値が0.74未満なら＋0.03、0.78未満なら＋0.02、それ以上なら＋0.01（上限0.80）。学習用の目安で、順位や合格基準ではありません。'
+}
+function drawMap(){
+ const p=$('#pathways');p.replaceChildren()
+ courses.forEach(([id,label],n)=>{
+ const btn=action('',()=>openUnit(n),p)
+ add('span',(data.finished?.includes(n)?'✓ ':'')+id,btn);add('div',label,btn)
+ if(current===n)btn.className='active'
+ })
+}
+function openUnit(n,focus=true){
+ current=n;data.page=n;data.inMap=true;if(n<9)data.lastCourse=n
+ if(focus)save()
+ $('main').hidden=true;map.hidden=false;$('#guide').open=false
+ $('.hero h1').textContent='Titanic から次の課題へ'
+ $('.hero p').textContent='02 → 03 → 04 → 関連2題 → 分岐 A・B。どこからでも復習できます。'
+ const k=data.finished?.length||0
+ $('#meter').textContent='初提出後の演習　'+k+' / 9 完了'
+ $('progress').max=9;$('progress').value=k
+ drawMap();unit.replaceChildren()
+ if(n===9)results()
+ else if(n===10)dictionary()
+ else if(n===11){
+ add('h2','マイコード帳')
+ add('p','第1章の見本・追加したコード・旧版の自由練習をまとめて開きます。')
+ action('コード帳へ',()=>{back(-1);$('#purpose').focus()})
+ fold('共通の検証コード','第2〜4章の準備用',setup)
+ exercises.forEach((e,j)=>fold(courses[j][1],'準備セルの後で実行',e))
+ }else{
+ const [id,label,desc,why]=courses[n]
+ add('small',id+'　 /　'+(n<4?'比較実験':n===4?'総合演習':n<7?'関連問題':'選択ルート'))
+ add('h2',label);add('p',desc)
+ if(n<5){
+ add('p',why).className='tip'
+ if(n===4){
+ add('h3','あなたの提出目標');add('p',target())
+ add('p','目標は目安です。公開スコアを見て何度も選び直すと、未知のデータで同じ結果が出にくくなります。選択は手元の検証で行います。')
+ }
+ add('h3','1　準備する')
+ add('p','Titanic の Code から練習用 Notebook を1つ作り、以後はそれを再利用します。第1章の出力セルとは分けましょう。毎回の起動時に次の準備セルを1回実行します。')
+ fold('準備セルを開く・コピー','正解付きデータを5分割し、検証用を入れ替えて5回採点します。補完や尺度調整は毎回、学習に使う部分だけで決めます。最初に各列の空欄数が表示されます。',setup)
+ add('h3','2　同じ条件で比べる')
+ if(n<4){
+ add('p',['まずそのままコピー。base と four の違いを準備セルで探します。','mean（平均値）と median（中央値）のどちらが良いか予想し、結果を確認します。','準備セルで FamilySize を作っている行を探し、何人家族から違いが出そうか考えます。','tree・forest・logit のうち2つを自分で指定してから、見本で3つを比べます。'][n])
+ if(n===0)block(unit,exercises[n]);else fold('比較コードの見本','新しいセルに貼り付けて実行します。',exercises[n])
+ }else{
+ add('p','base・four・five・six または自作の列リストから選び、変数 chosen に check の結果を代入します。欠損値の補い方とモデルを決めてから、候補を2通り以上比較してください。')
+ fold('ヒント：引数の順番','check(使う列, 補完方法, モデル名) の順で指定します。')
+ ;[['少ない列で説明しやすく',"chosen = check(four, 'median', 'tree')"],['家族人数を使って木を組み合わせる',"chosen = check(six, 'median', 'forest')"],['年齢を使って確率を推定する',"chosen = check(five, 'mean', 'logit')"]].forEach(([t,c])=>fold('解答例　'+t,'この例が最高点とは限りません。採用した理由を説明できれば別の組み合わせでもOKです。',c))
+ }
+ add('p','各行の末尾 mean が5回の平均正解率。5個の点数も見て、差が小さい場合は保留にします。初回の1回分の検証値や提出スコアとは分けます。')
+ action('平均値を記録・比較する',()=>openUnit(9))
+ add('h3','3　候補を選んで提出する')
+ fold('提出用セルを開く',n===4?'選んだ chosen を使います。':'1行目の代入で、直前に試した a・b・c のうち採用する候補を指定。新しい章に進む時は前章の提出セルを置き換えましょう。',n===4?submit.split('\n').slice(2).join('\n'):submit)
+ add('p','Save Version → Save & Run All → 完了した版の Output から submission.csv を取得。Titanic の Submit Predictions で送信し、Submissions の点数を記録します。')
+ const link=add('a','Titanic を開く ↗');link.href='https://www.kaggle.com/competitions/titanic';link.target='_blank';link.rel='noopener'
+ add('p','完了の目安　'+(n===4?'自分で選んだ条件で提出し、選んだ理由と改善案を説明できた。':'改善・横ばい・低下のいずれでも、何を変えたか説明できた。'))
+ }else{
+ const [goal,task,code,metric,format]=routes[n-5]
+ add('p',goal).className='tip'
+ const link=add('a','大会を開く ↗');link.href='https://www.kaggle.com/competitions/'+why;link.target='_blank';link.rel='noopener'
+ add('h3','1　データを確認する')
+ add('p','Overview → Evaluation で評価方法を確認。Data で正解の列を探し、Code からこの大会のデータだけを接続した新しい Notebook を開きます。')
+ add('h3','2　'+metric);add('p',task)
+ fold('最初の検証例を開く','まず見本のまま実行し、続いて1か所だけ変更します。',starter+code)
+ add('h3','3　結果を説明する')
+ add('p','提出形式は '+format+'。見本の列と照合しましょう。手元の2条件を比較して、どちらを採用するか説明できたら完了です。')
+ action('検証結果を記録する',()=>openUnit(9))
+ }
+ const row=add('footer','')
+ const done=data.finished||[]
+ action(done.includes(n)?'完了を取り消す':'この演習を完了',()=>{data.finished=done.includes(n)?done.filter(x=>x!==n):[...done,n];openUnit(n)},row).className='primary'
+ if(n<6)action('次へ　'+courses[n+1][1],()=>openUnit(n+1),row)
+ else for(const j of [7,8])if(j!==n)action(courses[j][1],()=>openUnit(j),row)
+ }
+ if(focus)unit.focus()
+}
+function results(){
+ add('h2','提出・検証履歴')
+ add('p',target()).className='tip'
+ add('p','初回は Titanic・提出を選んで結果を入力。比較は同じ課題・同じ評価方法の直前の記録との差です。条件欄に列・モデル・分割方法を残しましょう。')
+ const f=add('form','')
+ f.innerHTML=`<div class="grid"><label>課題<select id="task"></select></label><label>評価方法<select id="method"></select></label><label>点数（例 0.69）<input id="score" type="number" min="0" step="any" required></label><label>条件<input id="condition" placeholder="初回 / four・tree など" required></label></div><button class="primary">記録する</button>`
+ const task=$('#task'),method=$('#method')
+ names.forEach(t=>add('option',t,task))
+ task.selectedIndex=data.lastCourse>=5?data.lastCourse-4:0
+ task.onchange=()=>{
+ method.replaceChildren()
+ const j=task.selectedIndex
+ ;(j===0?['提出','5分割平均','単一分割']:j===2?['3分割 ROC AUC']:['手元の検証','提出']).forEach(t=>add('option',t,method))
+ $('#score').max=j===3?'':'1'
+ }
+ task.onchange()
+ f.onsubmit=e=>{
+ e.preventDefault()
+ const row={task:task.selectedIndex,type:method.value,val:Number($('#score').value),label:$('#condition').value,date:new Date().toLocaleString('ja-JP')}
+ data.results=[row,...historyList()]
+ if(save()){unit.replaceChildren();results();$('#task').selectedIndex=row.task;$('#task').onchange();$('#method').value=row.type}else data.results.shift()
+ }
+ historyList().forEach((r,j,a)=>{
+ const prev=a.slice(j+1).find(x=>x.task===r.task&&x.type===r.type)
+ const diff=prev?r.val-prev.val:0
+ const line=add('div',names[r.task]+' ・ '+r.type+'　'+r.val+(prev?'　前回比 '+(diff>0?'+':'')+diff.toFixed(4):'')+'\n'+r.label+'　'+r.date)
+ line.className='record'
+ if(r.task!==3){const bar=add('progress','',line);bar.max=1;bar.value=r.val;bar.setAttribute('aria-label',r.label)}
+ })
+}
+const terms=[
+ ['操作','Save Version','ノートの版を保存。出力ファイルが必要なときは Save & Run All。'],
+ ['操作','Submit Predictions','大会で予測ファイルを送るボタン。Submissions で結果を確認。'],
+ ['操作','Code / New Notebook','大会のコード一覧から新しい作業ノートを作成。再開は以前のノートの Edit。'],
+ ['操作','Output','実行後の出力。保存した版で submission.csv を探す。'],
+ ['手法','SimpleImputer / 欠損補完','空欄を中央値などで埋める。検証用の行から中央値を計算しない。'],
+ ['手法','OneHotEncoder / カテゴリ変換','文字列の種類を0と1の列に変換。種類が多すぎる列では列数が増える。'],
+ ['手法','特徴量選択','予測に使う列を選ぶ。1列ずつ増減して同じ検証条件で比較する。'],
+ ['手法','交差検証 / cross_val_score','検証担当を交替する。分割の偶然を減らせるが実行回数は増える。'],
+ ['手法','決定木 / tree','分岐を説明しやすい。深くすると訓練データだけに合いやすい。'],
+ ['手法','ランダムフォレスト / forest','多くの決定木をまとめて安定させる。1本の木より説明が難しい。'],
+ ['手法','ロジスティック回帰 / logit','特徴の重みから確率を推定。複雑な組み合わせは列の工夫が必要。'],
+ ['エラー','NameError','変数を作ったセルを先に実行。再起動後は準備セルからやり直す。'],
+ ['エラー','KeyError','列名を print(train.columns) で確認。大文字と小文字にも注意。'],
+ ['エラー','StopIteration / FileNotFoundError','Add Input と対象大会を確認し、ファイルの場所を見直す。'],
+ ['エラー','ValueError: could not convert string to float','文字列のままの列を確認し、カテゴリ変換を加える。']
+]
+function dictionary(){
+ add('h2','操作・手法・エラー辞典')
+ const q=add('input','');q.placeholder='例　Save、欠損、KeyError';q.setAttribute('aria-label','辞典を検索')
+ const list=add('div','')
+ q.oninput=()=>{
+ list.replaceChildren()
+ ;[...(data.errors||[]),...terms].filter(t=>t.join(' ').toLowerCase().includes(q.value.toLowerCase())).forEach(([tag,name,desc])=>{
+ const d=fold(tag+'　'+name,desc,null,list)
+ if(tag==='手法'){
+ const sel=add('select','',d);sel.setAttribute('aria-label',name+' の理解度')
+ ;['未学習','コピーで動いた','意味を説明できる','自分で書ける'].forEach(t=>add('option',t,sel))
+ sel.selectedIndex=data.skills?.[name]||0
+ sel.onchange=()=>{data.skills={...data.skills,[name]:sel.selectedIndex};save()}
+ }
+ })
+ if(!list.children.length)add('p','一致する項目がありません。',list)
+ }
+ q.oninput()
+ add('h3','自分のエラーと解決方法を追加')
+ const f=add('form','')
+ f.innerHTML='<label>エラー名<input required></label><label>解決した方法（個人情報は除く）<textarea required></textarea></label><button>辞典に追加</button>'
+ f.onsubmit=e=>{e.preventDefault();data.errors=[['自分の記録',f.elements[0].value,f.elements[1].value],...(data.errors||[])];if(save()){f.reset();q.value='';q.oninput()}else data.errors.shift()}
+}
+function back(j){
+ map.hidden=true;$('main').hidden=false
+ $('.hero h1').textContent='初回はコピーで提出まで'
+ $('.hero p').textContent='今日はサイトの操作だけ。コードの自作・精度改善・実験記録は次回から。'
+ data.inMap=false;save();go(j)
+}
+$('#home1').onclick=()=>back(0)
+$('#advance').onclick=()=>{openUnit(current);map.scrollIntoView()}
+$('#scoresBtn').onclick=()=>openUnit(9)
+$('#dictBtn').onclick=()=>openUnit(10)
+$('#bookBtn').onclick=()=>openUnit(11)
+if(data.inMap)openUnit(current,false)
+
+</script></html>
