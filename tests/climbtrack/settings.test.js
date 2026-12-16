@@ -131,9 +131,9 @@ test('容量の見せ方', () => {
 // ------------------------------------------------------------
 // 画面の一覧
 // ------------------------------------------------------------
-test('下のタブは履歴・今日・投稿・グラフ・設定の5つで、段階3.5ですべて使える', () => {
+test('下のタブは履歴・今日・投稿・グラフ・設定の5つで、段階3.6ですべて使える', () => {
   assert.deepEqual(TABS.map((t) => t.id), ['timeline', 'today', 'post', 'charts', 'settings']);
-  assert.equal(CURRENT_STAGE, 3.5);
+  assert.equal(CURRENT_STAGE, 3.6);
   assert.deepEqual(TABS.filter((t) => t.stage <= CURRENT_STAGE).map((t) => t.id), TABS.map(t => t.id));
   assert.equal(findTab('nope'), null);
   for (const t of TABS) assert.ok(t.label && t.title, `${t.id} に名前がない`);

@@ -214,19 +214,24 @@ function charts({posts}) {
 }
 
 export function journal(app,name) {
-  const [page,id]=name.split('/');
+  const [page,id,measurement]=name.split('/');
   const root=h('div',{class:'journal'},'読み込み中…');
+  if(page==='charts' && (id==='guide'||id==='ability')){
+    abilities(app,id==='guide'?(measurement||'list'):null)
+      .then(view=>root.replaceChildren(view))
+      .catch(error=>{console.error(error);root.replaceChildren('測定を読み込めません。再読み込みしてください。');});
+    return root;
+  }
   Promise.all(['sessions','problems','posts'].map(k=>app.db.getAll(k))).then(async ([sessions,problems,raw])=>{
     const index=new Map(sessions.map(r=>[r.id,r]));
     const posts=raw.map(p=>({...p,date:index.get(p.sessionId)?.date,gym:index.get(p.sessionId)?.gym}))
       .sort((a,b)=>String(b.createdAt).localeCompare(a.createdAt));
     const data={sessions,problems,posts};
     const post=posts.find(p=>p.id===id);
-    if(page==='charts' && id==='ability') return root.replaceChildren(await abilities(app));
     if(id&&!post) return root.replaceChildren('投稿が見つかりません');
     const [title,content]=page==='post'?[id?'投稿を編集':'投稿する',editor(app,data,post)]:
       page==='today'?['今日',await todayView(app,sessions)]:
-      page==='charts'?['グラフ',[h('a',{class:'btn',href:'#charts/ability'},'能力測定・目標・レーダー →'),charts(data),moreCharts(data)]]:id?['投稿の詳細',detail(app,data,post)]:['タイムライン',timeline(app,data)];
+      page==='charts'?['グラフ',[h('a',{class:'btn',href:'#charts/guide'},'初回能力測定ガイド →'),h('a',{class:'btn',href:'#charts/ability'},'能力測定・目標・レーダー →'),charts(data),moreCharts(data)]]:id?['投稿の詳細',detail(app,data,post)]:['タイムライン',timeline(app,data)];
     root.replaceChildren(h('header',{},h('strong',{},'climbtrack'),h('h1',{},title)),h('div',{class:'journal'},content));
   }).catch(error=>{
     console.error(error);

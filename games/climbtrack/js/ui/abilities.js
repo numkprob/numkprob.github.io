@@ -1,3 +1,4 @@
+import {guideIndex,guideNav,instructions} from './guide.js';
 import {h,toast} from './dom.js';
 import {localDate} from './today.js';
 import {status,symmetry,median} from '../systems/metrics.js';
@@ -47,14 +48,16 @@ function radar(items,tech=false) {
     h('small',{},tech?'評価点は変化率に含めません。':'小さいほど良い項目は減少をプラスで表示。初回が0の項目は除外します。'));
 }
 
-export async function abilities(app) {
+export async function abilities(app,guideId=null) {
   const load=async file=>(await fetch('data/'+file+'.json')).json();
   const [{params,categories},{modes},rows,goals,wellness]=await Promise.all([
     load('parameters'),load('goals'),...['measurements','goals','wellness'].map(k=>app.db.getAll(k))]);
+  const chosen=params.find(p=>p.id===guideId);
+  if(guideId&&!chosen)return guideIndex(params,rows);
   const cat=select([...'ABCDEFZ'].map(k=>[k,categories[k]]));
   const item=select([]),panel=h('div',{class:'journal'}),graphs=h('div',{class:'journal'});
   function render() {
-    const p=params.find(p=>p.id===item.value);
+    const p=chosen??params.find(p=>p.id===item.value);
     const goal=goals.find(x=>x.id===p.id);
     const ordinal=p.scale==='ordinal';
     const history=rows.filter(r=>r.param===p.id);
@@ -101,15 +104,22 @@ export async function abilities(app) {
       panel.scrollIntoView();
       toast('保存しました');
     };
-    panel.replaceChildren(h('section',{class:'sheet'},h('h2',{},'初回と最新'),stats,
+    const statsBox=h('section',{class:'sheet'},h('h2',{},'初回と最新'),stats,
       pair?h('strong',{},'左右比 LSI（左 ÷ 右） '+pct(pair.lsi),h('br'),pair.date):null,
-      h('small',{},'最初の測定日を基準にします。— は算出できない値です。')),form);
+      h('small',{},'最初の測定日を基準にします。— は算出できない値です。'));
+    if(chosen){
+      panel.replaceChildren(guideNav(p,params,rows),instructions(p,inputs),form,statsBox,
+        h('a',{class:'btn',href:'#charts/guide'},'測定一覧に戻る'));
+      return;
+    }
+    panel.replaceChildren(h('a',{href:'#charts/guide/'+p.id},'この項目の測り方・記録 →'),statsBox,form);
     const ratio=params.filter(x=>x.scale==='ratio');
     const changes=[...'ABCDEF'].map(c=>[c==='E'?'登攀技術（回数・頻度）':categories[c],median(ratio.filter(x=>x.cat===c)
       .flatMap(x=>sides(x).map(k=>status(x,rows,{},k)?.change)))]);
     const tech=params.filter(x=>x.scale==='ordinal').map(x=>[x.name,status(x,rows)?.latest]);
     graphs.replaceChildren(radar(changes),radar(tech,true));
   }
+  if(chosen){render();panel.classList.add('guide');return panel;}
   cat.onchange=()=>{
     item.replaceChildren(...params.filter(p=>p.cat===cat.value).map(p=>h('option',{value:p.id},p.name)));
     render();
@@ -117,6 +127,7 @@ export async function abilities(app) {
   item.onchange=render;
   cat.onchange();
   return h('div',{class:'journal ability'},h('header',{},h('a',{href:'#charts'},'← グラフ'),h('h1',{},'能力と目標')),
+    h('a',{href:'#charts/guide'},'初回能力測定ガイド →'),
     h('button',{class:'btn',onclick:()=>graphs.scrollIntoView()},'レーダーを見る ↓'),
     field('分野',cat),field('測定項目',item),panel,graphs);
 }

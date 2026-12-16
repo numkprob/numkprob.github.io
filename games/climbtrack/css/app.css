@@ -265,3 +265,22 @@ a { color: inherit; }
 .gym-option small { display:block; color:var(--muted); }
 .gym-option strong { flex:none; font-variant-numeric:tabular-nums; }
 .gym-option:active { background:var(--paper-2); }
+
+/* 初回測定：進捗と測定カード */
+.guide { scroll-margin-top:54px; }
+.guide progress { width:100%; height:12px; accent-color:var(--ai); }
+.guide-count,.guide-item { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.guide-count strong { font-size:1.25rem; font-variant-numeric:tabular-nums; }
+.guide .guide-day { display:block; padding:8px 16px; }
+.guide-day summary span { float:right; font-variant-numeric:tabular-nums; }
+.guide-day summary h2 { margin-top:4px; color:var(--ink); }
+.guide-day p,.guide small { color:var(--ink-2); line-height:1.65; }
+.guide-day p { font-size:.9rem; padding:6px 0 12px; }
+.guide-item { min-height:50px; padding:10px 0; border-top:1px solid var(--line); text-decoration:none; }
+.guide-item small { flex:none; font-size:.8rem; }
+.guide-pose { display:block; width:100%; max-width:360px; margin:auto; background:var(--paper); border-radius:12px; }
+.instructions ol { padding-left:1.5em; margin:0; }
+.instructions li+li { margin-top:8px; }
+.instructions li::marker { font-weight:700; color:var(--ai); }
+.scale-guide p { border-top:1px solid var(--line); padding:8px 0; }
+.guide-clock .btn { padding:8px; }

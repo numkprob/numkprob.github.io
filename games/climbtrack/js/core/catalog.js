@@ -4,7 +4,7 @@
 // ============================================================
 
 /** 今の段階（設定画面の下に出す） */
-export const CURRENT_STAGE = 3.5;
+export const CURRENT_STAGE = 3.6;
 
 /**
  * 下のタブ。id は URL の # の名前（timeline だけは # なし）。
