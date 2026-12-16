@@ -161,10 +161,12 @@ a { color: inherit; }
   .work-filter label:has(:focus-visible) { outline: 2px solid var(--black); outline-offset: 3px; }
   .work-filter:has([value="learn"]:checked) + .works > :not([data-category="learn"]),
   .work-filter:has([value="photo"]:checked) + .works > :not([data-category="photo"]),
-  .work-filter:has([value="sport"]:checked) + .works > :not([data-category="sport"]) { display: none; }
+  .work-filter:has([value="sport"]:checked) + .works > :not([data-category="sport"]),
+  .work-filter:has([value="party"]:checked) + .works > :not([data-category="party"]) { display: none; }
   @media (max-width: 600px) {
     .work-filter div { display: grid; grid-template-columns: repeat(2, 1fr); }
     .work-filter label { padding: 0 4px; }
+    .work-filter label:first-child { grid-column: 1 / -1; }
   }
 }
 
