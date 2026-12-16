@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>マイページ | numkprob</title>
+<style>
+*{box-sizing:border-box}
+body{background:#0a0a0a;color:#fafafa;font:16px/1.7 system-ui,sans-serif;margin:auto;padding:32px 5vw 72px;max-width:1180px}
+a{color:inherit;text-underline-offset:5px}
+h1{font-size:clamp(32px,6vw,64px);margin:48px 0 0}
+p,small{color:#bbb}
+#total{color:#bbf58b;font-weight:bold;font-size:20px}
+section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:16px}
+article{border:1px solid #383838;background:#151515;padding:22px;border-radius:16px}
+h2{font-size:20px;margin:0}
+strong{display:block;font-size:26px;margin:18px 0 4px}
+progress{width:100%;height:10px;accent-color:#bbf58b}
+ul{padding:0;list-style:none;color:#bbb;font-size:14px}
+li{padding:8px 0;border-bottom:1px solid #333}
+.done{color:#bbf58b}
+</style>
+<a href="index.html">← numkprob</a>
+<main>
+<h1>マイページ</h1>
+<p>このブラウザに残っている記録から実績を判定します。記録を消すと実績も消えます。外部への送信や端末間の同期はありません。</p>
+<p id="total" role="status"></p>
+<section aria-label="作品ごとの進捗"></section>
+</main>
+<script type="module">
+import { readCount, sessionCount } from './progress.js';
+
+const works = [
+  ['tongtian','通天塔','レベル',[2,'塔への第一歩'],[3,'学びの達人']],
+  ['branchline','Branch Line','章クリア',[1,'初運行'],[3,'路線拡大']],
+  ['shutterbiyori','シャッター日和','題達成',[1,'最初の一枚'],[5,'五つの視点']],
+  ['climbtrack','climbtrack','回の練習記録',[1,'初登録'],[10,'壁に通う日々']],
+  ['kaggle','First Voyage','ステップ完了',[1,'出航'],[8,'初航海を完了']],
+  ['issho','せーので、どっち？','回のプレイ記録',[1,'初パーティー'],[5,'いつもの仲間']]
+];
+function add(parent, tag, text) {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  parent.append(node);
+  return node;
+}
+const grid = document.querySelector('section');
+const total = document.querySelector('#total');
+let revision = 0;
+async function refresh() {
+  const current = ++revision;
+  let earned = 0, missing = 0;
+  const fragment = document.createDocumentFragment();
+  for (const [id,name,unit,...goals] of works) {
+    const card = add(fragment,'article','');
+    add(add(card,'h2',''),'a',name + ' ↗').href = 'games/' + id + '/';
+    let count;
+    try {
+      count = id === 'climbtrack' ? await sessionCount(indexedDB) : readCount(id,localStorage);
+    } catch {
+      missing++;
+      add(card,'p','記録を読み取れません。実績の判定を保留しています。');
+      continue;
+    }
+    const format = n => id === 'tongtian' ? 'レベル ' + n : n + unit;
+    add(card,'strong',count ? format(count) : '記録なし');
+    const meter = add(card,'progress','');
+    meter.max = goals.at(-1)[0];
+    meter.value = count;
+    meter.setAttribute('aria-label',name + 'の最終実績まで');
+    const list = add(card,'ul','');
+    for (const [goal,label] of goals) {
+      const done = count >= goal;
+      if (done) earned++;
+      const item = add(list,'li',(done ? '✓ 達成　' : '○ ') + label + ' · ' + format(goal));
+      if (done) item.className = 'done';
+    }
+    if (id === 'issho') add(card,'small','最終結果で「回数だけ記録」を選んだ分を表示します。');
+  }
+  if (current !== revision) return;
+  grid.replaceChildren(fragment);
+  total.textContent = '達成した実績　' + earned + ' / ' + works.length * 2 + (missing ? '（' + missing + '作品は判定保留）' : '');
+}
+window.addEventListener('pageshow',refresh);
+window.addEventListener('focus',refresh);
+window.addEventListener('storage',refresh);
+</script>
+</html>
