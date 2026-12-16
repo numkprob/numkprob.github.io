@@ -300,3 +300,12 @@ a { color: inherit; }
 .week-plan progress { display: block; width: 100%; height: .6rem; accent-color: var(--ai); margin: .4rem 0; }
 .rank-item { padding: .8rem 0; }
 .week-plan { overflow-wrap: anywhere; }
+
+.wall-editor summary { cursor:pointer; padding:12px 0; color:#2d4a7c; font-weight:bold; }
+.wall { position:relative; margin:0; }
+.wall img { display:block; width:100%; border-radius:10px; touch-action:manipulation; }
+.wall-editor img { cursor:crosshair; }
+.wall-pin { pointer-events:none; position:absolute; transform:translate(-50%,-50%); display:grid; place-items:center; width:25px; height:25px; border:2px solid white; background:#2d4a7c; color:white; border-radius:50%; font:bold 14px sans-serif; box-shadow:0 1px 5px #0009; }
+.wall-tools { display:flex; flex-wrap:wrap; gap:4px; }
+.wall-tools .btn { flex:auto; padding:6px; min-height:44px; font-size:.9rem; }
+.wall-tools [aria-pressed=true] { background:#2d4a7c; color:white; }

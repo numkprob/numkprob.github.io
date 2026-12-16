@@ -1,3 +1,4 @@
+import {wallEditor,wallView} from './wall.js';
 import {plannerView} from './planner.js';
 import {reflection} from '../systems/reflection.js';
 import {gymPicker} from './gyms.js';
@@ -39,12 +40,14 @@ function editor(app,{sessions,problems,posts},old) {
   const warning = h('small');
   file.onchange = ()=>warning.textContent=file.files[0]?.size>200000000?'200 MBを超えています。空き容量を確認してください。':'';
   const save = h('button',{class:'btn btn--primary'},old?'変更を保存':'投稿する');
+  const wall=wallEditor();
   const form = h('form',{class:'journal'},
     active?h('small',{},active.date+'　'+active.gym+'　'+active.intensity+'強度'):
       box(gymPicker(app,gym,sessions),choices('強度','intensity',['低','中','高'],'中')),
     box(past,field('課題名・色',name),
       choices('グレード','grade',grades,p.grade??posts[0]?.grade),
       choices('傾斜','angle',angles,p.angle??posts[0]?.angle),
+      wall.node,
       choices('結果','result',Object.keys(results),p.result),
       line('トライ数',button('−',()=>tries.stepDown()),tries,button('＋',()=>tries.stepUp())),
       failure,field(p.videoId?'動画を差し替える':'動画を撮影・選択',file),warning,
@@ -63,7 +66,13 @@ function editor(app,{sessions,problems,posts},old) {
     const r = problems.find(r=>r.id===past.value);
     if (r) { name.value=r.name; form.elements.grade.value=r.grade; form.elements.angle.value=r.angle; }
   };
+  function selectWall(){
+    wall.select(problems.find(r=>r.gym===gym.value.trim()&&r.name===name.value.trim()&&
+      (r.name||r.id===p.problemId)&&r.grade===form.elements.grade.value&&r.angle===form.elements.angle.value));
+  }
+  form.oninput=selectWall;
   function sync() {
+    selectWall();
     const result = form.elements.result.value;
     failure.hidden = result!=='project';
     tries.disabled = result==='flash';
@@ -84,8 +93,14 @@ function editor(app,{sessions,problems,posts},old) {
       const values = {name:name.value.trim(),grade:data.get('grade'),angle:data.get('angle'),
         result:data.get('result'),tries:+tries.value,highpoint:data.get('highpoint')?+data.get('highpoint'):null,
         holds:data.getAll('holds'),tags:data.getAll('tags'),causes:data.getAll('causes'),note:data.get('note')};
+      const rows = records(session,problems,values,old);
+      if(!await wall.apply(rows)){
+        save.disabled=false;
+        save.textContent=old?'変更を保存':'投稿する';
+        return;
+      }
       const video = file.files[0]?await importVideo(file.files[0],p.videoId??undefined):null;
-      const rows = records(session,problems,values,old,video);
+      if(video){ rows.videos=video; rows.posts.videoId=video.id; }
       if (active) delete rows.sessions;
       await app.db.saveRecords(rows);
       if(form.isConnected) app.go(old?'timeline/'+p.id:'timeline');
@@ -185,7 +200,8 @@ function media(app,p,full) {
   return el;
 }
 
-function timeline(app,{posts,sessions}) {
+function timeline(app,{posts,sessions,problems}) {
+  const cards=new Set(problems.filter(r=>r.wall).map(r=>r.id));
   const select=(title,items)=>h('select',{'aria-label':title},option('',title),items.map(k=>option(k,results[k]??k)));
   const grade=select('級・段',grades), angle=select('傾斜',angles), result=select('結果',Object.keys(results));
   const video=input('only',null,{type:'checkbox'});
@@ -195,7 +211,7 @@ function timeline(app,{posts,sessions}) {
     const rows=posts.filter(p=>(!grade.value||grade.value===p.grade)&&(!angle.value||p.angle===angle.value)&&
       (!result.value||result.value===p.result)&&(!video.checked||p.videoId));
     list.replaceChildren(...rows.map(p=>h('a',{class:'sheet entry',href:'#timeline/'+p.id},
-      line(p.date,p.gym),p.videoId&&media(app,p,false),heading(label(p)),h('strong',{},outcome(p)),
+      line(p.date,p.gym,cards.has(p.problemId)&&'課題カードあり'),p.videoId&&media(app,p,false),heading(label(p)),h('strong',{},outcome(p)),
       p.note&&h('small',{},p.note))));
     if(!rows.length) list.append(box(posts.length?'条件に合う投稿はありません':'最初の1本を記録しましょう。'));
   };
@@ -208,13 +224,14 @@ function timeline(app,{posts,sessions}) {
     sessions.filter(r=>!r.closed&&r.date===today()).map(r=>finish(app,r)),posts.length?filters:null,list];
 }
 
-function detail(app,{posts,sessions},p) {
+function detail(app,{posts,sessions,problems},p) {
+  const wall=problems.find(r=>r.id===p.problemId)?.wall;
   async function removePost() {
     const ok=await confirmDialog({
       title:'この投稿を削除しますか？',
       body:[p.date,label(p)].filter(Boolean).join('　')+'。'+
         (p.videoId?'この投稿だけで使っている動画も削除します。':'')+
-        '課題とセッション、他の投稿は残ります。削除は取り消せません。',
+        '課題（写真と印を含む）とセッション、他の投稿は残ります。削除は取り消せません。',
       ok:'削除する',danger:true,
     });
     if(!ok) return;
@@ -226,7 +243,7 @@ function detail(app,{posts,sessions},p) {
   const {rows,first}=historyOf(posts,p.problemId);
   const r=sessions.find(r=>r.id===p.sessionId);
   return [h('a',{href:'#timeline'},'← タイムライン'),box(line(p.date,p.gym,r?.intensity,r?.minutes&&r.minutes+'分',r?.rpe!=null&&'RPE '+r.rpe),
-    heading(label(p)),p.videoId&&replay(app,p,rows),line(outcome(p),p.highpoint!=null&&p.highpoint+'手目まで'),
+    heading(label(p)),wall&&[wallView(wall),h('small',{},'課題カード　S スタート · G ゴール · 手 · 足')],p.videoId&&replay(app,p,rows),line(outcome(p),p.highpoint!=null&&p.highpoint+'手目まで'),
     [p.holds,p.tags,p.causes].flat().filter(Boolean).join(' ・ '),h('p',{},p.note),
     button('編集',()=>app.go('post/'+p.id)),
       h('button',{type:'button',class:'btn btn--danger',onclick:removePost},'この投稿を削除')),box(heading('同じ課題の履歴'),

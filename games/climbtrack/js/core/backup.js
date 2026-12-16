@@ -14,12 +14,18 @@ import {validRecord} from '../systems/metrics.js';
 import { STORE_NAMES } from './db.js';
 
 export const BACKUP_APP = 'climbtrack';
-export const BACKUP_FORMAT = 4;
+export const BACKUP_FORMAT = 5;
 /** 書き出しに入れる保存先（動画は入れない） */
 export const BACKUP_STORES = STORE_NAMES.filter((s) => s !== 'videos');
 
 /** 版 N のファイルを版 N+1 に直す関数 */
-const MIGRATIONS = {1: data=>({...data,format:2}), 2: data=>({...data,format:3}), 3: data=>({...data,format:4})};
+const MIGRATIONS = {1: data=>({...data,format:2}), 2: data=>({...data,format:3}), 3: data=>({...data,format:4}), 4: data=>({...data,format:5})};
+
+function validWall(wall){
+  return wall && typeof wall.photo==='string' && /^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]*={0,2}$/.test(wall.photo) &&
+    Array.isArray(wall.marks) && wall.marks.every(m=>m && ['スタート','ゴール','手','足'].includes(m.kind) &&
+      [m.x,m.y].every(v=>Number.isFinite(v)&&v>=0&&v<=1));
+}
 
 /**
  * 書き出す。db の記録と設定から、JSON の文字列を作る。
@@ -88,6 +94,7 @@ export function parseBackup(text) {
       if (!r || typeof r !== 'object' || Array.isArray(r) || typeof r.id !== 'string' || !r.id) {
         throw new Error(`「${name}」に id のない記録があります。`);
       }
+      if (name==='problems' && 'wall' in r && !validWall(r.wall)) throw new Error('課題カードの写真または印が不正です。');
       if (ids.has(r.id)) throw new Error(`「${name}」に同じ id（${r.id}）の記録が2つあります。`);
       ids.add(r.id);
     }

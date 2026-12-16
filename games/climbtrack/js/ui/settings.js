@@ -158,7 +158,7 @@ function backupGroup(app) {
 
   return group('書き出し・読み込み',
     h('p', { class: 'field__hint' },
-      '記録（セッション・課題・投稿・体調・痛み）と設定を、1つのファイル（.json）にします。体重なども入るので共有先に注意してください。機種を変えるときや、念のための控えに使ってください。動画は大きいので入りません。元の動画は iPhone の写真に残しておいてください。'),
+      '記録（セッション・課題・投稿・体調・痛み）と設定を、1つのファイル（.json）にします。壁の写真・印や体重なども入るので共有先に注意してください。機種を変えるときや、念のための控えに使ってください。動画は大きいので入りません。元の動画は iPhone の写真に残しておいてください。'),
     h('div', { class: 'field__actions' },
       h('button', { type: 'button', class: 'btn btn--primary btn--small', onclick: doExport }, 'ファイルに書き出す'),
       fileInput,

@@ -78,3 +78,17 @@ test('中身のおかしいファイルも断る（id なし・id の重複・�
 test('書き出すファイルの名前は日付入り', () => {
   assert.equal(backupFileName(new Date(2026, 11, 4, 9).getTime()), 'climbtrack-20261204.json');
 });
+
+test('旧形式の課題に写真と印を追加し復元できる。不正な座標・外部画像は断る',async()=>{
+  const db=createMemoryDB();
+  const old=parseBackup(JSON.stringify({app:'climbtrack',format:4,stores:{problems:[{id:'a'}]}}));
+  const wall={photo:'data:image/jpeg;base64,/9j/2Q==',marks:[{kind:'手',x:0,y:1}]};
+  old.stores.problems[0].wall=wall;
+  await applyBackup(db,old);
+  const file=await exportBackup(db);
+  const restored=createMemoryDB();
+  await applyBackup(restored,parseBackup(file));
+  assert.deepEqual((await restored.getAll('problems'))[0].wall,wall);
+  assert.throws(()=>parseBackup(file.replace('"x":0','"x":2').replace('"x": 0','"x": 2')),/課題カード/);
+  assert.throws(()=>parseBackup(file.replace(wall.photo,'https://example.org')),/課題カード/);
+});
