@@ -9,7 +9,7 @@ import { h, zh, ruby, sleep, reducedMotion, toast } from './dom.js';
 import { speak, stopSpeaking } from '../core/audio.js';
 import { sfx } from '../core/sound.js';
 import { CHARACTERS } from '../systems/companions.js';
-import { ensureThreads, next, choose, nodeOf, chatNotices, currentChapter } from '../systems/chat.js';
+import { ensureThreads, next, choose, replyEntries, nodeOf, chatNotices, currentChapter } from '../systems/chat.js';
 import { portrait, hasPortrait } from './portraits.js';
 import { backdrop } from './backdrops.js';
 
@@ -244,7 +244,7 @@ export function sceneScreen(game, params = {}) {
   function showChoices(node) {
     return new Promise((resolve) => {
       nextMark.hidden = true;
-      const buttons = node.choices.map((c, i) => h('button', { class: 'reply reply--scene', onclick: (e) => { e.stopPropagation(); done(i); } },
+      const buttons = replyEntries(node.choices).map(([i, c]) => h('button', { class: 'reply reply--scene', onclick: (e) => { e.stopPropagation(); done(i); } },
         zh(c.zh, 'reply__zh'),
         h('span', { class: 'reply__py', lang: 'zh-Latn' }, c.pinyin),
         h('span', { class: 'reply__ja reply__hint', hidden: true }, c.ja)));

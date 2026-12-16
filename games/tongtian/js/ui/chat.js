@@ -6,7 +6,7 @@
 import { h, zh, playButton, toast, sleep, reducedMotion } from './dom.js';
 import { speak } from '../core/audio.js';
 import { CHARACTERS } from '../systems/companions.js';
-import { ensureThreads, next, choose, nodeOf, chatNotice, isScene, currentChapter, allChaptersDone } from '../systems/chat.js';
+import { ensureThreads, next, choose, replyEntries, nodeOf, chatNotice, isScene, currentChapter, allChaptersDone } from '../systems/chat.js';
 import { faceIcon } from './portraits.js';
 
 const chapterOf = (game) => currentChapter(game.state, game.data);
@@ -170,7 +170,7 @@ function talkView(game, chapter, tid) {
 
   function showChoices(node) {
     fast = reducedMotion();
-    const buttons = node.choices.map((c, i) => h('button', {
+    const buttons = replyEntries(node.choices).map(([i, c]) => h('button', {
       class: 'reply', onclick: () => pick(i),
     },
       zh(c.zh, 'reply__zh'),

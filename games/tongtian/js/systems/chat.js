@@ -21,6 +21,13 @@
 
 import { addAffinity } from './companions.js';
 import { isLessonLearned } from './learning.js';
+import { shuffle } from '../core/pinyin.js';
+
+// 表示順だけを変える。分岐・親密度・回想には台本の元の番号を使う。
+export function replyEntries(choices, random = Math.random) {
+  const entries = [...choices.entries()];
+  return entries.length === 3 ? shuffle(entries, random) : entries;
+}
 
 /**
  * 今の章の台本。章を終えると state.story.chapter が1つ進み、次の章になる。
