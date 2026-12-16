@@ -1,3 +1,4 @@
+import {plannerView} from './planner.js';
 import {reflection} from '../systems/reflection.js';
 import {gymPicker} from './gyms.js';
 import {abilities} from './abilities.js';
@@ -280,11 +281,12 @@ export function journal(app,name) {
     const posts=raw.map(p=>({...p,date:index.get(p.sessionId)?.date,gym:index.get(p.sessionId)?.gym}))
       .sort((a,b)=>String(b.createdAt).localeCompare(a.createdAt));
     const data={sessions,problems,posts};
+    if(page==='charts'&&id==='plan') return root.replaceChildren(await plannerView(app,data));
     const post=posts.find(p=>p.id===id);
     if(id&&!post) return root.replaceChildren('投稿が見つかりません');
     const [title,content]=page==='post'?[id?'投稿を編集':'投稿する',editor(app,data,post)]:
       page==='today'?['今日',await todayView(app,sessions)]:
-      page==='charts'?['グラフ',[h('a',{class:'btn',href:'#charts/guide'},'初回能力測定ガイド →'),h('a',{class:'btn',href:'#charts/ability'},'能力測定・目標・レーダー →'),charts(data),moreCharts(data)]]:id?['投稿の詳細',detail(app,data,post)]:['タイムライン',timeline(app,data)];
+      page==='charts'?['グラフ',[h('a',{class:'btn btn--primary',href:'#charts/plan'},'弱点分析・翌週の計画 →'),h('a',{class:'btn',href:'#charts/guide'},'初回能力測定ガイド →'),h('a',{class:'btn',href:'#charts/ability'},'能力測定・目標・レーダー →'),charts(data),moreCharts(data)]]:id?['投稿の詳細',detail(app,data,post)]:['タイムライン',timeline(app,data)];
     root.replaceChildren(h('header',{},h('strong',{},'climbtrack'),h('h1',{},title)),h('div',{class:'journal'},content));
   }).catch(error=>{
     console.error(error);

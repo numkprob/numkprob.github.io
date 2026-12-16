@@ -1,0 +1,335 @@
+{
+  "basis": "弱点の重みは仮説、週間配分・負荷は経験則",
+  "priority": {
+    "w_deficit": 0.4,
+    "w_failures": 0.4,
+    "w_send_gap": 0.2,
+    "window_days": 28,
+    "unknown_deficit": 0.5,
+    "pain_factor": 0.3,
+    "pain_lookback_days": 14,
+    "pain_threshold": 3
+  },
+  "week_template": {
+    "days": [
+      "高",
+      "低",
+      "中",
+      "休",
+      "高",
+      "中",
+      "休"
+    ],
+    "warmup_min": 25
+  },
+  "finger": {
+    "stages": [
+      {
+        "from_week": 0,
+        "lo": 0.6,
+        "hi": 0.65,
+        "dose": "7〜10秒 × 4〜5回（握りごと）",
+        "rest_s": 150,
+        "per_week": 1
+      },
+      {
+        "from_week": 2,
+        "lo": 0.65,
+        "hi": 0.7,
+        "dose": "7〜10秒 × 5回（握りごと）",
+        "rest_s": 180,
+        "per_week": 2
+      },
+      {
+        "from_week": 4,
+        "lo": 0.7,
+        "hi": 0.8,
+        "dose": "7〜10秒 × 5〜6回（握りごと）",
+        "rest_s": 180,
+        "per_week": 2
+      }
+    ],
+    "rpe_easy": 7,
+    "rpe_hard": 9
+  },
+  "area": [
+    {
+      "id": "finger_strength",
+      "label": "指の保持力（カチ）",
+      "importance": 3,
+      "bucket": "finger",
+      "params": [
+        "finger_half",
+        "finger_open",
+        "finger_2h_half_hang"
+      ],
+      "causes": [
+        "指で保持できない"
+      ],
+      "holds": [
+        "カチ"
+      ],
+      "pain_regions": [
+        "finger",
+        "wrist"
+      ],
+      "load": "high",
+      "drill": "指トレ（処方の kg）、カチ課題で限界トライ"
+    },
+    {
+      "id": "left_hand",
+      "label": "左手の保持",
+      "importance": 2,
+      "bucket": "finger",
+      "params": [
+        "finger_half",
+        "finger_open",
+        "pinch"
+      ],
+      "use_lsi": true,
+      "causes": [
+        "左手で保持できない"
+      ],
+      "pain_regions": [
+        "finger",
+        "wrist",
+        "elbow"
+      ],
+      "load": "high",
+      "drill": "左右で保持の安定感を比較"
+    },
+    {
+      "id": "pinch_sloper",
+      "label": "ピンチ・スローパー",
+      "importance": 2,
+      "bucket": "limit",
+      "params": [
+        "pinch",
+        "sloper_hang_s",
+        "tech_compression"
+      ],
+      "causes": [
+        "ピンチが持てない",
+        "スローパーが持てない"
+      ],
+      "holds": [
+        "ピンチ",
+        "スローパー"
+      ],
+      "pain_regions": [
+        "finger",
+        "wrist"
+      ],
+      "load": "high",
+      "drill": "ピンチ・スローパー課題を限界の1〜2グレード下で4〜6本"
+    },
+    {
+      "id": "steep_technique",
+      "label": "強傾斜（足を残す・テンション・腰）",
+      "importance": 3,
+      "bucket": "technique",
+      "params": [
+        "steep_footcut_rate",
+        "tech_steep_feet",
+        "tech_heel_hook",
+        "tech_toe_hook",
+        "tech_drop_knee",
+        "toes_to_bar_max",
+        "hollow_hold_s"
+      ],
+      "causes": [
+        "足切れ",
+        "ボディテンション不足",
+        "ヒールが外れる・効かない",
+        "トゥが外れる・効かない"
+      ],
+      "angles": [
+        "強傾斜",
+        "ルーフ"
+      ],
+      "pain_regions": [
+        "shoulder",
+        "back"
+      ],
+      "load": "mid",
+      "drill": "易しい強傾斜で足を残す。ヒールかトゥを一つ選ぶ"
+    },
+    {
+      "id": "footwork",
+      "label": "フットワーク（粒・薄い足）",
+      "importance": 2,
+      "bucket": "technique",
+      "params": [
+        "foot_resets_drill",
+        "tech_edging",
+        "tech_foot_precision",
+        "tech_smearing",
+        "calf_raise"
+      ],
+      "causes": [
+        "足が滑った・乗れない"
+      ],
+      "holds": [
+        "粒足",
+        "薄足"
+      ],
+      "pain_regions": [
+        "ankle"
+      ],
+      "load": "low",
+      "drill": "足音を立てない垂壁・スラブ 10〜15本、足だけ指定課題 8本"
+    },
+    {
+      "id": "body_position",
+      "label": "重心移動・腰の位置",
+      "importance": 2,
+      "bucket": "technique",
+      "params": [
+        "tech_weight_shift",
+        "tech_flagging"
+      ],
+      "causes": [
+        "腰・重心の位置"
+      ],
+      "pain_regions": [],
+      "load": "low",
+      "drill": "手を出す前に足へ乗り込む（1秒止め）、フラッグ課題"
+    },
+    {
+      "id": "pulling",
+      "label": "引く力・ロック",
+      "importance": 2,
+      "bucket": "strength",
+      "params": [
+        "pullup_max",
+        "lockoff_90_s",
+        "scap_pullup_max"
+      ],
+      "causes": [
+        "引きつけ・ロックが足りない"
+      ],
+      "pain_regions": [
+        "shoulder",
+        "elbow"
+      ],
+      "load": "mid",
+      "drill": "懸垂（処方の回数）、ロック90°/120°"
+    },
+    {
+      "id": "flexibility",
+      "label": "柔軟性（ハイステップ・開脚）",
+      "importance": 1.5,
+      "bucket": "flexibility",
+      "params": [
+        "high_step_cm",
+        "hip_abd_active_deg",
+        "slr_active_deg",
+        "straddle_cm",
+        "hip_ir_deg",
+        "hip_er_deg",
+        "ankle_kwt_cm"
+      ],
+      "causes": [
+        "柔軟性（足が上がらない）"
+      ],
+      "pain_regions": [
+        "knee",
+        "back"
+      ],
+      "load": "low",
+      "drill": "静的ストレッチ（登った後）＋能動的可動域ドリル、壁でハイステップ10〜15回"
+    },
+    {
+      "id": "dynamic",
+      "label": "デッドポイント・ダイナミック",
+      "importance": 1.5,
+      "bucket": "limit",
+      "params": [
+        "tech_deadpoint",
+        "tech_dynamic"
+      ],
+      "causes": [
+        "取りにいって止められない",
+        "ランジ・コーディネーション",
+        "届かない"
+      ],
+      "tags": [
+        "ランジ",
+        "デッド",
+        "コーディネーション"
+      ],
+      "pain_regions": [
+        "finger",
+        "shoulder",
+        "knee",
+        "ankle"
+      ],
+      "load": "high",
+      "drill": "限界−2グレードのデッド・ランジ課題 6〜10トライ（1トライごとに2〜3分）"
+    },
+    {
+      "id": "observation",
+      "label": "オブザベーション・ムーブ読み",
+      "importance": 1,
+      "bucket": "technique",
+      "params": [
+        "tech_observation",
+        "tech_efficiency"
+      ],
+      "causes": [
+        "ムーブの読み違い",
+        "怖さ・思い切れない"
+      ],
+      "pain_regions": [],
+      "load": "low",
+      "drill": "登る前にムーブを声に出して読む→フラッシュ狙い 4〜6本"
+    },
+    {
+      "id": "endurance",
+      "label": "持久力・トライ間の回復",
+      "importance": 1,
+      "bucket": "endurance",
+      "params": [
+        "repeater_ttf_s",
+        "session_4kyu_sends"
+      ],
+      "causes": [
+        "パンプ・持久"
+      ],
+      "pain_regions": [
+        "elbow"
+      ],
+      "load": "mid",
+      "drill": "易しい課題で休憩と回復を記録"
+    }
+  ],
+  "regions": {
+    "finger": [
+      "指",
+      "プーリー",
+      "A2",
+      "A4"
+    ],
+    "wrist": [
+      "手首"
+    ],
+    "elbow": [
+      "肘",
+      "ひじ"
+    ],
+    "shoulder": [
+      "肩"
+    ],
+    "back": [
+      "腰",
+      "背中"
+    ],
+    "knee": [
+      "膝",
+      "ひざ"
+    ],
+    "ankle": [
+      "足首"
+    ]
+  }
+}
