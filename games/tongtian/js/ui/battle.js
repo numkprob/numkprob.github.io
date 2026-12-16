@@ -14,6 +14,7 @@ import { faceIcon } from './portraits.js';
 import { monster } from './monsters.js';
 import { equipStats } from '../systems/equipment.js';
 import { makeQuestion } from '../systems/quiz.js';
+import { battlePick, battleQuestion, battleAnswer } from '../systems/cihaiLink.js';
 import { answerPractice, learnedItems } from '../systems/learning.js';
 import {
   ELEMENTS, COMBO_MAX, TIME_LIMIT_MS, partyMaxHp, EATEN_MAX,
@@ -263,7 +264,14 @@ export function battleScreen(game, params = {}) {
   // プレイヤーの番：行動を選ぶ
   const playerTurn = () => {
     showTurn('player');
-    frame(h('div', { class: 'acts' }, actions(b).map(a => {
+    const sea = battlePick(s, ropts, previous, Date.now());
+    const menu = actions(b);
+    if (sea) menu.push({ id: 'cihai', label: '词海', zh: true, sub: '词海の既習語で言灵を使う' });
+    frame(h('div', { class: 'acts' }, menu.map(a => {
+      if (a.id === 'cihai') return h('button', {
+        class: 'act act--special', title: a.sub, onclick: () => act('word', sea),
+      }, h('span', { class: 'act__label' }, zh(a.label)),
+      h('span', { class: 'act__sub' }, sea.due ? '復習で攻撃' : '練習で攻撃'));
       const info = actionInfo(b, a.id);
       const actor = info.skill ? CHARACTERS[info.actors[0]].name : '';
       const hint = a.disabled && a.reason ? a.reason : info.hint;
@@ -280,12 +288,12 @@ export function battleScreen(game, params = {}) {
     root.querySelector('.act:not(:disabled)')?.focus({ preventScroll: true });
   };
 
-  const act = async (id) => {
+  const act = async (id, sea = null) => {
     const foeBefore = b.enemy.hp;
     const partyBefore = b.party.hp;
     cutIn.replaceChildren(); // 演出中でもすぐ行動できる
     const r = chooseAction(b, id);
-    if (r.question) return ask(r.question, r.kind);
+    if (r.question) return ask(r.question, r.kind, sea);
     if (r.ignored) return;
     body.querySelectorAll('button').forEach((x) => { x.disabled = true; });
     lastCrit = false;
@@ -312,9 +320,10 @@ export function battleScreen(game, params = {}) {
       actionMark(info.type), step);
   };
   let previous = null;
-  const ask = (spec, kind) => {
+  const ask = (spec, kind, sea = null) => {
     // 食べられた語は、取り返すまで出ない
-    const pick = pickBattleItem(s.srs, data.items, spec, { now: Date.now(), audio, previous, exclude: b.eaten.map((w) => w.id) });
+    const pick = sea ? { item: sea.word, skill: sea.skill } :
+      pickBattleItem(s.srs, data.items, spec, { now: Date.now(), audio, previous, exclude: b.eaten.map((w) => w.id) });
     if (!pick) {
       // 学んだ語がひとつもないとき（ふつうは起きない）
       toast('まだ学んだ語がありません。竹简で学びましょう。');
@@ -322,7 +331,7 @@ export function battleScreen(game, params = {}) {
     }
     const { item, skill } = pick;
     previous = item.id;
-    const q = makeQuestion(item, skill, pool());
+    const q = sea ? battleQuestion(sea, s.cihai.records, data.items) : makeQuestion(item, skill, pool());
     let result = null;
     const step = kind === 'combo' ? `（${b.pending.step} / 2）` : kind === 'defense' && b.volleyLeft > 1 ? `（あと${b.volleyLeft}回）` : '';
     const foeBefore = b.enemy.hp;
@@ -334,12 +343,13 @@ export function battleScreen(game, params = {}) {
     const recSkill = typed && s.srs[item.id]?.reading ? 'reading' : skill;
     const view = typed ? (o) => typedQuestionView(item, o) : (o) => questionView(q, item, o);
     frame(view({
-      header: questionHeader(kind, step),
+      header: questionHeader(kind, sea ? '・词海' : step),
       timeLimit: answerLimit(b, kind === 'defense' ? 'defense' : 'attack'),
       hint: b.hints > 0 ? { left: () => b.hints, use: () => useHint(b) } : null,
       showPinyin: s.settings.showPinyin,
       onAnswer: (correct, ms) => {
-        const stage = answerPractice(s, item.id, recSkill, correct, ms, Date.now());
+        const stage = sea ? battleAnswer(s, sea, correct, ms, Date.now()) :
+          answerPractice(s, item.id, recSkill, correct, ms, Date.now());
         result = kind === 'defense' ? resolveDefense(b, { correct }) : resolveAnswer(b, { correct, ms, stage });
         // 実績の記録：連撃ゲージの最高と、決めた合体技
         maxStat(s, 'bestCombo', b.combo);

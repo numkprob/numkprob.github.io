@@ -1,7 +1,7 @@
 import { h, zh, playButton, confirmDialog, formatTime } from './dom.js';
 import { speak } from '../core/audio.js';
 import { isMastered, SKILLS } from '../core/srs.js';
-import { islands, words, skills, progress, plan, resume, answer } from '../systems/cihai.js';
+import { islands, words, skills, progress, plan, resume, answer, choicesFor, seals } from '../systems/cihai.js';
 
 const button = (text, onclick, cls = '') => h('button', { class: 'btn ' + cls, onclick }, text);
 const note = text => h('p', { class: 'field__hint' }, text);
@@ -18,7 +18,7 @@ function commit(game, next) {
   return false;
 }
 
-export function mapScreen(game, { island, study, focus } = {}) {
+export function mapScreen(game, { island, study, focus, reviewDue } = {}) {
   clearTimeout(refreshTimer);
   const data = game.state.cihai;
   const session = resume(data.session, words);
@@ -26,6 +26,10 @@ export function mapScreen(game, { island, study, focus } = {}) {
   if (study && session) return exercise(game, session, go);
   const now = Date.now();
   const all = progress(words, data.records, now);
+  if (reviewDue && !session && all.due) {
+    const next = { queue: plan(all.rows, 'review'), mode: 'review', index: 0 };
+    if (commit(game, { ...data, session: next })) return exercise(game, next, go);
+  }
   const available = islands.filter(i => words.some(w => w.island === i.id));
   const selected = available.find(i => i.id === island) ?? available[0];
   const root = h('section', { class: 'screen cihai' },
@@ -69,9 +73,19 @@ export function mapScreen(game, { island, study, focus } = {}) {
   }
 
   const stats = i => progress(words.filter(w => w.island === i.id), data.records, now);
+  const book = seals(data.records);
+  const stamp = id => book.stamps.find(s => s.id === id);
+  root.append(h('details', { class: 'sea-book' },
+    h('summary', {}, `印章帳　${book.total} / 24　・　${book.title}`),
+    note('意味と読みでそれぞれ1回以上正解した語を数えます。各島で5語なら銅、15語なら銀、全語なら金。間違えても獲得した印章は残ります。'),
+    h('div', { class: 'sea-stamps' }, book.stamps.map(s =>
+      h('div', {}, zh(s.name), ['銅','銀','金'].map((name, n) =>
+        h('span', { class: s.rank > n ? 'earned' : '', 'aria-label': name + (s.rank > n ? '獲得済み' : '未獲得') }, name))))),
+    note('全島で銅を集めると「词海の旅人」、銀で「词海の案内人」、金で「八島の航海士」。')));
   const tiles = available.map(i => {
     const p = stats(i);
     const tile = button([zh(i.name), h('small', {}, i.pinyin), h('strong', {}, i.label),
+      stamp(i.id).medal && h('small', { class: 'earned' }, stamp(i.id).medal + '印'),
       h('progress', { max: p.total, value: p.mastered, 'aria-label': i.label + 'の習熟度' }),
       h('small', {}, count(p) + (p.due ? `　復習 ${p.due}語` : ''))],
       () => go({ island: i.id }), 'sea-island sea-' + i.id);
@@ -80,12 +94,14 @@ export function mapScreen(game, { island, study, focus } = {}) {
     return tile;
   });
   const p = stats(selected);
+  const award = stamp(selected.id);
   const grammar = [...new Set(p.rows.map(r => game.data.items.get(r.word.grammar).title))];
   const detail = h('section', { class: 'card-panel sea-detail' },
     button('← 地図へ', () => go({ focus: selected.id }), 'sea-back btn--ghost'),
     h('h2', { tabindex: '-1' }, zh(selected.name), '　', selected.label),
     h('p', {}, `学んだ ${p.learned} / ${p.total}語　${count(p)}`),
     note(`未学習 ${p.total - p.learned}語 ｜ 練習中 ${p.learned - p.mastered}語 ｜ 習熟 ${p.mastered}語`),
+    note(award.next ? `意味・読みの両方に正解　${award.done}語 ｜ ${['銅','銀','金'][award.rank]}印まであと${award.next - award.done}語` : '金印獲得！ 全語で意味と読みに正解しました。'),
     available.length > 1 && launch(p.rows, 'review', '復習する'), launch(p.rows, 'new', '新しく学ぶ'),
     available.length > 1 && !p.due && Number.isFinite(p.next) && p.next !== all.next &&
       note('この島の次の復習　' + formatTime(Math.ceil(p.next / 60000) * 60000)),
@@ -105,7 +121,9 @@ function wordList(rows) {
   function draw() {
     const visible = rows.filter(filters[select.value]);
     list.replaceChildren(...visible.map(({ word, pair }) =>
-      h('li', {}, zh(word.hanzi), '　', word.reading, '　', word.meaning,
+      h('li', {}, h('details', {},
+        h('summary', {}, zh(word.hanzi), '　', word.reading, '　', word.meaning),
+        zh(word.example), sound(word.example), h('p', {}, word.ja)),
         note(pair ? skills.map(k => SKILLS[k].name + (isMastered(pair[k]) ? ' ✓' :
           pair[k] ? ' 段階' + pair[k].stage : ' 未回答')).join('　') : '未学習'))));
     if (!visible.length) list.append(h('li', {}, '該当する語はありません。'));
@@ -131,16 +149,13 @@ function exercise(game, session, go) {
   return root;
 
   function ask() {
-    const labels = word.alternatives.map(key => {
-      const other = game.data.items.get(key);
-      return skill === 'reading' ? other.pinyin : other.meaning[0];
-    });
-    labels.splice(Math.floor(Math.random() * (labels.length + 1)), 0, word[skill]);
+    const labels = choicesFor(word, skill, data.records, game.data.items);
     const start = performance.now();
     const status = h('div', { role: 'status' });
     const choices = labels.map(label => button(label, () => {
       if (game.state.cihai !== data) return;
       const correct = label === word[skill];
+      const before = seals(data.records);
       const next = answer(data, session, correct, performance.now() - start, Date.now());
       if (!commit(game, next)) {
         status.textContent = '保存できませんでした。空き容量を確認して同じ問題をもう一度お試しください。';
@@ -151,6 +166,12 @@ function exercise(game, session, go) {
         go(next.session ? { study: true } : { island: word.island }), 'btn--primary');
       status.replaceChildren(h('strong', {}, correct ? '正解！' : '正解は「' + word[skill] + '」'),
         h('p', {}, word.reading, '　', word.meaning), example(), onward);
+      const after = seals(next.records);
+      if (after.total > before.total) {
+        const stamp = after.stamps.find(s => s.id === word.island);
+        onward.before(h('strong', { class: 'earned' }, stamp.name + 'の' + stamp.medal + '印を獲得！',
+          before.title !== after.title && '　新しい称号「' + after.title + '」'));
+      }
       onward.focus();
     }));
     panel.replaceChildren(h('h2', { tabindex: '-1' }, SKILLS[skill].name + 'を選ぼう'),

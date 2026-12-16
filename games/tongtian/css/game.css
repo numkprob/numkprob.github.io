@@ -1653,7 +1653,25 @@ button.hud__who {
 .sea-list { padding: 0; margin: 8px 0 0; list-style: none; }
 .sea-list li { border-top: 1px solid var(--ink-3); padding: 10px 0; }
 .sea-list span { font-size: 1.2rem; color: var(--bronze); }
+.sea-list summary { cursor: pointer; min-height: 44px; padding-block: 5px; }
 .sea-back { display: none; }
+.sea-book { border-block: 1px solid #574731; padding: 6px 0; }
+.sea-book summary { padding: 10px; cursor: pointer; color: #f3d9a0; }
+.sea-stamps { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px; margin: 12px 0; }
+.sea-stamps div { display: flex; align-items: center; gap: 5px; }
+.sea-stamps span:not(:first-child) { padding: 2px 5px; border: 1px dashed #665842; border-radius: 5px; color: var(--bone-dim); }
+.cihai .earned, .sea-stamps span.earned:not(:first-child) { color: #ffe1a2; background: #773526; border: 1px solid #e9b774; padding: 2px 6px; border-radius: 5px; }
+.sea-island { min-width: 0; align-self: stretch; }
+.sea-island::before { font-size: 1.45rem; line-height: 1.3; }
+.sea-market::before { content: "🏮"; }
+.sea-home::before { content: "🏠"; }
+.sea-school::before { content: "📚"; }
+.sea-station::before { content: "🚆"; }
+.sea-garden::before { content: "🌸"; }
+.sea-clothes::before { content: "👘"; }
+.sea-square::before { content: "🪁"; }
+.sea-list { max-height: 52vh; overflow-y: auto; }
+.sea-chart { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); }
 @media (max-width: 39rem) {
   .sea-island::after { content: "島へ進む　›"; color: #f3d9a0; font-size: .85rem; }
   .sea-grid { grid-template-columns: minmax(0, 1fr); }

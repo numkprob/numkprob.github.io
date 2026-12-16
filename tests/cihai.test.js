@@ -4,12 +4,65 @@ import { readFileSync } from 'node:fs';
 import { canOpenCihai, answer, progress, plan, resume, words, islands, emptyCihai } from '../games/tongtian/js/systems/cihai.js';
 import { winBattle, defeat } from '../games/tongtian/js/systems/explore.js';
 import { finishRinne } from '../games/tongtian/js/systems/rinne.js';
+import { choicesFor, seals } from '../games/tongtian/js/systems/cihai.js';
 import { createNewSave, loadGame, saveGame, exportSave, importSave, SAVE_KEY } from '../games/tongtian/js/core/state.js';
 
 const map = JSON.parse(readFileSync(new URL('../games/tongtian/data/floor1/map.json', import.meta.url)));
 const boss = map.areas.flatMap(a => a.objects).find(o => o.id === 'a5-r08');
 const sample = Array.from({ length: 6 }, (_, i) => ({ id: 'cihai-v-000' + (i + 1) }));
 const first = sample[0].id;
+
+test('8島300語を5語ずつ学び、全600問の選択肢・例文・保存復元を検査', () => {
+  const vocab = JSON.parse(readFileSync(new URL('../games/tongtian/data/floor1/vocab.json', import.meta.url)));
+  const items = new Map(vocab.map(v => [v.id, v]));
+  const food = words.filter(w => w.island === 'food');
+  assert.equal(food.length, 25);
+  assert.equal(food.find(w => w.id === first).hanzi, '豆腐');
+  // 是と吗は単語一覧ではなく第1層の文法 f1-g-01、04 で学ぶ。
+  const known = new RegExp([...vocab.map(v => v.hanzi), '是', '吗'].sort((a, b) => b.length - a.length).join('|'), 'g');
+  const s = createNewSave();
+  assert.equal(words.length, 300);
+  assert.equal(new Set(words.map(w => w.hanzi)).size, 300);
+  for (let i = 0; i < 60; i++) {
+    const queue = plan(progress(words, s.cihai.records, 0).rows, 'new');
+    assert.equal(queue.length, 10);
+    s.cihai.session = { queue, mode: 'new', index: 0 };
+    for (const q of queue) {
+      const w = words.find(v => v.id === q.id);
+      assert.ok(w.ja && w.reading && !w.ja.includes('undefined'));
+      assert.ok(w.example.includes(w.hanzi));
+      assert.equal(w.example.replace(w.hanzi, '').replace(known, '').replace(/[。！？]/g, ''), '');
+      const labels = choicesFor(w, q.skill, s.cihai.records, items);
+      assert.equal(new Set(labels).size, 3);
+      assert.ok(labels.includes(w[q.skill]));
+      s.cihai = answer(s.cihai, s.cihai.session, true, 5000, 0);
+      assert.deepEqual(importSave(exportSave(s)).cihai, s.cihai);
+    }
+    assert.equal(s.cihai.session, null);
+  }
+  assert.equal(progress(food, s.cihai.records, 600000).due, 25);
+  assert.equal(progress(words, s.cihai.records, 600000).due, 300);
+  assert.equal(seals(s.cihai.records).total, 24);
+  assert.equal(seals(s.cihai.records).title, '八島の航海士');
+  assert.deepEqual(s.srs, {});
+});
+
+test('両方に正解した語だけで銅・銀を判定し、誤答後も印章が残る', () => {
+  const records = {};
+  for (const island of islands) {
+    const list = words.filter(w => w.island === island.id);
+    for (const w of list.slice(0, 15)) records[w.id] = { meaning: { correct: 1 }, reading: { correct: 0 } };
+  }
+  assert.equal(seals(records).total, 0);
+  for (let i = 0; i < 15; i++) {
+    for (const island of islands) {
+      const w = words.filter(w => w.island === island.id)[i];
+      records[w.id].reading = { correct: 1, stage: 1, hist: [1, 0] };
+    }
+    assert.equal(seals(records).total, i < 4 ? 0 : i < 14 ? 8 : 16);
+  }
+  assert.equal(seals(records).title, '词海の案内人');
+});
 
 test('8島の固定ID・本編との重複・参照先・選択肢を確認', () => {
   const read = name => JSON.parse(readFileSync(new URL('../games/tongtian/data/floor1/' + name + '.json', import.meta.url)));

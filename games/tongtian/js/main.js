@@ -35,7 +35,8 @@ import { marketScreen } from './ui/market.js';
 import { itemsScreen } from './ui/items.js';
 import { dexScreen } from './ui/dex.js';
 import { checkAchievements } from './systems/achievements.js';
-import { toast } from './ui/dom.js';
+import { h, toast } from './ui/dom.js';
+import { reviewLink } from './systems/cihaiLink.js';
 
 const SCREENS = {
   title: titleScreen,
@@ -43,7 +44,14 @@ const SCREENS = {
   base: baseScreen,
   settings: settingsScreen,
   learn: learnScreen,
-  review: reviewScreen,
+  review(game, params) {
+    const screen = reviewScreen(game, params);
+    const link = !params.unitId && !params.quick && reviewLink(game.state, Date.now());
+    if (!link) return screen;
+    return h('div', { class: 'screen' },
+      h('button', { class: 'btn', onclick: () => game.go('cihai', link.params) },
+        '词海　' + link.label + '　›'), screen);
+  },
   archive: archiveScreen,
   cihai: cihaiScreen,
   chat: chatScreen,
