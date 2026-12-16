@@ -1,3 +1,4 @@
+import { avatarPicker } from './avatar.js';
 // ============================================================
 // はじめから：名前を入れて、新しいセーブを作る
 // ============================================================
@@ -17,6 +18,7 @@ export function newGameScreen(game) {
   });
   const error = h('p', { class: 'field__error', role: 'alert' });
 
+  let avatar = 'sora';
   const form = h('form', {
     class: 'card-panel',
     onsubmit: (e) => {
@@ -29,9 +31,16 @@ export function newGameScreen(game) {
       }
       const state = createNewSave();
       state.player.name = name;
+      state.player.avatar = avatar;
+      const previous = game.state;
       game.state = state;
+      if (!game.save({ retry: true })) {
+        game.state = previous;
+        error.textContent = '保存できません。空き容量を確認してからもう一度お試しください。';
+        return;
+      }
       game.loadError = null;
-      game.save();
+      game.originalSave = null;
       game.go('scene', { thread: 'bai' }); // 序章の最初の場面（白先生）
     },
   },
@@ -39,6 +48,7 @@ export function newGameScreen(game) {
     input,
     h('p', { class: 'field__hint' }, '12文字まで。あとから変えられます。中国語の名前は物語の中で付けられます。'),
     error,
+    avatarPicker(avatar, id => { avatar = id; return true; }),
     h('div', { class: 'form__actions' },
       h('button', { type: 'button', class: 'btn btn--ghost', onclick: () => game.go('title') }, 'もどる'),
       h('button', { type: 'submit', class: 'btn btn--primary' }, '塔に入る'),

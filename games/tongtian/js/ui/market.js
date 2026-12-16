@@ -1,3 +1,4 @@
+import { showRewards } from './rewards.js';
 // ============================================================
 // 殷墟の市場の店番（設計書 5.7 D）
 // 晓阳の屋台を手伝う。客の注文を聞いて、品物と数を当てる。1回の店番は8人。
@@ -23,9 +24,12 @@ export function marketScreen(game) {
   let order = null;
   let last = null;
 
+  const showEarnings = () => {
+    if (earned > 0) showRewards(data, [{ id: 'coins', amount: earned }]);
+  };
   const header = () => [
     h('div', { class: 'screen__top' },
-      h('button', { class: 'btn btn--ghost btn--small', onclick: () => game.go('training') }, '← 修行場へ')),
+      h('button', { class: 'btn btn--ghost btn--small', onclick: () => { if (index < SESSION) showEarnings(); game.go('training'); } }, '← 修行場へ')),
     h('h1', { class: 'screen__title', tabindex: '-1' }, zh('小摊'), ' ', h('small', {}, '市場の店番')),
   ];
 
@@ -81,7 +85,7 @@ export function marketScreen(game) {
         nextLabel: index + 1 < SESSION ? '次のお客さん' : '店じまい',
         onNext: () => {
           index++;
-          if (index >= SESSION) { finishSession(s, best); game.save(); draw(); return; }
+          if (index >= SESSION) { finishSession(s, best); game.save(); draw(); showEarnings(); return; }
           next();
         },
       }),
@@ -94,7 +98,7 @@ export function marketScreen(game) {
     h('p', {}, `${SESSION}人中 ${served}人に正しく売った。お駄賃 ${earned}铜钱（最高 ${best}人連続）。`),
     h('p', {}, served === SESSION ? '谢谢你！ 完璧だったよ！' : 'また手伝ってね〜。'),
     h('div', { class: 'form__actions' },
-      h('button', { class: 'btn', onclick: () => game.go('training') }, '修行場へ'),
+      h('button', { class: 'btn', onclick: () => { if (index < SESSION) showEarnings(); game.go('training'); } }, '修行場へ'),
       h('button', { class: 'btn btn--primary', onclick: () => { index = 0; streak = 0; best = 0; earned = 0; served = 0; next(); toast('また店番を始めた。'); } }, 'もう一度')));
 
   const draw = () => {

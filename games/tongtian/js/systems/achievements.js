@@ -1,3 +1,4 @@
+import { playerLevel } from './level.js';
 // ============================================================
 // 実績（バッジ。設計書 4.10・5.8）
 // 画面を持たない計算だけの部品。データは data/floorN/achievements.json、画面は ui/dex.js の「実績」の欄。
@@ -20,7 +21,7 @@
 //   rinne { key（round・wu・listen・half・type）, count } … 輪回（systems/rinne.js）
 // ============================================================
 
-import { MASTERED_STAGE, countMastered } from '../core/srs.js';
+import { MASTERED_STAGE } from '../core/srs.js';
 import { SKILLS_BY_KIND } from '../core/data.js';
 import { winsOf } from './dex.js';
 
@@ -45,7 +46,7 @@ function measure(state, data, c) {
       return { have: pool.filter((it) => state.srs[it.id]).length, need: c.count === 'all' ? pool.length : c.count };
     }
     case 'mastered': return { have: items.filter((it) => state.srs[it.id] && isMasteredItem(it, state.srs[it.id])).length, need: c.count };
-    case 'level': return { have: 1 + Math.floor(countMastered(state.srs) / 20), need: c.level };
+    case 'level': return { have: playerLevel(state), need: c.level };
     case 'stat': return { have: state.stats?.[c.stat] ?? 0, need: c.count };
     case 'wins': return { have: [...data.enemies.keys()].reduce((a, id) => a + winsOf(state, data, id), 0), need: c.count };
     case 'sameFoe': return { have: Math.max(0, ...[...data.enemies.keys()].map((id) => winsOf(state, data, id))), need: c.count };

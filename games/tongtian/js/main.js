@@ -1,3 +1,9 @@
+import { playerLevel } from './systems/level.js';
+import { showLevelUp } from './ui/level.js';
+import { inventoryCounts, gains } from './systems/rewards.js';
+import { showRewards } from './ui/rewards.js';
+const levels = new WeakMap();
+const inventories = new WeakMap();
 // ============================================================
 // ゲームの入口：画面の切り替えと自動セーブ
 // 画面の流れ（設計書 4.1）：タイトル → 拠点 → 各機能
@@ -10,6 +16,9 @@ import { baseScreen } from './ui/base.js';
 import { settingsScreen } from './ui/settings.js';
 import { learnScreen } from './ui/learn.js';
 import { reviewScreen } from './ui/review.js';
+import { archiveScreen } from './ui/archive.js';
+import { cihaiScreen } from './ui/cihai.js';
+import { canOpenCihai } from './systems/cihai.js';
 import { chatScreen } from './ui/chat.js';
 import { exploreScreen } from './ui/explore.js';
 import { battleScreen } from './ui/battle.js';
@@ -35,6 +44,8 @@ const SCREENS = {
   settings: settingsScreen,
   learn: learnScreen,
   review: reviewScreen,
+  archive: archiveScreen,
+  cihai: cihaiScreen,
   chat: chatScreen,
   explore: exploreScreen,
   battle: battleScreen,
@@ -50,8 +61,9 @@ const SCREENS = {
 
 // 画面ごとの音楽（設定画面は今の曲のまま）
 const BGM_OF = {
+  cihai: 'camp',
   title: 'scene', newgame: 'scene', scene: 'scene',
-  base: 'camp', chat: 'camp', learn: 'camp', review: 'camp', training: 'camp', farm: 'camp', forge: 'camp', craft: 'camp', market: 'camp', items: 'camp', dex: 'camp',
+  base: 'camp', archive: 'camp', chat: 'camp', learn: 'camp', review: 'camp', training: 'camp', farm: 'camp', forge: 'camp', craft: 'camp', market: 'camp', items: 'camp', dex: 'camp',
   explore: 'explore', battle: 'battle',
 };
 
@@ -67,11 +79,16 @@ const game = {
 
   /** 画面を切り替える */
   go(name, params = {}) {
+    if (name === 'cihai' && !canOpenCihai(this.state)) name = this.state ? 'base' : 'title';
     const render = SCREENS[name];
     if (!render) throw new Error(`画面 ${name} はありません`);
     this.previous = this.current;
     this.current = name;
     if (this.state) {
+      if (!levels.has(this.state)) {
+        levels.set(this.state, playerLevel(this.state));
+        inventories.set(this.state, inventoryCounts(this.state.inventory));
+      }
       useSettings(this.state.settings); // 読み上げの声と速さ
       setPlayerName(this.state.player.name); // 台本の {me}
       setVolumes(this.state.settings.sound);
@@ -87,15 +104,32 @@ const game = {
   },
 
   /** 今の状態を保存する（行動のたびに呼ぶ）。成功したら true */
-  save() {
-    if (!this.state) return false;
-    // 実績：条件を満たしたものを取り、お知らせを出す
-    if (this.data) {
-      const got = checkAchievements(this.state, this.data);
-      if (got.length > 2) toast(`🏅 実績を ${got.length} 個取った！（図鑑の「実績」で見られる）`);
-      else for (const a of got) toast(`🏅 実績「${a.name}」を取った！`);
+  save({ retry = false } = {}) {
+    if (!this.state || (this.pauseAutosave && !retry)) return false;
+    const got = this.data ? checkAchievements(this.state, this.data) : [];
+    if (!saveGame(this.state)) {
+      this.pauseAutosave = true;
+      toast('未保存です。空き容量を確認し、野営地で保存し直すか、設定から書き出してください。');
+      return false;
     }
-    return saveGame(this.state);
+    this.pauseAutosave = false;
+    const level = playerLevel(this.state);
+    const leveledUp = level > levels.get(this.state);
+    levels.set(this.state, level);
+    const counts = inventoryCounts(this.state.inventory);
+    const rewards = gains(inventories.get(this.state), counts);
+    inventories.set(this.state, counts);
+    // 店番は1問ずつ中断せず、終了時に合計を出す。
+    const dialog = this.current !== 'market' && showRewards(this.data, rewards, this.state.inventory.equipped);
+    // 入手画面の裏で昇級や実績のお知らせが消えないようにする。
+    const announce = () => {
+      if (leveledUp) showLevelUp(level);
+      if (got.length === 1) toast('🏅 実績「' + got[0].name + '」を取った！');
+      if (got.length > 1) toast('🏅 実績を ' + got.length + ' 個取った！（図鑑の「実績」で見られる）');
+    };
+    if (dialog) dialog.addEventListener('close', announce, { once: true });
+    else announce();
+    return true;
   },
 };
 
@@ -123,7 +157,8 @@ try {
   }));
   throw e;
 }
-const { state, error } = loadGame();
+const { state, error, original } = loadGame();
+game.originalSave = original;
 game.state = state;
 game.loadError = error;
 game.go('title');

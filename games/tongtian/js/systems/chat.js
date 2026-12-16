@@ -114,6 +114,8 @@ export function next(state, chapter, tid) {
     if (missing.length || flags.length) return { kind: 'gate', node, missing, missingFlags: flags };
   }
 
+  // 入力中に画面を離れた場合には、ここまで進まないので未読を保てる。
+  th.unread = false;
   th.log.push({ n: th.at });
   if (node.unlock) unlockThread(state, chapter, node.unlock);
   if (node.flag) state.story.flags[node.flag] = true;
@@ -167,17 +169,31 @@ export function openScenes(state, chapter) {
   }).map(([tid]) => tid);
 }
 
-/** 新しい知らせがある传音のスレッドの数（未読、または学んだことで gate を越えられるようになった） */
-export function unreadCount(state, chapter) {
-  if (!chapter) return 0;
-  let n = 0;
-  for (const [tid, th] of Object.entries(state.chat.threads)) {
-    if (th.done || isScene(chapter, tid)) continue;
-    const node = th.at && nodeOf(chapter, tid, th.at);
-    const gateOpened = node?.type === 'gate' && missingLessons(state, node).length === 0 && missingFlags(state, node).length === 0;
-    if (th.unread || gateOpened || th.awaiting) n++;
+/** 传音の知らせ。場面・完了・条件未達は除き、返信待ちは新着と区別する。 */
+export function chatNotice(state, chapter, tid) {
+  const th = state.chat.threads[tid];
+  if (!chapter?.threads[tid] || !th || th.done || isScene(chapter, tid)) return null;
+  if (th.awaiting) return 'reply';
+  const node = th.at && chapter.threads[tid].nodes[th.at];
+  if (!node) return null;
+  if (node.type === 'gate') {
+    return missingLessons(state, node).length || missingFlags(state, node).length ? null : 'ready';
   }
-  return n;
+  // 返信直後など、相手の次のせりふが表示される前に閉じた会話も拾う。
+  const incoming = (node.type ?? 'message') === 'message' && node.speaker === tid;
+  return th.unread || incoming ? 'new' : null;
+}
+
+/** 新着・再開を返信待ちより先に表示する。既読状態は変更しない。 */
+export function chatNotices(state, chapter) {
+  return Object.keys(chapter?.threads ?? {})
+    .map(id => ({ id, kind: chatNotice(state, chapter, id) }))
+    .filter(entry => entry.kind)
+    .sort((a, b) => Number(a.kind === 'reply') - Number(b.kind === 'reply'));
+}
+
+export function unreadCount(state, chapter) {
+  return chatNotices(state, chapter).length;
 }
 
 /** 探索などで達成を待っている gate の案内（hint）。竹简がまだのものは出さない */

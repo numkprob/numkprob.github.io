@@ -1,3 +1,4 @@
+import { itemIcon } from './itemArt.js';
 // ============================================================
 // 探索の画面（2D のマス目の地図。設計書 5.5）
 // WASD・矢印キー（スマホは十字ボタン）で上下左右に歩く。地図は <canvas> に描く。
@@ -22,7 +23,7 @@ import { monster, monsterImage } from './monsters.js';
 import { SLOTS, goodsOf, canBuy, buy, equip } from '../systems/equipment.js';
 import { openScenes, currentChapter, ensureThreads } from '../systems/chat.js';
 import { faceIcon } from './portraits.js';
-import { playerLevel } from './base.js';
+import { playerLevel } from '../systems/level.js';
 import { RINNE_BOSS, MODS, isUnlocked, rinneOf, nextRound, wuFor, wuMult } from '../systems/rinne.js';
 
 // 地図の上のものの印と名前（凡例にも使う）
@@ -99,8 +100,8 @@ export function exploreScreen(game) {
       h('span', {}, `体力 ${hp} / ${maxHp}`),
       h('div', { class: 'hpbar', role: 'meter', 'aria-valuemin': '0', 'aria-valuemax': String(maxHp), 'aria-valuenow': String(hp) },
         h('span', { style: `width:${(hp / maxHp) * 100}%` })),
-      h('span', {}, zh('热茶'), ` ×${s.inventory.items.tea ?? 0}`),
-      h('span', {}, zh('铜钱'), ` ${s.inventory.coins}`),
+      h('span', {}, itemIcon('tea'), zh('热茶'), ` ×${s.inventory.items.tea ?? 0}`),
+      h('span', {}, itemIcon('coins'), zh('铜钱'), ` ${s.inventory.coins}`),
     );
   };
 
@@ -710,12 +711,11 @@ export function exploreScreen(game) {
           sfx('coin');
           drawHud();
           if (def.gift) toast(`${CHARACTERS[def.gift].name}に${def.name}を渡した。親密度 +${def.affinity}${r.affinity?.leveledUp ? `（Lv${r.affinity.level} に上がった！）` : ''}`);
-          else toast(`${def.name}を買った。${def.slot && s.inventory.equipped[def.slot] === def.id ? '装備した。' : ''}`);
           showObject(o);
         } }, can.ok ? '買う' : can.material ? `${data.itemDefs.materials[can.material]?.name ?? can.material}が足りない` : can.reason);
       }
       list.append(h('li', { class: 'shop__item' },
-        h('div', { class: 'shop__head' },
+        h('div', { class: 'shop__head' }, itemIcon(def.id),
           ruby(def.name, def.pinyin ?? '', true),
           h('span', { class: 'shop__kind' }, kind)),
         h('p', { class: 'shop__desc' }, def.desc ?? def.ja ?? ''),

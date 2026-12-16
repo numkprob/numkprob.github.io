@@ -1,3 +1,4 @@
+import { avatarPicker } from './avatar.js';
 // ============================================================
 // 設定画面
 // - 名前・学習・表示・音声の設定（変えたらすぐ保存）
@@ -60,6 +61,15 @@ function playSettings(game) {
     group('プレイヤー',
       h('label', { class: 'field__label', for: 'set-name' }, '名前'),
       nameInput,
+      avatarPicker(game.state.player.avatar, id => {
+        const player = game.state.player;
+        const previous = player.avatar;
+        player.avatar = id;
+        if (game.save()) return true;
+        player.avatar = previous;
+        toast('アイコンを保存できませんでした');
+        return false;
+      }),
     ),
 
     group('学習',
@@ -256,14 +266,13 @@ function saveSettings(game) {
     h('h3', { class: 'group__sub' }, '書き出す'),
     h('button', {
       class: 'btn',
-      disabled: !game.state,
+      disabled: !game.state && game.originalSave == null,
       onclick: () => {
-        game.save();
-        exportArea.value = exportSave(game.state);
+        exportArea.value = game.state ? exportSave(game.state) : game.originalSave;
         exportBox.hidden = false;
         exportArea.select();
       },
-    }, '文字列を作る'),
+    }, game.loadError ? '元データを書き出す' : '文字列を作る'),
     exportBox,
 
     h('h3', { class: 'group__sub' }, h('label', { for: 'import-text' }, '読み込む')),
@@ -280,16 +289,22 @@ function saveSettings(game) {
           importError.textContent = e.message;
           return;
         }
-        if (game.state) {
+        if (game.state || game.loadError) {
           const ok = await confirmDialog(
             `「${data.player.name || '名前なし'}」のセーブを読み込みます。いまのセーブは上書きされます。よろしいですか？`,
             { ok: '読み込む', danger: true },
           );
           if (!ok) return;
         }
+        const previous = game.state;
         game.state = data;
+        if (!game.save({ retry: true })) {
+          game.state = previous;
+          importError.textContent = '保存できなかったため、読み込みを取り消しました。';
+          return;
+        }
         game.loadError = null;
-        game.save();
+        game.originalSave = null;
         toast('読み込みました');
         game.go('base');
       },

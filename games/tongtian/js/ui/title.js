@@ -10,13 +10,13 @@ export function titleScreen(game) {
   const continueBtn = h('button', {
     class: 'btn btn--primary',
     disabled: !save,
-    onclick: () => game.go('base'),
+    onclick: () => enterTower(game),
   }, 'つづきから');
 
   const newBtn = h('button', {
     class: save ? 'btn' : 'btn btn--primary',
     onclick: async () => {
-      if (save) {
+      if (save || game.loadError) {
         const ok = await confirmDialog(
           'はじめから遊びますか？\n名前を決めて塔に入ると、いまのセーブは上書きされます。\n（残したいときは、先に設定画面で書き出しておけます）',
           { ok: 'はじめから', danger: true },
@@ -31,14 +31,15 @@ export function titleScreen(game) {
     h('a', { class: 'back-link', href: '../../' }, '← Portfolio'),
 
     h('div', { class: 'title__hero' },
-      towerArt(),
+      towerArt(save?.player.floor ?? 1),
       h('h1', { class: 'title__name', tabindex: '-1' }, zh('通天塔')),
       h('p', { class: 'title__pinyin', lang: 'zh-Latn' }, 'Tōngtiān Tǎ'),
       h('p', { class: 'title__sub' }, '中国語を学ぶ塔のRPG'),
     ),
 
     game.loadError && h('p', { class: 'notice notice--error', role: 'alert' },
-      game.loadError, h('br'), '読めなかったデータは消さずに別の場所へ残してあります。'),
+      game.loadError, h('br'), '自動保存を停止しました。再読み込みをお試しください。',
+      game.originalSave != null && '設定から元データを書き出すか、バックアップを読み込めます。'),
 
     h('div', { class: 'title__menu' },
       save ? continueBtn : null,
@@ -54,7 +55,7 @@ export function titleScreen(game) {
 }
 
 /** タイトルの塔の絵（10層の塔。下から色が変わる） */
-function towerArt() {
+function towerArt(floor) {
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
   svg.setAttribute('viewBox', '0 0 200 170');
@@ -68,8 +69,8 @@ function towerArt() {
     rect.setAttribute('width', String(w));
     rect.setAttribute('height', '11');
     rect.setAttribute('rx', '1');
-    // 第1層だけ明るく（今遊べる層）
-    rect.setAttribute('class', i === 0 ? 'tower__floor tower__floor--open' : 'tower__floor');
+    // 現在の層だけ明るく
+    rect.setAttribute('class', i + 1 === floor ? 'tower__floor tower__floor--open' : 'tower__floor');
     rect.style.setProperty('--i', String(i));
     svg.append(rect);
   }
@@ -79,4 +80,41 @@ function towerArt() {
   spire.setAttribute('class', 'tower__spire');
   svg.append(spire);
   return svg;
+}
+
+// タイトルからの再開時だけ表示。保存や野営地への移動処理は変えない。
+function enterTower(game) {
+  const floor = game.state.player.floor;
+  const tower = towerArt(floor);
+  // 現在の階に朱の門と灯りを重ねる。
+  const gate = document.createElementNS(tower.namespaceURI, 'path');
+  gate.setAttribute('transform', 'translate(100 ' + (161 - (floor - 1) * 13) + ')');
+  gate.setAttribute('d', 'M-4 0V-5a4 4 0 0 1 8 0V0Z M-8-6h1v3h-1Z M7-6h1v3H7Z');
+  gate.setAttribute('fill', '#ffe4a8');
+  gate.setAttribute('stroke', '#8a3926');
+  gate.setAttribute('stroke-width', '.55');
+  tower.append(gate);
+  const dialog = h('dialog', { class: 'arrival', 'aria-labelledby': 'arrival-label' },
+    h('button', { class: 'arrival__skip', type: 'button' },
+      tower,
+      h('span', { id: 'arrival-label' }, '第' + floor + '層',
+        floor === 1 && zh('甲骨之层')),
+      h('span', { class: 'arrival__hint' }, 'スキップ')));
+  // SVGの各階の中心を拡大の基点にする。
+  tower.style.setProperty('--target', (155.5 - (floor - 1) * 13) / 170 * 100 + '%');
+  function finish() {
+    if (!dialog.open) return;
+    clearTimeout(timer);
+    dialog.close();
+    dialog.remove();
+    game.go('base');
+  }
+  dialog.addEventListener('click', finish);
+  dialog.addEventListener('cancel', event => {
+    event.preventDefault();
+    finish();
+  });
+  document.body.append(dialog);
+  dialog.showModal();
+  const timer = setTimeout(finish, matchMedia('(prefers-reduced-motion: reduce)').matches ? 850 : 1800);
 }

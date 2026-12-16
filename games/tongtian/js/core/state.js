@@ -1,3 +1,5 @@
+import { creditSkill } from '../systems/level.js';
+import { checkBossRecord, checkCihai, emptyCihai } from '../systems/cihai.js';
 // ============================================================
 // 状態とセーブ（設計書 4.11・6.3）
 // - ブラウザの localStorage（ブラウザの中にある小さな保存場所）に保存する
@@ -7,14 +9,15 @@
 
 export const SAVE_KEY = 'tongtian.save';
 export const BROKEN_KEY = 'tongtian.save.broken'; // 読めなかったセーブの退避先
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 4;
 const EXPORT_PREFIX = 'TONGTIAN-SAVE.'; // 書き出した文字列の目印
 
 /** 新しいゲームのセーブデータ（設計書 6.3 の形） */
 export function createNewSave() {
   return {
     version: SAVE_VERSION,
-    player: { name: '', zhName: '', floor: 1 },
+    cihai: emptyCihai(),
+    player: { name: '', zhName: '', floor: 1, avatar: 'sora' },
     srs: {},
     companions: {},
     inventory: { coins: 0, materials: {}, equipment: [], equipped: {}, items: { tea: 3 } },
@@ -50,7 +53,30 @@ export function createNewSave() {
 // 例：MIGRATIONS[1] = (d) => { d.player.title = ''; d.version = 2; return d; };
 // ------------------------------------------------------------
 const MIGRATIONS = {
-  // まだ版1しかないので空
+  3(data) {
+    return { cihai: emptyCihai(), ...data, version: 4 };
+  },
+  2(data) {
+    if (!isPlainObject(data.player) || !isPlainObject(data.srs)) throw new Error('学習記録を変換できません。');
+    const srs = structuredClone(data.srs);
+    for (const skills of Object.values(srs)) {
+      if (!isPlainObject(skills)) throw new Error('スキルの記録を変換できません。');
+      for (const rec of Object.values(skills)) {
+        if (!isPlainObject(rec) || !Number.isInteger(rec.stage) || rec.stage < 0 || rec.stage > 6) {
+          throw new Error('学習段階を変換できません。');
+        }
+        creditSkill(null, rec);
+      }
+    }
+    return { ...data, srs, version: 3 };
+  },
+  1(data) {
+    if (!isPlainObject(data.player) || typeof data.player.name !== 'string'
+        || !Number.isInteger(data.player.floor) || data.player.floor < 1) {
+      throw new Error('主人公の情報を確認できないため、変換を中止しました。');
+    }
+    return { ...data, player: { ...data.player, avatar: 'sora' }, version: 2 };
+  },
 };
 
 /** 古い版のデータを今の版まで順に変換する */
@@ -89,7 +115,10 @@ function isPlainObject(v) {
 function normalize(raw) {
   if (!isPlainObject(raw)) throw new Error('セーブデータの形が正しくありません。');
   const data = migrate(raw);
-  return fillDefaults(data, createNewSave());
+  checkCihai(data.cihai);
+  const state = fillDefaults(data, createNewSave());
+  checkBossRecord(state);
+  return state;
 }
 
 // ------------------------------------------------------------
@@ -123,15 +152,16 @@ export function loadGame() {
   } catch (e) {
     try { localStorage.setItem(BROKEN_KEY, text); } catch { /* 退避できなくても続ける */ }
     const reason = e instanceof SyntaxError ? 'データが壊れているか、途中で切れています。' : e.message;
-    return { state: null, error: `セーブを読めませんでした：${reason}` };
+    return { state: null, original: text, error: `セーブを読めませんでした：${reason}` };
   }
 }
 
 /** セーブする。成功したら true */
 export function saveGame(state) {
-  state.lastSaved = Date.now();
   try {
-    localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+    const lastSaved = Date.now();
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ ...state, lastSaved }));
+    state.lastSaved = lastSaved;
     return true;
   } catch (e) {
     console.warn('セーブに失敗しました', e);

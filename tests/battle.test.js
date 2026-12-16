@@ -53,7 +53,7 @@ test('ダメージの式：攻撃力×倍率×速さ×属性×会心−守り（
 
 test('言灵：正解で会心つきのダメージ、間違いは0。どちらも敵の番へ', () => {
   const b = newBattle();
-  assert.deepEqual(chooseAction(b, 'word').question.skills, ['meaning']);
+  assert.ok(chooseAction(b, 'word').question.skills.includes('meaning'));
   const r = resolveAnswer(b, { correct: true, ms: 1000, stage: 1 });
   assert.equal(r.damage, Math.round(playerAtk(1) * 1.5 * 1.3));
   assert.equal(b.enemy.hp, mizi.hp - r.damage);
@@ -78,7 +78,7 @@ test('守り：正解なら敵の攻撃力の2割、間違いなら全部受け�
 test('打气：回復と攻撃力アップ、使ったあとは待ち時間', () => {
   const b = newBattle();
   b.party.hp = 20;
-  assert.deepEqual(chooseAction(b, 'skill:dagi').question.categories, ['greeting', 'chat']);
+  assert.deepEqual(chooseAction(b, 'skill:dagi').question, chooseAction(newBattle(), 'word').question);
   resolveAnswer(b, { correct: true, ms: 2000 });
   assert.equal(b.party.hp, 20 + 18);
   enemyTurn(b);
@@ -478,4 +478,37 @@ test('紙と印章（段階5-2）：紙はヒントの回数、连珠印は始�
   chooseAction(stamped, 'word');
   assert.equal(resolveAnswer(plain, { correct: true, ms: 2000, stage: 4 }).crit, 1);
   assert.equal(resolveAnswer(stamped, { correct: true, ms: 2000, stage: 4 }).crit, CRIT);
+});
+
+test('味方の出題：過去の誤答、期限、全候補を抽選し、直前の語と食べられた語を避ける', () => {
+  const spec = chooseAction(newBattle(), 'word').question;
+  const items = new Map(['a','b','c','d'].map(id => [id, { id }]));
+  const rec = (hist, due = NOW + 1) => ({ hist, due, stage: 1 });
+  const srs = {
+    a: { meaning: rec([0,1,1,1]) }, b: { reading: rec([0]) },
+    c: { writing: rec([1], NOW) }, d: { order: rec([1]) },
+  };
+  const before = structuredClone(srs);
+  function draw(roll, index, options = {}) {
+    const seq = [roll, index];
+    return pickBattleItem(srs, items, spec, { now: NOW, rand: () => seq.shift(), ...options }).item.id;
+  }
+  assert.equal(draw(0, 0), 'a');
+  assert.equal(draw(0, .26), 'b');
+  assert.equal(draw(.5, 0), 'c');
+  assert.equal(draw(.75, .99), 'd');
+  assert.equal(draw(0, .9, { previous: 'b' }), 'a');
+  assert.equal(draw(0, 0, { previous: 'b', exclude: ['a'] }), 'c');
+  assert.equal(draw(0, 0, { previous: 'a', exclude: ['b','c','d'] }), 'a');
+  assert.deepEqual(srs, before);
+});
+
+test('味方の出題：音声なしでは聞き取りの誤答より表示できる形式を優先', () => {
+  const spec = chooseAction(newBattle(), 'word').question;
+  const items = new Map([['a', { id: 'a' }]]);
+  const srs = { a: { listening: { hist: [0] }, meaning: { hist: [1] } } };
+  for (const audio of [true, false]) {
+    const pick = pickBattleItem(srs, items, spec, { now: NOW, audio, rand: () => 0 });
+    assert.equal(pick.skill, audio ? 'listening' : 'meaning');
+  }
 });

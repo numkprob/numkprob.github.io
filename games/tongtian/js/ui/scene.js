@@ -9,7 +9,7 @@ import { h, zh, ruby, sleep, reducedMotion, toast } from './dom.js';
 import { speak, stopSpeaking } from '../core/audio.js';
 import { sfx } from '../core/sound.js';
 import { CHARACTERS } from '../systems/companions.js';
-import { ensureThreads, next, choose, nodeOf, currentChapter } from '../systems/chat.js';
+import { ensureThreads, next, choose, nodeOf, chatNotices, currentChapter } from '../systems/chat.js';
 import { portrait, hasPortrait } from './portraits.js';
 import { backdrop } from './backdrops.js';
 
@@ -287,7 +287,7 @@ export function sceneScreen(game, params = {}) {
 
   function showFinished() {
     nextMark.hidden = true;
-    const others = Object.entries(s.chat.threads).filter(([id, t]) => id !== tid && !t.done && t.unread);
+    const others = chatNotices(s, chapter).filter(entry => entry.kind !== 'reply');
     gateEl.replaceChildren(
       h('p', {}, 'この場面はここまで。'),
       others.length > 0 && h('p', { class: 'field__hint' }, '传音に新しいメッセージが届いている。'),

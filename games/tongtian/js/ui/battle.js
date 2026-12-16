@@ -1,3 +1,6 @@
+import { actionInfo, actionFaces, actionMark } from './battleIcons.js';
+import { playerIcon } from './avatar.js';
+import { itemIcon } from './itemArt.js';
 // ============================================================
 // 戦闘の画面（設計書 4.4）
 // 計算は systems/battle.js。ここは見せ方と、問題への答えを学習の記録に残すところ。
@@ -21,7 +24,7 @@ import { objectOf, winBattle, defeat } from '../systems/explore.js';
 import { CHARACTERS, ELEMENT_OF, joinedCompanions } from '../systems/companions.js';
 import { questionView, typedQuestionView } from './quizview.js';
 import { RINNE_BOSS, isUnlocked, rinneEnemy, rinneBattleOpts, finishRinne, rinneOf, wuMult } from '../systems/rinne.js';
-import { playerLevel } from './base.js';
+import { playerLevel } from '../systems/level.js';
 import { companionSkills } from '../systems/training.js';
 import { addStat, maxStat } from '../systems/achievements.js';
 
@@ -52,6 +55,7 @@ export function battleScreen(game, params = {}) {
   const ropts = rinne ? rinneBattleOpts(rinne.round, rinne.mods) : null;
   const foeData = rinne ? { ...rinneEnemy(enemyData, rinne.round), ja: `${enemyData.ja}・輪回 第${rinne.round}輪` } : enemyData;
   const startedAt = Date.now();
+  let turnDelay = 0; // 手番の演出で増えた待ち時間は輪回の記録に含めない
   const b = createBattle(foeData, {
     timeScale: ropts?.timeScale, questionOverride: ropts?.question ?? null,
     lv, maxHp, hp: s.explore.hp ?? maxHp, companions, tea: s.inventory.items.tea ?? 0,
@@ -86,6 +90,8 @@ export function battleScreen(game, params = {}) {
   const foeBar = bar('hpbar--foe');
   const foeMeta = h('p', { class: 'foe__meta' });
   const belly = h('p', { class: 'belly', 'aria-live': 'polite' });
+  const turnTag = h('span', { class: 'turn-tag', role: 'status', 'aria-atomic': 'true' });
+  const cutIn = h('div', { class: 'turn-in', 'aria-hidden': 'true' });
   const banner = h('div', { class: 'bstage__banner', 'aria-live': 'assertive' });
   const foeArt = monster(enemyData.id, { name: enemyData.name, cls: 'bstage__mon' });
   const foeFx = h('div', { class: 'fx', 'aria-hidden': 'true' });
@@ -96,7 +102,7 @@ export function battleScreen(game, params = {}) {
   const partyFx = h('div', { class: 'fx fx--party', 'aria-hidden': 'true' });
   const party = h('div', { class: 'party bhud bhud--party' },
     h('div', { class: 'party__row' },
-      h('span', { class: 'party__name' }, s.player.name, companions.map((c) => faceIcon(c.id, { fallback: CHARACTERS[c.id], cls: 'avatar--small' })), gear.element ? element(gear.element) : ''),
+      h('span', { class: 'party__name' }, playerIcon(s.player.avatar), h('span', { class: 'party__player' }, s.player.name), companions.map((c) => faceIcon(c.id, { fallback: CHARACTERS[c.id], cls: 'avatar--small' })), gear.element ? element(gear.element) : ''),
       partyHp),
     partyBar, partyStatus);
 
@@ -110,7 +116,7 @@ export function battleScreen(game, params = {}) {
         h('span', { class: 'foe__ja' }, b.enemy.ja),
         element(b.enemy.element)),
       foeBar, foeMeta, belly),
-    party, partyFx, banner,
+    party, partyFx, turnTag, banner, cutIn,
   );
 
   const logBox = h('ul', { class: 'blog', 'aria-live': 'polite' });
@@ -119,7 +125,7 @@ export function battleScreen(game, params = {}) {
 
   const refresh = () => {
     setBar(foeBar, b.enemy.hp, b.enemy.maxHp);
-    foeMeta.textContent = `体力 ${b.enemy.hp} / ${b.enemy.maxHp}・出題：${b.enemy.question.label}`;
+    foeMeta.textContent = `体力 ${b.enemy.hp} / ${b.enemy.maxHp}・防御：${b.enemy.question.label}`;
     if (b.enemy.ward && b.wardUp) foeMeta.append(h('span', { class: 'ward', title: b.enemy.ward.hint }, `⚡ ${b.enemy.ward.name}`));
     stage.classList.toggle('bstage--warded', !!(b.enemy.ward && b.wardUp));
     // 饕餮：今の段階と、腹の中の語
@@ -223,6 +229,30 @@ export function battleScreen(game, params = {}) {
     showStage.t = setTimeout(() => banner.classList.remove('is-on'), motion ? 3200 : 4000);
   }
 
+  // 手番が移るときだけ表示。合体技の2問目・敵の連続攻撃は同じ手番のまま。
+  const turnMs = 760;
+  function showTurn(side) {
+    const mine = side === 'player';
+    const label = mine ? 'あなたの番' : '敵の番';
+    stage.dataset.turn = side;
+    turnTag.textContent = label;
+    cutIn.replaceChildren();
+    if (!motion) return;
+    const face = mine ? playerIcon(s.player.avatar) : monster(enemyData.id, { name: enemyData.name });
+    const strip = h('div', { class: 'turn-in__strip', style: '--turn-ms:' + turnMs + 'ms' },
+      h('span', { class: 'turn-in__face' }, face),
+      h('span', { class: 'turn-in__text' },
+        h('small', {}, 'TURN ' + b.turn), h('strong', {}, label)));
+    cutIn.append(strip);
+    setTimeout(() => strip.remove(), turnMs);
+  }
+
+  function endTurns() {
+    cutIn.replaceChildren();
+    turnTag.hidden = true;
+    delete stage.dataset.turn;
+  }
+
   // ---------------- 流れ ----------------
   const save = () => {
     s.explore.hp = b.party.hp;
@@ -232,19 +262,28 @@ export function battleScreen(game, params = {}) {
 
   // プレイヤーの番：行動を選ぶ
   const playerTurn = () => {
-    frame(h('div', { class: 'acts' }, actions(b).map((a) => h('button', {
-      class: `act${a.special ? ' act--special' : ''}`, disabled: a.disabled,
-      onclick: () => act(a.id),
-    },
-      h('span', { class: 'act__label', lang: a.zh ? 'zh-CN' : null }, a.label),
-      h('span', { class: 'act__sub' }, a.disabled && a.reason ? a.reason : a.sub),
-    ))));
+    showTurn('player');
+    frame(h('div', { class: 'acts' }, actions(b).map(a => {
+      const info = actionInfo(b, a.id);
+      const actor = info.skill ? CHARACTERS[info.actors[0]].name : '';
+      const hint = a.disabled && a.reason ? a.reason : info.hint;
+      return h('button', {
+        class: 'act' + (a.special ? ' act--special' : ''), disabled: a.disabled,
+        title: info.skill?.desc ?? a.sub, onclick: () => act(a.id),
+      },
+        actionFaces(info, s.player, enemyData),
+        h('span', { class: 'act__label', lang: a.zh ? 'zh-CN' : null },
+          a.id === 'tea' && itemIcon('tea'), a.label),
+        actionMark(info.type),
+        h('span', { class: 'act__sub' }, actor && zh(actor), actor && ' ・ ', hint));
+    })));
     root.querySelector('.act:not(:disabled)')?.focus({ preventScroll: true });
   };
 
   const act = async (id) => {
     const foeBefore = b.enemy.hp;
     const partyBefore = b.party.hp;
+    cutIn.replaceChildren(); // 演出中でもすぐ行動できる
     const r = chooseAction(b, id);
     if (r.question) return ask(r.question, r.kind);
     if (r.ignored) return;
@@ -254,21 +293,35 @@ export function battleScreen(game, params = {}) {
     if (id === 'attack') { sfx('hit'); showFoeChange(foeBefore, 'attack'); }
     save();
     refresh();
+    if (r.next === 'enemy') return after(r, 750);
     await wait(750);
     after(r);
   };
 
   // 問題を出す。kind：word / skill / combo / defense
-  const LABEL = { word: '言灵：答えて攻撃', skill: '仲間の技：答えて発動', combo: '合体技', defense: '敵の攻撃！ 正解で守る', reclaim: '取り返す：正解で取り返して反撃' };
+  const questionHeader = (kind, step) => {
+    const info = actionInfo(b, kind === 'skill' ? 'skill:' + b.pending.skill.id : kind);
+    const label = {
+      word: '言灵', skill: info.skill?.name, combo: '合体技',
+      defense: '敵の攻撃！ 正解で守る', reclaim: '取り返す',
+    }[kind];
+    return h('p', { class: 'bq__label bq__label--' + kind },
+      actionFaces(info, s.player, enemyData),
+      info.skill && zh(CHARACTERS[info.actors[0]].name),
+      kind === 'skill' || kind === 'word' ? zh(label) : label,
+      actionMark(info.type), step);
+  };
+  let previous = null;
   const ask = (spec, kind) => {
     // 食べられた語は、取り返すまで出ない
-    const pick = pickBattleItem(s.srs, data.items, spec, { now: Date.now(), audio, exclude: b.eaten.map((w) => w.id) });
+    const pick = pickBattleItem(s.srs, data.items, spec, { now: Date.now(), audio, previous, exclude: b.eaten.map((w) => w.id) });
     if (!pick) {
       // 学んだ語がひとつもないとき（ふつうは起きない）
       toast('まだ学んだ語がありません。竹简で学びましょう。');
       return kind === 'defense' ? after(resolveDefense(b, { correct: false })) : after(resolveAnswer(b, { correct: false, ms: TIME_LIMIT_MS }));
     }
     const { item, skill } = pick;
+    previous = item.id;
     const q = makeQuestion(item, skill, pool());
     let result = null;
     const step = kind === 'combo' ? `（${b.pending.step} / 2）` : kind === 'defense' && b.volleyLeft > 1 ? `（あと${b.volleyLeft}回）` : '';
@@ -281,7 +334,7 @@ export function battleScreen(game, params = {}) {
     const recSkill = typed && s.srs[item.id]?.reading ? 'reading' : skill;
     const view = typed ? (o) => typedQuestionView(item, o) : (o) => questionView(q, item, o);
     frame(view({
-      header: h('p', { class: `bq__label bq__label--${kind}` }, LABEL[kind] + step),
+      header: questionHeader(kind, step),
       timeLimit: answerLimit(b, kind === 'defense' ? 'defense' : 'attack'),
       hint: b.hints > 0 ? { left: () => b.hints, use: () => useHint(b) } : null,
       showPinyin: s.settings.showPinyin,
@@ -329,10 +382,20 @@ export function battleScreen(game, params = {}) {
     return parts.join('・');
   };
 
-  const after = (r) => {
+  const after = async (r, actionMs = 0) => {
     if (r.next === 'question') return ask(r.question, r.kind);
     if (r.next === 'defense') return ask(r.question, 'defense'); // 続けて攻撃してくる（饕餮の咆哮）
     if (r.next === 'enemy') {
+      // 解答タイマーと読み上げは帯が消えたあとで開始。連打で二重進行させない。
+      body.querySelectorAll('button').forEach(button => { button.disabled = true; });
+      if (motion && actionMs) await wait(300); // 通常攻撃・回復の数字を先に見せる
+      if (!root.isConnected) return;
+      showTurn('enemy');
+      if (motion) {
+        await wait(turnMs);
+        turnDelay += turnMs + (actionMs ? 300 - actionMs : 0);
+        if (!root.isConnected) return;
+      }
       // 饕餮の第1段階：覚えた語を食べる
       const word = wantsWord(b) ? pickDevourWord(s.srs, data.items, b.eaten.map((w) => w.id)) : null;
       const e = enemyTurn(b, { word });
@@ -345,6 +408,7 @@ export function battleScreen(game, params = {}) {
   };
 
   const won = async () => {
+    endTurns();
     body.replaceChildren();
     // 腹の中の語は、倒すと戻る
     if (b.eaten.length) { b.log.push(`食べられていた言葉（${b.eaten.map((w) => w.hanzi).join('・')}）が戻ってきた。`); b.eaten = []; refresh(); }
@@ -355,9 +419,10 @@ export function battleScreen(game, params = {}) {
     sfx('win');
     const reward = rewardOf(enemyData);
     const { firstTime } = winBattle(s, room, reward);
-    const rin = rinne ? finishRinne(s, { round: rinne.round, mods: rinne.mods, ms: Date.now() - startedAt }) : null;
+    const elapsed = Math.max(0, Date.now() - startedAt - turnDelay);
+    const rin = rinne ? finishRinne(s, { round: rinne.round, mods: rinne.mods, ms: elapsed }) : null;
     save();
-    const secs = Math.round((Date.now() - startedAt) / 1000);
+    const secs = Math.round(elapsed / 1000);
     const mats = Object.entries(reward.materials).map(([id, n]) => `${data.itemDefs.materials[id]?.name ?? id} ×${n}`);
     frame(h('div', { class: 'card-panel result' },
       h('p', { class: 'result__big' }, '勝利！'),
@@ -373,6 +438,7 @@ export function battleScreen(game, params = {}) {
   };
 
   const lost = () => {
+    endTurns();
     sfx('lose');
     const { lost: coins } = defeat(s, area);
     game.save();

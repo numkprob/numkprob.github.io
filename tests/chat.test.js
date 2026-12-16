@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createNewSave } from '../games/tongtian/js/core/state.js';
 import { buildItems } from '../games/tongtian/js/core/data.js';
-import { ensureThreads, next, choose, unreadCount, requiredLessons, openScenes, currentChapter, allChaptersDone, nodeOf, setPlayerName } from '../games/tongtian/js/systems/chat.js';
+import { ensureThreads, next, choose, chatNotice, chatNotices, unreadCount, requiredLessons, openScenes, currentChapter, allChaptersDone, nodeOf, setPlayerName } from '../games/tongtian/js/systems/chat.js';
 import { finishLesson, isLessonLearned, today, reviewQueue } from '../games/tongtian/js/systems/learning.js';
 
 const load = (f) => JSON.parse(readFileSync(new URL(`../games/tongtian/data/floor1/${f}`, import.meta.url), 'utf8'));
@@ -150,8 +150,10 @@ test('第1章：竹简と看板の謎（フラグ）で進み、{me} は名前�
   r = run(state, 'bai', natural);
   assert.equal(r.kind, 'gate');
   assert.deepEqual(r.missingFlags, ['a1Sign']);
-  assert.equal(unreadCount(state, ch1), state.chat.threads.bai.unread ? 1 : 0);
+  assert.equal(state.chat.threads.bai.unread, false);
+  assert.equal(unreadCount(state, ch1), 0);
   state.story.flags.a1Sign = true;
+  assert.equal(chatNotice(state, ch1, 'bai'), 'ready');
   r = run(state, 'bai', natural);
   assert.equal(r.kind, 'finished');
   assert.equal(state.story.chapter, 2);
@@ -399,4 +401,38 @@ test('第7・8章と後日談：晓阳の言葉→鼎（青铜片）→青铜笔
   ensureThreads(state, ep);
   assert.equal(run(state, ep, 'xiaoyang').kind, 'finished');
   assert.ok(allChaptersDone(state, { chapterOrder: load('floor.json').chapters }));
+});
+
+test('传音：場面は除外。通知確認だけでは未読を消さず、返信待ちと完了を区別', () => {
+  const s = createNewSave();
+  const ch = load('dialogues/chapter2.json');
+  ensureThreads(s, ch);
+  const before = structuredClone(s);
+  assert.deepEqual(chatNotices(s, ch), [{ id: 'xiaoyang', kind: 'new' }]);
+  assert.deepEqual(s, before);
+  assert.equal(chatNotice(s, ch, 'suyun'), null);
+  assert.equal(chatNotice(s, ch, 'bai'), null);
+  assert.equal(chatNotice(s, null, 'xiaoyang'), null);
+  next(s, ch, 'xiaoyang');
+  assert.equal(chatNotice(s, ch, 'xiaoyang'), 'reply');
+  choose(s, ch, 'xiaoyang', 0);
+  assert.equal(chatNotice(s, ch, 'xiaoyang'), 'new', '未表示の次のせりふも通知する');
+  while (next(s, ch, 'xiaoyang').kind === 'shown') { /* 終了まで */ }
+  assert.equal(s.chat.threads.xiaoyang.done, true);
+  assert.deepEqual(chatNotices(s, ch), []);
+});
+
+test('传音：学習と探索の両方が揃うと再開通知。新着は返信待ちより上', () => {
+  const s = createNewSave();
+  const ch = { id: 'test', open: ['a', 'b'], threads: {
+    a: { start: 'm', nodes: { m: { choices: [{}] } } },
+    b: { start: 'g', nodes: { g: { type: 'gate', requires: ['lesson'], needFlags: ['bell'] } } },
+  } };
+  ensureThreads(s, ch);
+  next(s, ch, 'a');
+  assert.equal(chatNotice(s, ch, 'b'), null);
+  s.learning.lessons.lesson = NOW;
+  assert.equal(chatNotice(s, ch, 'b'), null);
+  s.story.flags.bell = true;
+  assert.deepEqual(chatNotices(s, ch), [{ id: 'b', kind: 'ready' }, { id: 'a', kind: 'reply' }]);
 });

@@ -263,6 +263,7 @@ export function portrait(id, face = 'normal', { crop = 'bust', title = '' } = {}
   if (look.hairExtra) svg.append(path(look.hairExtra, look.hair, LINE, 2));
   if (look.hairShine) svg.append(path(look.hairShine, 'none', look.hairHi, 4));
   brows(svg, look, face);
+  look.accessory?.(svg);
   // 困ったときの汗
   if (face === 'troubled') svg.append(path('M146,78 Q152,88 148,94 Q142,92 146,78 Z', '#bfe3f2', LINE, 1.4));
   return svg;
@@ -287,3 +288,61 @@ export function faceIcon(id, { face = 'normal', fallback = null, cls = '' } = {}
 }
 
 export const hasPortrait = (id) => !!LOOKS[id];
+
+// 日本から塔に迷い込んだ主人公。仲間と同じ顔・表情の描画を使う。
+function traveler(coat, trim, details) {
+  return {
+    eye: 'round', iris: '#583c29', hair: '#22212c', hairHi: '#484559',
+    hairBack: 'M48 107Q35 21 100 22Q165 21 152 107L142 124H58Z',
+    hairShine: 'M66 55Q76 40 99 39',
+    body(g) {
+      g.append(path('M14 240Q23 180 86 164L100 184L114 164Q177 180 186 240Z', coat));
+      g.append(path('M67 169L83 161L100 181L117 161L133 169L100 213Z', trim));
+      g.append(path('M72 169L100 195L128 169', 'none', '#f6e4be', 3));
+    },
+    ...details,
+  };
+}
+LOOKS.sora = traveler('#2f6273', '#234154', {
+  hairFront: 'M49 100L41 73L50 75L44 43L59 49Q72 21 112 18L108 26L143 23L136 35Q159 55 148 104L130 72L126 92L111 69L96 94L91 72L70 91L72 74Z',
+});
+LOOKS.ren = traveler('#516950', '#323b2d', {
+  eye: 'soft', hair: '#49332d', hairHi: '#835a45',
+  hairFront: 'M51 108Q35 19 104 22Q166 27 148 107Q136 79 115 60Q108 83 66 88L87 68Q66 78 51 108Z',
+  accessory(g) {
+    for (const x of [79, 121]) g.append(el('circle', { cx: x, cy: 110, r: 16, stroke: '#39343a', 'stroke-width': 3, fill: 'none' }));
+    g.append(path('M95 108Q100 104 105 108', 'none', '#39343a', 3));
+  },
+});
+LOOKS.kai = traveler('#a64634', '#592c2b', {
+  eye: 'narrow', skin: '#e6bb94', hair: '#312729', hairHi: '#65483c',
+  hairFront: 'M50 106L39 67L50 68L46 38L63 43L74 18L90 29L112 11L114 26L139 20L135 35L159 44L150 104L134 79L100 70L69 78Z',
+  accessory(g) {
+    g.append(path('M48 64Q100 49 152 64L150 81Q100 68 50 81Z', '#a73e31'));
+    g.append(circle(100, 64, 6, '#f3cf87'));
+  },
+});
+LOOKS.hana = traveler('#b44d58', '#742f46', {
+  eye: 'soft', hair: '#312032', hairHi: '#67455c',
+  hairBack: 'M30 200Q44 161 42 88Q42 20 100 20Q158 20 158 88Q156 161 170 200L123 174H77Z',
+  hairFront: 'M54 151Q15 20 100 20Q185 20 146 151L137 83L112 86L105 65L103 86L70 84L64 75Z',
+  accessory(g) {
+    for (let i = 0; i < 5; i++) {
+      const a = i * 2 * Math.PI / 5;
+      g.append(circle(145 + Math.cos(a) * 9, 75 + Math.sin(a) * 9, 7, '#f89a99'));
+    }
+    g.append(circle(145, 75, 6, '#ffe198'));
+  },
+});
+LOOKS.yui = traveler('#ca8139', '#87412a', {
+  hair: '#6b392b', hairHi: '#ad6442',
+  hairBack: 'M48 94Q45 19 100 22Q155 19 152 94L161 156Q100 183 39 156Z',
+  hairFront: 'M52 150Q19 28 98 22Q173 19 149 151L137 93Q109 80 92 57Q86 78 63 90Z',
+  accessory(g) { g.append(path('M48 69L70 77M49 79L67 86', 'none', '#ffdc86', 5)); },
+});
+LOOKS.rin = traveler('#557885', '#314162', {
+  bun: true, eye: 'narrow', hair: '#1f2532', hairHi: '#44516a',
+  hairFront: 'M51 105Q30 24 100 26Q168 20 149 110L128 60Q105 91 78 92L99 65Q66 74 51 105Z',
+  hairExtra: 'M51 89Q49 144 70 158Q58 119 66 86Z M149 89Q151 144 130 158Q142 119 134 86Z',
+  accessory(g) { for (const x of [52, 148]) g.append(circle(x, 130, 5, '#77d5b9', LINE)); },
+});

@@ -1,3 +1,4 @@
+import { showFloorGuide } from './floorGuide.js';
 // ============================================================
 // 図鑑の画面（設計書 4.10・5.8）
 // 欄：単語・漢字・音と文法・敵・装備・仲間・実績。まだ載っていないものは「？」で数だけ見せる。
@@ -119,7 +120,8 @@ export function dexScreen(game, params = {}) {
     const p = prog[tab];
     root.replaceChildren(
       h('div', { class: 'screen__top' },
-        h('button', { class: 'btn btn--ghost btn--small', onclick: () => game.go('base') }, '← 野営地へ')),
+        h('button', { class: 'btn btn--ghost btn--small', onclick: () => game.go('base') }, '← 野営地へ'),
+        h('button', { class: 'btn btn--small guide-open', 'aria-haspopup': 'dialog', onclick: () => showFloorGuide(game) }, '各層の目標・HSK')),
       h('h1', { class: 'screen__title', tabindex: '-1' }, zh('图鉴'), ' ', h('small', {}, '図鑑')),
       h('div', { class: 'dex__tabs', role: 'tablist' }, TABS.map((t) => h('button', {
         class: `dex__tab${t.id === tab ? ' is-on' : ''}`, role: 'tab', 'aria-selected': String(t.id === tab),

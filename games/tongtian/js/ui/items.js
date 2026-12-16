@@ -1,11 +1,12 @@
+import { itemIcon } from './itemArt.js';
 // ============================================================
 // 行囊（装備・持ち物。設計書 4.1・4.7）
 // 枠ごと（筆・硯・墨・紙・印章）に、持っている装備から付けかえる。道具と素材の数も見る。
 // 装備は殷墟の市場の屋台と、修行場の作业台で手に入る。
 // ============================================================
 
-import { h, zh, ruby, toast } from './dom.js';
-import { sfx } from '../core/sound.js';
+import { h, zh, ruby, toast, playButton } from './dom.js';
+import { hasChineseVoice, speak } from '../core/audio.js';
 import { SLOTS, equip, equipStats } from '../systems/equipment.js';
 import { ELEMENTS } from '../systems/battle.js';
 
@@ -24,51 +25,96 @@ export function effectText(effect = {}, skills = {}) {
 }
 
 export function itemsScreen(game) {
-  const s = game.state;
-  const data = game.data;
+  const { state, data } = game;
+  const inv = state.inventory;
   const root = h('section', { class: 'screen items' });
+  const goods = [{ id: 'coins', name: '铜钱', pinyin: 'tóng qián', type: '貨幣',
+    count: inv.coins, ja: '銅銭。市場の屋台での買い物や、修行場での装備作りに使う。' }];
+  for (const [group, type] of [['items', '道具'], ['materials', '素材']]) {
+    for (const [id, def] of Object.entries(data.itemDefs[group])) {
+      goods.push({ ...def, id, type, count: inv[group][id] ?? 0 });
+    }
+  }
+  const gear = [...data.equipment.values()].filter(d => inv.equipment.includes(d.id));
+  const isWorn = d => !!d.slot && inv.equipped[d.slot] === d.id;
+  const effect = d => effectText(d.effect, data.skills);
+  const name = d => d.pinyin ? zh(d.name) : d.name;
+  const total = h('p', { class: 'bag-total' });
+  const pieces = new Map();
 
-  const draw = () => {
-    const gear = equipStats(s, data.equipment);
-    const owned = s.inventory.equipment.map((id) => data.equipment.get(id)).filter(Boolean);
-    const slotBox = (slot) => {
-      const worn = data.equipment.get(s.inventory.equipped[slot]);
-      const mine = owned.filter((d) => d.slot === slot);
-      return h('li', { class: 'bag__slot' },
-        h('div', { class: 'bag__slot-head' },
-          h('span', { class: 'bag__slot-name' }, SLOTS[slot]),
-          worn ? ruby(worn.name, worn.pinyin ?? '', true) : h('span', { class: 'bag__empty' }, '（なし）'),
-          worn && h('span', { class: 'bag__effect' }, effectText(worn.effect, data.skills))),
-        mine.length === 0
-          ? h('p', { class: 'bag__note' }, '持っていない')
-          : h('ul', { class: 'bag__list' }, mine.map((d) => {
-            const on = worn?.id === d.id;
-            return h('li', { class: `bag__item${on ? ' is-on' : ''}` },
-              h('div', {},
-                zh(d.name, 'bag__item-name'), ' ', h('span', { class: 'bag__effect' }, effectText(d.effect, data.skills)),
-                h('p', { class: 'bag__desc' }, d.desc ?? '')),
-              on
-                ? h('button', { class: 'btn btn--small', onclick: () => { equip(s, slot, null); game.save(); sfx('select'); toast(`${d.name}を外した。`); draw(); } }, '外す')
-                : h('button', { class: 'btn btn--small btn--primary', onclick: () => { equip(s, slot, d.id); game.save(); sfx('select'); toast(`${d.name}を付けた。`); draw(); } }, '付ける'));
-          })));
+  function refresh() {
+    total.textContent = effectText(equipStats(state, data.equipment), data.skills);
+    for (const [d, button] of pieces) {
+      button.classList.toggle('is-worn', isWorn(d));
+      button.setAttribute('aria-label', [SLOTS[d.slot], d.name, isWorn(d) ? '装備中' : '未装備'].join('、'));
+    }
+  }
+
+  function inspect(d) {
+    const worn = d.slot && data.equipment.get(inv.equipped[d.slot]);
+    const on = isWorn(d);
+    const error = h('p', { class: 'field__error', role: 'alert' });
+    const change = () => {
+      const previous = inv.equipped[d.slot];
+      if (!equip(state, d.slot, on ? null : d.id)) return;
+      if (!game.save()) {
+        equip(state, d.slot, previous);
+        error.textContent = '保存できなかったため、装備を元に戻しました。';
+        return;
+      }
+      refresh();
+      dialog.close();
+      toast(d.name + (on ? 'を外した。' : 'を装備した。'));
     };
-    const name = (d) => (d.pinyin ? zh(d.name) : h('span', {}, d.name)); // 音の種は日本語の名前
-    const count = (n) => h('strong', {}, String(n ?? 0));
-    root.replaceChildren(
-      h('div', { class: 'screen__top' },
-        h('button', { class: 'btn btn--ghost btn--small', onclick: () => game.go('base') }, '← 野営地へ')),
-      h('h1', { class: 'screen__title', tabindex: '-1' }, zh('行囊'), ' ', h('small', {}, '装備・持ち物')),
-      h('p', { class: 'lead' }, '装備は殷墟の市場の屋台と、修行場の作业台で手に入る。枠ごとに1つ付けられる。'),
-      h('p', { class: 'bag__total' }, '今の装備の合計：', effectText(gear, data.skills)),
-      h('h2', { class: 'bag__h' }, '装備'),
-      h('ul', { class: 'bag__slots' }, Object.keys(SLOTS).map(slotBox)),
-      h('h2', { class: 'bag__h' }, '持ち物'),
-      h('ul', { class: 'bag__goods' },
-        h('li', {}, zh('铜钱'), ' ', count(s.inventory.coins.toLocaleString())),
-        ...Object.entries(data.itemDefs.items).map(([id, d]) => h('li', { title: d.ja }, name(d), ' ', count(s.inventory.items[id]), h('span', { class: 'bag__desc' }, d.ja))),
-        ...Object.entries(data.itemDefs.materials).map(([id, d]) => h('li', { title: d.ja }, name(d), ' ', count(s.inventory.materials[id]), h('span', { class: 'bag__desc' }, d.ja)))),
-    );
-  };
-  draw();
+    const dialog = h('dialog', { class: 'dialog bag-detail', 'aria-labelledby': 'bag-name' },
+      h('div', { class: 'bag-detail__type' },
+        d.slot ? SLOTS[d.slot] + (on ? ' ・ 装備中' : '') : d.type + ' ・ 所持数 ' + d.count.toLocaleString()),
+      itemIcon(d.id),
+      h('div', { class: 'bag-detail__name' },
+        h('h2', { id: 'bag-name' }, d.pinyin ? ruby(d.name, d.pinyin) : d.name),
+        d.pinyin && hasChineseVoice() && playButton(() => speak(d.name), '中国語で聞く')),
+      d.slot && h('p', { class: 'bag-detail__effect' }, effect(d)),
+      h('p', { class: 'bag-detail__desc' }, d.desc ?? d.ja),
+      worn && !on && h('div', { class: 'bag-compare' },
+        itemIcon(worn.id), h('div', {}, h('small', {}, '装備中　', name(worn)), h('div', {}, effect(worn)))),
+      error,
+      h('div', { class: 'dialog__actions' },
+        h('button', { class: 'btn btn--ghost', autofocus: true, onclick: () => dialog.close() }, '閉じる'),
+        d.slot && h('button', { class: 'btn btn--primary', onclick: change },
+          on ? '外す' : worn ? '付け替える' : '装備する')));
+    dialog.addEventListener('close', () => dialog.remove(), { once: true });
+    document.body.append(dialog);
+    dialog.showModal();
+  }
+
+  function tile(d) {
+    const button = h('button', {
+      class: 'bag-tile', type: 'button', 'aria-haspopup': 'dialog',
+      onclick: () => inspect(d),
+    }, itemIcon(d.id),
+    h('span', { class: 'bag-tile__name' }, name(d)),
+    d.slot ? h('small', {}, SLOTS[d.slot]) : h('strong', {}, '× ' + d.count.toLocaleString()));
+    if (d.slot) pieces.set(d, button);
+    else if (!d.count) button.classList.add('is-empty');
+    return button;
+  }
+
+  root.append(
+    h('div', { class: 'screen__top' },
+      h('button', { class: 'btn btn--ghost btn--small', onclick: () => game.go('base') }, '← 野営地へ'),
+      h('button', { class: 'bag-coins', 'aria-haspopup': 'dialog', onclick: () => inspect(goods[0]) },
+        itemIcon('coins'), zh('铜钱'), h('strong', {}, inv.coins.toLocaleString()))),
+    h('h1', { class: 'screen__title', tabindex: '-1' }, zh('行囊'), h('small', {}, '装備・持ち物')),
+    h('div', { class: 'bag-heading' },
+      h('h2', {}, '道具・素材'), h('small', {}, '選んで詳細を見る')),
+    h('div', { class: 'bag-grid bag-grid--goods' }, goods.slice(1).map(tile)),
+    h('div', { class: 'bag-heading' },
+      h('h2', {}, '装備'), gear.length > 0 && h('small', {}, '✓ 装備中')),
+    gear.length
+      ? h('div', { class: 'bag-grid' }, gear.map(tile))
+      : h('p', { class: 'bag-empty' }, '装備は市場の屋台や修行場の作业台で入手できます。'),
+    h('details', { class: 'bag-summary' }, h('summary', {}, '装備効果の合計'), total),
+  );
+  refresh();
   return root;
 }

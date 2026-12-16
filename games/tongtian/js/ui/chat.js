@@ -6,7 +6,7 @@
 import { h, zh, playButton, toast, sleep, reducedMotion } from './dom.js';
 import { speak } from '../core/audio.js';
 import { CHARACTERS } from '../systems/companions.js';
-import { ensureThreads, next, choose, nodeOf, unreadCount, isScene, currentChapter, allChaptersDone } from '../systems/chat.js';
+import { ensureThreads, next, choose, nodeOf, chatNotice, isScene, currentChapter, allChaptersDone } from '../systems/chat.js';
 import { faceIcon } from './portraits.js';
 
 const chapterOf = (game) => currentChapter(game.state, game.data);
@@ -37,15 +37,15 @@ function threadList(game, chapter) {
       ids.map((tid) => {
         const th = s.chat.threads[tid];
         const last = lastPreview(chapter, tid, th);
-        const fresh = unreadOf(s, chapter, tid);
+        const notice = chatNotice(s, chapter, tid);
         return h('li', {},
           h('button', { class: 'thread', onclick: () => game.go('chat', { thread: tid }) },
             avatar(tid),
             h('span', { class: 'thread__body' },
               h('span', { class: 'thread__name' }, zh(CHARACTERS[tid]?.name ?? chapter.threads[tid].name)),
-              h('span', { class: 'thread__last' }, last),
+              h('span', { class: 'thread__last' }, notice ? noticePreview(s, chapter, tid, notice) : last),
             ),
-            fresh && h('span', { class: 'thread__dot', 'aria-label': '新しい知らせ' }),
+            notice && noticeDot(notice),
             th.done && h('span', { class: 'thread__done' }, '済'),
           ));
       }),
@@ -54,9 +54,18 @@ function threadList(game, chapter) {
   );
 }
 
-function unreadOf(state, chapter, tid) {
-  const only = { ...state, chat: { ...state.chat, threads: { [tid]: state.chat.threads[tid] } } };
-  return unreadCount(only, chapter) > 0;
+export const NOTICE_TEXT = { new: '新しいメッセージ', ready: '会話を再開できます', reply: '返信待ち' };
+
+export function noticePreview(state, chapter, id, kind) {
+  if (kind === 'new') {
+    const node = nodeOf(chapter, id, state.chat.threads[id].at);
+    if (node?.zh && node.zh.length <= 16) return zh(node.zh);
+  }
+  return NOTICE_TEXT[kind];
+}
+
+export function noticeDot(kind) {
+  return h('span', { class: 'chat-dot chat-dot--' + kind, role: 'img', 'aria-label': NOTICE_TEXT[kind] });
 }
 
 function lastPreview(chapter, tid, th) {
@@ -79,8 +88,7 @@ function avatar(id) {
 function talkView(game, chapter, tid) {
   const s = game.state;
   const th = s.chat.threads[tid];
-  th.unread = false;
-  game.save();
+  // 入力中に戻った場合は、表示していないメッセージを未読のまま残す。
 
   const st = s.settings;
   const log = h('div', { class: 'talk__log', 'aria-live': 'polite' });
@@ -239,13 +247,14 @@ function talkView(game, chapter, tid) {
 }
 
 /** log の1件を描く（返信を選んだ件は、自分の吹き出し＋直し方） */
-function entryView(chapter, tid, entry) {
+export function entryView(chapter, tid, entry) {
   const node = nodeOf(chapter, tid, entry.n);
   if (!node) return [];
   const type = node.type ?? 'message';
 
   if (entry.c !== undefined) {
-    const c = node.choices[entry.c];
+    const c = node.choices?.[entry.c];
+    if (!c) return [];
     const out = [h('div', { class: 'msg msg--me' },
       h('div', { class: 'bubble bubble--me' },
         h('p', { class: 'msg__zh' }, zh(c.zh)),

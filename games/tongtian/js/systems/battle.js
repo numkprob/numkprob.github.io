@@ -9,6 +9,7 @@
 // ============================================================
 
 import { isDue, isWeak, MASTERED_STAGE } from '../core/srs.js';
+import { SKILLS_BY_KIND } from '../core/data.js';
 import { shuffle } from '../core/pinyin.js';
 
 // ------------------------------------------------------------
@@ -40,7 +41,7 @@ export const CRIT = 1.3;                // 苦手（段階3以下）に正解し
 export const COMBO_MAX = 5;             // 連撃ゲージ：連続正解でたまる
 export const GUARD_RATE = 0.2;          // 守りに成功したときに受けるダメージの割合
 export const ATTACK_MULT = 0.4;         // ふつうの攻撃（問題なし）
-export const WORD_MULT = 1.0;           // 言灵（その敵の出題の種類で答える）
+export const WORD_MULT = 1.0;           // 言灵（学習済みの範囲から出題）
 export const COMBO_MULT = 1.4;          // 合体技（2問。正解1問ごとに）
 export const TEA_HEAL = 0.4;            // 热茶：最大体力の 40% 回復
 // ボスの段階（饕餮。設計書 5.6）
@@ -68,6 +69,7 @@ export const partyMaxHp = (lv) => 60 + 5 * (lv - 1);
 // 出題する項目を選ぶ
 // ------------------------------------------------------------
 
+const MIXED = { mixed: true, label: 'ランダム', skills: [...new Set([...Object.values(SKILLS_BY_KIND).flat(), 'hear'])] };
 /** 音声がないときの置き換え（声調→読み、聞き取り→意味） */
 const NO_AUDIO = { tone: 'reading', listening: 'meaning', hear: 'reading' };
 
@@ -76,7 +78,7 @@ const NO_AUDIO = { tone: 'reading', listening: 'meaning', hear: 'reading' };
  * spec：{ skills: ['meaning'], categories?: [...], kinds?: [...] }
  * 戻り値：{ item, skill } または null
  */
-export function pickBattleItem(srs, items, spec, { now, rand = Math.random, audio = true, exclude = [] }) {
+export function pickBattleItem(srs, items, spec, { now, rand = Math.random, audio = true, exclude = [], previous = null }) {
   // itemId：その項目だけから出す（饕餮に食べられた語を取り返す問題）
   if (spec.itemId) {
     const item = items.get(spec.itemId);
@@ -100,6 +102,29 @@ export function pickBattleItem(srs, items, spec, { now, rand = Math.random, audi
     // 条件に合う項目がなければ、学んだ項目の「意味」か「読み」
     if (spec.fallback === false) return null;
     return pickBattleItem(srs, items, { skills: ['meaning', 'reading'], fallback: false }, { now, rand, audio, exclude });
+  }
+  if (spec.mixed) {
+    // 同じ項目の別形式でも直前の答えがヒントになるため、項目ごと避ける。
+    const fresh = candidates.filter(c => c.item.id !== previous);
+    const pool = fresh.length ? fresh : candidates;
+    const roll = rand();
+    if (roll < 0.5) {
+      // 直近の誤答ほど重く、正解を重ねるほど軽くする。
+      const missed = [];
+      for (const c of pool) {
+        const hist = c.rec.hist ?? [];
+        const last = hist.lastIndexOf(0);
+        if (last >= 0) missed.push(...Array(isWeak(c.rec) ? 3 : last >= hist.length - 3 ? 2 : 1).fill(c));
+      }
+      if (missed.length) return sample(missed);
+    }
+    const due = roll < 0.75 ? pool.filter(c => isDue(c.rec, now)) : [];
+    return sample(due.length ? due : pool);
+
+    function sample(list) {
+      const { item, skill } = list[Math.floor(rand() * list.length)];
+      return { item, skill };
+    }
   }
   const urgent = candidates.filter((c) => isDue(c.rec, now) || isWeak(c.rec));
   const list = urgent.length && rand() < 0.7 ? urgent : candidates;
@@ -215,12 +240,12 @@ export function actions(b) {
     const w = b.eaten[0];
     list.push({ id: 'reclaim', label: '取り返す', sub: `食べられた「${w.hanzi}」に答えて反撃（腹の中 ${b.eaten.length}語）`, question: true, special: true });
   }
-  list.push({ id: 'word', label: '言灵', sub: `問題に答えて攻撃（${b.enemy.question.label}）`, question: true });
+  list.push({ id: 'word', label: '言灵', sub: `問題に答えて攻撃（ランダム）`, question: true });
   for (const c of b.companions) {
     for (const sk of c.skills) {
       const cd = b.cooldowns[sk.id] ?? 0;
       list.push({
-        id: `skill:${sk.id}`, label: sk.name, sub: `${c.name}の技（${sk.domain.label}の問題）`,
+        id: `skill:${sk.id}`, label: sk.name, sub: `${c.name}の技（ランダム出題）`,
         question: true, disabled: cd > 0, reason: cd > 0 ? `あと${cd}ターン` : '', zh: true,
       });
     }
@@ -241,19 +266,17 @@ export function actions(b) {
 export function chooseAction(b, actionId) {
   if (b.phase !== 'player') throw new Error('プレイヤーの番ではない');
   if (actionId === 'word') {
-    b.pending = { kind: 'word', spec: b.enemy.question };
+    b.pending = { kind: 'word', spec: MIXED };
   } else if (actionId === 'reclaim') {
     if (!b.eaten?.length) return { ignored: true };
     const word = b.eaten[0];
     b.pending = { kind: 'reclaim', word, spec: { label: `取り返す：${word.hanzi}`, skills: ['meaning', 'listening'], itemId: word.id } };
   } else if (actionId.startsWith('skill:')) {
     const { companion, skill } = findSkill(b, actionId.slice(6));
-    b.pending = { kind: 'skill', companion, skill, spec: skill.domain };
+    b.pending = { kind: 'skill', companion, skill, spec: MIXED };
   } else if (actionId === 'combo') {
     const companion = b.companions[0];
-    const skill = companion.skills[0];
-    b.pending = { kind: 'combo', companion, step: 1, correct: 0, speeds: [], specs: [b.enemy.question, skill.domain] };
-    b.pending.spec = b.pending.specs[0];
+    b.pending = { kind: 'combo', companion, step: 1, correct: 0, speeds: [], spec: MIXED };
   } else if (actionId === 'attack') {
     hitEnemy(b, calcDamage({ atk: currentAtk(b), mult: ATTACK_MULT, def: b.enemy.def }), '攻撃');
     return afterPlayer(b);
@@ -343,7 +366,6 @@ export function resolveAnswer(b, { correct, ms, stage = 0 }) {
     if (correct) { p.correct += 1; p.speeds.push(speed); }
     if (p.step === 1) {
       p.step = 2;
-      p.spec = p.specs[1];
       return { next: 'question', question: p.spec, kind: 'combo' };
     }
     b.combo = 0;

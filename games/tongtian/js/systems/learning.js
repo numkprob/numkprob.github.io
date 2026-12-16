@@ -1,9 +1,10 @@
+import { creditSkill } from './level.js';
 // ============================================================
 // 学習の記録：竹简で学ぶ・復習で答える・その日の数
 // 画面を持たない部品（セーブデータ state を書き換える）
 // ============================================================
 
-import { newRecord, review, practice, dayKey, buildQueue } from '../core/srs.js';
+import { newRecord, review, practice, dayKey, buildQueue, isWeak } from '../core/srs.js';
 import { addStat } from './achievements.js';
 import { skillsOf } from '../core/data.js';
 
@@ -56,7 +57,8 @@ export function finishLesson(state, lesson, items, tested, now) {
     }
   }
   for (const t of tested) {
-    state.srs[t.itemId][t.skill] = review(state.srs[t.itemId][t.skill], { correct: t.correct, ms: t.ms, now });
+    const rec = state.srs[t.itemId][t.skill];
+    state.srs[t.itemId][t.skill] = creditSkill(rec, review(rec, { correct: t.correct, ms: t.ms, now }));
   }
   state.learning.lessons[lesson.id] = now;
   today(state, now).newLearned += lesson.items.length;
@@ -67,7 +69,7 @@ export function answerReview(state, itemId, skill, correct, ms, now) {
   const rec = state.srs[itemId]?.[skill];
   if (!rec) return null;
   const before = rec.stage;
-  state.srs[itemId][skill] = review(rec, { correct, ms, now });
+  state.srs[itemId][skill] = creditSkill(rec, review(rec, { correct, ms, now }));
   today(state, now).reviewed += 1;
   if (correct) addStat(state, 'correct');
   return { before, after: state.srs[itemId][skill].stage };
@@ -81,7 +83,7 @@ export function answerPractice(state, itemId, skill, correct, ms, now) {
   const rec = state.srs[itemId]?.[skill];
   if (!rec) return 0;
   if (rec.due <= now) today(state, now).reviewed += 1;
-  state.srs[itemId][skill] = practice(rec, { correct, ms, now });
+  state.srs[itemId][skill] = creditSkill(rec, practice(rec, { correct, ms, now }));
   if (correct) addStat(state, 'correct');
   return rec.stage;
 }
@@ -95,6 +97,38 @@ export function reviewQueue(state, now, { audio = true } = {}) {
   const left = Math.max(0, REVIEW_DAILY_CAP - today(state, now).reviewed);
   const srs = audio ? state.srs : withoutAudioSkills(state.srs);
   return buildQueue(srs, now, Math.min(REVIEW_SESSION, left));
+}
+
+/**
+ * 選定済みの最大20問を、復習開始時に一度だけ並べ替える。
+ * 同じ語の別スキルはなるべく2問空け、前回誤答は抽選の重みを2倍にする。
+ */
+export function orderReview(queue, random = Math.random) {
+  const remaining = [...queue];
+  const ordered = [];
+  const counts = new Map();
+  for (const { itemId } of queue) counts.set(itemId, (counts.get(itemId) ?? 0) + 1);
+
+  while (remaining.length) {
+    const last = ordered.at(-1)?.itemId;
+    const earlier = ordered.at(-2)?.itemId;
+    // 半数を超えた語を先に出さないと、終盤にその語だけが残ってしまう。
+    const urgent = remaining.find(q => counts.get(q.itemId) * 2 > remaining.length);
+    const different = remaining.filter(q => q.itemId !== last);
+    let candidates = different.length ? different : remaining;
+    if (urgent && urgent.itemId !== last) {
+      candidates = candidates.filter(q => q.itemId === urgent.itemId);
+    } else {
+      const spaced = candidates.filter(q => q.itemId !== earlier);
+      if (spaced.length) candidates = spaced;
+    }
+    const tickets = candidates.flatMap(q => isWeak(q.rec) ? [q, q] : [q]);
+    const chosen = tickets[Math.floor(random() * tickets.length)];
+    ordered.push(chosen);
+    counts.set(chosen.itemId, counts.get(chosen.itemId) - 1);
+    remaining.splice(remaining.indexOf(chosen), 1);
+  }
+  return ordered;
 }
 
 export function withoutAudioSkills(srs) {
