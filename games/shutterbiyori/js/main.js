@@ -103,6 +103,11 @@ async function boot() {
     return;
   }
   const { state, error } = loadOrCreate();
+  if (error) {
+    root.replaceChildren(h('p', { class: 'notice notice--error', role: 'alert' },
+      error, ' 自動保存を停止しました。ブラウザの保存設定とアプリの更新を確認し、再読み込みしてください。'));
+    return;
+  }
   app.state = state;
   unlockCards(state, data.cards);
   recordVisit(app.state);
@@ -117,11 +122,6 @@ async function boot() {
   const { name, params } = fromHash(location.hash);
   app.render(name, params);
 
-  if (error) {
-    // 読めなかったセーブは共通部品が shutterbiyori.save.broken に退避している
-    root.prepend(h('p', { class: 'notice notice--error', role: 'alert' },
-      error, h('br'), '新しい記録で始めました。読めなかったデータは消さずに別の場所（shutterbiyori.save.broken）に残してあります。'));
-  }
 }
 
 boot();

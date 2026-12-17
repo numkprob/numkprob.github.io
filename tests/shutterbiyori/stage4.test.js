@@ -1,3 +1,4 @@
+import { readPhotos } from '../../games/shutterbiyori/js/ui/log.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -83,7 +84,7 @@ test('旧記録から復習を開始し、再読込・印の変更後も回答�
   const due = state.glossary[card.id].due;
   assert.ok(due > 101);
   assert.ok(!dueCards(state,cards,102).includes(card));
-  state.themes.t08.photo = {values:{seconds:0.001, program:4},status:'設定が一致'};
+  state.themes.t08.photos = [{values:{seconds:0.001, program:4},status:'設定が一致'}];
   setDone(state,'t08',false);
   unlockCards(state,cards,200);
   const saved = store.importText(store.exportText(state));
@@ -98,4 +99,22 @@ test('応用の固定感度・夜景・動きと春の補正を1枚ずつ確認�
   assert.equal(judge('t18', {program:1, aperture:8, seconds:1/60}).status, '設定に違いあり');
   assert.equal(judge('t19', {program:4, seconds:1/125}).status, '設定が一致');
   assert.equal(judge('t25', {program:3, mm:50}).status, '情報不足');
+});
+
+test('比較用の3枚を順に判定し、設定と判定だけを復元する', async () => {
+  const files = [63, 110, 220].map(n => {
+    const bytes = sample(true);
+    new DataView(bytes.buffer).setUint32(160, n, true);
+    return new File([bytes], 'private.jpg');
+  });
+  const photos = await readPhotos('t02', files);
+  assert.deepEqual(photos.map(p => p.values.aperture), [6.3, 11, 22]);
+  assert.ok(photos.every(p => p.status === '設定が一致'));
+  assert.ok(!JSON.stringify(photos).includes('private'));
+  const state = createNewSave();
+  state.themes.t02 = { photos };
+  setNote(state, 't02', '比較');
+  setDone(state, 't02', true);
+  assert.deepEqual(store.importText(store.exportText(state)).themes, state.themes);
+  await assert.rejects(readPhotos('t02', [files[0], new Blob([])]), /2枚目/);
 });

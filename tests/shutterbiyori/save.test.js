@@ -20,7 +20,7 @@ beforeEach(() => {
   globalThis.localStorage = new MemoryStorage();
 });
 
-test('新しいセーブは版1で、シャッター日和の印（game）と初期の設定を持つ', () => {
+test('新しいセーブは版2で、シャッター日和の印（game）と初期の設定を持つ', () => {
   const s = createNewSave(NOW);
   assert.equal(s.version, SAVE_VERSION);
   assert.equal(s.game, 'shutterbiyori');
@@ -91,4 +91,16 @@ test('メニューの ID は重ならず、できているものには開く画�
     if (m.stage <= CURRENT_STAGE) assert.ok(m.screen, `${m.id} に screen がない`);
   }
   assert.deepEqual(MENU.filter((m) => m.stage <= CURRENT_STAGE).map((m) => m.id), ['themes', 'features', 'lessons', 'log', 'glossary']);
+});
+
+test('版1の1枚とメモを版2で読み直し、複数枚保存しても印が残る', () => {
+  const photo = { values: { iso: 400 }, status: '情報不足' };
+  const old = { ...createNewSave(), version: 1, themes: { t10: { done: true, note: '夜', photo } } };
+  localStorage.setItem(SAVE_KEY, JSON.stringify(old));
+  const { state } = loadOrCreate();
+  assert.equal(state.version, 2);
+  assert.deepEqual(state.themes.t10, { done: true, note: '夜', photos: [photo] });
+  state.themes.t10.photos.push({ values: { iso: 1600 }, status: '情報不足' });
+  assert.ok(store.save(state));
+  assert.deepEqual(loadOrCreate().state.themes, state.themes);
 });

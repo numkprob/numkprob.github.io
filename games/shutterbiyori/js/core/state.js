@@ -8,7 +8,7 @@
 import { createSaveStore } from '../../../_shared/save.js';
 
 export const SAVE_KEY = 'shutterbiyori.save';
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 /** 新しいセーブデータ */
 export function createNewSave(now = Date.now()) {
@@ -38,7 +38,17 @@ export function createNewSave(now = Date.now()) {
 }
 
 // 版 N のデータを版 N+1 に直す関数を、ここに順番に足していく。
-const MIGRATIONS = {};
+const MIGRATIONS = {
+  1(data) {
+    for (const record of Object.values(data.themes ?? {})) {
+      if (record.photo) {
+        record.photos = [record.photo];
+        delete record.photo;
+      }
+    }
+    return { ...data, version: 2 };
+  },
+};
 
 export const store = createSaveStore({
   key: SAVE_KEY,
