@@ -80,13 +80,19 @@ export function trainingScreen(game) {
               const starter = openPlace(s, id, Date.now());
               game.save();
               if (starter && Object.keys(starter).length) toast(`${owner.name}から：${gotText(starter)}`);
-              game.go(SCREEN_OF[id]);
+              game.go(SCREEN_OF[id], { guided: starter !== null });
             },
-          }, `${p.ja}へ`)
-          : h('span', { class: 'place__soon' }, '準備中（このあとの更新で開きます）')));
+          }, m.openedAt ? `${p.ja}へ` : `${owner.name}と始める`)
+          : h('span', { class: 'place__soon' }, '準備中（このあとの更新で開きます）'),
+        m.openedAt && ready && h('button', { class: 'btn btn--ghost btn--small', onclick: () => game.go(SCREEN_OF[id], { guided: true }) }, `${owner.name}の案内をもう一度`)));
   };
 
   const draw = () => {
+    const required = [
+      { name: '声調ファーム・四声', passed: s.minigames.toneFarm?.trials?.fourTones },
+      { name: '声調ファーム・組み合わせ', passed: s.minigames.toneFarm?.trials?.pairs },
+      { name: '漢字錬成工房・部品', passed: s.minigames.glyphForge?.trials?.parts },
+    ];
     coins.textContent = s.inventory.coins.toLocaleString();
     root.replaceChildren(
       h('div', { class: 'screen__top' },
@@ -94,6 +100,9 @@ export function trainingScreen(game) {
       h('h1', { class: 'screen__title', tabindex: '-1' }, zh('修行场'), ' ', h('small', {}, '修行場')),
       h('p', { class: 'lead' }, '仲間が作った修行場。習熟した項目が多いほど、遊んでいない間にも収穫がたまる（8時間ぶんまで）。'),
       h('p', { class: 'training__coins' }, zh('铜钱'), ' ', coins),
+      h('details', { class: 'card-panel' },
+        h('summary', {}, '饕餮に挑むための試練　' + required.filter(t => t.passed).length + ' / ' + required.length),
+        required.map(t => h('p', {}, t.passed ? '✓ ' : '○ ', t.name))),
       ...PLACE_IDS.map(card),
       h('button', { class: 'btn', onclick: () => game.go('review') }, '復習　忘れそうな語を練習する'),
       // 作业台：修行場の素材で装備を作る

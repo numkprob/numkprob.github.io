@@ -34,7 +34,7 @@ const FARM_TRIALS = {
   rewardText: (r) => [r.coins && `铜钱 ${r.coins}`, r.idleMult && `ファームの放置収益 ×${r.idleMult}`].filter(Boolean).join('・'),
 };
 
-export function farmScreen(game) {
+export function farmScreen(game, { guided = false } = {}) {
   const s = game.state;
   const data = game.data;
   const audio = hasChineseVoice();
@@ -89,9 +89,45 @@ export function farmScreen(game) {
     draw();
   };
 
+  // 実際の畑を使う。再案内では今ある作物を優先し、種を勝手に消費しない。
+  const lesson = () => {
+    const plots = f().plots;
+    const ripe = plots.findIndex(p => p.crop && p.growth >= GROW_STEPS);
+    const growing = plots.findIndex(p => p.crop && p.growth < GROW_STEPS);
+    const empty = plots.findIndex(p => !p.crop);
+    const crop = seeds() && empty >= 0 && suggestCrop(s, data, Date.now());
+    let text, label, run;
+    if (ripe >= 0) {
+      const ready = crops.get(plots[ripe].crop);
+      text = '実ったよ！ 収穫すると銅銭と次の種が手に入るよ。次の目標は四声の試練だね。';
+      label = ready.hanzi + 'を収穫する';
+      run = () => { guided = false; doHarvest(ripe); };
+    } else if (growing >= 0) {
+      const p = plots[growing];
+      text = (audio ? '音を聞いてみよう。' : '字の読みを選ぼう。') + 'あと' + (GROW_STEPS - p.growth) + '回正解で収穫だよ。間違えても育った分は残るよ。';
+      label = '畑' + (growing + 1) + 'を育てる';
+      run = () => startGrow(growing);
+    } else if (crop) {
+      text = 'ぼくと一緒に「' + crop.hanzi + '」を育てよう。今の収穫見込みは' + priceOf(s, crop, Date.now()) + '銅銭だよ。';
+      label = '種を1つ使ってまく';
+      run = () => { pickPlot = empty; doPlant(crop.id); };
+    } else {
+      text = seeds() ? '竹简で音を学ぶと、ここで育てられるよ。' : '音の種がなくなったね。修行場の収穫箱を見てみよう。';
+      label = seeds() ? '竹简へ' : '修行場へ';
+      run = () => game.go(seeds() ? 'learn' : 'training');
+    }
+    return [
+      h('div', { class: 'farm__host card-panel' }, faceIcon('suyun', { face: 'smile', cls: 'avatar--small' }),
+        h('div', {}, h('strong', {}, '苏云と育てる'), h('p', { 'aria-live': 'polite' }, text))),
+      h('button', { class: 'btn btn--primary guide-action', onclick: run }, label),
+      h('button', { class: 'btn btn--ghost', onclick: () => { guided = false; draw(); } }, '自分で進める'),
+    ];
+  };
+
   const fieldView = () => {
     const now = Date.now();
     tickFarm(s, data, now);
+    if (guided) return lesson();
     const growing = f().plots.filter((p) => p.crop && p.growth < GROW_STEPS).length;
     const empty = f().plots.filter((p) => !p.crop).length;
     const ripe = f().plots.filter((p) => p.crop && p.growth >= GROW_STEPS).length;
@@ -267,7 +303,7 @@ export function farmScreen(game) {
           if (r.ripe) sfx('chest');
         },
         extra: (correct) => growExtra(crop, plot, correct),
-        nextLabel: left > 1 ? '次の畑へ' : '畑に戻る',
+        nextLabel: guided ? '苏云のところへ' : left > 1 ? '次の畑へ' : '畑に戻る',
         onNext: () => {
           growQueue.shift();
           if (!growQueue.length) view = 'field';
@@ -309,7 +345,7 @@ export function farmScreen(game) {
     });
     else body = fieldView();
     root.replaceChildren(...header(), ...[body].flat().filter(node => node !== false));
-    root.querySelector('.q__choices button, .seeds button')?.focus({ preventScroll: true });
+    root.querySelector('.guide-action, .q__choices button, .seeds button')?.focus({ preventScroll: true });
   };
   draw();
   return root;

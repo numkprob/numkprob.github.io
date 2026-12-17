@@ -1,8 +1,8 @@
 import { playerLevel } from './systems/level.js';
-import { showLevelUp } from './ui/level.js';
+import { showLevelUp, showJoining } from './ui/level.js';
 import { inventoryCounts, gains } from './systems/rewards.js';
 import { showRewards } from './ui/rewards.js';
-import { joinedCompanions, CHARACTERS } from './systems/companions.js';
+import { joinedCompanions } from './systems/companions.js';
 const party = new WeakMap();
 const levels = new WeakMap();
 const inventories = new WeakMap();
@@ -140,7 +140,7 @@ const game = {
     const announce = () => {
       for (const id of newcomers) {
         sfx('win');
-        toast(CHARACTERS[id].name + ' が仲間になった！');
+        showJoining(id, this.state.settings);
       }
       if (leveledUp) showLevelUp(level, previousLevel);
       if (got.length === 1) toast('🏅 実績「' + got[0].name + '」を取った！');

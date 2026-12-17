@@ -30,7 +30,7 @@ const FORGE_TRIALS = {
   rewardText: (r) => [r.coins && `铜钱 ${r.coins}`, r.pozi && `破字の威力 +${r.pozi}`].filter(Boolean).join('・'),
 };
 
-export function forgeScreen(game) {
+export function forgeScreen(game, { guided = false } = {}) {
   const s = game.state;
   const data = game.data;
   const root = h('section', { class: 'screen forge' });
@@ -64,6 +64,21 @@ export function forgeScreen(game) {
   // ---------------- 工房（一覧） ----------------
   const shopView = () => {
     const glyphs = learnedGlyphs(s, data);
+    if (guided) {
+      // すでに納品した字は案内で再錬成しない。
+      const glyph = glyphs.find(g => formOf(s, g.id) < LAST_FORM);
+      const left = glyph ? LAST_FORM - formOf(s, glyph.id) : 0;
+      const text = glyph ? '「' + glyph.hanzi + '」を一緒に仕上げよう。正解するたび字形が進む。あと' + left + '段で簡体字を納品できるぞ。'
+        : glyphs.length ? '学んだ字は全部納品済みだ。今度は部品の試練に挑んでみよう。'
+        : '竹简で漢字を学ぼう。学んだ字が工房の棚に並ぶぞ。';
+      return [
+        h('div', { class: 'farm__host card-panel' }, faceIcon('gumo', { face: 'normal', cls: 'avatar--small' }),
+          h('div', {}, h('strong', {}, '顾墨と錬成する'), h('p', {}, text))),
+        glyph && h('button', { class: 'btn btn--primary guide-action', onclick: () => startRefine(glyph.id) }, '一緒に錬成する'),
+        !glyphs.length && h('button', { class: 'btn btn--primary', onclick: () => game.go('learn') }, '竹简へ'),
+        h('button', { class: 'btn btn--ghost', onclick: () => { guided = false; draw(); } }, '工房の棚を見る'),
+      ];
+    }
     const total = allGlyphs(data).length;
     const done = glyphs.filter((g) => formOf(s, g.id) === LAST_FORM).length;
     return [
@@ -118,6 +133,7 @@ export function forgeScreen(game) {
       h('div', { class: 'forge__refine' },
         glyphFace(g, from),
         h('p', {}, zh(FORMS[from].zh), ` → `, zh(FORMS[from + 1].zh), queue.length > 1 ? `　あと${queue.length}字` : '')),
+      guided && h('p', { class: 'farm__note' }, '顾墨　' + FORMS[from + 1].ja + '。正解で一段進むぞ。'),
       questionView(q, g, {
         onAnswer: (correct, ms) => {
           const r = answerRefine(s, id, { correct, ms, skill: q.skill, now: Date.now() });
@@ -125,6 +141,7 @@ export function forgeScreen(game) {
           if (r.completed) sfx('chest');
           else if (r.advanced) sfx('coin');
           lastResult = r;
+          if (guided && r.completed) guided = false;
         },
         extra: (correct) => {
           const r = lastResult;
@@ -134,8 +151,14 @@ export function forgeScreen(game) {
             h('p', { class: 'q__note' }, `${FORMS[r.form].zh}に進んだ（铜钱 +${r.coins}）`),
             r.completed && h('p', { class: 'q__note forge__done' }, `「${g.hanzi}」を納品！ 累計 ${forgeOf(s).completed}件。 ${rewardText(r.reward)}`));
         },
-        nextLabel: queue.length > 1 ? '次の字へ' : '工房に戻る',
-        onNext: () => { queue.shift(); if (!queue.length) view = 'shop'; draw(); },
+        nextLabel: guided ? '結果を確認して進む' : queue.length > 1 ? '次の字へ' : '工房に戻る',
+        onNext: () => {
+          if (guided && !lastResult.completed) { draw(); return; }
+          guided = false;
+          queue.shift();
+          if (!queue.length) view = 'shop';
+          draw();
+        },
       }),
     ];
   };

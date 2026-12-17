@@ -83,7 +83,7 @@ export function confirmDialog(message, { ok = 'はい', cancel = 'やめる', da
 }
 
 /** 画面の上に短く出るお知らせ */
-export function toast(message) {
+export function toast(message, duration = 1800) {
   const el = h('div', { class: 'toast', role: 'status' }, message);
   let stack = document.querySelector('.toast-stack');
   if (!stack) {
@@ -91,8 +91,8 @@ export function toast(message) {
     document.body.append(stack);
   }
   stack.append(el);
-  setTimeout(() => el.classList.add('toast--out'), 1800);
-  setTimeout(() => el.remove(), 2300);
+  setTimeout(() => el.classList.add('toast--out'), duration);
+  setTimeout(() => el.remove(), duration + 500);
 }
 
 /** 日時を「12/12 20:31」のように短く出す */

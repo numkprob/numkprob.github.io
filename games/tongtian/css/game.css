@@ -1726,3 +1726,11 @@ button.hud__who {
 @media (max-width: 370px) {
   .base .menu { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+.joining { display: flex; align-items: center; gap: .75rem; text-align: left; }
+.joining > div { display: grid; gap: .3rem; }
+.joining [lang="zh-CN"] { font-size: 1.1rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .joining { animation: join-in .35s ease-out; }
+  @keyframes join-in { from { opacity: 0; transform: translateY(-12px); } }
+}

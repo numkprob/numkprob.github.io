@@ -19,7 +19,7 @@ import { ensureThreads, chatNotices, openScenes, currentChapter, pendingGoals } 
 import { backdrop } from './backdrops.js';
 import { faceIcon } from './portraits.js';
 import { CHARACTERS, joinedCompanions } from '../systems/companions.js';
-import { anyOpen, tickIdle, totalStashCoins } from '../systems/training.js';
+import { PLACES, PLACE_IDS, isOpen, anyOpen, tickIdle, totalStashCoins } from '../systems/training.js';
 
 // 拠点のメニュー（設計書 4.1）。ready: true のものだけ押せる
 const MENU = [
@@ -60,6 +60,7 @@ export function baseScreen(game, params = {}) {
       face, noticeDot(notice.kind));
   };
   tickIdle(s, game.data, now);
+  const invitation = PLACE_IDS.find(id => isOpen(s, id) && !s.minigames[id]?.openedAt);
   const stashCoins = totalStashCoins(s);
   const badges = { review: dueNow, learn: newRemaining(s, now) > 0 && daily.newLearned === 0 ? 1 : 0 };
 
@@ -104,6 +105,9 @@ export function baseScreen(game, params = {}) {
     !scenes.length && !goals.length && h('button', {
       ...primary, onclick: () => first ? openChat(first.id) : game.go(dueNow ? 'review' : 'explore')
     }, first ? '届いた伝音を読む →' : dueNow ? '今日の復習を始める →' : '塔を探索する →'),
+    invitation && h('button', { class: 'btn', onclick: () => game.go('training') },
+      faceIcon(PLACES[invitation].owner, { cls: 'avatar--small', face: 'smile' }),
+      CHARACTERS[PLACES[invitation].owner].name + 'と' + PLACES[invitation].ja + 'を始めよう ›'),
     params.welcome && chapter?.number === 0 && h('p', { class: 'lead' }, 'ようこそ、' + s.player.name + '。ここは塔の第1層にある野営地。まずは仲間を探そう。'),
     first ? h('div', { class: 'camp-inbox' }, notices.map(({ id, kind }) =>
       h('button', { class: 'camp-message', onclick: () => openChat(id) },
