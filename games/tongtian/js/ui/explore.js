@@ -9,7 +9,7 @@ import { h, zh, ruby, toast, playButton, reducedMotion } from './dom.js';
 import { hasChineseVoice, speak } from '../core/audio.js';
 import { sfx } from '../core/sound.js';
 import { shuffle } from '../core/pinyin.js';
-import { makeQuestion } from '../systems/quiz.js';
+import { makeQuestion, shuffledEntries } from '../systems/quiz.js';
 import { answerPractice, learnedItems } from '../systems/learning.js';
 import { partyMaxHp, pickBattleItem } from '../systems/battle.js';
 import { evaluateSeal, evaluateAll } from '../systems/seals.js';
@@ -645,7 +645,7 @@ export function exploreScreen(game) {
       return h('div', { class: 'puzzle' }, sign, h('p', { class: 'room__got' }, o.solvedText ?? '謎は解けている。'));
     }
     const msg = h('p', { class: 'room__note', 'aria-live': 'polite' });
-    const buttons = o.choices.map((c, i) => h('button', { class: 'choice choice--zh puzzle__choice', lang: 'zh-CN', onclick: () => {
+    const buttons = shuffledEntries(o.choices).map(([i, c]) => h('button', { class: 'choice choice--zh puzzle__choice', lang: 'zh-CN', onclick: () => {
       const r = solvePuzzle(s, o, i);
       game.save();
       if (!r.correct) {

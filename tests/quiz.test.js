@@ -2,7 +2,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { makeQuestion, sameGrouping } from '../games/tongtian/js/systems/quiz.js';
+import { solvePuzzle } from '../games/tongtian/js/systems/explore.js';
+import { createNewSave } from '../games/tongtian/js/core/state.js';
+import { makeQuestion, sameGrouping, shuffledEntries } from '../games/tongtian/js/systems/quiz.js';
 import { skillsOf, buildItems } from '../games/tongtian/js/core/data.js';
 
 const load = (f) => JSON.parse(readFileSync(new URL(`../games/tongtian/data/floor1/${f}`, import.meta.url), 'utf8'));
@@ -119,5 +121,40 @@ test('読みの選択肢は、正解と同じ区切り・大文字になる（�
     for (const c of q.choices.filter((c) => c.label !== item.pinyin)) {
       if (c.label.replace(/\s/g, '').length === item.pinyin.replace(/\s/g, '').length) assert.equal(shape(c.label), shape(item.pinyin), `${item.hanzi}: ${c.label}`);
     }
+  }
+});
+
+test('1音節の声調はどの位置でも正しい声調を採点する', () => {
+  for (const tone of [1, 2, 3, 4]) {
+    const positions = new Set();
+    for (const n of [0, 1, 2, 3]) {
+      const q = makeQuestion({ tone }, 'tone', {}, () => (n + 0.5) / 4);
+      assert.equal(q.choices[q.answer].tone, tone);
+      positions.add(q.answer);
+    }
+    assert.ok(positions.size > 1);
+  }
+});
+
+test('探索の謎解きは表示順が変わっても元の答えで判定し、報酬は一度だけ', () => {
+  const puzzles = load('map.json').areas.flatMap(a => a.objects).filter(o => o.choices);
+  assert.ok(puzzles.length);
+  for (const o of puzzles) {
+    const original = [...o.choices];
+    const positions = new Set();
+    for (const a of [0, 1, 2]) for (const b of [0, 1]) {
+      const draws = [a / 3, b / 2];
+      const entries = shuffledEntries(o.choices, () => draws.shift());
+      positions.add(entries.findIndex(([i]) => i === o.answer));
+      const state = createNewSave();
+      for (const [i, choice] of entries) {
+        assert.equal(choice, original[i]);
+        assert.equal(solvePuzzle(state, o, i).correct, i === o.answer);
+      }
+      assert.equal(state.explore.tries[o.id], 2);
+      assert.equal(solvePuzzle(state, o, o.answer).reward, null);
+    }
+    assert.equal(positions.size, 3);
+    assert.deepEqual(o.choices, original);
   }
 });

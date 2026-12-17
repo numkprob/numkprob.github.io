@@ -1,4 +1,5 @@
 import { h, zh, playButton } from './dom.js';
+import { shuffledEntries } from '../systems/quiz.js';
 import { speak } from '../core/audio.js';
 import { mapScreen } from './cihaiMap.js';
 
@@ -12,7 +13,7 @@ export function cihaiScreen(game, params = {}) {
   );
 
   const result = h('div', { role: 'status' });
-  const choices = ['これはお茶です。', 'これは豆腐です。', 'これはご飯です。'].map((label, i) =>
+  const choices = shuffledEntries(['これはお茶です。', 'これは豆腐です。', 'これはご飯です。']).map(([i, label]) =>
     h('button', { class: 'btn', onclick: () => {
       for (const button of choices) button.disabled = true;
       result.append(

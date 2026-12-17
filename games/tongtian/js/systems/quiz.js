@@ -8,6 +8,11 @@ import { meaningLabel } from '../core/data.js';
 
 export const CHOICE_COUNT = 4;
 
+// 採点用の元番号と選択肢を一緒に並べ替える。
+export function shuffledEntries(choices, rand = Math.random) {
+  return shuffle(choices.entries(), rand);
+}
+
 /**
  * 1問を作る。
  * @param {object} item 学習項目
@@ -59,11 +64,12 @@ export function makeQuestion(item, skill, pool, rand = Math.random) {
       if (item.tones) return tonePairQuestion(item, rand);
       // 1音節の声調：4つの声調から選ぶ（色に頼らず、数字・記号・形を出す）
       prompt = { kind: 'audio', text: item.hanzi };
-      const choices = [1, 2, 3, 4].map((t) => ({
+      const choices = shuffle([1, 2, 3, 4], rand).map((t) => ({
         label: `${TONE_LABELS[t].name} ${TONE_LABELS[t].shape}`, kind: 'tone', sub: TONE_LABELS[t].hint, tone: t,
       }));
       return {
-        itemId: item.id, skill, prompt, choices, answer: item.tone - 1, speakText: item.hanzi,
+        itemId: item.id, skill, prompt, choices, answer: choices.findIndex(c => c.tone === item.tone),
+        speakText: item.hanzi,
       };
     }
     case 'hear': {
