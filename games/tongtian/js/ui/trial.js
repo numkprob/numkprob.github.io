@@ -22,18 +22,18 @@ export function trialPanel(game, { adapter, run = null, onStart, onReward, onDon
   if (!run) {
     return h('div', { class: 'card-panel trials' },
       h('h2', { class: 'farm__h2' }, '試練'),
-      h('ul', { class: 'trials__list' }, Object.entries(adapter.trials).map(([id, t]) => {
+      h('ul', { class: 'trials__list' }, Object.entries(adapter.trials).map(([id, t], index) => {
         const st = adapter.status(s, data, id);
         return h('li', { class: `trial${st.passed ? ' trial--passed' : ''}` },
           h('div', { class: 'trial__head' },
-            h('strong', {}, t.name),
+            h('strong', {}, adapter.compact ? (index + 1) + '　' + t.name : t.name),
             st.passed && h('span', { class: 'trial__badge' }, '越えた')),
-          h('p', { class: 'trial__desc' }, t.desc),
+          !adapter.compact && h('p', { class: 'trial__desc' }, t.desc),
           h('div', { class: 'trial__foot' },
-            h('span', { class: 'trial__reward' }, st.passed ? 'もう一度受けて腕試しできる' : `初めて越えると：${adapter.rewardText(t.reward)}`),
+            (!adapter.compact || st.ok && !st.passed) && h('span', { class: 'trial__reward' }, st.passed ? 'もう一度受けて腕試しできる' : `初めて越えると：${adapter.rewardText(t.reward)}`),
             st.ok
               ? h('button', { class: 'btn btn--small btn--primary', onclick: () => onStart(id) }, st.passed ? 'もう一度' : '受ける')
-              : h('span', { class: 'trial__lock' }, st.reason)));
+              : h('span', { class: 'trial__lock' }, adapter.compact ? h('details', {}, h('summary', {}, '🔒 解放条件'), st.reason) : st.reason)));
       })));
   }
 

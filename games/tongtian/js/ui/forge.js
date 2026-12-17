@@ -9,7 +9,7 @@ import { faceIcon } from './portraits.js';
 import { questionView } from './quizview.js';
 import { learnedItems } from '../systems/learning.js';
 import {
-  forgeOf, FORMS, LAST_FORM, learnedGlyphs, allGlyphs, formOf, refineQuestion, answerRefine, restart, suggestGlyph,
+  forgeOf, FORMS, LAST_FORM, learnedGlyphs, allGlyphs, formOf, refineQuestion, answerRefine, restart, refineBatch,
   partShelf, compose, radicalsOf, radicalQuestion, learnRadical, radicalReady, composable,
   UPGRADES, upgradeCost, buyUpgrade, COMPLETE_REWARD, COMPOSE_REWARD,
   TRIALS, trialStatus, trialQuestions, recordTrialAnswer, finishTrial, trialSize,
@@ -74,10 +74,9 @@ export function forgeScreen(game) {
           : '……まだ錬成できる字がない。竹简で字を学んでこい。')),
       h('p', { class: 'forge__forms' }, FORMS.map((f, i) => h('span', { class: 'forge__form' }, zh(f.zh), i < LAST_FORM ? ' → ' : ''))),
       h('div', { class: 'form__actions form__actions--start' },
-        h('button', { class: 'btn btn--primary', disabled: !glyphs.length, onclick: () => startRefine(null) }, `おまかせで錬成（${Math.min(REFINE_BATCH, glyphs.length)}問）`),
-        h('button', { class: 'btn', disabled: partShelf(s, data).length < 2, onclick: () => { view = 'compose'; picked = []; composeMsg = null; draw(); } }, '部品を組む')),
+        h('button', { class: 'btn btn--primary', disabled: !glyphs.length, onclick: () => startRefine(null) }, `おまかせで錬成（${Math.min(REFINE_BATCH, glyphs.length)}問）`)),
       h('div', { class: 'card-panel' },
-        h('h2', { class: 'farm__h2' }, `字の棚（学んだ字 ${glyphs.length} / ${total}・簡体字まで ${done}）`),
+        h('h2', { class: 'farm__h2' }, `字の棚（学んだ字 ${glyphs.length} / ${total}・簡体字 ${done}・累計納品 ${forgeOf(s).completed}件）`),
         glyphs.length
           ? h('ul', { class: 'glyphs' }, glyphs.map((g) => {
             const form = formOf(s, g.id);
@@ -87,11 +86,12 @@ export function forgeScreen(game) {
               'aria-label': `${g.hanzi}を錬成する（今：${FORMS[form].zh}）`,
             },
               glyphFace(g),
-              h('span', { class: 'glyph-card__form' }, zh(FORMS[form].zh)),
+              h('span', { class: 'glyph-card__form' }, form === LAST_FORM ? '納品済・再錬成' : zh(FORMS[form].zh)),
               h('span', { class: 'glyph-card__bar' }, h('span', { style: `width:${(form / LAST_FORM) * 100}%` }))));
           }))
           : h('p', { class: 'notice' }, '第4章で字を学ぶと、ここに並ぶ。'),
         h('p', { class: 'farm__note' }, `簡体字まで錬成すると：${rewardText(COMPLETE_REWARD)}。意味を習熟（段階4）した字は、遊んでいない間も工房で生産される。`)),
+      h('button', { class: 'btn', disabled: partShelf(s, data).length < 2, onclick: () => { view = 'compose'; picked = []; composeMsg = null; draw(); } }, '部品を組む'),
       radicalsView(),
       upgradesView(),
       trialPanel(game, { adapter: trials, onStart: (id) => { trialId = id; view = 'trial'; draw(); } }),
@@ -99,16 +99,16 @@ export function forgeScreen(game) {
   };
 
   // ---------------- 錬成 ----------------
-  // queue の null は「おまかせ」：その問題を出すときに字を選ぶ（期限の字→途中の字を仕上げる）
+  // おまかせは期限・途中の字を優先し、同じ組では重複させない。
   const startRefine = (id) => {
     if (!learnedGlyphs(s, data).length) return;
-    queue = id ? [id] : Array(REFINE_BATCH).fill(null);
+    queue = id ? [id] : refineBatch(s, data, Date.now(), REFINE_BATCH);
     view = 'refine';
     draw();
   };
 
   const refineView = () => {
-    if (queue[0] === null) queue[0] = suggestGlyph(s, data, Date.now()).id;
+
     const id = queue[0];
     const g = data.items.get(id);
     if (formOf(s, id) === LAST_FORM) restart(s, id); // 簡体字まで行った字は、甲骨文から錬成し直す
@@ -132,7 +132,7 @@ export function forgeScreen(game) {
           return h('div', { class: 'forge__got' },
             glyphFace(g, r.form),
             h('p', { class: 'q__note' }, `${FORMS[r.form].zh}に進んだ（铜钱 +${r.coins}）`),
-            r.completed && h('p', { class: 'q__note forge__done' }, `簡体字まで錬成した！ ${rewardText(r.reward)}`));
+            r.completed && h('p', { class: 'q__note forge__done' }, `「${g.hanzi}」を納品！ 累計 ${forgeOf(s).completed}件。 ${rewardText(r.reward)}`));
         },
         nextLabel: queue.length > 1 ? '次の字へ' : '工房に戻る',
         onNext: () => { queue.shift(); if (!queue.length) view = 'shop'; draw(); },

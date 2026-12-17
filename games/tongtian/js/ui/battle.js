@@ -120,7 +120,7 @@ export function battleScreen(game, params = {}) {
     party, partyFx, turnTag, banner, cutIn,
   );
 
-  const logBox = h('ul', { class: 'blog', 'aria-live': 'polite' });
+  const logBox = h('ul', { class: 'sr-only', 'aria-live': 'polite' });
   const body = h('div', { class: 'battle__body' });
   const flash = h('div', { class: 'battle__flash', 'aria-hidden': 'true' });
 
@@ -376,7 +376,7 @@ export function battleScreen(game, params = {}) {
       },
       extra: () => result && h('p', { class: 'bq__effect' }, effectText(result, kind)),
       onNext: () => after(result),
-      nextLabel: '続ける',
+      tapAnywhere: true, nextLabel: 'タップで続ける',
     }));
   };
 
@@ -437,6 +437,9 @@ export function battleScreen(game, params = {}) {
     frame(h('div', { class: 'card-panel result' },
       h('p', { class: 'result__big' }, '勝利！'),
       h('p', {}, `铜钱 +${reward.coins}${mats.length ? `・${mats.join('・')}` : ''}`),
+      !rinne && firstTime && room.id === 'a5-r08' && h('button', {
+        class: 'btn btn--primary', onclick: () => game.go('cihai'),
+      }, '词海が開いた！ 第2層の通行証を取りに行く'),
       !rinne && firstTime && h('p', {}, 'この先へ進めるようになった。'),
       rin && h('p', { class: 'result__rinne' }, `輪回 第${rinne.round}輪を越えた！ 悟り +${rin.wu}（合計 ${rinneOf(s).wu}・修行場の放置収益 ×${wuMult(s).toFixed(1)}）`),
       rin && h('p', {}, `かかった時間 ${Math.floor(secs / 60)}分${secs % 60}秒${rin.best ? '（この輪の最速）' : ''}`),

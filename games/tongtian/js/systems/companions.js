@@ -66,5 +66,5 @@ export function addAffinity(state, id, amount) {
   const before = c.level;
   c.affinity += amount;
   c.level = levelOf(c.affinity);
-  return { level: c.level, leveledUp: c.level > before };
+  return { previousLevel: before, level: c.level, leveledUp: c.level > before };
 }

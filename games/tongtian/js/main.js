@@ -2,6 +2,8 @@ import { playerLevel } from './systems/level.js';
 import { showLevelUp } from './ui/level.js';
 import { inventoryCounts, gains } from './systems/rewards.js';
 import { showRewards } from './ui/rewards.js';
+import { joinedCompanions, CHARACTERS } from './systems/companions.js';
+const party = new WeakMap();
 const levels = new WeakMap();
 const inventories = new WeakMap();
 // ============================================================
@@ -95,6 +97,7 @@ const game = {
     if (this.state) {
       if (!levels.has(this.state)) {
         levels.set(this.state, playerLevel(this.state));
+        party.set(this.state, joinedCompanions(this.state));
         inventories.set(this.state, inventoryCounts(this.state.inventory));
       }
       useSettings(this.state.settings); // 読み上げの声と速さ
@@ -122,7 +125,8 @@ const game = {
     }
     this.pauseAutosave = false;
     const level = playerLevel(this.state);
-    const leveledUp = level > levels.get(this.state);
+    const previousLevel = levels.get(this.state);
+    const leveledUp = level > previousLevel;
     levels.set(this.state, level);
     const counts = inventoryCounts(this.state.inventory);
     const rewards = gains(inventories.get(this.state), counts);
@@ -130,8 +134,15 @@ const game = {
     // 店番は1問ずつ中断せず、終了時に合計を出す。
     const dialog = this.current !== 'market' && showRewards(this.data, rewards, this.state.inventory.equipped);
     // 入手画面の裏で昇級や実績のお知らせが消えないようにする。
+    const members = joinedCompanions(this.state);
+    const newcomers = members.filter(id => !party.get(this.state)?.includes(id));
+    party.set(this.state, members);
     const announce = () => {
-      if (leveledUp) showLevelUp(level);
+      for (const id of newcomers) {
+        sfx('win');
+        toast(CHARACTERS[id].name + ' が仲間になった！');
+      }
+      if (leveledUp) showLevelUp(level, previousLevel);
       if (got.length === 1) toast('🏅 実績「' + got[0].name + '」を取った！');
       if (got.length > 1) toast('🏅 実績を ' + got.length + ' 個取った！（図鑑の「実績」で見られる）');
     };

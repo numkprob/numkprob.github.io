@@ -192,7 +192,7 @@ function talkView(game, chapter, tid) {
       const { choice, affinity } = choose(s, chapter, tid, i);
       log.append(...entryView(chapter, tid, th.log[th.log.length - 1]));
       if (affinity) {
-        toast(`${CHARACTERS[node.speaker].name}との親密度 +${choice.affinity}${affinity.leveledUp ? `（Lv${affinity.level} に上がった！）` : ''}`);
+        toast(`${CHARACTERS[node.speaker].name}との親密度 +${choice.affinity}${affinity.leveledUp ? `（Lv${affinity.previousLevel} → ${affinity.level}）` : ''}`);
       }
       game.save();
       scrollDown();

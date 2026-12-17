@@ -74,6 +74,9 @@ export function mapScreen(game, { island, study, focus, reviewDue } = {}) {
 
   const stats = i => progress(words.filter(w => w.island === i.id), data.records, now);
   const book = seals(data.records);
+  root.append(h('p', { class: 'sea-total' }, book.total
+    ? '✓ 第2層の通行証を所持'
+    : '第2層の通行証まで、同じ島で5語の意味と読みに正解しよう。'));
   const stamp = id => book.stamps.find(s => s.id === id);
   root.append(h('details', { class: 'sea-book' },
     h('summary', {}, `印章帳　${book.total} / 24　・　${book.title}`),
@@ -167,6 +170,7 @@ function exercise(game, session, go) {
       status.replaceChildren(h('strong', {}, correct ? '正解！' : '正解は「' + word[skill] + '」'),
         h('p', {}, word.reading, '　', word.meaning), example(), onward);
       const after = seals(next.records);
+      if (!before.total && after.total) onward.before(h('strong', { class: 'earned' }, '第2層の通行証を獲得！'));
       if (after.total > before.total) {
         const stamp = after.stamps.find(s => s.id === word.island);
         onward.before(h('strong', { class: 'earned' }, stamp.name + 'の' + stamp.medal + '印を獲得！',

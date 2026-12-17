@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { canOpenCihai, answer, progress, plan, resume, words, islands, emptyCihai } from '../games/tongtian/js/systems/cihai.js';
 import { winBattle, defeat } from '../games/tongtian/js/systems/explore.js';
 import { finishRinne } from '../games/tongtian/js/systems/rinne.js';
-import { choicesFor, seals } from '../games/tongtian/js/systems/cihai.js';
+import { choicesFor, seals, hasSeaPass } from '../games/tongtian/js/systems/cihai.js';
 import { createNewSave, loadGame, saveGame, exportSave, importSave, SAVE_KEY } from '../games/tongtian/js/core/state.js';
 
 const map = JSON.parse(readFileSync(new URL('../games/tongtian/data/floor1/map.json', import.meta.url)));
@@ -207,4 +207,15 @@ test('容量不足で保存時刻と保存内容を更新しない', t => {
   assert.equal(saveGame(s), false);
   assert.equal(s.lastSaved, 0);
   assert.equal(store.get(SAVE_KEY), raw);
+});
+
+test('通行証は同じ島の5語の意味と読みに正解し、饕餮を倒していれば取得', () => {
+  const s = createNewSave();
+  const group = words.filter(w => w.island === words[0].island).slice(0, 5);
+  for (const w of group) s.cihai.records[w.id] = { meaning: { correct: 1 }, reading: { correct: 1 } };
+  assert.equal(hasSeaPass(s), false);
+  s.story.flags.taotieDefeated = true;
+  assert.equal(hasSeaPass(s), true);
+  s.cihai.records[group[4].id].reading.correct = 0;
+  assert.equal(hasSeaPass(s), false);
 });

@@ -170,7 +170,7 @@ export function createBattle(enemy, p) {
     hints: p.hints ?? 0,
     critStage: p.critStage ?? MASTERED_STAGE,
     companions: p.companions,
-    tea: p.tea ?? 0,
+    tea: p.tea ?? 0, teaUsed: false,
     combo: Math.min(COMBO_MAX, p.comboStart ?? 0), // 印章（连珠印）で始めからたまっている
     atkUpTurns: 0,
     cooldowns: {},
@@ -254,7 +254,7 @@ export function actions(b) {
     list.push({ id: 'combo', label: '合体技', sub: '2問続けて答える大技', question: true, special: true });
   }
   list.push({ id: 'attack', label: '攻撃', sub: '問題なし（弱い）', question: false });
-  list.push({ id: 'tea', label: `热茶 ×${b.tea}`, sub: '体力を回復', question: false, disabled: b.tea <= 0, zh: true });
+  list.push({ id: 'tea', label: `热茶 ×${b.tea}`, sub: b.teaUsed ? '使用済み' : '体力を回復（1戦1回）', question: false, disabled: b.teaUsed || b.tea <= 0, zh: true });
   return list;
 }
 
@@ -281,7 +281,8 @@ export function chooseAction(b, actionId) {
     hitEnemy(b, calcDamage({ atk: currentAtk(b), mult: ATTACK_MULT, def: b.enemy.def }), '攻撃');
     return afterPlayer(b);
   } else if (actionId === 'tea') {
-    if (b.tea <= 0) return { ignored: true };
+    if (b.teaUsed || b.tea <= 0) return { ignored: true };
+    b.teaUsed = true;
     b.tea -= 1;
     const heal = Math.round(b.party.maxHp * TEA_HEAL);
     b.party.hp = Math.min(b.party.maxHp, b.party.hp + heal);

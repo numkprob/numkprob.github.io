@@ -512,3 +512,17 @@ test('味方の出題：音声なしでは聞き取りの誤答より表示で�
     assert.equal(pick.skill, audio ? 'listening' : 'meaning');
   }
 });
+
+test('熱茶は1戦1回。余った在庫は保持する', () => {
+  const b = newBattle();
+  b.tea = 6;
+  b.party.hp = 12;
+  chooseAction(b, 'tea');
+  assert.equal(b.party.hp, 36);
+  enemyTurn(b);
+  resolveDefense(b, { correct: true });
+  assert.equal(b.tea, 5);
+  assert.ok(actions(b).find(a => a.id === 'tea').disabled);
+  assert.ok(chooseAction(b, 'tea').ignored);
+  assert.equal(b.tea, 5);
+});

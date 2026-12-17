@@ -69,6 +69,9 @@ export function trainingScreen(game) {
         }, '受け取る'))
       : null;
     return h('article', { class: 'place card-panel' }, head, stashLine,
+      !m.openedAt && h('p', { class: 'place__desc' }, owner.name + (id === 'toneFarm'
+        ? '「空いた畑にまいて、3回正解したら収穫よ。まずは四声の試練を目指そう！」'
+        : '「おまかせで字を進めよう。簡体字を納品すると装備の材料になるぞ。」')),
       h('div', { class: 'form__actions' },
         ready
           ? h('button', {
@@ -92,6 +95,7 @@ export function trainingScreen(game) {
       h('p', { class: 'lead' }, '仲間が作った修行場。習熟した項目が多いほど、遊んでいない間にも収穫がたまる（8時間ぶんまで）。'),
       h('p', { class: 'training__coins' }, zh('铜钱'), ' ', coins),
       ...PLACE_IDS.map(card),
+      h('button', { class: 'btn', onclick: () => game.go('review') }, '復習　忘れそうな語を練習する'),
       // 作业台：修行場の素材で装備を作る
       h('article', { class: 'place card-panel' },
         h('div', { class: 'place__head' },

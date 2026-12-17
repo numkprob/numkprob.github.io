@@ -113,8 +113,8 @@ export function refineQuestion(state, glyph, pool, rand = Math.random) {
 }
 
 /** おまかせで錬成する字：期限が来た・最後に間違えた字を先に、それから錬成の進んだ字（途中の字を仕上げる）。簡体字まで行った字は最後 */
-export function suggestGlyph(state, data, now, rand = Math.random) {
-  const list = learnedGlyphs(state, data);
+export function suggestGlyph(state, data, now, rand = Math.random, excluded = new Set()) {
+  const list = learnedGlyphs(state, data).filter(g => !excluded.has(g.id));
   if (!list.length) return null;
   const score = (g) => {
     const recs = Object.values(state.srs[g.id] ?? {});
@@ -331,4 +331,14 @@ export function finishTrial(state, data, id, correctCount, now) {
     state.inventory.coins += TRIALS[id].reward.coins ?? 0;
   }
   return { passed, first, reward: first ? TRIALS[id].reward : null };
+}
+
+export function refineBatch(state, data, now, count, rand = Math.random) {
+  const ids = new Set();
+  while (ids.size < count) {
+    const glyph = suggestGlyph(state, data, now, rand, ids);
+    if (!glyph) break;
+    ids.add(glyph.id);
+  }
+  return [...ids];
 }

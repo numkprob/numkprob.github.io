@@ -110,9 +110,9 @@ export function sceneScreen(game, params = {}) {
     if (!v || (!force && !st.autoVoice)) return;
     if (v.lang === 'ja' && !st.jaVoice && !force) return;
     talking(true);
-    const ok = await speak(v.text, { lang: v.lang, profile: CHARACTERS[v.who]?.voice ?? null });
+    await speak(v.text, { lang: v.lang, profile: CHARACTERS[v.who]?.voice ?? null });
     talking(false);
-    if (!ok && force) toast(v.lang === 'zh' ? '中国語の音声がありません' : '日本語の音声がありません');
+
   }
   replay.addEventListener('click', (e) => { e.stopPropagation(); if (lastVoice) voice(lastVoice, true); });
 
@@ -146,6 +146,10 @@ export function sceneScreen(game, params = {}) {
     nameEl.replaceChildren(name ? (kind === 'line' ? zh(name) : name) : '');
     nameEl.hidden = !name;
     zhEl.replaceChildren(zhText ? ruby(zhText, pinyin, true, 'banner__ruby') : '');
+    if (ja.startsWith('（紙に「見」と書いて）')) {
+      zhEl.prepend(h('span', { class: 'ink-sheet', 'aria-label': '紙に書かれた見' }, '見'));
+      ja = ja.replace('（紙に「見」と書いて）', '');
+    }
     zhEl.hidden = !zhText;
     if (zhText) { zhEl.classList.remove('is-in'); void zhEl.offsetWidth; zhEl.classList.add('is-in'); }
     voice(voiceOf);
@@ -219,7 +223,7 @@ export function sceneScreen(game, params = {}) {
         await say({
           kind: 'me', name: s.player.name, zhText: choice.zh, pinyin: choice.pinyin, ja: choice.ja,
         });
-        if (affinity) toast(`${CHARACTERS[r.node.speaker].name}との親密度 +${choice.affinity}${affinity.leveledUp ? `（Lv${affinity.level} に上がった！）` : ''}`);
+        if (affinity) toast(`${CHARACTERS[r.node.speaker].name}との親密度 +${choice.affinity}${affinity.leveledUp ? `（Lv${affinity.previousLevel} → ${affinity.level}）` : ''}`);
         await waitTap();
         if (!alive()) return;
         if (choice.grade !== 'natural' && choice.feedback) {

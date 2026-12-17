@@ -10,9 +10,9 @@ export function levelRing({ level, earned, need, goal }) {
   }, String(level));
 }
 
-export function showLevelUp(level) {
+export function showLevelUp(level, previousLevel) {
   const banner = h('div', { class: 'level-up', role: 'status' },
-    h('span', {}, 'LEVEL UP'), h('strong', {}, 'Lv. ' + level),
+    h('span', {}, 'LEVEL UP'), h('strong', {}, 'Lv. ' + previousLevel + ' → ' + level),
     h('small', {}, '最大体力 ' + partyMaxHp(level)));
   document.body.append(banner);
   setTimeout(() => banner.remove(), 2000);

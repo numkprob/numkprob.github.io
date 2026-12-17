@@ -6,7 +6,7 @@ import { createNewSave } from '../games/tongtian/js/core/state.js';
 import { buildItems } from '../games/tongtian/js/core/data.js';
 import { newRecord } from '../games/tongtian/js/core/srs.js';
 import {
-  forgeOf, learnedGlyphs, formOf, LAST_FORM, refineSkill, refineQuestion, answerRefine, restart, suggestGlyph,
+  forgeOf, learnedGlyphs, formOf, LAST_FORM, refineSkill, refineQuestion, answerRefine, restart, suggestGlyph, refineBatch,
   findByParts, partShelf, compose, radicalsOf, radicalQuestion, learnRadical, radicalReady, partsQuestion,
   masteredGlyphs, buyUpgrade, COMPLETE_REWARD, trialStatus, trialQuestions, trialSize, finishTrial, POZI_BONUS,
 } from '../games/tongtian/js/systems/glyphForge.js';
@@ -190,4 +190,12 @@ test('清音の墨を付けると、苏云の清音が1.3倍', () => {
   const boosted = companionSkills(s, data, 'suyun').find((sk) => sk.id === 'qingyin').effect.mult;
   assert.equal(boosted, Math.round(base * 1.3 * 100) / 100);
   assert.equal(skills.qingyin.effect.mult, base, '元の技のデータは変えない');
+});
+
+test('おまかせは同じ字を重ねず、候補数で止まる', () => {
+  const s = learnedSave();
+  const ids = refineBatch(s, data, T0, 5, rand);
+  assert.equal(new Set(ids).size, 5);
+  s.srs = { [ids[0]]: s.srs[ids[0]] };
+  assert.deepEqual(refineBatch(s, data, T0, 5, rand), [ids[0]]);
 });

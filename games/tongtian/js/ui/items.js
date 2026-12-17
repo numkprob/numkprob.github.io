@@ -43,6 +43,9 @@ export function itemsScreen(game) {
   const pieces = new Map();
 
   function refresh() {
+    for (const el of root.querySelectorAll('[data-slot-name]')) {
+      el.textContent = data.equipment.get(inv.equipped[el.dataset.slotName])?.name ?? '未装備';
+    }
     total.textContent = effectText(equipStats(state, data.equipment), data.skills);
     for (const [d, button] of pieces) {
       button.classList.toggle('is-worn', isWorn(d));
@@ -111,7 +114,12 @@ export function itemsScreen(game) {
     h('div', { class: 'bag-heading' },
       h('h2', {}, '装備'), gear.length > 0 && h('small', {}, '✓ 装備中')),
     gear.length
-      ? h('div', { class: 'bag-grid' }, gear.map(tile))
+      ? h('div', { class: 'gear-slots' }, Object.entries(SLOTS).map(([slot, label]) => {
+          const owned = gear.filter(d => d.slot === slot);
+          return h('details', { class: 'bag-summary' },
+            h('summary', {}, label + '（' + owned.length + '）　', h('span', { 'data-slot-name': slot })),
+            owned.length ? h('div', { class: 'bag-grid' }, owned.map(tile)) : 'まだ持っていません');
+        }))
       : h('p', { class: 'bag-empty' }, '装備は市場の屋台や修行場の作业台で入手できます。'),
     h('details', { class: 'bag-summary' }, h('summary', {}, '装備効果の合計'), total),
   );

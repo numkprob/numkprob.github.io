@@ -5,6 +5,7 @@ import { showFloorGuide } from './floorGuide.js';
 // 計算は systems/dex.js。
 // ============================================================
 
+import { itemIcon } from './itemArt.js';
 import { h, zh, ruby, playButton } from './dom.js';
 import { speak } from '../core/audio.js';
 import { SKILLS, MASTERED_STAGE } from '../core/srs.js';
@@ -68,7 +69,7 @@ export function dexScreen(game, params = {}) {
   const equipmentView = () => h('ul', { class: 'dex__grid dex__grid--wide' }, [...data.equipment.values()].map((d) => {
     if (!s.inventory.equipment.includes(d.id)) return unknown(`${SLOTS[d.slot]}・${equipmentSource(data, d)}で手に入る`);
     return h('li', { class: 'dex__card' },
-      h('div', { class: 'dex__head' }, ruby(d.name, d.pinyin ?? '', true, 'dex__zh'), h('span', { class: 'dex__slot' }, SLOTS[d.slot])),
+      h('div', { class: 'dex__head' }, itemIcon(d.id), ruby(d.name, d.pinyin ?? '', true, 'dex__zh'), h('span', { class: 'dex__slot' }, SLOTS[d.slot])),
       h('p', { class: 'dex__desc' }, d.desc ?? ''),
       h('p', { class: 'bag__effect' }, effectText(d.effect, data.skills)));
   }));

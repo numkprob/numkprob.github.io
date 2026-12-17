@@ -436,3 +436,21 @@ test('传音：学習と探索の両方が揃うと再開通知。新着は返�
   s.story.flags.bell = true;
   assert.deepEqual(chatNotices(s, ch), [{ id: 'b', kind: 'ready' }, { id: 'a', kind: 'reply' }]);
 });
+
+import { buy } from '../games/tongtian/js/systems/equipment.js';
+test('在庫が多くても初回の買い物は可能。市場の門に必要なLv4まで贈れる', () => {
+  const state = createNewSave();
+  state.inventory.coins = 2000;
+  state.inventory.items.tea = 8;
+  const tea = { id: 'tea', price: 20, consumable: true };
+  assert.ok(buy(state, tea).ok);
+  state.story.flags.a4Bought = true;
+  assert.equal(buy(state, tea).ok, false);
+  assert.equal(state.inventory.items.tea, 9);
+  const gift = { gift: 'xiaoyang', affinity: 4, price: 30 };
+  for (let i = 0; i < 12; i++) assert.ok(buy(state, gift).ok);
+  assert.equal(state.companions.xiaoyang.level, 4);
+  assert.equal(buy(state, gift).ok, false);
+  state.companions.xiaoyang.lastGift = '2000-01-01';
+  assert.ok(buy(state, gift).ok);
+});

@@ -155,3 +155,8 @@ export function answer(data, session, correct, ms, now) {
     session: index + 1 < queue.length ? { ...session, index: index + 1 } : null,
   };
 }
+
+// 所持品を増減せず、旧セーブでも同じ条件で判定する。
+export function hasSeaPass(state) {
+  return canOpenCihai(state) && seals(state.cihai.records).total > 0;
+}

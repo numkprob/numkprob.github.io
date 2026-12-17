@@ -126,7 +126,7 @@ export function questionView(q, item, opts) {
       h('button', { class: 'btn btn--primary q__next', onclick: () => opts.onNext?.() }, opts.nextLabel ?? '次へ'),
     );
     if (q.prompt.kind !== 'audio') speak(shown.hanzi);
-    feedback.querySelector('.q__next').focus();
+    readyToContinue(root, feedback, correct, opts);
   }
 
   // 紙のヒント：まちがいの選択肢をひとつ消す（戦闘）
@@ -200,7 +200,7 @@ export function typedQuestionView(item, opts) {
       h('button', { class: 'btn btn--primary q__next', onclick: () => opts.onNext?.() }, opts.nextLabel ?? '次へ'),
     );
     speak(item.hanzi);
-    feedback.querySelector('.q__next').focus();
+    readyToContinue(root, feedback, correct, opts);
   }
   const form = h('form', { class: 'q__typeform', onsubmit: (e) => { e.preventDefault(); answer(); } }, input, submit);
   const root = h('div', { class: 'q' },
@@ -213,4 +213,29 @@ export function typedQuestionView(item, opts) {
   );
   queueMicrotask(() => input.focus());
   return root;
+}
+
+function readyToContinue(root, feedback, correct, opts) {
+  const choices = root.querySelector('.q__choices, .q__typeform');
+  if (!correct) choices.before(feedback);
+  const next = feedback.querySelector('.q__next');
+  next.focus({ preventScroll: true });
+  feedback.scrollIntoView({ block: 'nearest' });
+  if (!opts.tapAnywhere) return;
+  choices.style.pointerEvents = 'none';
+  // 解答のクリックが伝わり終わってから受け付ける。音声・設定ボタンは独立。
+  const controller = new AbortController();
+  next.addEventListener('click', () => controller.abort(), { capture: true, once: true });
+  queueMicrotask(() => {
+    if (!next.isConnected) return;
+    const observer = new MutationObserver(() => {
+      if (!next.isConnected) controller.abort();
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    controller.signal.addEventListener('abort', () => observer.disconnect(), { once: true });
+    document.addEventListener('click', e => {
+      if (!next.isConnected || e.target.closest('button, a, input, dialog, select, label, summary')) return;
+      next.click();
+    }, { signal: controller.signal });
+  });
 }

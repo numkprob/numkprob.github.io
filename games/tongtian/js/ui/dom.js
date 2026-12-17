@@ -53,9 +53,9 @@ export function playButton(onPlay, label = '音を聞く', cls = '') {
   btn.addEventListener('click', async (e) => {
     e.stopPropagation();
     btn.classList.add('play--on');
-    const ok = await onPlay();
+    await onPlay();
     btn.classList.remove('play--on');
-    if (ok === false) toast('中国語の音声がありません（Edge で開くと聞けることが多いです）');
+
   });
   return btn;
 }
@@ -82,10 +82,15 @@ export function confirmDialog(message, { ok = 'はい', cancel = 'やめる', da
   });
 }
 
-/** 画面の下に短く出るお知らせ */
+/** 画面の上に短く出るお知らせ */
 export function toast(message) {
   const el = h('div', { class: 'toast', role: 'status' }, message);
-  document.body.append(el);
+  let stack = document.querySelector('.toast-stack');
+  if (!stack) {
+    stack = h('div', { class: 'toast-stack' });
+    document.body.append(stack);
+  }
+  stack.append(el);
   setTimeout(() => el.classList.add('toast--out'), 1800);
   setTimeout(() => el.remove(), 2300);
 }

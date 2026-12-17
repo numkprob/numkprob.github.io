@@ -1,5 +1,5 @@
 import { FLOOR_GOALS } from '../systems/floorGuide.js';
-import { canOpenCihai } from '../systems/cihai.js';
+import { canOpenCihai, hasSeaPass } from '../systems/cihai.js';
 import { showFloorGuide } from './floorGuide.js';
 import { noticeDot, noticePreview, NOTICE_TEXT } from './chat.js';
 import { itemIcon } from './itemArt.js';
@@ -91,6 +91,9 @@ export function baseScreen(game, params = {}) {
       h('div', { class: 'camp__friends' }, friends.map(campFriend)),
       h('h1', { class: 'camp__title', tabindex: '-1' }, '野営地'),
     ),
+    canOpenCihai(s) && !hasSeaPass(s) && h('div', { class: 'story card-panel' },
+      h('p', {}, '饕餮の先へ。词海の一つの島で5語の意味と読みに正解し、第2層の通行証を手に入れよう。'),
+      h('button', { ...primary, onclick: () => game.go('cihai') }, '词海へ出航する')),
     scenes.length > 0 && h('div', { class: 'story card-panel' },
       h('p', {}, '物語の続きがある。'),
       h('button', { ...primary, onclick: () => game.go('scene', { thread: scenes[0] }) },
@@ -128,7 +131,9 @@ export function baseScreen(game, params = {}) {
 
     // メニュー
     h('nav', { class: 'menu', 'aria-label': '拠点のメニュー' },
-      MENU.map((m) => {
+      MENU.map(entry => {
+        const m = entry.id === 'review' && anyOpen(s)
+          ? { id: 'craft', zh: '作业台', ja: '装備を作る', ready: true } : entry;
         const ready = typeof m.ready === 'function' ? m.ready(s) : m.ready;
         return h('button', {
         class: 'menu__item',
@@ -148,7 +153,7 @@ export function baseScreen(game, params = {}) {
       h('button', { class: 'btn archive-link', onclick: () => game.go('archive') },
         zh('回忆录'), '　回想・単元復習　›'),
       canOpenCihai(s) && h('button', { class: 'btn', onclick: () => game.go('cihai') },
-        zh('词海'), '　新しい単語を学ぶ　›')),
+        zh('词海'), hasSeaPass(s) ? '　第2層の通行証 ✓　›' : '　新しい単語を学ぶ　›')),
 
     h('footer', { class: 'base__foot' },
       h('button', { class: 'btn btn--ghost btn--small', onclick: () => game.go('title') }, 'タイトルへ'),

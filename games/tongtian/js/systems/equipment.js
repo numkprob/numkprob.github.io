@@ -6,6 +6,7 @@
 // 贈り物は買うとすぐ仲間に渡り、親密度が上がる。
 // ============================================================
 
+import { dayKey } from '../core/srs.js';
 import { addAffinity } from './companions.js';
 import { addStat } from './achievements.js';
 
@@ -13,6 +14,13 @@ export const SLOTS = { brush: '筆', inkstone: '硯', ink: '墨', paper: '紙', 
 
 /** 買えるか：{ ok, reason } */
 export function canBuy(state, def) {
+  // 市場で一度買うことが必須。探索報酬で既に上限に達していても初回は買える。
+  if (def.consumable && def.id === 'tea' && state.story.flags.a4Bought && state.inventory.items.tea >= 4)
+    return { ok: false, reason: '熱茶は4個まで購入可' };
+  const friend = def.gift && state.companions[def.gift];
+  if (friend?.level >= 10) return { ok: false, reason: '親密度は最高です' };
+  if (friend?.level >= 4 && friend.lastGift === dayKey(Date.now()))
+    return { ok: false, reason: '親密度Lv4からは明日また渡せます' };
   if (def.slot && state.inventory.equipment.includes(def.id)) return { ok: false, reason: '持っている' };
   if (state.inventory.coins < def.price) return { ok: false, reason: `铜钱が足りない（あと ${def.price - state.inventory.coins}）` };
   for (const [id, n] of Object.entries(def.materials ?? {})) {
@@ -30,7 +38,9 @@ export function buy(state, def) {
   for (const [id, n] of Object.entries(def.materials ?? {})) state.inventory.materials[id] -= n;
   if (def.gift) {
     addStat(state, 'gifts');
-    return { ok: true, affinity: addAffinity(state, def.gift, def.affinity ?? 3) };
+    const affinity = addAffinity(state, def.gift, def.affinity ?? 3);
+    if (affinity) state.companions[def.gift].lastGift = dayKey(Date.now());
+    return { ok: true, affinity };
   }
   if (def.consumable) {
     state.inventory.items[def.id] = (state.inventory.items[def.id] ?? 0) + 1;

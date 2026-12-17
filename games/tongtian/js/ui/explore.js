@@ -21,7 +21,7 @@ import {
 import { questionView } from './quizview.js';
 import { monster, monsterImage } from './monsters.js';
 import { SLOTS, goodsOf, canBuy, buy, equip } from '../systems/equipment.js';
-import { openScenes, currentChapter, ensureThreads } from '../systems/chat.js';
+import { chatNotices, openScenes, currentChapter, ensureThreads } from '../systems/chat.js';
 import { faceIcon } from './portraits.js';
 import { playerLevel } from '../systems/level.js';
 import { RINNE_BOSS, MODS, isUnlocked, rinneOf, nextRound, wuFor, wuMult } from '../systems/rinne.js';
@@ -115,8 +115,8 @@ export function exploreScreen(game) {
 
   const resize = () => {
     const w = Math.min(mapBox.clientWidth || 600, width(area) * TILE + 2 * TILE);
-    // スマホでは十字ボタンと説明が画面に入るよう、地図を低めに
-    const tall = window.innerWidth < 640 ? 8 * TILE : Math.max(9 * TILE, window.innerHeight - 330);
+    // スマホでは移動ボタンを地図に重ねる。
+    const tall = window.innerWidth < 640 ? Math.max(7 * TILE, window.innerHeight - 230) : Math.max(9 * TILE, window.innerHeight - 330);
     const hh = Math.min(13 * TILE, height(area) * TILE + TILE, tall);
     const dpr = window.devicePixelRatio || 1;
     canvas.width = Math.round(w * dpr);
@@ -432,7 +432,7 @@ export function exploreScreen(game) {
   const queued = [];   // 歩いている途中に押された向き（歩き終わったら順に進む。3つまで）
 
   function tryMove(dir) {
-    if (busy) return;
+    if (busy || (panelMode === 'object' && window.innerWidth < 640)) return;
     if (anim.t < 1) { if (queued.length < 3) queued.push(dir); return; }
     const before = { ...ex.pos };
     const r = step(s, area, dir);
@@ -531,13 +531,42 @@ export function exploreScreen(game) {
   function dpad() {
     const btn = (dir, label, arrow) => {
       const b = h('button', { class: `dpad__btn dpad__btn--${dir}`, 'aria-label': label, 'data-sfx': 'none' }, arrow);
-      b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.setPointerCapture?.(e.pointerId); held = dir; tryMove(dir); });
-      for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, () => { if (held === dir) held = null; });
+
       b.addEventListener('click', (e) => { if (e.detail === 0) tryMove(dir); }); // キーボードで押したとき
       return b;
     };
-    return h('div', { class: 'dpad', role: 'group', 'aria-label': '移動' },
+    const stick = h('div', { class: 'dpad', role: 'group', 'aria-label': '移動' },
       btn('up', '上へ', '▲'), btn('left', '左へ', '◀'), btn('right', '右へ', '▶'), btn('down', '下へ', '▼'));
+    let active = null;
+    function steer(e) {
+      if (active !== e.pointerId || (panelMode === 'object' && window.innerWidth < 640)) return;
+      const box = stick.getBoundingClientRect();
+      const x = e.clientX - box.left - box.width / 2;
+      const y = e.clientY - box.top - box.height / 2;
+      const dir = Math.hypot(x, y) < 17 ? null
+        : Math.abs(x) > Math.abs(y) ? (x > 0 ? 'right' : 'left') : (y > 0 ? 'down' : 'up');
+      stick.dataset.dir = dir ?? '';
+      if (dir === held) return;
+      held = dir;
+      if (dir && anim.t >= 1) tryMove(dir);
+    }
+    stick.addEventListener('contextmenu', e => e.preventDefault());
+    stick.addEventListener('pointerdown', e => {
+      if (active !== null || e.button !== 0) return;
+      e.preventDefault();
+      active = e.pointerId;
+      stick.setPointerCapture(active);
+      steer(e);
+    });
+    stick.addEventListener('pointermove', steer);
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+      stick.addEventListener(type, e => {
+        if (e.pointerId !== active) return;
+        active = held = null;
+        stick.dataset.dir = '';
+      });
+    }
+    return stick;
   }
 
   // ============================================================
@@ -545,7 +574,32 @@ export function exploreScreen(game) {
   // ============================================================
   let panelMode = 'room';
 
+  const notice = h('div', { class: 'explore-notice' });
+  top.append(notice);
+  function notifyChat() {
+    const chapter = currentChapter(s, data);
+    if (!chapter) { notice.replaceChildren(); return; }
+    ensureThreads(s, chapter);
+    const id = openScenes(s, chapter)[0] ?? chatNotices(s, chapter)[0]?.id;
+    if (!id) { notice.replaceChildren(); return; }
+    if (notice.dataset.thread === id && notice.childElementCount) return;
+    notice.dataset.thread = id;
+    notice.replaceChildren(h('button', { class: 'btn', onclick: () => {
+      game.save();
+      game.go('chat', { thread: id });
+    } }, (CHARACTERS[id]?.name ?? chapter.threads[id].name) + ' からの伝音を読む ›'));
+  }
+  function inspectRoom() {
+    held = null;
+    queued.length = 0;
+    panel.classList.add('room--open');
+    panel.scrollTop = 0;
+    panel.append(h('button', { class: 'btn room-close', onclick: () => { held = null; showRoom(); } }, '地図に戻る'));
+    notifyChat();
+  }
   function showRoom() {
+    panel.classList.remove('room--open');
+    notifyChat();
     panelMode = 'room';
     const room = roomAt(area, ex.pos.x, ex.pos.y);
     panel.replaceChildren(
@@ -626,6 +680,7 @@ export function exploreScreen(game) {
           `${CHARACTERS[scenes[0]]?.name ?? ''}と話す`)));
     }
     panel.replaceChildren(...body.filter(Boolean));
+    inspectRoom();
   }
 
   /**
@@ -666,7 +721,7 @@ export function exploreScreen(game) {
 
   const lineView = (ln) => {
     const c = ln.speaker && CHARACTERS[ln.speaker];
-    if (!ln.zh) return h('p', { class: 'ev__narr' }, ln.ja);
+    if (!ln.zh) return h('p', { class: 'ev__narr' }, c && faceIcon(ln.speaker, { face: 'troubled', cls: 'avatar--small' }), ln.ja);
     return h('div', { class: 'ev__line' },
       c && faceIcon(ln.speaker, { fallback: c, cls: 'avatar--small' }),
       h('div', {},
@@ -696,7 +751,7 @@ export function exploreScreen(game) {
       const worn = def.slot && s.inventory.equipped[def.slot] === def.id;
       const can = canBuy(s, def);
       const mats = Object.entries(def.materials ?? {}).map(([m, n]) => `${data.itemDefs.materials[m]?.name ?? m} ×${n}`);
-      const kind = def.slot ? `装備・${SLOTS[def.slot]}` : def.gift ? `贈り物（${CHARACTERS[def.gift].name}へ）` : `道具（持っている：${s.inventory.items[def.id] ?? 0}）`;
+      const kind = def.slot ? `装備・${SLOTS[def.slot]}` : def.gift ? `贈り物（${CHARACTERS[def.gift].name}へ・Lv4から1日1回）` : `道具（持っている：${s.inventory.items[def.id] ?? 0}）`;
       let action;
       if (owned) {
         action = worn
@@ -710,7 +765,7 @@ export function exploreScreen(game) {
           game.save();
           sfx('coin');
           drawHud();
-          if (def.gift) toast(`${CHARACTERS[def.gift].name}に${def.name}を渡した。親密度 +${def.affinity}${r.affinity?.leveledUp ? `（Lv${r.affinity.level} に上がった！）` : ''}`);
+          if (def.gift) toast(`${CHARACTERS[def.gift].name}に${def.name}を渡した。親密度 +${def.affinity}${r.affinity?.leveledUp ? `（Lv${r.affinity.previousLevel} → ${r.affinity.level}）` : ''}`);
           showObject(o);
         } }, can.ok ? '買う' : can.material ? `${data.itemDefs.materials[can.material]?.name ?? can.material}が足りない` : can.reason);
       }
@@ -774,6 +829,7 @@ export function exploreScreen(game) {
         h('div', { class: 'form__actions form__actions--start' },
           h('button', { class: 'btn btn--primary', onclick: () => { leave(s); game.save(); game.go('training'); } }, '修行場へ（野営地に戻る）'))),
     );
+    inspectRoom();
   }
 
   // ---------------- 封印 ----------------
