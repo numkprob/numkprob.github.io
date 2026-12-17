@@ -1,3 +1,4 @@
+import { createTerrain } from './terrain.js';
 import { itemIcon } from './itemArt.js';
 // ============================================================
 // 探索の画面（2D のマス目の地図。設計書 5.5）
@@ -15,7 +16,7 @@ import { partyMaxHp, pickBattleItem } from '../systems/battle.js';
 import { evaluateSeal, evaluateAll } from '../systems/seals.js';
 import { CHARACTERS, joinedCompanions } from '../systems/companions.js';
 import {
-  ensureExplore, step, tileAt, isWall, objectAt, roomAt, isRevealed, width, height, facing,
+  ensureExplore, step, tileAt, objectAt, roomAt, isRevealed, width, height, facing,
   openChest, seeEvent, openSeal, solvePuzzle, travel, leave, isPresent,
 } from '../systems/explore.js';
 import { questionView } from './quizview.js';
@@ -81,9 +82,16 @@ export function exploreScreen(game) {
   const hud = h('div', { class: 'xhud' });
   const panel = h('div', { class: 'room card-panel', 'aria-live': 'polite' });
   const pad = dpad();
+  const location = h('small', { title: area.chapter });
+  function updateLocation() {
+    const room = roomAt(area, ex.pos.x, ex.pos.y);
+    location.textContent = area.name + ' ｜ ' + (room?.name ?? '通路');
+    canvas.setAttribute('aria-label', location.textContent + ' の地図');
+  }
+  updateLocation();
 
   root.append(top,
-    h('h1', { class: 'screen__title', tabindex: '-1' }, zh('探索'), ' ', h('small', {}, `${area.name}（${area.chapter}）`)),
+    h('h1', { class: 'screen__title', tabindex: '-1' }, zh('探索'), ' ', location),
     hud,
     h('div', { class: 'xwrap xwrap--map' },
       h('div', { class: 'tmap__col' }, mapBox,
@@ -127,71 +135,10 @@ export function exploreScreen(game) {
     view = { w, h: hh };
   };
 
-  const hash = (x, y) => ((x * 73856093) ^ (y * 19349663)) >>> 0;
-
+  const terrain = createTerrain(area, TILE);
   function drawTile(x, y, px, py, lit) {
-    const ch = tileAt(area, x, y);
-    if (ch === ' ' || !isRevealed(s, area, x, y)) return;
-    if (ch === '~') {
-      // 水：ゆらぐ波の線
-      g.fillStyle = '#1d2a30';
-      g.fillRect(px, py, TILE, TILE);
-      g.strokeStyle = 'rgba(150,190,200,.35)';
-      g.lineWidth = 1.5;
-      g.beginPath();
-      for (const yy of [0.35, 0.7]) {
-        const off = (hash(x, y) % 8) - 4;
-        g.moveTo(px + 6 + off, py + TILE * yy);
-        g.quadraticCurveTo(px + TILE / 2 + off, py + TILE * yy - 5, px + TILE - 6 + off, py + TILE * yy);
-      }
-      g.stroke();
-    } else if (ch === '#') {
-      // 壁：下が床なら、手前の面（少し暗い）を描いて立体に見せる
-      const below = tileAt(area, x, y + 1);
-      g.fillStyle = '#4a403a';
-      g.fillRect(px, py, TILE, TILE);
-      g.fillStyle = '#5a4f47';
-      g.fillRect(px, py, TILE, 3);
-      if (!isWall(below)) {
-        g.fillStyle = '#3a312c';
-        g.fillRect(px, py + TILE * 0.55, TILE, TILE * 0.45);
-        g.fillStyle = '#2e2622';
-        g.fillRect(px, py + TILE - 3, TILE, 3);
-      }
-      // 石積みの目地
-      g.strokeStyle = 'rgba(0,0,0,.25)';
-      g.lineWidth = 1;
-      g.beginPath();
-      g.moveTo(px, py + TILE * 0.55); g.lineTo(px + TILE, py + TILE * 0.55);
-      g.moveTo(px + (hash(x, y) % 2 ? TILE / 2 : TILE / 3), py + 3); g.lineTo(px + (hash(x, y) % 2 ? TILE / 2 : TILE / 3), py + TILE * 0.55);
-      g.stroke();
-    } else {
-      g.fillStyle = ch === ':' ? '#3a332c' : ch === ',' ? '#2a2e25' : '#2d2724';
-      g.fillRect(px, py, TILE, TILE);
-      g.strokeStyle = 'rgba(0,0,0,.28)';
-      g.lineWidth = 1;
-      g.strokeRect(px + 0.5, py + 0.5, TILE - 1, TILE - 1);
-      if (ch === ',') {
-        // 苔
-        const r = hash(x, y);
-        g.fillStyle = '#5d7048';
-        g.globalAlpha = 0.6;
-        for (let i = 0; i < 3; i++) g.fillRect(px + 5 + ((r >> (i * 3)) % 26), py + 6 + ((r >> (i * 4 + 2)) % 24), 3, 3);
-        g.globalAlpha = 1;
-      }
-      if (ch === ':') {
-        // 甲骨のかけら
-        const r = hash(x, y);
-        g.fillStyle = '#cbbd9c';
-        g.globalAlpha = 0.55;
-        g.save();
-        g.translate(px + 8 + (r % 14), py + 8 + ((r >> 4) % 14));
-        g.rotate((r % 6) / 2);
-        g.fillRect(-5, -2, 10, 4);
-        g.restore();
-        g.globalAlpha = 1;
-      }
-    }
+    if (tileAt(area, x, y) === ' ' || !isRevealed(s, area, x, y)) return;
+    terrain.draw(g, x, y, px, py);
     if (!lit) {
       // 覚えているだけの所は暗く
       g.fillStyle = 'rgba(8,6,5,.55)';
@@ -377,7 +324,7 @@ export function exploreScreen(game) {
     const since = now - anim.bumpAt;
     const shake = since < 120 && !reducedMotion() ? Math.sin(since / 12) * 2 : 0;
 
-    g.fillStyle = '#0c0a09';
+    g.fillStyle = terrain.dark;
     g.fillRect(0, 0, view.w, view.h);
     const x0 = Math.floor(camX / TILE);
     const y0 = Math.floor(camY / TILE);
@@ -459,9 +406,10 @@ export function exploreScreen(game) {
     const r = pendingObj;
     pendingObj = null;
     if (r) {
+      updateLocation();
       game.save();
       if (r.obj && (r.obj.type === 'event' || r.obj.type === 'exit' || r.obj.type === 'battle')) showObject(r.obj);
-      else if (r.newRoom || panelMode !== 'room') showRoom();
+      else if (r.newRoom || !r.room || panelMode !== 'room') showRoom();
     }
     const nextDir = queued.shift() ?? held;
     if (nextDir && !busy) tryMove(nextDir);
@@ -928,4 +876,3 @@ export function exploreScreen(game) {
   queueMicrotask(() => { resize(); requestAnimationFrame(loop); });
   return root;
 }
-

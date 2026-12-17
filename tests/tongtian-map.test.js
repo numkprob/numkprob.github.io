@@ -1,0 +1,63 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createNewSave } from '../games/tongtian/js/core/state.js';
+import { ensureExplore, isWall, reachable, roomAt, step, tileAt } from '../games/tongtian/js/systems/explore.js';
+
+const { areas } = JSON.parse(readFileSync(new URL('../games/tongtian/data/floor1/map.json', import.meta.url)));
+
+test('第1層の追加経路は両端から歩けて、移動後も現在地と探索済みの範囲を保つ', () => {
+  const routes = [
+    ['a2', 5, 15, 'dddrrrruuu', '蓮の渡り道'],
+    ['a3', 4, 14, 'uuurrrrrddd', '西の鋳型橋'],
+    ['a3', 13, 14, 'uuurrrrrddd', '東の鋳型橋'],
+    ['a4', 3, 15, 'uuurrrrrrddd', '筆墨の裏通り'],
+    ['a4', 15, 15, 'uuurrrrrrddd', '湯気の横丁'],
+    ['a5', 5, 14, 'uuuuu', '西の灯廊'],
+    ['a5', 15, 14, 'uuuuu', '東の灯廊'],
+  ];
+  for (const [id, x, y, moves, room] of routes) {
+    const area = areas.find(a => a.id === id);
+    const s = createNewSave();
+    ensureExplore(s, area);
+    s.explore.pos = { x, y };
+    const path = [...moves].map(m => ({ u: 'up', d: 'down', r: 'right' })[m]);
+    const reverse = [...path].reverse().map(d => ({ up: 'down', down: 'up', right: 'left' })[d]);
+    const seen = new Set();
+    for (const dir of [...path, ...reverse]) {
+      assert.equal(step(s, area, dir).result, 'moved', room);
+      const pos = { ...s.explore.pos };
+      seen.add(roomAt(area, pos.x, pos.y)?.name);
+      const fog = s.explore.fog[id];
+      ensureExplore(s, area);
+      assert.deepEqual(s.explore.pos, pos);
+      assert.equal(s.explore.fog[id], fog);
+    }
+    assert.ok(seen.has(room), room);
+    assert.deepEqual(s.explore.pos, { x, y });
+  }
+});
+
+test('脇道から必須の戦闘や封印を迂回できず、開通後は全ての床に到達できる', () => {
+  for (const area of areas) {
+    const all = reachable(area);
+    for (const [y, row] of area.tiles.entries()) {
+      for (let x = 0; x < row.length; x++) {
+        if (!isWall(tileAt(area, x, y))) assert.ok(all.has(x + ',' + y), area.id + ' ' + x + ',' + y);
+      }
+    }
+    const gates = area.objects.filter(o => ['seal', 'battle'].includes(o.type));
+    const required = {
+      a1: ['r02', 'r05', 'r06', 'r10'], a2: ['a2-r03', 'a2-r09', 'a2-r11'],
+      a3: ['a3-r03', 'a3-r11', 'a3-r12'], a4: ['a4-r03', 'a4-r09', 'a4-r13'], a5: ['a5-r03'],
+    };
+    for (const id of required[area.id]) {
+      const s = createNewSave();
+      for (const o of gates) {
+        if (o.id !== id) s.explore[o.type === 'battle' ? 'cleared' : 'opened'][o.id] = true;
+      }
+      const exit = area.objects.find(o => o.type === 'exit' && o.y === 1);
+      assert.ok(!reachable(area, s).has(exit.x + ',' + exit.y), id);
+    }
+  }
+});
