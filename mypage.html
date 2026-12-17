@@ -18,14 +18,24 @@ progress{width:100%;height:10px;accent-color:#bbf58b}
 ul{padding:0;list-style:none;color:#bbb;font-size:14px}
 li{padding:8px 0;border-bottom:1px solid #333}
 .done{color:#bbf58b}
+aside{border-block:1px solid #383838;padding:18px 0;overflow-wrap:anywhere}
+aside p{margin:6px 0}
+button{background:#bbf58b;color:#101010;border:0;border-radius:24px;min-height:46px;padding:8px 20px;font:inherit;cursor:pointer}
+button:disabled{opacity:.6;cursor:wait}
 </style>
 <a href="index.html">← numkprob</a>
 <main>
 <h1>マイページ</h1>
-<p>このブラウザに残っている記録から実績を判定します。記録を消すと実績も消えます。外部への送信や端末間の同期はありません。</p>
+<aside aria-label="アカウント">
+  <h2 id="identity">ゲスト</h2>
+  <p id="feedback" role="status">ゲストのままでも全作品を遊べます。</p>
+  <button type="button" hidden></button>
+</aside>
+<p>実績はこのブラウザの記録から判定します。ログアウトやアカウントの切り替え後も同じ記録が見えます。記録の送信や同期はありません。記録を消すと実績も消えます。</p>
 <p id="total" role="status"></p>
 <section aria-label="作品ごとの進捗"></section>
 </main>
+<script type="module" src="./account.js"></script>
 <script type="module">
 import { readCount, sessionCount } from './progress.js';
 
