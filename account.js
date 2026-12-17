@@ -8,8 +8,9 @@ export function mount(panel, provider) {
   provider.subscribe(user => {
     signedIn = Boolean(user);
     title.textContent = signedIn ? (user.displayName || 'ログイン中') : 'ゲスト';
-    hint.textContent = signedIn ? 'ログイン中です。このタブでのみ有効です。共有端末ではログアウトしてください。'
-      : '初回はGoogleの名前とメールアドレスでアカウントを作成します。ゲストのままでも遊べます。';
+    hint.textContent = signedIn
+      ? [user.email, '通常はこのブラウザでログインを維持します。共有端末ではログアウトしてください。'].filter(Boolean).join('　')
+      : '初回はGoogleの名前とメールアドレスでアカウントを作成します。ログインだけで端末の記録が送信されることはありません。';
     button.textContent = signedIn ? 'ログアウト' : 'Google でログイン';
     button.hidden = false;
   });
@@ -49,31 +50,38 @@ async function loadFirebase() {
   return { ...app, ...auth };
 }
 
-export async function connect(panel, options, load = loadFirebase) {
+async function session(options, load) {
+  const sdk = await load();
+  const app = sdk.initializeApp(options);
+  // Pick one persistence hierarchy on startup. Moving a live session between
+  // IndexedDB and localStorage can notify another open tab of a sign-out.
+  const auth = sdk.initializeAuth(app,{
+    persistence: [sdk.browserLocalPersistence, sdk.browserSessionPersistence],
+    popupRedirectResolver: sdk.browserPopupRedirectResolver
+  });
+  return {sdk,app,auth};
+}
+
+export async function observeAccount(callback) {
+  const {sdk,app,auth} = await session(config,loadFirebase);
+  return sdk.onAuthStateChanged(auth,user => callback(user,app,() => auth.currentUser === user));
+}
+
+export async function connect(panel, options = config, load = loadFirebase) {
   if (!options.projectId || !options.apiKey || !options.authDomain || !options.appId) return;
   const hint = panel.querySelector('p');
   hint.textContent = 'ログイン状態を確認中…';
   try {
-    const sdk = await load();
-    const app = sdk.initializeApp(options);
-    const auth = sdk.getAuth(app);
-    await sdk.setPersistence(auth, sdk.browserSessionPersistence);
+    const {sdk,auth} = await session(options,load);
     const google = new sdk.GoogleAuthProvider();
     google.setCustomParameters({ prompt: 'select_account' });
     mount(panel, {
       subscribe: callback => sdk.onAuthStateChanged(auth, user => {
         callback(user);
-        const box = panel.ownerDocument?.querySelector('#cloud');
-        if (!box) return;
-        box.replaceChildren();
-        box.hidden = !user;
-        if (!user) return;
-        const active = () => auth.currentUser === user && box.firstChild === root;
-        const root = box.ownerDocument.createElement('div');
-        box.append(root);
-        import('./cloud.js').then(({ mountCloud }) => {
-          if (active()) mountCloud(root, app, user, active);
-        }).catch(() => { root.textContent = '同期を読み込めません。端末の記録はそのまま使えます。'; });
+        const note = panel.ownerDocument?.querySelector('#summary');
+        if (note) note.textContent = user
+          ? '実績にはこのアカウントに保存した記録が表示されます。新しく遊んだ分は「データ移行」から保存してください。'
+          : 'ゲストでもこの端末の実績を確認できます。別の端末で続きを遊ぶにはログインしてください。';
       }),
       login: () => sdk.signInWithPopup(auth, google),
       logout: () => sdk.signOut(auth)
@@ -83,5 +91,3 @@ export async function connect(panel, options, load = loadFirebase) {
     hint.textContent = '作品はそのまま遊べます。通信環境を確認して再読み込みしてください。';
   }
 }
-
-if (typeof document !== 'undefined') connect(document.querySelector('aside'), config);

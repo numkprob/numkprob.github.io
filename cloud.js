@@ -1,4 +1,14 @@
 import { titles, check, describe, readLocal, restore, undoKey } from './cloud-local.js';
+import { readCount } from './progress.js';
+
+export async function accountCount(app,uid,id,connect = remote) {
+  const api = await connect(app,uid,id);
+  const saved = await api.read();
+  if (!saved) return 0;
+  validate(id,saved);
+  return id === 'climbtrack' ? JSON.parse(saved.current).stores.sessions.length
+    : readCount(id,{getItem:() => saved.current});
+}
 
 export function validate(id, doc) {
   if (doc === null) return;
@@ -39,7 +49,7 @@ export function mountCloud(root,app,user,active,connect = remote) {
     parent.append(el);
     return el;
   }
-  add(root,'h2','クラウドセーブ');
+  add(root,'h2','作品を選ぶ');
   add(root,'p',account + ' 専用の保存先です。作品を閉じてから操作してください。自動同期や記録の合算は行いません。');
   const select = add(root,'select','');
   select.setAttribute('aria-label','同期する作品');

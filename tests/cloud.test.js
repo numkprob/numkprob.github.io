@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {nextSave,validate} from '../cloud.js';
+import {nextSave,validate,accountCount} from '../cloud.js';
 import {describe,portable,withMedia,restore,undoKey} from '../cloud-local.js';
 import {createNewSave as tower} from '../games/tongtian/js/core/state.js';
 import {createNewSave as branch} from '../games/branchline/js/core/state.js';
@@ -29,6 +29,18 @@ test('6作品の現行セーブ・シャッター旧版を読み、破損や異�
   assert.throws(()=>describe('branchline',JSON.stringify(examples.shutterbiyori)));
   assert.throws(()=>describe('shutterbiyori',JSON.stringify({...examples.shutterbiyori,version:3})));
   describe('shutterbiyori',JSON.stringify({...examples.shutterbiyori,version:1}));
+});
+test('アカウント実績は本人のクラウドだけを集計し、未保存と通信失敗を区別する',async()=>{
+  const connect=async (_,uid,id)=>({
+    read:async()=>uid==='a'?nextSave(id,null,null,JSON.stringify(examples[id]),time):null
+  });
+  for (const id of Object.keys(examples)) {
+    assert.ok(Number.isFinite(await accountCount(null,'a',id,connect)));
+    assert.equal(await accountCount(null,'b',id,connect),0);
+  }
+  assert.equal(await accountCount(null,'a','issho',connect),4);
+  assert.equal(await accountCount(null,'a','climbtrack',connect),1);
+  await assert.rejects(accountCount(null,'a','issho',async()=>{throw Error('offline')}),/offline/);
 });
 test('初回の同時作成・別端末更新を拒否し、直前の版を保持',()=>{
   const one=nextSave('issho',null,null,'4',time);

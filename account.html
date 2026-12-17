@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>マイページ | numkprob</title>
+<link rel="stylesheet" href="./css/account.css">
+<nav><a href="index.html">← numkprob</a></nav>
+<main>
+<h1>マイページ</h1>
+<aside aria-label="アカウント">
+  <h2>ゲスト</h2>
+  <p role="status">ログイン状態を確認中…</p>
+  <button type="button" hidden></button>
+</aside>
+<div class="links">
+  <a href="mypage.html"><strong>実績</strong><small>6作品の進み具合と達成した目標を見る</small></a>
+  <a href="transfer.html"><strong>データ移行</strong><small>この端末の記録をアカウントに保存する・別の端末で復元する</small></a>
+</div>
+<p id="summary"></p>
+</main>
+<script type="module">
+import {connect} from './account.js';
+connect(document.querySelector('aside'));
+</script>
+</html>

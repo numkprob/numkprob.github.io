@@ -43,14 +43,14 @@ test('未設定時は通信せず、SDK読込失敗時も秘密情報を表示�
   assert.equal(nodes.button.hidden, true);
 });
 
-test('Firebaseでタブ内の認証を復元し、ログアウト後はGoogleを再選択できる', async () => {
+test('Firebaseでブラウザを閉じても認証を維持し、ログアウト後はGoogleを再選択できる', async () => {
   const nodes = { h2: {}, p: {}, button: {hidden:true} };
   let notify, persistence, params, attempts = 0;
   const sdk = {
     initializeApp: options => options,
-    getAuth: app => app,
+    initializeAuth(app,options) { persistence = options.persistence; return app; },
     browserSessionPersistence: 'session',
-    setPersistence: (_, mode) => { persistence = mode; },
+    browserLocalPersistence: 'local',
     GoogleAuthProvider: class { setCustomParameters(value) { params = value; } },
     onAuthStateChanged(_, cb) { notify = cb; cb({displayName:'テスト'}); },
     signOut() { notify(null); },
@@ -60,7 +60,8 @@ test('Firebaseでタブ内の認証を復元し、ログアウト後はGoogleを
     }
   };
   await connect({querySelector: tag => nodes[tag]}, config, async () => sdk);
-  assert.equal(persistence, 'session');
+  assert.deepEqual(persistence, ['local','session']);
+  assert.match(nodes.p.textContent, /ログインを維持/);
   assert.equal(params.prompt, 'select_account');
   assert.equal(nodes.h2.textContent, 'テスト');
   await nodes.button.onclick();
