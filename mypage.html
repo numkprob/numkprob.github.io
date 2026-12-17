@@ -22,6 +22,10 @@ aside{border-block:1px solid #383838;padding:18px 0;overflow-wrap:anywhere}
 aside p{margin:6px 0}
 button{background:#bbf58b;color:#101010;border:0;border-radius:24px;min-height:46px;padding:8px 20px;font:inherit;cursor:pointer}
 button:disabled{opacity:.6;cursor:wait}
+#cloud{border-bottom:1px solid #383838;padding:20px 0;overflow-wrap:anywhere}
+#cloud select{background:#202020;color:inherit;font:inherit;border:1px solid #666;border-radius:10px;padding:10px;max-width:100%}
+#cloud button{margin:6px 0 6px 10px}
+#cloud div div button{background:#252525;color:#bbf58b;border:1px solid #60764b;margin:6px 10px 6px 0}
 </style>
 <a href="index.html">← numkprob</a>
 <main>
@@ -31,7 +35,8 @@ button:disabled{opacity:.6;cursor:wait}
   <p id="feedback" role="status">ゲストのままでも全作品を遊べます。</p>
   <button type="button" hidden></button>
 </aside>
-<p>実績はこのブラウザの記録から判定します。ログアウトやアカウントの切り替え後も同じ記録が見えます。記録の送信や同期はありません。記録を消すと実績も消えます。</p>
+<div id="cloud" hidden></div>
+<p>実績はこのブラウザの記録から判定します。端末の記録はゲストと全アカウントで共通です。ログインだけでは送信しません。PCとスマホで引き継ぐには、ログイン後に元の端末でクラウドへ保存し、別の端末で復元してください。</p>
 <p id="total" role="status"></p>
 <section aria-label="作品ごとの進捗"></section>
 </main>
@@ -93,5 +98,6 @@ async function refresh() {
 window.addEventListener('pageshow',refresh);
 window.addEventListener('focus',refresh);
 window.addEventListener('storage',refresh);
+window.addEventListener('restored',refresh);
 </script>
 </html>

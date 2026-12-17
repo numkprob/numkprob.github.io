@@ -188,7 +188,7 @@ export function createMemoryDB(name = DB_NAME) {
 // 本物の IndexedDB
 // IndexedDB は「お願い（request）を出して、終わったら知らせが来る」形なので、Promise に包んで使う。
 // ------------------------------------------------------------
-function openIdb(indexedDB, name) {
+export function openIdb(indexedDB, name = DB_NAME) {
   return new Promise((resolve, reject) => {
     const req = indexedDB.open(name, DB_VERSION);
     // 版が上がったとき（初めて開いたときも 0 → 1 として来る）：足りない保存先を作る

@@ -26,7 +26,7 @@ export function readCount(id, storage) {
     records(data.srs);
     return levelProgress(data).level;
   }
-  check(data.game === id && data.version === 1);
+  check(data.game === id && (data.version === 1 || (id === 'shutterbiyori' && data.version === 2)));
   const branch = id === 'branchline';
   return records(branch ? data.chapters : data.themes)
     .filter(row => row[branch ? 'cleared' : 'done'] === true).length;

@@ -55,12 +55,26 @@ export async function connect(panel, options, load = loadFirebase) {
   hint.textContent = 'ログイン状態を確認中…';
   try {
     const sdk = await load();
-    const auth = sdk.getAuth(sdk.initializeApp(options));
+    const app = sdk.initializeApp(options);
+    const auth = sdk.getAuth(app);
     await sdk.setPersistence(auth, sdk.browserSessionPersistence);
     const google = new sdk.GoogleAuthProvider();
     google.setCustomParameters({ prompt: 'select_account' });
     mount(panel, {
-      subscribe: callback => sdk.onAuthStateChanged(auth, callback),
+      subscribe: callback => sdk.onAuthStateChanged(auth, user => {
+        callback(user);
+        const box = panel.ownerDocument?.querySelector('#cloud');
+        if (!box) return;
+        box.replaceChildren();
+        box.hidden = !user;
+        if (!user) return;
+        const active = () => auth.currentUser === user && box.firstChild === root;
+        const root = box.ownerDocument.createElement('div');
+        box.append(root);
+        import('./cloud.js').then(({ mountCloud }) => {
+          if (active()) mountCloud(root, app, user, active);
+        }).catch(() => { root.textContent = '同期を読み込めません。端末の記録はそのまま使えます。'; });
+      }),
       login: () => sdk.signInWithPopup(auth, google),
       logout: () => sdk.signOut(auth)
     });

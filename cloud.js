@@ -1,0 +1,127 @@
+import { titles, check, describe, readLocal, restore, undoKey } from './cloud-local.js';
+
+export function validate(id, doc) {
+  if (doc === null) return;
+  check(Number.isSafeInteger(doc.version) && doc.version > 0 && doc.current !== null);
+  check(Number.isFinite(doc.updated.toMillis()));
+  describe(id, doc.current);
+  if (doc.previous !== null) describe(id, doc.previous);
+}
+
+export function nextSave(id, seen, latest, raw, updated) {
+  validate(id,latest);
+  check((seen?.version ?? 0) === (latest?.version ?? 0) && raw !== null);
+  describe(id,raw);
+  if (new TextEncoder().encode(raw).length > 450000) throw Error('size');
+  return {current:raw,previous:latest?.current ?? null,version:(latest?.version ?? 0)+1,updated};
+}
+
+async function remote(app,uid,id) {
+  const sdk = await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-lite.js');
+  const db = sdk.getFirestore(app);
+  const ref = sdk.doc(db,'users',uid,'saves',id);
+  const unpack = snap => snap.exists() ? snap.data() : null;
+  return {
+    read: async () => unpack(await sdk.getDoc(ref)),
+    write: (seen,raw,active) => sdk.runTransaction(db,async tx => {
+      const latest = unpack(await tx.get(ref));
+      check(active());
+      tx.set(ref,nextSave(id,seen,latest,raw,sdk.serverTimestamp()));
+    })
+  };
+}
+
+export function mountCloud(root,app,user,active,connect = remote) {
+  const account = user.email || user.displayName || user.uid;
+  function add(parent,tag,text) {
+    const el = document.createElement(tag);
+    el.textContent = text;
+    parent.append(el);
+    return el;
+  }
+  add(root,'h2','クラウドセーブ');
+  add(root,'p',account + ' 専用の保存先です。作品を閉じてから操作してください。自動同期や記録の合算は行いません。');
+  const select = add(root,'select','');
+  select.setAttribute('aria-label','同期する作品');
+  for (const [id,title] of Object.entries(titles)) add(select,'option',title).value = id;
+  const compare = add(root,'button','記録を比較');
+  const notice = add(root,'p','');
+  const status = add(root,'p','');
+  status.setAttribute('role','status');
+  const actions = add(root,'div','');
+  function reset() {
+    actions.replaceChildren();
+    status.textContent = '';
+    notice.textContent = ({
+      climbtrack:'練習・ジム・投稿・体調・痛みなどの個人記録を含みます。壁写真・動画・端末設定は同期しません。',
+      kaggle:'ノート・コード・下書きも含みます。秘密情報がないか確認してください。',
+      shutterbiyori:'メモと撮影設定を含みます。画像そのものは送りません。',
+      issho:'記録を選んだプレイ回数のみです。'
+    })[select.value] || '作品内の名前・学習記録・設定など、セーブ全体を扱います。';
+  }
+  select.onchange = reset;
+  reset();
+  async function run(task) {
+    if (!active() || compare.disabled) return;
+    select.disabled = compare.disabled = true;
+    actions.replaceChildren();
+    status.textContent = '確認中…';
+    try { await task(); }
+    catch (e) {
+      const errors = {
+        media:'端末の写真・動画と結び付いた記録が復元先にないため中止しました。',
+        size:'保存上限（450 KB）を超えています。端末の記録はそのままです。',
+        'permission-denied':'保存先にアクセスできません。ログイン状態とサービスの設定を確認してください。'
+      };
+      status.textContent = errors[e?.code] || errors[e?.message] || '同期を確認できません。記録の変更・形式・空き容量・通信やサービス設定を確認し、再比較してください。';
+    } finally { select.disabled = compare.disabled = false; }
+  }
+  compare.onclick = () => run(async () => {
+    const id = select.value;
+    const local = await readLocal(id);
+    const label = describe(id,local);
+    function action(text,warning,task) {
+      add(actions,'button',text).onclick = () => {
+        if (!active() || !confirm([account,titles[id],notice.textContent,warning].join('\n'))) return;
+        return run(task);
+      };
+    }
+    const undo = localStorage.getItem(undoKey(user.uid,id));
+    if (undo && undo !== local) {
+      action('端末の退避分を復元（' + describe(id,undo) + '）','この端末の記録と退避分を入れ替えますか？ 復元後はゲストや他のアカウントにも見えます。',async () => {
+        check(localStorage.getItem(undoKey(user.uid,id)) === undo);
+        await restore(user.uid,id,local,undo,active);
+        window.dispatchEvent(new Event('restored'));
+        status.textContent = '退避分を端末に戻しました。';
+      });
+    }
+    const api = await connect(app,user.uid,id);
+    check(active());
+    const doc = await api.read();
+    check(active());
+    validate(id,doc);
+    const current = doc?.current ?? null;
+    const when = doc ? '（第' + doc.version + '版・' + new Date(doc.updated.toMillis()).toLocaleString('ja-JP') + '）' : '';
+    status.textContent = '端末　' + label + ' ／ クラウド　' + describe(id,current) + when +
+      (local === current ? '　同じ内容です。' : local && current ? '　内容が異なります。残す側を選んでください。' : '');
+    if (local && local !== current) {
+      action('端末 → クラウド','自分の端末記録であることを確認してください。クラウドに保存しますか？ 前の版は1つだけ残ります。',async () => {
+        check(await readLocal(id) === local && active());
+        await api.write(doc,local,active);
+        status.textContent = '比較した端末の記録を保存しました。';
+      });
+    }
+    function download(text,raw) {
+      if (!raw || raw === local) return;
+      action(text + '（' + describe(id,raw) + '）','端末の記録を置き換えますか？ 直前の記録を1つ退避します。復元後はゲストや他のアカウントにも見えます。',async () => {
+        const latest = await api.read();
+        check(latest?.version === doc?.version && active());
+        await restore(user.uid,id,local,raw,active);
+        window.dispatchEvent(new Event('restored'));
+        status.textContent = '端末に復元しました。クラウドの内容は変わりません。';
+      });
+    }
+    download('クラウド → 端末',current);
+    download('クラウドの前の版を復元',doc?.previous);
+  });
+}
