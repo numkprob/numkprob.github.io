@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aetheris | 市場ダッシュボード</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header>
+    <strong><svg width="35" height="34" viewBox="0 0 36 34" aria-hidden="true">
+      <path d="M2 29 17 4 32 29H21L14 17M4 25 30 15" fill="none" stroke="currentColor" stroke-width="3"/>
+    </svg>Aetheris</strong>
+    <span>架空データで試す</span>
+    <a href="../../#works">← 作品一覧へ</a>
+  </header>
+  <main>
+    <div id="local" hidden>
+      <label>手元の実データを開く <input type="file" accept=".json" id="market-file"></label>
+      <button type="button" id="demo" hidden>架空デモに戻る</button>
+      <details id="update-help">
+        <summary>手元で更新する方法</summary>
+        <p>ポートフォリオのフォルダで <code>python -B tools/aetheris_update.py</code> を実行し、表示されたJSONファイルを選びます。ファイルは送信されません。再読み込みで架空デモに戻ります。</p>
+        <p>SPYとQQQは、利用できる調整済み終値のCSVを保存先に置いてから更新します。ファイル名は SPY.csv と QQQ.csv、列名は Date と Adj Close です。</p>
+      </details>
+      <p id="notice" role="alert"></p>
+    </div>
+    <div class="intro">
+      <div><small>MARKET OVERVIEW</small><h1>市場一覧</h1></div>
+      <p id="date"></p>
+    </div>
+    <p id="status" role="status">架空データを読み込んでいます…</p>
+    <button id="retry" hidden>再読み込み</button>
+    <div class="layout">
+      <section id="chart" aria-label="価格チャート" hidden>
+        <div class="chart-header">
+          <h2 id="symbol"></h2>
+          <div id="periods" role="group" aria-label="表示期間">
+            <button data-months="1">1か月</button>
+            <button data-months="3" aria-pressed="true">3か月</button>
+            <button data-months="12">1年</button>
+          </div>
+        </div>
+        <time id="day"></time>
+        <div id="legend"></div>
+        <svg id="plot" role="slider" tabindex="0" aria-label="観測日" aria-valuemin="1" aria-describedby="usage"></svg>
+        <p id="usage">線をタップするか、左右キーで日付を選べます。</p>
+        <details>
+          <summary>日別の数値表</summary>
+          <div class="scroll" tabindex="0" role="region" aria-label="日別価格">
+            <table>
+              <thead><tr><th>日付</th><th id="value-label">終値</th><th>SMA20</th><th>SMA50</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </details>
+      </section>
+      <section aria-label="資産を選択" id="list"></section>
+      <section id="detail" tabindex="-1" aria-live="polite" aria-label="採点の内訳" hidden></section>
+    </div>
+    <footer>学習用に作成した架空の価格です。点数は条件ごとの加減点の合計で、上昇確率を表しません。投資助言を目的としていません。</footer>
+  </main>
+</body>
+</html>
