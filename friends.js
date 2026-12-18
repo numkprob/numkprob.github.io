@@ -11,7 +11,10 @@ const units = {
   tongtian:'実績',branchline:'章クリア',shutterbiyori:'題達成',
   climbtrack:'回の練習記録',kaggle:'ステップ完了',issho:'回プレイ'
 };
-const label = (id,n) => titles[id] + '　' + (id==='tongtian' ? (sharedTowerCount(n) === null ? '旧記録・更新待ち' : '実績 '+sharedTowerCount(n)+' / '+towerLimit) : n+units[id]);
+const progressLabel = (id,n) => id==='tongtian'
+  ? (sharedTowerCount(n) === null ? '旧記録・更新待ち' : '実績 '+sharedTowerCount(n)+' / '+towerLimit)
+  : n+units[id];
+const label = (id,n) => titles[id] + '　' + progressLabel(id,n);
 export function invitation(uid,peer,created) {
   check(uid!==peer && [uid,peer].every(s=>/^[a-zA-Z0-9]{20,64}$/.test(s)));
   return {id:[uid,peer].sort().join('_'),
@@ -107,10 +110,11 @@ export async function render(root,status,user,app,active,open=store,count=shared
     const b=add(parent,'button',title,secondary?'secondary':'');
     b.onclick=()=>run(fn);
   }
-  async function run(fn) {
+  async function run(fn,focusId) {
     if (!active() || root.inert) return;
     root.inert=true;
     status.textContent='確認中…';
+    let focus;
     try {
       const result=await fn();
       if (!active()) return;
@@ -136,7 +140,7 @@ export async function render(root,status,user,app,active,open=store,count=shared
           warning=' 一部の進捗を更新できませんでした。';
       }
       if (!active()) return;
-      draw(rows,values);
+      focus=draw(rows,values,focusId);
       status.textContent=(typeof result==='string' ? result : '')+warning;
     } catch {
       if (!active()) return;
@@ -144,10 +148,14 @@ export async function render(root,status,user,app,active,open=store,count=shared
       status.textContent='状態を確認できません。通信・利用設定を確認して、一覧を再取得してください。';
       button(root,'再取得',()=>{});
     } finally {
-      if (active()) root.inert=false;
+      if (active()) {
+        root.inert=false;
+        focus?.focus({preventScroll:true});
+      }
     }
   }
-  function draw(rows,ownProgress) {
+  function draw(rows,ownProgress,focusId) {
+    let focus;
     root.replaceChildren();
     const toolbar=add(root,'div','','friend-toolbar');
     button(toolbar,'一覧を更新',()=>{},true);
@@ -247,14 +255,29 @@ export async function render(root,status,user,app,active,open=store,count=shared
             else expandedSettings.delete(peer);
           };
           add(settings,'summary','自動共有の設定');
-          const options=add(settings,'ul','');
+          const options=add(settings,'ul','','friend-sharing');
           for (const id of Object.keys(units)) {
             const privateWork=hidden?.includes(id);
-            const state=privateWork ? '非公開' : Object.hasOwn(mine,id) ? label(id,mine[id]) : '共有対象の記録なし';
-            const line=add(options,'li',privateWork || !Object.hasOwn(mine,id) ? titles[id]+'　'+state : state);
-            button(line,privateWork?'自動共有を再開':'非公開にする',()=>edit(privateWork?'enable':'hide',id),true);
+            const line=add(options,'li','','friend-sharing-row');
+            const work=add(line,'div','');
+            add(work,'strong',titles[id]);
+            if (!privateWork) {
+              const state=Object.hasOwn(mine,id) ? progressLabel(id,mine[id]) : '共有対象の記録なし';
+              add(work,'small',state);
+            }
+            const toggle=add(line,'button','','friend-switch');
+            toggle.type='button';
+            toggle.setAttribute('role','switch');
+            toggle.setAttribute('aria-checked',String(!privateWork));
+            toggle.setAttribute('aria-label',titles[id]+'の進捗を公開');
+            add(toggle,'span',privateWork?'非公開':'公開').setAttribute('aria-hidden','true');
+            add(toggle,'span','','friend-switch-track').setAttribute('aria-hidden','true');
+            const switchId=peer+':'+id;
+            if (switchId===focusId) focus=toggle;
+            toggle.onclick=()=>run(()=>edit(privateWork?'enable':'hide',id),switchId);
           }
-          button(settings,'フレンド解除',()=>confirm('このフレンドを解除しますか？') && edit('remove'),true);
+          const actions=add(settings,'div','','friend-card-actions');
+          button(actions,'フレンド解除',()=>confirm('このフレンドを解除しますか？') && edit('remove'),true);
         } else {
           add(card,'small',peer,'profile-code');
           if (!outgoing) button(card,'承認',()=>confirm(peer+' の申請を承認しますか？') && edit('accept'));
@@ -263,6 +286,7 @@ export async function render(root,status,user,app,active,open=store,count=shared
         }
       }
     }
+    return focus;
   }
   root.inert=false;
   await run(()=>{});

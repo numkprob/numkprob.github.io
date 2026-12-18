@@ -22,18 +22,44 @@ li small{display:block}
 .friend-card>summary::-webkit-details-marker{display:none}
 .friend-card>summary::after{content:'+';margin-left:auto;color:var(--brand)}
 .friend-card[open]>summary::after{content:'−'}
+.friend-card>summary:focus-visible{border-radius:8px}
 .friend-card h3{font-size:1rem}
-.friend-sections{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:12px}
-.friend-sections>details>summary{cursor:pointer;color:var(--brand);font-weight:600}
+.friend-sections{display:flex;flex-wrap:wrap;gap:12px 20px;margin-top:16px}
+.friend-sections>details>summary{cursor:pointer;color:var(--brand);font-weight:600;padding-block:6px}
 .friend-sections>details[open]{flex-basis:100%;min-width:0}
 .friend-progress{list-style:none;padding:0;margin:8px 0}
 .friend-progress>li{padding-block:8px;border-bottom:1px solid var(--edge)}
+.friend-sharing{list-style:none;padding:0;margin:8px 0 0;border-top:1px solid var(--edge)}
+.friend-sharing-row{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:12px;
+  border-bottom:1px solid var(--edge);margin:0;padding-block:7px;
+}
+.friend-sharing-row strong{color:var(--ink)}
+.friend-sharing-row small{line-height:1.4}
+.account-home button.friend-switch{
+  display:flex;align-items:center;justify-content:flex-end;gap:7px;
+  margin:0;padding:0 2px 0 4px;background:transparent;color:var(--muted);font-size:.78rem;
+}
+.friend-switch-track{
+  position:relative;flex:none;width:42px;height:24px;
+  border:1px solid var(--muted);border-radius:999px;background:var(--tint);
+}
+.friend-switch-track::after{
+  content:'';position:absolute;inset:2px auto auto 2px;width:18px;height:18px;
+  border-radius:50%;background:var(--surface);box-shadow:0 1px 3px #0005;
+}
+.friend-switch[aria-checked=true] .friend-switch-track{border-color:var(--brand);background:var(--brand)}
+.friend-switch[aria-checked=true] .friend-switch-track::after{transform:translateX(18px)}
+.friend-card-actions{margin-top:16px}
 .friend-invite summary{cursor:pointer;font-weight:600}
-.friend-code-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0}
+.friend-invite{margin-top:4px;padding:10px 14px;border:1px solid var(--edge);border-radius:12px}
+.friend-code-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0}
 .friend-code-row code{width:auto;max-width:100%;padding:4px 8px;font-size:.78rem}
 .friend-code-row button{margin:0}
-.friend-toolbar{display:flex;align-items:center;justify-content:flex-end}
+.friend-toolbar{display:flex;align-items:center;justify-content:flex-end;margin-bottom:12px}
 .friend-toolbar button{margin:0}
+#friends>h2{margin:24px 0 12px}
+#friends>article{margin:12px 0}
 .friend-card .friend-identity{min-width:0}
 </style>
 <link rel="stylesheet" href="./css/account-themes.css">

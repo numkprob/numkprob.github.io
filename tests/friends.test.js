@@ -23,7 +23,9 @@ test('申請・承認・相手別の集計',()=>{
 
 test('画面で相手と数値を確認し、自動共有・非公開・再開・ログアウト',async t=>{
   function element(tag) {
-    return {tag,children:[],style:{},setAttribute(){},
+    return {tag,children:[],style:{},attributes:{},
+      setAttribute(name,value){this.attributes[name]=value;},
+      focus(){this.focused=true;},
       append(node){this.children.push(node);},
       replaceChildren(){this.children=[];},
       get childElementCount(){return this.children.length;},
@@ -43,6 +45,7 @@ test('画面で相手と数値を確認し、自動共有・非公開・再開�
     return patch;
   }};
   const click=text=>root.all().find(el=>el.tag==='button' && el.textContent===text).onclick();
+  const towerSwitch=()=>root.all().find(el=>el.attributes.role==='switch' && el.attributes['aria-label']==='通天塔の進捗を公開');
   await render(root,status,{uid:a,email:'private'},null,()=>true,async()=>api,async(_,__,id)=>id==='tongtian'?3:0);
   assert.ok(root.all().some(el=>el.textContent?.includes('8回プレイ')));
   assert.ok(root.all().some(el=>el.textContent==='テスト　No.99999'));
@@ -57,11 +60,15 @@ test('画面で相手と数値を確認し、自動共有・非公開・再開�
   assert.ok(!root.all().some(el=>el.textContent?.includes('private')));
   assert.deepEqual(writes,['sync']);
   assert.deepEqual(row.sent,{tongtian:3});
-  await click('非公開にする');
+  assert.equal(towerSwitch().attributes['aria-checked'],'true');
+  await towerSwitch().onclick();
   assert.deepEqual(row.sentHidden,['tongtian']);
+  assert.equal(towerSwitch().attributes['aria-checked'],'false');
+  assert.equal(towerSwitch().focused,true);
   await click('一覧を更新');
   assert.deepEqual(row.sent,{});
-  await click('自動共有を再開');
+  await towerSwitch().onclick();
+  assert.equal(towerSwitch().attributes['aria-checked'],'true');
   assert.deepEqual(row.sent,{tongtian:3});
   await render(root,status,null);
   assert.equal(root.childElementCount,0);
