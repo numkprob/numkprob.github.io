@@ -14,8 +14,8 @@ import { hasChineseVoice } from '../core/audio.js';
 import { levelProgress } from '../systems/level.js';
 import { levelRing } from './level.js';
 import { readingIds } from '../systems/quick.js';
-import { today, newRemaining, reviewQueue, REVIEW_SESSION } from '../systems/learning.js';
-import { ensureThreads, chatNotices, openScenes, currentChapter, pendingGoals } from '../systems/chat.js';
+import { today, newRemaining, reviewQueue, REVIEW_DAILY_CAP } from '../systems/learning.js';
+import { ensureThreads, chatNotices, explorationGuide, nodeOf, missingLessons, currentChapter, pendingGoals } from '../systems/chat.js';
 import { backdrop } from './backdrops.js';
 import { faceIcon } from './portraits.js';
 import { CHARACTERS, joinedCompanions } from '../systems/companions.js';
@@ -32,6 +32,38 @@ const MENU = [
   { id: 'dex', zh: '图鉴', ja: '図鑑', ready: true },
   { id: 'settings', zh: '设置', ja: '設定', ready: true },
 ];
+
+// 探索の通知と同じ順で、今の章から直接進める行き先をひとつ選ぶ。
+export function campAction(s, data, chapter) {
+  const guide = explorationGuide(s, chapter);
+  if (guide) {
+    const { id, kind, scene } = guide;
+    const name = CHARACTERS[id]?.name ?? chapter.threads[id].name;
+    const screen = scene ? 'scene' : 'chat';
+    const params = { thread: id };
+    if (kind === 'lesson') {
+      const node = nodeOf(chapter, id, s.chat.threads[id].at);
+      const [lessonId] = missingLessons(s, node);
+      const lesson = data.lessonById.get(lessonId);
+      if (lesson) return {
+        screen: 'learn', params: { lessonId, returnTo: screen, returnParams: params },
+        title: '「' + lesson.title + '」を学ぶ', note: name + 'との会話に必要な竹简', id,
+      };
+    }
+    const title = scene ? name + 'と話す' : kind === 'reply' ? name + 'に返信する'
+      : kind === 'new' ? name + 'の伝音を読む' : name + 'との会話を続ける';
+    return { screen, params, title, id, kind };
+  }
+  const [goal] = pendingGoals(s, chapter);
+  if (goal) {
+    const node = nodeOf(chapter, goal.thread, s.chat.threads[goal.thread].at);
+    return { screen: 'explore', title: '探索へ', note: node.ja, hint: goal.text };
+  }
+  if (canOpenCihai(s) && !hasSeaPass(s)) return {
+    screen: 'cihai', title: '词海へ出航する', note: '同じ島で5語の意味と読みに正解して、第2層の通行証を手に入れよう。',
+  };
+  return { screen: 'explore', title: '塔を探索する' };
+}
 
 export function baseScreen(game, params = {}) {
   const s = game.state;
@@ -65,12 +97,11 @@ export function baseScreen(game, params = {}) {
   const badges = { review: dueNow, learn: newRemaining(s, now) > 0 && daily.newLearned === 0 ? 1 : 0 };
 
   const savedLabel = h('span', {}, game.pauseAutosave ? '未保存・保存を再試行してください' : `最終保存 ${formatTime(s.lastSaved)}`);
-  const scenes = openScenes(s, chapter);
+  const action = campAction(s, game.data, chapter);
+  const otherNotices = notices.filter(n => n.id !== action.id);
   const friends = joinedCompanions(s);
   const progress = levelProgress(s);
-  const goals = pendingGoals(s, chapter);
   const quickCount = Math.min(3, readingIds(s, game.data.items).length);
-  const primary = { class: 'btn btn--primary', style: 'width:100%;min-height:48px' };
 
   return h('section', { class: 'screen base' },
     h('header', { class: 'camp' },
@@ -92,46 +123,28 @@ export function baseScreen(game, params = {}) {
       h('div', { class: 'camp__friends' }, friends.map(campFriend)),
       h('h1', { class: 'camp__title', tabindex: '-1' }, '野営地'),
     ),
-    canOpenCihai(s) && !hasSeaPass(s) && h('div', { class: 'story card-panel' },
-      h('p', {}, '饕餮の先へ。词海の一つの島で5語の意味と読みに正解し、第2層の通行証を手に入れよう。'),
-      h('button', { ...primary, onclick: () => game.go('cihai') }, '词海へ出航する')),
-    scenes.length > 0 && h('div', { class: 'story card-panel' },
-      h('p', {}, '物語の続きがある。'),
-      h('button', { ...primary, onclick: () => game.go('scene', { thread: scenes[0] }) },
-        `${CHARACTERS[scenes[0]]?.name ?? ''}と話す`)),
-    goals.length > 0 && h('div', { class: 'story card-panel' },
-      h('p', {}, h('strong', {}, 'いまの目標　'), goals[0].text),
-      h('button', { ...(scenes.length ? { class: 'btn btn--ghost' } : primary), onclick: () => game.go('explore') }, '探索へ')),
-    !scenes.length && !goals.length && h('button', {
-      ...primary, onclick: () => first ? openChat(first.id) : game.go(dueNow ? 'review' : 'explore')
-    }, first ? '届いた伝音を読む →' : dueNow ? '今日の復習を始める →' : '塔を探索する →'),
+    h('section', { class: 'camp-next', 'aria-label': '次の目標' },
+      h('div', { class: 'camp-next__head' },
+        action.id && faceIcon(action.id, { cls: 'avatar--small' }),
+        h('div', {},
+          h('small', {}, action.screen === 'cihai' ? '第2層への準備' : chapter?.title ?? '次の目標'),
+          action.note && h('p', {}, action.note),
+          action.kind === 'new' && h('p', {}, noticePreview(s, chapter, action.id, action.kind)))),
+      action.hint && action.hint !== action.note && h('details', {},
+        h('summary', {}, '場所と進め方'), h('p', {}, action.hint)),
+      h('button', { class: 'btn btn--primary', onclick: () => game.go(action.screen, action.params ?? {}) }, action.title + ' ›')),
+    canOpenCihai(s) && !hasSeaPass(s) && action.screen !== 'cihai' &&
+      h('button', { class: 'btn', onclick: () => game.go('cihai') }, '词海で第2層の通行証を手に入れよう ›'),
     invitation && h('button', { class: 'btn', onclick: () => game.go('training') },
       faceIcon(PLACES[invitation].owner, { cls: 'avatar--small', face: 'smile' }),
       CHARACTERS[PLACES[invitation].owner].name + 'と' + PLACES[invitation].ja + 'を始めよう ›'),
     params.welcome && chapter?.number === 0 && h('p', { class: 'lead' }, 'ようこそ、' + s.player.name + '。ここは塔の第1層にある野営地。まずは仲間を探そう。'),
-    first ? h('div', { class: 'camp-inbox' }, notices.map(({ id, kind }) =>
+    otherNotices.length > 0 && h('div', { class: 'camp-inbox' }, otherNotices.map(({ id, kind }) =>
       h('button', { class: 'camp-message', onclick: () => openChat(id) },
         h('span', { class: 'camp-message__face' }, faceIcon(id, { fallback: CHARACTERS[id] }), noticeDot(kind)),
         zh(CHARACTERS[id]?.name ?? chapter.threads[id].name, 'camp-message__name'),
         h('span', { class: 'camp-message__status' }, noticePreview(s, chapter, id, kind)),
-        h('span', { 'aria-hidden': 'true' }, '›'))))
-      : h('p', { class: 'lead' }, '焚き火のそばで一息つく。今日は何をしよう？'),
-
-    // 今日やること（設計書 4.1）
-    h('div', { class: 'today card-panel' },
-      h('h2', { class: 'today__title' }, '今日やること'),
-      quickCount > 0 && h('button', { class: 'btn btn--ghost btn--small', onclick: () => game.go('review', { quick: true }) },
-        'ピンイン ' + quickCount + '問だけ · 自主練習'),
-      h('ul', { class: 'today__list' },
-        todayItem('復習', dueNow >= REVIEW_SESSION ? `${dueNow}件以上` : `${dueNow}件`, () => game.go('review')),
-        todayItem('新しい語', `${daily.newLearned} / ${s.settings.newPerDay}`, () => game.go('learn')),
-        todayItem('チャット', first ? noticeDot(first.kind) : '—', () => game.go('chat')),
-        anyOpen(s)
-          ? todayItem('修行場の収穫', stashCoins === null ? '未訪問' : `铜钱 ${stashCoins}`, () => game.go('training'))
-          : todayItem('修行場の収穫', '—'),
-      ),
-      h('p', { class: 'today__note' }, `今日の復習 ${daily.reviewed}問。${anyOpen(s) ? '' : '修行場は、仲間が加わると開きます。'}`),
-    ),
+        h('span', { 'aria-hidden': 'true' }, '›')))),
 
     // メニュー
     h('nav', { class: 'menu', 'aria-label': '拠点のメニュー' },
@@ -153,11 +166,29 @@ export function baseScreen(game, params = {}) {
       }),
     ),
 
+    // 今日やること（設計書 4.1）
+    h('div', { class: 'today card-panel' },
+      h('h2', { class: 'today__title' }, '今日の学習'),
+      h('p', { class: 'today__note' }, dueNow
+        ? '苦手な語を優先して、今復習できる問題を' + dueNow + '問出します。'
+        : daily.reviewed >= REVIEW_DAILY_CAP ? '今日の復習は上限に達しました。続きは明日。'
+        : '竹简で学んだ語は、忘れやすい頃に復習に出ます。今は復習しなくて大丈夫です。'),
+      h('ul', { class: 'today__list' },
+        todayItem('復習', `${dueNow}問`, () => game.go('review')),
+        todayItem('新しい語', `${daily.newLearned} / ${s.settings.newPerDay}`, () => game.go('learn')),
+        todayItem('ピンイン', quickCount ? quickCount + '問練習' : '未習得', quickCount ? () => game.go('review', { quick: true }) : null),
+        anyOpen(s)
+          ? todayItem('修行場の収穫', stashCoins === null ? '未訪問' : `铜钱 ${stashCoins}`, () => game.go('training'))
+          : todayItem('修行場の収穫', '—'),
+      ),
+      h('p', { class: 'today__note' }, `今日の復習 ${daily.reviewed}問。${anyOpen(s) ? '' : '修行場は、仲間が加わると開きます。'}`),
+    ),
+
     h('div', { class: 'base-extras' },
       h('button', { class: 'btn archive-link', onclick: () => game.go('archive') },
         zh('回忆录'), '　回想・単元復習　›'),
-      canOpenCihai(s) && h('button', { class: 'btn', onclick: () => game.go('cihai') },
-        zh('词海'), hasSeaPass(s) ? '　第2層の通行証 ✓　›' : '　新しい単語を学ぶ　›')),
+      hasSeaPass(s) && h('button', { class: 'btn', onclick: () => game.go('cihai') },
+        zh('词海'), '　第2層の通行証 ✓　›')),
 
     h('footer', { class: 'base__foot' },
       h('button', { class: 'btn btn--ghost btn--small', onclick: () => game.go('title') }, 'タイトルへ'),
