@@ -64,7 +64,7 @@ test('Firestore 権限と再申請',{skip:process.env.FRIENDS_EMULATOR!=='1'},as
     const headers={'Content-Type':'application/json'};
     if(uid) headers.Authorization='Bearer '+encode({alg:'none'})+'.'+encode({
       sub:uid,user_id:uid,aud:'demo-portfolio',iat:1,exp:4102444800,
-      iss:'https://securetoken.google.com/demo-portfolio',firebase:{sign_in_provider:'google'}
+      iss:'https://securetoken.google.com/demo-portfolio',firebase:{sign_in_provider:'google.com'}
     })+'.';
     const res=await fetch('http://127.0.0.1:8198/v1/'+base+path,{method,headers,body:JSON.stringify(body)});
     const text=await res.text();

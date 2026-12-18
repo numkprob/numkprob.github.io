@@ -42,11 +42,11 @@ test('Firestore 登録番号の予約・同時更新・改ざん拒否',{skip:pr
   const email=i=>names[i]+'@example.invalid';
   const int=integerValue=>({integerValue});
   const flag={booleanValue:true};
-  async function api(i,path,body,status=200,verified=true) {
+  async function api(i,path,body,status=200,verified=true,provider='google.com') {
     const token=i===null?'owner':encode({alg:'none'})+'.'+encode({
       sub:uid(i),user_id:uid(i),aud:'demo-portfolio',iat:1,exp:4102444800,
       email:email(i),email_verified:verified,iss:'https://securetoken.google.com/demo-portfolio',
-      firebase:{sign_in_provider:'google'}
+      firebase:{sign_in_provider:provider}
     })+'.';
     const res=await fetch('http://127.0.0.1:8198/v1/'+base+path,{
       method:body?'POST':'GET',body:body ? JSON.stringify(body) : undefined,
@@ -61,6 +61,9 @@ test('Firestore 登録番号の予約・同時更新・改ざん拒否',{skip:pr
   const commit=(i,writes,...rest)=>api(i,':commit',{writes},...rest);
   const seed=names.slice(0,2).map((_,i)=>write('reservations/'+email(i),{number:int(i?99999:1)}));
   await commit(null,[counter({last:int(1)}),...seed]);
+  await api(0,'/members/'+uid(0),null,404);
+  await api(0,'/reservations/'+email(0),null,403,true,'google');
+  await api(0,'/reservations/'+email(0),null,403,true,'password');
   await api(0,'/reservations/'+email(0));
   await api(2,'/reservations/'+email(0),null,403);
   await api(2,'/reservations/'+email(2),null,404);

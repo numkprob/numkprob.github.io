@@ -3,7 +3,7 @@ service cloud.firestore {
   match /databases/{database}/documents {
     function googleUser() {
       return request.auth != null && request.auth.token.email_verified == true
-        && request.auth.token.firebase.sign_in_provider == 'google'
+        && request.auth.token.firebase.sign_in_provider == 'google.com'
         && request.auth.token.email is string;
     }
     // Only the console provisions reservations. Clients can check their own address.
