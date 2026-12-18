@@ -34,6 +34,14 @@ svg{width:190px;max-width:100%}
 #card .entry button{padding:10px;margin-top:8px}
 #card .muted{font-size:14px;color:#514e68}
 #card button:disabled{opacity:.6}
+.group-heading{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center}
+.group-heading h1{grid-column:2;font-size:clamp(20px,5.5vw,27px);margin:6px 0}
+.group-refresh{margin:0;padding:0;width:44px;min-height:44px;border-radius:50%;background:white;color:inherit;font: bold 28px/1 system-ui,sans-serif}
+.group-members{font-size:15px;font-weight:500;margin:14px 0;padding:8px 12px;border-radius:12px;background:#f7eccd}
+.group-members summary,.album-pending summary{cursor:pointer}
+.leave-group{display:inline-block;width:auto;background:none;color:inherit;border:0;padding:6px;margin:0;font-size:14px;text-decoration:underline;text-underline-offset:4px}
+.predict-game,.open-album{color:#22223d;background:#ffda65;box-shadow:0 3px #22223d}
+.open-album{background:#93df91}
 .album-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:18px 0}
 .album-nav button{margin:0;padding:8px 2px;font-size:clamp(13px,4vw,15px);border-radius:12px}
 .album-nav [aria-pressed="true"]{background:#22223d;color:white}

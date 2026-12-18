@@ -64,11 +64,17 @@ export function mountGroups(card,store,live) {
   const names = people=>Object.keys(people).map(id=>name(id,people)).join(' ・ ')
   let busy = false
   let page = 0
-  function show(title,detail='') {
+  function show(title,detail='',refresh,label) {
     if (!live()) throw Error('Session changed')
     card.replaceChildren()
     page++
-    const heading = add(card,'h1',title)
+    const top = refresh ? add(card,'div','','group-heading') : card
+    const heading = add(top,'h1',title)
+    if (refresh) {
+      const icon = button('↻',refresh,'group-refresh',top)
+      icon.setAttribute('aria-label',label)
+      icon.title = label
+    }
     heading.tabIndex = -1
     heading.focus()
     if (detail) add(card,'p',detail)
@@ -98,8 +104,9 @@ export function mountGroups(card,store,live) {
   async function home(message='') {
     const [groups,inbox] = await Promise.all([store.mine(),store.inbox()])
     await loadNames([uid,...inbox.map(i=>i.sender)])
-    show('いつものメンバー',nicknames.get(uid) || '')
+    show('いつものメンバー',nicknames.get(uid) || '',()=>home(),'招待と一覧を更新')
     if (message) add(card,'p',message,'result')
+    for (const g of groups) button(g.name+'　'+Object.keys(g.people).length+'人',()=>room(g),'b')
     for (const i of inbox) {
       const box = add(card,'div',i.name+' ｜ '+kinds[i.kind],'entry')
       add(box,'p',(nicknames.get(i.sender)||'フレンド')+' からの招待')
@@ -108,10 +115,8 @@ export function mountGroups(card,store,live) {
         await home(accept?'参加しました':'辞退しました')
       },accept?'b':'secondary',box)
     }
-    for (const g of groups) button(g.name+'　'+Object.keys(g.people).length+'人',()=>room(g), 'b')
     if (!groups.length) add(card,'p','グループを作ってフレンドを招待しよう。')
     button('＋ グループを作る',create)
-    button('招待と一覧を更新',()=>home(),'secondary')
     link(card,'フレンドを管理','../../friends.html')
   }
   function create() {
@@ -132,8 +137,14 @@ export function mountGroups(card,store,live) {
   async function room(g,message='') {
     await loadNames(Object.keys(g.people))
     const size = Object.keys(g.people).length
-    show(g.name,kinds[g.kind]+' ｜ '+size+'人')
-    add(card,'p',names(g.people),'result')
+    show(g.name,kinds[g.kind]+' ｜ '+size+'人',async()=>room(await store.read(g.ref)),'メンバーを更新')
+    const members = add(card,'details','','group-members')
+    add(members,'summary',names(g.people))
+    button('グループを脱退する',async()=>{
+      if (!confirm('「'+g.name+'」を脱退しますか？ 再参加しても過去のアルバムは見られません。自分の回答は残ります。')) return
+      await store.leave(g)
+      await home('グループを脱退しました')
+    },'leave-group',members)
     if (message) add(card,'p',message)
     if (size>=2) button('1台を回して遊ぶ',()=>play(g),'a')
     else add(card,'p','もうひとり参加したら遊べます。')
@@ -142,24 +153,19 @@ export function mountGroups(card,store,live) {
         const stamp = page
         return ()=>live() && stamp===page
       }}
-      button('各自のスマホで遊ぶ（自動保存）',()=>phones(ui,g),'b')
-      button('あの人ならどっち？｜回答を当てる',()=>predict(ui,g),'secondary')
+      button('各自のスマホで遊ぶ',()=>phones(ui,g),'b')
+      button('あの人ならどっち？',()=>predict(ui,g),'predict-game')
     }
-    button('お題に答える・記録を見る',()=>history(g))
-    button('価値観アルバム',()=>album(g),'secondary')
+    button('価値観アルバム',()=>album(g),'open-album')
     if (size<8) button('フレンドを招待',()=>invite(g),'secondary')
-    button('メンバーを更新',async()=>room(await store.read(g.ref)),'secondary')
-    back()
-    button('退出する',async()=>{
-      if (!confirm('退出すると再参加しても過去の回答は見られません。保存した回答は残ります。消したい回答は退出前に削除してください。退出しますか？')) return
-      await store.leave(g)
-      await home('退出しました')
-    },'secondary')
+    button('退出する',()=>home())
   }
   function album(group) {
-    return mountAlbum({card,store,name,group,show,add,button,date,detail,history,back:room})
+    return mountAlbum({card,store,name,group,show,add,button,date,detail,back:room})
   }
   async function invite(g) {
+    g = await store.read(g.ref)
+    if (Object.keys(g.people).length>=8) return room(g)
     const friends = (await store.friends()).filter(f=>!(f.peer in g.people))
     show('フレンドを招待',g.name+' に招待する人を選んでね。')
     for (const [index,{peer,profile}] of friends.entries()) {
@@ -170,7 +176,7 @@ export function mountGroups(card,store,live) {
       button(who,async()=>{
         if (!confirm(who+' を「'+g.name+'」に招待しますか？')) return
         await store.invite(g,peer)
-        return room(g,'招待しました。相手が参加したらメンバーを更新してね。')
+        return room(g,'招待しました。')
       })
     }
     if (!friends.length) link(card,'フレンドを追加する','../../friends.html')
@@ -212,7 +218,7 @@ export function mountGroups(card,store,live) {
       add(card,'p','自分の答えは、あとからアルバムに残せます。')
       button('お題だけをグループに残す',async()=>{
         const ref = await store.publish(g,question)
-        show('お題を残しました','各自の端末で「'+g.name+'」の「お題に答える・記録を見る」を開いてね。')
+        show('お題を残しました','各自の端末で「'+g.name+'」の「価値観アルバム」を開いてね。')
         button('自分の回答を保存する',async()=>detail(g,await store.read(ref)))
         next()
       })
@@ -223,19 +229,6 @@ export function mountGroups(card,store,live) {
       button('グループへ戻る',()=>room(g),'secondary')
     }
     pass()
-  }
-  async function history(group,last) {
-    const g = await store.read(group.ref)
-    const items = await store.history(g,last)
-    show(g.name,'参加してからのお題 ｜ 新しい順')
-    for (const r of items) {
-      const box = add(card,'div',date(r.created)+' ・ '+name(r.host,r.people),'entry')
-      button(topics[g.kind][r.question][0],()=>detail(g,r),'secondary',box)
-    }
-    if (!items.length) add(card,'p','表示できるお題はありません。')
-    if (items.length===10) button('さらに前のお題',()=>history(g,items.at(-1)))
-    button('最新のお題に更新',()=>history(g),'secondary')
-    button('グループへ戻る',()=>room(g),'secondary')
   }
   async function detail(group,r) {
     const g = await store.read(group.ref)
@@ -250,7 +243,7 @@ export function mountGroups(card,store,live) {
         await store.save(r,key)
         await detail(g,r)
       },key.toLowerCase())
-      button('保存せずパス',()=>history(g),'secondary')
+      button('保存せずパス',()=>album(g),'secondary')
     } else if (!mine && !r.started) add(card,'p','メンバーが変わったため、このお題の受付は終了しました。')
     const box = add(card,'div','保存された回答','entry')
     if (!answers.length) add(box,'p','まだありません。')
@@ -263,7 +256,7 @@ export function mountGroups(card,store,live) {
         await detail(g,r)
       },'secondary',box)
     }
-    button('お題一覧へ',()=>history(g),'secondary')
+    button('価値観アルバムへ',()=>album(g),'secondary')
     button('グループへ戻る',()=>room(g),'secondary')
   }
   return run(()=>home())

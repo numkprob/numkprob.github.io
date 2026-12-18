@@ -1,4 +1,4 @@
-import {topics,topicCategories} from './topics.js'
+import {topics,topicCategories,sameMembers} from './topics.js'
 
 const views = ['アルバム','取扱説明書','前と今']
 
@@ -12,7 +12,7 @@ function memberAnswers(entries,g,member) {
   })
 }
 
-export async function mountAlbum({card,store,name,group,show,add,button,date,detail,history,back}) {
+export async function mountAlbum({card,store,name,group,show,add,button,date,detail,back}) {
   const deck = topics[group.kind]
   const categories = topicCategories[group.kind]
   const label = (round,answer)=>deck[round.question][answer.choice==='A'?1:2]
@@ -58,9 +58,19 @@ export async function mountAlbum({card,store,name,group,show,add,button,date,det
 
   function album(parent) {
     const shared = entries.filter(entry=>entry.answers.length)
-    if (!shared.length) {
+    const pending = entries.filter(({round,answers})=>!answers.length && !round.started && sameMembers(g,round))
+    if (pending.length) {
+      const list = add(parent,'details','','album-pending')
+      add(list,'summary','1台で遊んだお題（'+pending.length+'件）')
+      list.open = !shared.length
+      for (const {round} of pending) {
+        const box = story(list,round.question)
+        add(box,'small',date(round.created))
+        button('このお題に答える',()=>detail(g,round),'secondary',box)
+      }
+    }
+    if (!shared.length && !pending.length) {
       add(parent,'p','読み込んだお題に共有回答はありません。')
-      button('お題一覧を開く',()=>history(g),'secondary',parent)
       return
     }
     for (const {round,answers} of shared) {

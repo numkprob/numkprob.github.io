@@ -72,8 +72,7 @@ test('1台の匿名投票とパスは送信せず、お題公開後に本人が�
   await click('お題だけ')
   await click('自分の回答')
   await click('保存せずパス')
-  const title = topics.friends[round.question][0]
-  await click(title)
+  await click('このお題に答える')
   globalThis.confirm = ()=>false
   await click('B　')
   assert.deepEqual(calls,[['publish',round.question]])
@@ -82,22 +81,65 @@ test('1台の匿名投票とパスは送信せず、お題公開後に本人が�
   assert.match(texts(),/ソラ/)
   await mountGroups(root,store,()=>true)
   await click(group.name)
-  await click('記録を見る')
-  await click(title)
+  await click('価値観アルバム')
+  await click('このお題を開く')
   assert.ok(texts().includes(topics.friends[round.question][2]))
   await click('自分の回答を削除')
   assert.match(texts(),/まだありません/)
   assert.deepEqual(calls,[['publish',round.question],['save','B'],['delete']])
 })
 
-test('グループ作成、フレンド招待、参加、辞退、退出とセッション失効',async t=>{
+test('全員が退出しても同じグループから再開し、追加メンバーだけを招待できる',async t=>{
+  const everyone = {...group,people:{...group.people,peer:4},joined:{...group.joined,peer:time}}
+  const round = {...group,started:time,created:time,question:0,host:'me'}
+  let current = group, leaves = 0
+  const invited = []
+  async function open(uid) {
+    const page = screen(t)
+    const store = {uid,nickname:id=>id==='peer'?'ユウ':nickname(id),
+      mine:()=>[current],inbox:()=>[],read:()=>current,leave:()=>{leaves++},
+      friends:()=>['you','peer'].map(peer=>({peer,profile:{nickname:store.nickname(peer)}})),
+      invite:(g,id)=>invited.push([g.ref,id]),
+      history:g=>{assert.equal(g.ref,group.ref); return [round]},
+      answers:()=>[{id:'me',choice:'B',saved:time},{id:'you',choice:'A',saved:time}]}
+    await mountGroups(page.root,store,()=>true)
+    assert.ok(page.texts().indexOf(group.name)<page.texts().indexOf('＋ グループを作る'))
+    await page.click(group.name)
+    return page
+  }
+  for (const uid of ['me','you']) {
+    const page = await open(uid)
+    await page.click('退出する')
+    assert.ok(page.texts().includes(group.name))
+  }
+  assert.equal(leaves,0)
+  const {root,texts,click} = await open('me')
+  const style = title=>root.all().find(el=>el.tag==='button' && el.textContent===title).className
+  assert.equal(style('あの人ならどっち？'),'predict-game')
+  assert.equal(style('価値観アルバム'),'open-album')
+  assert.equal(style('退出する'),'')
+  assert.equal(style('↻'),'group-refresh')
+  assert.doesNotMatch(texts(),/記録を見る|自動保存|回答を当てる|メンバーを更新/)
+  await click('フレンドを招待')
+  assert.doesNotMatch(texts(),/ナギ/)
+  await click('ユウ')
+  assert.deepEqual(invited,[['g','peer']])
+  current = everyone
+  await click('↻')
+  assert.match(texts(),/3人.*ユウ/)
+  await click('価値観アルバム')
+  assert.match(texts(),/ソラ.*ナギ/)
+  assert.doesNotMatch(texts(),/ユウ/)
+})
+
+test('グループ作成、フレンド招待、参加、辞退、脱退とセッション失効',async t=>{
   const {root,click} = screen(t)
   const calls = []
   let active = true
   const store = {
     uid:'me',number:2,nickname,mine:()=>[group],inbox:()=>[{...group,number:3}],
     create:(name,kind)=>calls.push([name,kind]),read:()=>group,
-    friends:()=>[{peer:'other',profile:{nickname:'仲間',number:4}}],
+    friends:()=>[{peer:'you',profile:{nickname:'参加済み'}},{peer:'other',profile:{nickname:'仲間',number:4}}],
     invite:(g,peer)=>calls.push(peer),
     respond:(i,accept)=>calls.push(accept),leave:g=>calls.push(g.name)
   }
@@ -109,8 +151,9 @@ test('グループ作成、フレンド招待、参加、辞退、退出とセ�
   root.all().find(el=>el.tag==='select').value='pair'
   await click('作成する')
   await click('フレンドを招待')
+  assert.ok(!root.all().some(el=>el.textContent==='参加済み'))
   await click('仲間')
-  await click('退出する')
+  await click('グループを脱退する')
   active = false
   await click('参加する')
   assert.deepEqual(calls,[true,false,['夜の会','pair'],'other',group.name])
@@ -151,7 +194,8 @@ test('アルバムの共有回答、カテゴリ別ガイドと10件をまたい
   assert.match(texts(),/ソラ/)
   assert.match(texts(),/巨大なソファ/)
   assert.match(texts(),/卓球台/)
-  assert.doesNotMatch(texts(),/家のテーマ曲/)
+  assert.match(texts(),/1台で遊んだお題（8件）/)
+  assert.equal(root.all().find(el=>el.tag==='details').open,false)
   await click('取扱説明書')
   assert.match(texts(),/暮らし.*卓球台.*食事.*山盛り焼きそば/)
   assert.doesNotMatch(texts(),/巨大なソファ/)
@@ -203,10 +247,8 @@ test('初回・別グループ・招待後と再参加後の境界を引き継�
   await click('価値観アルバム')
   assert.match(texts(),/共有回答はありません/)
   assert.deepEqual(answerReads,[])
-  await click('お題一覧を開く')
-  assert.match(texts(),/表示できるお題はありません/)
   await click('グループへ戻る')
-  await click('グループ一覧へ')
+  await click('退出する')
   await click(first.name)
   current = peerReturned
   await click('価値観アルバム')
@@ -324,7 +366,7 @@ test('発表からグループのアルバムへ進み、自分の回答を削�
     remove:r=>{assert.equal(r,round);answers=answers.filter(row=>row.id!=='me')}}
   await mountGroups(page.root,store,()=>true)
   await page.click(group.name)
-  await page.click('各自のスマホで遊ぶ（自動保存）')
+  await page.click('各自のスマホで遊ぶ')
   await page.click('価値観アルバムを見る')
   assert.match(page.texts(),/ソラ.*ナギ/)
   await page.click('このお題を開く')
