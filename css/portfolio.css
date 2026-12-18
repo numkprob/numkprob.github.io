@@ -201,7 +201,7 @@ a { color: inherit; }
   object-fit: cover;
 }
 .image-only-cover .work-cover, [data-work-cover="color"] .work-cover { display: block; }
-#works:not([data-work-cover="color"]) :is(.image-only-cover .work-cover, .yoriai-cover) {
+#works:not([data-work-cover="color"]) .image-only-cover .work-cover {
   filter: grayscale(1);
 }
 .card__media.yoriai-cover {
@@ -210,6 +210,10 @@ a { color: inherit; }
   font-size: clamp(2rem, 6vw, 4rem);
   font-weight: 700;
   letter-spacing: .12em;
+}
+#works:not([data-work-cover="color"]) .yoriai-cover {
+  background: repeating-radial-gradient(circle at 50% 115%, #fafafa 0 18px, #e1e1e1 19px 20px, #fafafa 21px 34px);
+  color: #252525;
 }
 @supports selector(:has(*)) {
   .work-filter { display: block; }
