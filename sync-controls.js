@@ -5,9 +5,10 @@ export async function editSyncPreferences(root,user,app,active,open=openSyncPref
   root.hidden=!user || !publicSite(location);
   const fieldset=root.querySelector('fieldset');
   const master=root.querySelector('[name=enabled]');
+  const selectAll=root.querySelector('[data-select-all]');
   const status=root.querySelector('[role=status]');
   const choices=root.querySelector('.sync-options');
-  root.onsubmit=null;
+  root.onsubmit=master.onchange=selectAll.onclick=null;
   fieldset.disabled=true;
   choices.replaceChildren();
   status.textContent='';
@@ -36,10 +37,18 @@ export async function editSyncPreferences(root,user,app,active,open=openSyncPref
   for (const {id,box} of inputs) {
     box.checked=saved ? !saved.excluded.includes(id) : !previous.length || previous.includes(id);
   }
-  master.onchange=()=>{
+  const updateChoices=()=>{
     for (const {box} of inputs) box.disabled=!master.checked;
   };
-  master.onchange();
+  master.onchange=updateChoices;
+  selectAll.onclick=()=>{
+    if (!active() || fieldset.disabled) return;
+    master.checked=true;
+    for (const {box} of inputs) box.checked=true;
+    updateChoices();
+    status.textContent='';
+  };
+  updateChoices();
   fieldset.disabled=false;
   root.onsubmit=async event=>{
     event.preventDefault();

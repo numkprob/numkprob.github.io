@@ -67,7 +67,8 @@
   <form id="sync-form" hidden>
     <fieldset disabled>
       <label><input type="checkbox" name="enabled">対応作品を自動同期</label>
-      <div class="sync-options" role="group" aria-label="同期する作品"></div>
+      <button type="button" data-select-all aria-controls="sync-apps">すべて選択</button>
+      <div id="sync-apps" class="sync-options" role="group" aria-label="同期する作品"></div>
       <button type="submit">同期設定を保存</button>
     </fieldset>
     <small role="status"></small>
