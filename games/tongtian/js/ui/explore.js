@@ -3,7 +3,7 @@ import { createTerrain } from './terrain.js';
 import { itemIcon } from './itemArt.js';
 // ============================================================
 // 探索の画面（2D のマス目の地図。設計書 5.5）
-// WASD・矢印キー（スマホは十字ボタン）で上下左右に歩く。地図は <canvas> に描く。
+// WASD・矢印キー（スマホは仮想スティック）で上下左右に歩く。地図は <canvas> に描く。
 // 計算は systems/explore.js。敵にぶつかると戦闘（ui/battle.js）へ。
 // ============================================================
 
@@ -82,7 +82,7 @@ export function exploreScreen(game) {
   const mapBox = h('div', { class: 'tmap' }, canvas);
   const hud = h('div', { class: 'xhud' });
   const panel = h('div', { class: 'room card-panel', 'aria-live': 'polite' });
-  const pad = dpad();
+  const { pad, resetStick } = dpad();
   const location = h('small', { title: area.chapter });
   function updateLocation() {
     const room = roomAt(area, ex.pos.x, ex.pos.y);
@@ -379,8 +379,19 @@ export function exploreScreen(game) {
   let stepId = 0;
   const queued = [];   // 歩いている途中に押された向き（歩き終わったら順に進む。3つまで）
 
+  function canMove() {
+    return alive() && !busy && !document.hidden && !document.querySelector('dialog[open]')
+      && !(panelMode === 'object' && window.innerWidth < 640);
+  }
+
+  function stopMoving() {
+    resetStick();
+    held = null;
+    queued.length = 0;
+  }
+
   function tryMove(dir) {
-    if (busy || (panelMode === 'object' && window.innerWidth < 640)) return;
+    if (!canMove()) { stopMoving(); return; }
     if (anim.t < 1) { if (queued.length < 3) queued.push(dir); return; }
     const before = { ...ex.pos };
     const r = step(s, area, dir);
@@ -427,16 +438,14 @@ export function exploreScreen(game) {
     if (obj.require && !ex.cleared[obj.id]) {
       const ev = evaluateAll(s, obj.require, sealCtx);
       if (!ev.ok) {
-        held = null;
-        queued.length = 0;
+        stopMoving();
         bump();
         showGate(obj, ev);
         return;
       }
     }
     busy = true;
-    held = null;
-    queued.length = 0;
+    stopMoving();
     anim.flashAt = performance.now();
     sfx('encounter');
     game.save();
@@ -452,6 +461,7 @@ export function exploreScreen(game) {
     if (dir) {
       e.preventDefault();
       if (e.repeat) return;
+      resetStick();
       held = dir;
       tryMove(dir);
       return;
@@ -464,20 +474,25 @@ export function exploreScreen(game) {
     }
   };
   const onKeyUp = (e) => { if (KEYS[e.key] === held) held = null; };
-  const onBlur = () => { held = null; };
+
   document.addEventListener('keydown', onKey);
   document.addEventListener('keyup', onKeyUp);
-  window.addEventListener('blur', onBlur);
+  window.addEventListener('blur', stopMoving);
+  window.addEventListener('pagehide', stopMoving);
+  document.addEventListener('visibilitychange', stopMoving);
   const ro = new ResizeObserver(() => resize());
   ro.observe(mapBox);
   function cleanup() {
     document.removeEventListener('keydown', onKey);
     document.removeEventListener('keyup', onKeyUp);
-    window.removeEventListener('blur', onBlur);
+    stopMoving();
+    window.removeEventListener('blur', stopMoving);
+    window.removeEventListener('pagehide', stopMoving);
+    document.removeEventListener('visibilitychange', stopMoving);
     ro.disconnect();
   }
 
-  // 十字ボタン（押しているあいだ歩きつづける）
+  // 仮想スティック。移動中は次の一歩に最新の向きだけを使う。
   function dpad() {
     const btn = (dir, label, arrow) => {
       const b = h('button', { class: `dpad__btn dpad__btn--${dir}`, 'aria-label': label, 'data-sfx': 'none' }, arrow);
@@ -485,25 +500,40 @@ export function exploreScreen(game) {
       b.addEventListener('click', (e) => { if (e.detail === 0) tryMove(dir); }); // キーボードで押したとき
       return b;
     };
+    const knob = h('span', { class: 'dpad__knob', 'aria-hidden': 'true' });
     const stick = h('div', { class: 'dpad', role: 'group', 'aria-label': '移動' },
-      btn('up', '上へ', '▲'), btn('left', '左へ', '◀'), btn('right', '右へ', '▶'), btn('down', '下へ', '▼'));
+      btn('up', '上へ', '▲'), btn('left', '左へ', '◀'), btn('right', '右へ', '▶'), btn('down', '下へ', '▼'), knob);
     let active = null;
     function steer(e) {
-      if (active !== e.pointerId || (panelMode === 'object' && window.innerWidth < 640)) return;
+      if (active !== e.pointerId) return;
+      if (!canMove()) { stopMoving(); return; }
       const box = stick.getBoundingClientRect();
       const x = e.clientX - box.left - box.width / 2;
       const y = e.clientY - box.top - box.height / 2;
-      const dir = Math.hypot(x, y) < 17 ? null
+      const distance = Math.hypot(x, y);
+      const radius = (box.width - knob.offsetWidth) / 2;
+      const scale = radius / Math.max(radius, distance, 1);
+      knob.style.transform = `translate(${x * scale}px, ${y * scale}px)`;
+      const dir = distance < 17 ? null
         : Math.abs(x) > Math.abs(y) ? (x > 0 ? 'right' : 'left') : (y > 0 ? 'down' : 'up');
       stick.dataset.dir = dir ?? '';
       if (dir === held) return;
       held = dir;
       if (dir && anim.t >= 1) tryMove(dir);
     }
+    function resetStick() {
+      if (active === null) return;
+      const id = active;
+      active = held = null;
+      stick.dataset.dir = '';
+      knob.style.transform = '';
+      if (stick.hasPointerCapture(id)) stick.releasePointerCapture(id);
+    }
     stick.addEventListener('contextmenu', e => e.preventDefault());
     stick.addEventListener('pointerdown', e => {
-      if (active !== null || e.button !== 0) return;
+      if (active !== null || e.button !== 0 || !canMove()) return;
       e.preventDefault();
+      stopMoving();
       active = e.pointerId;
       stick.setPointerCapture(active);
       steer(e);
@@ -512,11 +542,10 @@ export function exploreScreen(game) {
     for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
       stick.addEventListener(type, e => {
         if (e.pointerId !== active) return;
-        active = held = null;
-        stick.dataset.dir = '';
+        resetStick();
       });
     }
-    return stick;
+    return { pad: stick, resetStick };
   }
 
   // ============================================================
@@ -566,8 +595,7 @@ export function exploreScreen(game) {
     return true;
   }
   function inspectRoom() {
-    held = null;
-    queued.length = 0;
+    stopMoving();
     panel.classList.add('room--open');
     panel.scrollTop = 0;
     panel.append(h('button', { class: 'btn room-close', onclick: () => { held = null; showRoom(); } }, '地図に戻る'));
