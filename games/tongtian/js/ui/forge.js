@@ -3,7 +3,7 @@
 // 錬成（問題に答えて字を進化させる）・部品の紹介・合成（部品を組んで字を作る）・強化・試練
 // ============================================================
 
-import { h, zh, ruby, toast } from './dom.js';
+import { h, zh, toast } from './dom.js';
 import { sfx } from '../core/sound.js';
 import { faceIcon } from './portraits.js';
 import { questionView } from './quizview.js';
@@ -17,6 +17,7 @@ import {
 import { trialPanel } from './trial.js';
 
 const REFINE_BATCH = 5; // おまかせで続けて錬成する数
+const lastPresentedBatch = new WeakMap(); // セーブごとに、このプレイ中に表示した直近の組
 
 // 試練の画面（trial.js）に渡す、工房の試練の部品
 const FORGE_TRIALS = {
@@ -34,10 +35,12 @@ export function forgeScreen(game, { guided = false } = {}) {
   const s = game.state;
   const data = game.data;
   const root = h('section', { class: 'screen forge' });
-  let view = 'shop'; // shop（工房）・refine（錬成）・radical（部品の問題）・compose（合成）・trial（試練）
+  let view = 'shop';
   let trialId = null;
   const trials = { ...FORGE_TRIALS, finish: (st, id, c, now) => finishTrial(st, data, id, c, now) };
   let queue = [];
+  let shownInBatch = null;
+  let restartId = null;
   let radicalPart = null;
   let picked = [];
   let composeMsg = null;
@@ -47,15 +50,18 @@ export function forgeScreen(game, { guided = false } = {}) {
   const pool = () => ({ learned: learnedItems(s, data.items), all: [...data.items.values()] });
   const back = () => { view = 'shop'; draw(); };
 
+  const inventoryBar = () => h('div', { class: 'farm__bar' },
+    h('span', {}, zh('铜钱'), ' ', h('strong', {}, s.inventory.coins.toLocaleString())),
+    h('span', {}, '墨锭 ', h('strong', {}, String(s.inventory.materials.moDing ?? 0))),
+    h('span', {}, '甲骨片 ', h('strong', {}, String(s.inventory.materials.jiaguPian ?? 0))));
+  const refreshInventory = () => root.querySelector('.farm__bar')?.replaceWith(inventoryBar());
+
   const header = () => [
     h('div', { class: 'screen__top' },
       h('button', { class: 'btn btn--ghost btn--small', onclick: () => (view === 'shop' ? game.go('training') : back()) },
         view === 'shop' ? '← 修行場へ' : '← 工房へ')),
     h('h1', { class: 'screen__title', tabindex: '-1' }, zh('炼字工坊'), ' ', h('small', {}, '漢字錬成工房')),
-    h('div', { class: 'farm__bar' },
-      h('span', {}, zh('铜钱'), ' ', h('strong', {}, s.inventory.coins.toLocaleString())),
-      h('span', {}, '墨锭 ', h('strong', {}, String(s.inventory.materials.moDing ?? 0))),
-      h('span', {}, '甲骨片 ', h('strong', {}, String(s.inventory.materials.jiaguPian ?? 0)))),
+    inventoryBar(),
   ];
 
   /** 字を、今の段階の見た目で出す（古い字形は、ぼかした影と段階の名前だけ） */
@@ -89,7 +95,10 @@ export function forgeScreen(game, { guided = false } = {}) {
           : '……まだ錬成できる字がない。竹简で字を学んでこい。')),
       h('p', { class: 'forge__forms' }, FORMS.map((f, i) => h('span', { class: 'forge__form' }, zh(f.zh), i < LAST_FORM ? ' → ' : ''))),
       h('div', { class: 'form__actions form__actions--start' },
-        h('button', { class: 'btn btn--primary', disabled: !glyphs.length, onclick: () => startRefine(null) }, `おまかせで錬成（${Math.min(REFINE_BATCH, glyphs.length)}問）`)),
+        h('button', { class: 'btn btn--primary', disabled: done === glyphs.length, onclick: () => startRefine(null) },
+          done === glyphs.length ? 'おまかせで錬成' : `おまかせで錬成（${Math.min(REFINE_BATCH, glyphs.length - done)}問）`)),
+      glyphs.length > 0 && done === glyphs.length &&
+        h('p', { class: 'farm__note' }, '学んだ字はすべて納品済み。もう一度錬成するには、棚から字を選ぼう。'),
       h('div', { class: 'card-panel' },
         h('h2', { class: 'farm__h2' }, `字の棚（学んだ字 ${glyphs.length} / ${total}・簡体字 ${done}・累計納品 ${forgeOf(s).completed}件）`),
         glyphs.length
@@ -98,10 +107,10 @@ export function forgeScreen(game, { guided = false } = {}) {
             return h('li', {}, h('button', {
               class: `glyph-card${form === LAST_FORM ? ' glyph-card--done' : ''}`,
               onclick: () => startRefine(g.id),
-              'aria-label': `${g.hanzi}を錬成する（今：${FORMS[form].zh}）`,
+              'aria-label': form === LAST_FORM ? `${g.hanzi}（納品済み）の詳細` : `${g.hanzi}を錬成する（今：${FORMS[form].zh}）`,
             },
               glyphFace(g),
-              h('span', { class: 'glyph-card__form' }, form === LAST_FORM ? '納品済・再錬成' : zh(FORMS[form].zh)),
+              h('span', { class: 'glyph-card__form' }, form === LAST_FORM ? '納品済み' : zh(FORMS[form].zh)),
               h('span', { class: 'glyph-card__bar' }, h('span', { style: `width:${(form / LAST_FORM) * 100}%` }))));
           }))
           : h('p', { class: 'notice' }, '第4章で字を学ぶと、ここに並ぶ。'),
@@ -114,19 +123,50 @@ export function forgeScreen(game, { guided = false } = {}) {
   };
 
   // ---------------- 錬成 ----------------
-  // おまかせは期限・途中の字を優先し、同じ組では重複させない。
   const startRefine = (id) => {
-    if (!learnedGlyphs(s, data).length) return;
-    queue = id ? [id] : refineBatch(s, data, Date.now(), REFINE_BATCH);
+    if (id && formOf(s, id) === LAST_FORM) {
+      restartId = id;
+      view = 'restart';
+      draw();
+      return;
+    }
+    queue = id ? [id] : refineBatch(s, data, Date.now(), REFINE_BATCH, Math.random, lastPresentedBatch.get(s));
+    if (!queue.length) return;
+    shownInBatch = id ? null : [];
+    if (shownInBatch) lastPresentedBatch.set(s, shownInBatch);
     view = 'refine';
     draw();
   };
 
-  const refineView = () => {
+  const restartView = () => {
+    const g = data.items.get(restartId);
+    return h('div', { class: 'card-panel' },
+      h('div', { class: 'forge__refine' }, glyphFace(g), h('h2', { class: 'farm__h2', tabindex: '-1' }, '納品済み')),
+      h('p', {}, '再錬成を始めると、この字は甲骨文に戻る。受け取った褒美と累計納品は残る。'),
+      h('div', { class: 'form__actions form__actions--start' },
+        h('button', { class: 'btn btn--primary', onclick: () => {
+          if (!restart(s, g.id)) return;
+          if (!game.save()) {
+            forgeOf(s).forms[g.id] = LAST_FORM;
+            return;
+          }
+          guided = false;
+          startRefine(g.id);
+        } }, '再錬成を始める')));
+  };
 
+  const delivery = (label, reward) => h('div', { class: 'forge__delivery' },
+    label,
+    h('div', {},
+      h('strong', {}, '納品完了'),
+      h('p', {}, `累計納品 ${forgeOf(s).completed}件`),
+      h('p', {}, `褒美　${rewardText(reward)}`)));
+
+  const refineView = () => {
     const id = queue[0];
     const g = data.items.get(id);
-    if (formOf(s, id) === LAST_FORM) restart(s, id); // 簡体字まで行った字は、甲骨文から錬成し直す
+    shownInBatch?.push(id);
+    let lastResult = null;
     const from = formOf(s, id);
     const q = refineQuestion(s, g, pool());
     return [
@@ -138,6 +178,7 @@ export function forgeScreen(game, { guided = false } = {}) {
         onAnswer: (correct, ms) => {
           const r = answerRefine(s, id, { correct, ms, skill: q.skill, now: Date.now() });
           game.save();
+          refreshInventory();
           if (r.completed) sfx('chest');
           else if (r.advanced) sfx('coin');
           lastResult = r;
@@ -146,10 +187,10 @@ export function forgeScreen(game, { guided = false } = {}) {
         extra: (correct) => {
           const r = lastResult;
           if (!correct) return h('p', { class: 'q__note' }, '……錬成は失敗だ。字はそのまま。');
+          if (r.completed) return delivery(glyphFace(g, r.form), { ...r.reward, coins: r.reward.coins + r.coins });
           return h('div', { class: 'forge__got' },
             glyphFace(g, r.form),
-            h('p', { class: 'q__note' }, `${FORMS[r.form].zh}に進んだ（铜钱 +${r.coins}）`),
-            r.completed && h('p', { class: 'q__note forge__done' }, `「${g.hanzi}」を納品！ 累計 ${forgeOf(s).completed}件。 ${rewardText(r.reward)}`));
+            h('p', { class: 'q__note' }, `${FORMS[r.form].zh}に進んだ（铜钱 +${r.coins}）`));
         },
         nextLabel: guided ? '結果を確認して進む' : queue.length > 1 ? '次の字へ' : '工房に戻る',
         onNext: () => {
@@ -162,7 +203,6 @@ export function forgeScreen(game, { guided = false } = {}) {
       }),
     ];
   };
-  let lastResult = null;
 
   // ---------------- 部品の紹介 ----------------
   const radicalsView = () => {
@@ -269,6 +309,7 @@ export function forgeScreen(game, { guided = false } = {}) {
   const draw = () => {
     let body;
     if (view === 'refine') body = refineView();
+    else if (view === 'restart') body = restartView();
     else if (view === 'radical') body = radicalView();
     else if (view === 'compose') body = composeView();
     else if (view === 'trial') body = trialPanel(game, {
@@ -277,7 +318,7 @@ export function forgeScreen(game, { guided = false } = {}) {
     });
     else body = shopView();
     root.replaceChildren(...header(), ...[body].flat().filter(Boolean));
-    root.querySelector('.q__choices button')?.focus({ preventScroll: true });
+    root.querySelector('.q__choices button, .card-panel h2[tabindex]')?.focus({ preventScroll: true });
   };
   draw();
   return root;

@@ -60,8 +60,20 @@ test('錬成：正解で一段進み、簡体字まで行くと墨锭・甲骨�
   // 意味・書き分けの答えは、その字の記録に入る（読みは入らない）
   assert.equal(s.srs[hao].meaning.hist.length, 3);
   assert.equal(s.srs[hao].writing.hist.length, 2);
+  const beforeRepeat = structuredClone(s);
+  assert.equal(answerRefine(s, hao, { correct: true, ms: 2000, skill: 'writing', now: T0 }).advanced, false);
+  assert.deepEqual(s, beforeRepeat, '納品済みの字から報酬も学習記録も二重に取れない');
   assert.equal(restart(s, hao), true);
+  assert.equal(restart(s, hao), false);
   assert.equal(formOf(s, hao), 0);
+  assert.equal(forgeOf(s).completed, 1);
+  assert.deepEqual(s.inventory, beforeRepeat.inventory);
+  for (let i = 0; i < LAST_FORM; i++) {
+    answerRefine(s, hao, { correct: true, ms: 2000, skill: refineSkill(s, hao), now: T0 });
+  }
+  assert.equal(forgeOf(s).completed, 2);
+  assert.equal(s.inventory.materials.moDing, 2);
+  assert.equal(s.inventory.materials.jiaguPian, 2);
 });
 
 test('錬成の問題は段階に合わせて意味・書き分け・読み', () => {
@@ -197,5 +209,25 @@ test('おまかせは同じ字を重ねず、候補数で止まる', () => {
   const ids = refineBatch(s, data, T0, 5, rand);
   assert.equal(new Set(ids).size, 5);
   s.srs = { [ids[0]]: s.srs[ids[0]] };
-  assert.deepEqual(refineBatch(s, data, T0, 5, rand), [ids[0]]);
+  assert.deepEqual(refineBatch(s, data, T0, 5, rand, ids), [ids[0]]);
+  forgeOf(s).forms[ids[0]] = LAST_FORM;
+  assert.deepEqual(refineBatch(s, data, T0, 5, rand, ids), []);
+  assert.equal(formOf(s, ids[0]), LAST_FORM);
+});
+
+test('別の組でまだ出していない字を選び、期限・誤答のある字も拾う', () => {
+  const s = learnedSave();
+  const first = refineBatch(s, data, T0, 5, rand);
+  const next = refineBatch(s, data, T0, 5, rand, first);
+  assert.equal(next.length, 5);
+  assert.ok(next.every(g => !first.includes(g)));
+  s.srs[first[0]].meaning.due = T0;
+  s.srs[first[1]].writing.hist = [0];
+  const review = refineBatch(s, data, T0, 5, rand, first);
+  assert.deepEqual(new Set(review.slice(0, 2)), new Set(first.slice(0, 2)));
+
+  const [a, b] = first.slice(-2);
+  s.srs = { [a]: s.srs[a], [b]: s.srs[b] };
+  s.srs[b].meaning.due = T0;
+  assert.deepEqual(refineBatch(s, data, T0, 5, rand, [a, b]), [a, b]);
 });

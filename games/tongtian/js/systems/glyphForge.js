@@ -2,7 +2,7 @@
 // 漢字錬成工房（顾墨の修行場。設計書 5.7 B）
 // - 錬成：学んだ字の問題（字→意味・意味→字・字→ピンイン）に正解すると、字が一段進化する。
 //   甲骨文 → 金文 → 篆書 → 隷書 → 楷書 → 簡体字。簡体字まで錬成すると、墨锭・甲骨片と铜钱が入り、
-//   字はまた甲骨文から錬成できる。
+//   納品済みの字は、棚から選んで再錬成を始めるまで簡体字のまま。
 // - 合成：部品を組んで字を作る（女＋子＝好）。初めて作った字は褒美がある。
 // - 部品の紹介：同じ部品を持つ字が2つ以上ある部品を学ぶと、その部品を持つ字がまとめて一段進化する。
 // - 習熟（意味が段階4以上）した字は、工房で自動生産される（放置収益。training.js）。
@@ -112,15 +112,15 @@ export function refineQuestion(state, glyph, pool, rand = Math.random) {
   return makeQuestion(glyph, refineSkill(state, glyph.id), pool, rand);
 }
 
-/** おまかせで錬成する字：期限が来た・最後に間違えた字を先に、それから錬成の進んだ字（途中の字を仕上げる）。簡体字まで行った字は最後 */
-export function suggestGlyph(state, data, now, rand = Math.random, excluded = new Set()) {
-  const list = learnedGlyphs(state, data).filter(g => !excluded.has(g.id));
+/** 未納品の字から、復習期限・誤答、前の組で未出題、錬成が進んだ字の順に優先する */
+export function suggestGlyph(state, data, now, rand = Math.random, excluded = new Set(), recent = new Set()) {
+  const list = learnedGlyphs(state, data).filter(g => !excluded.has(g.id) && formOf(state, g.id) < LAST_FORM);
   if (!list.length) return null;
   const score = (g) => {
     const recs = Object.values(state.srs[g.id] ?? {});
-    if (recs.some((r) => isDue(r, now) || (r.hist?.length && r.hist[r.hist.length - 1] === 0))) return 10;
-    const form = formOf(state, g.id);
-    return form === LAST_FORM ? -1 : form;
+    const needsReview = recs.some(r => isDue(r, now) || r.hist?.at(-1) === 0);
+    const priority = needsReview ? 2 * LAST_FORM : formOf(state, g.id);
+    return priority + (recent.has(g.id) ? 0 : LAST_FORM);
   };
   const best = Math.max(...list.map(score));
   return shuffle(list.filter((g) => score(g) === best), rand)[0];
@@ -132,7 +132,7 @@ function give(state, reward) {
   for (const [m, n] of Object.entries(reward.materials ?? {})) state.inventory.materials[m] = (state.inventory.materials[m] ?? 0) + n;
 }
 
-/** 字を一段進める。簡体字を越えたら褒美をもらい、甲骨文に戻る。戻り値：簡体字まで錬成したか */
+/** 字を一段進める。簡体字で止める。戻り値：簡体字まで錬成したか */
 function advance(state, id) {
   const g = forgeOf(state);
   const next = formOf(state, id) + 1;
@@ -148,8 +148,11 @@ function advance(state, id) {
  */
 export function answerRefine(state, id, { correct, ms, skill, now }) {
   const g = forgeOf(state);
+  const form = formOf(state, id);
+  const unchanged = { advanced: false, form, completed: false, coins: 0 };
+  if (form === LAST_FORM) return unchanged;
   if (skill === 'meaning' || skill === 'writing') answerPractice(state, id, skill, correct, ms, now);
-  if (!correct) return { advanced: false, form: formOf(state, id), completed: false, coins: 0 };
+  if (!correct) return unchanged;
   const coins = COINS_PER_STEP[g.level.furnace] ?? COINS_PER_STEP[0];
   state.inventory.coins += coins;
   const completed = advance(state, id);
@@ -333,10 +336,16 @@ export function finishTrial(state, data, id, correctCount, now) {
   return { passed, first, reward: first ? TRIALS[id].reward : null };
 }
 
-export function refineBatch(state, data, now, count, rand = Math.random) {
+export function refineBatch(state, data, now, count, rand = Math.random, previous = []) {
+  const recent = new Set(previous);
   const ids = new Set();
+  // 組の境目で同じ字が続くときは、別の字から始める。1字しかなければ通常どおり出す。
+  if (count > 0 && previous.length) {
+    const first = suggestGlyph(state, data, now, rand, new Set([previous.at(-1)]), recent);
+    if (first) ids.add(first.id);
+  }
   while (ids.size < count) {
-    const glyph = suggestGlyph(state, data, now, rand, ids);
+    const glyph = suggestGlyph(state, data, now, rand, ids, recent);
     if (!glyph) break;
     ids.add(glyph.id);
   }
