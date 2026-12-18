@@ -24,6 +24,13 @@ export async function groupStore(user,app,active) {
   const ballot = (g,u)=>sdk.doc(g.ref,'isshoBallots',u)
   return {
     uid,number,
+    async nickname(id) {
+      guard()
+      const profiles = await profileStore(app)
+      const profile = await profiles.read(id)
+      guard()
+      return profile?.nickname.trim()
+    },
     async session(g) {
       guard()
       try {
@@ -40,13 +47,21 @@ export async function groupStore(user,app,active) {
     },
     begin(g,question) {
       guard()
-      return sdk.setDoc(slot(g),{question,joined:g.joined,started:now(),ready:{},shown:null})
+      const record = sdk.doc(rounds(g))
+      const batch = sdk.writeBatch(db)
+      batch.set(slot(g),{question,joined:g.joined,started:now(),ready:{},shown:null,record:record.id})
+      // History is ordered by created. Only the reveal transaction adds that field.
+      batch.set(record,{question,host:uid,people:g.people,joined:g.joined,started:now()})
+      return batch.commit()
     },
-    vote(g,{started},choice) {
+    vote(g,{started,record},choice) {
       guard()
       const batch = sdk.writeBatch(db)
       const expires = sdk.Timestamp.fromMillis(started.toMillis()+3600000)
       batch.set(ballot(g,uid),{started,choice,expires})
+      if (record && choice!=='pass') {
+        batch.set(sdk.doc(rounds(g),record,'answers',uid),{choice,saved:now()})
+      }
       batch.update(slot(g),field('ready'),started)
       return batch.commit()
     },
@@ -55,7 +70,9 @@ export async function groupStore(user,app,active) {
       return sdk.runTransaction(db,async tx=>{
         const latest = (await tx.get(slot(g))).data()
         guard()
-        if (latest.started.isEqual(session.started) && !latest.shown) tx.update(slot(g),{shown:now()})
+        if (!latest.started.isEqual(session.started) || latest.shown) return
+        tx.update(slot(g),{shown:now()})
+        if (latest.record) tx.update(sdk.doc(rounds(g),latest.record),{created:now()})
       })
     },
     async results(g,session) {

@@ -4,6 +4,7 @@ import {mountGroups} from '../games/issho/groups.js'
 import {sameMembers,topicCategories,topics} from '../games/issho/topics.js'
 
 const time = {toDate:()=>new Date(2026,11,19),isEqual:other=>other===time}
+const nickname = id=>id==='me'?'ソラ':'ナギ'
 const group = {name:'夜ふかし組',kind:'friends',people:{me:2,you:3},joined:{me:time,you:time},ref:'g'}
 test('関係別のお題と再参加の識別',()=>{
   for (const [kind,deck] of Object.entries(topics)) {
@@ -47,7 +48,7 @@ test('1台の匿名投票とパスは送信せず、お題公開後に本人が�
   const calls = [], answers = []
   let round
   const store = {
-    uid:'me',number:2,mine:()=>[group],inbox:()=>[],
+    uid:'me',number:2,nickname,mine:()=>[group],inbox:()=>[],
     publish:(g,question)=>{
       calls.push(['publish',question])
       round = {...g,host:'me',question,created:time,ref:'r'}
@@ -78,7 +79,7 @@ test('1台の匿名投票とパスは送信せず、お題公開後に本人が�
   assert.deepEqual(calls,[['publish',round.question]])
   globalThis.confirm = ()=>true
   await click('B　')
-  assert.match(texts(),/No.00002/)
+  assert.match(texts(),/ソラ/)
   await mountGroups(root,store,()=>true)
   await click(group.name)
   await click('記録を見る')
@@ -94,7 +95,7 @@ test('グループ作成、フレンド招待、参加、辞退、退出とセ�
   const calls = []
   let active = true
   const store = {
-    uid:'me',number:2,mine:()=>[group],inbox:()=>[{...group,number:3}],
+    uid:'me',number:2,nickname,mine:()=>[group],inbox:()=>[{...group,number:3}],
     create:(name,kind)=>calls.push([name,kind]),read:()=>group,
     friends:()=>[{peer:'other',profile:{nickname:'仲間',number:4}}],
     invite:(g,peer)=>calls.push(peer),
@@ -132,7 +133,7 @@ test('アルバムの共有回答、カテゴリ別ガイドと10件をまたい
   const read = []
   let pagesRead = 0
   const store = {
-    uid:'me',number:2,mine:()=>[group],inbox:()=>[],
+    uid:'me',number:2,nickname,mine:()=>[group],inbox:()=>[],
     read:()=>group,history:(g,last)=>{
       assert.equal(g,group)
       if (last) assert.equal(last,unshared.at(-1))
@@ -147,6 +148,7 @@ test('アルバムの共有回答、カテゴリ別ガイドと10件をまたい
   assert.deepEqual(read,[])
   await click('価値観アルバム')
   assert.equal(read.length,10)
+  assert.match(texts(),/ソラ/)
   assert.match(texts(),/巨大なソファ/)
   assert.match(texts(),/卓球台/)
   assert.doesNotMatch(texts(),/家のテーマ曲/)
@@ -163,7 +165,7 @@ test('アルバムの共有回答、カテゴリ別ガイドと10件をまたい
   await click('さらに前のお題')
   assert.equal(read.length,11)
   assert.match(texts(),/前 ｜ 2026\/12\/6.*巨大なソファ.*今 ｜ 2026\/12\/19.*卓球台/)
-  assert.doesNotMatch(texts(),/No\.00003/)
+  assert.doesNotMatch(texts(),/ナギ/)
   await click('アルバム')
   await click('このお題を開く')
   await click('自分の回答を削除')
@@ -185,7 +187,7 @@ test('初回・別グループ・招待後と再参加後の境界を引き継�
   let current = first
   const history = [], answerReads = []
   const store = {
-    uid:'me',number:2,mine:()=>[current,other],inbox:()=>[],
+    uid:'me',number:2,nickname,mine:()=>[current,other],inbox:()=>[],
     read:ref=>ref==='other'?other:current,
     history:(g,last)=>{
       history.push([g.id,g.joined.me,last])
@@ -226,12 +228,12 @@ test('予想は他人の現参加期間だけ。削除・再参加を答え合�
   const mine = {id:'me',choice:'A',saved:time}
   const peer = {id:'you',choice:'B',saved:time}
   let answers = [mine,peer,{id:'left',choice:'B',saved:time}]
-  const store = {uid:'me',number:2,mine:()=>[group],inbox:()=>[],read:()=>current,
+  const store = {uid:'me',number:2,nickname,mine:()=>[group],inbox:()=>[],read:()=>current,
     history:()=>[r],answers:()=>answers}
   await mountGroups(root,store,()=>true)
   await click(group.name)
   await click('あの人なら')
-  assert.match(texts(),/No.00003/)
+  assert.match(texts(),/ナギ/)
   await click('B　')
   assert.match(texts(),/正解！.*卓球台/)
   await click('グループへ戻る')
@@ -249,6 +251,114 @@ test('予想は他人の現参加期間だけ。削除・再参加を答え合�
   assert.match(texts(),/問題はありません/)
 })
 
+for (const saved of [true,false]) test('投票中の切断後に再送せず確認する・保存'+(saved?'済み':'前'),async t=>{
+  t.mock.timers.enable({apis:['setTimeout']})
+  const page = screen(t)
+  const started = {seconds:1,nanoseconds:0,toDate:()=>new Date()}
+  const session = {question:0,started,joined:group.joined,ready:{}}
+  let writes = 0, offline = false
+  const store = {uid:'me',number:2,nickname,mine:()=>[group],inbox:()=>[],read:()=>group,
+    session:()=>{if (offline) throw Error('offline'); return session},
+    vote:()=>{
+      writes++
+      if (saved) session.ready.me = started
+      offline = true
+      throw Error('offline')
+    }}
+  await mountGroups(page.root,store,()=>true)
+  await page.click(group.name)
+  await page.click('各自のスマホ')
+  await page.click('A　')
+  assert.doesNotMatch(page.texts(),/A　|送信しました/)
+  await page.click('送信状況を確認')
+  offline = false
+  await page.click('送信状況を確認')
+  assert.equal(writes,1)
+  assert.match(page.texts(),saved?/送信しました/:/A　/)
+  if (saved) assert.doesNotMatch(page.texts(),/A　/)
+})
+
+test('同名とプロフィール非公開のメンバーを会員番号なしで見分ける',async t=>{
+  const page = screen(t)
+  const g = {...group,people:{me:25,you:90,other:91}}
+  const store = {uid:'me',mine:()=>[g],inbox:()=>[],nickname:id=>{
+    if (id==='other') throw Error('permission-denied')
+    return 'なぎ'
+  }}
+  await mountGroups(page.root,store,()=>true)
+  await page.click(g.name)
+  assert.match(page.texts(),/なぎ（1） ・ なぎ（2） ・ プレイヤー3/)
+  assert.doesNotMatch(page.texts(),/No\.|00025|00090|00091/)
+})
+
+test('発表から1分を過ぎても他の端末が出した次のお題に自動で移る',async t=>{
+  t.mock.timers.enable({apis:['Date','setTimeout'],now:100000})
+  const page = screen(t)
+  const stamp = seconds=>({seconds,nanoseconds:0,toDate:()=>new Date(seconds*1000)})
+  let session = {question:0,started:stamp(90),shown:stamp(99),joined:group.joined,ready:{}}
+  const store = {uid:'me',nickname,mine:()=>[group],inbox:()=>[],read:()=>group,
+    session:()=>session,results:()=>[]}
+  await mountGroups(page.root,store,()=>true)
+  await page.click(group.name)
+  await page.click('各自のスマホ')
+  assert.doesNotMatch(page.texts(),/次のお題を確認/)
+  t.mock.timers.tick(65000)
+  await new Promise(resolve=>setImmediate(resolve))
+  session = {question:1,started:stamp(165),joined:group.joined,ready:{}}
+  t.mock.timers.tick(5000)
+  await new Promise(resolve=>setImmediate(resolve))
+  assert.ok(page.texts().includes(topics.friends[1][0]))
+  assert.match(page.texts(),/A　/)
+})
+
+test('発表からグループのアルバムへ進み、自分の回答を削除しても再保存されない',async t=>{
+  t.mock.timers.enable({apis:['Date','setTimeout'],now:time.toDate().getTime()+15000})
+  const page = screen(t)
+  const round = {...group,question:0,created:time,started:time,host:'me',ref:'r'}
+  const session = {...round,record:'r',shown:time,ready:{me:time,you:time}}
+  const votes = [{id:'me',choice:'B',saved:time},{id:'you',choice:'A',saved:time}]
+  let answers = votes.slice()
+  const store = {uid:'me',nickname,mine:()=>[group],inbox:()=>[],read:()=>group,
+    session:()=>session,results:()=>votes,history:g=>{assert.equal(g,group);return [round]},
+    answers:r=>{assert.equal(r,round);return answers},
+    remove:r=>{assert.equal(r,round);answers=answers.filter(row=>row.id!=='me')}}
+  await mountGroups(page.root,store,()=>true)
+  await page.click(group.name)
+  await page.click('各自のスマホで遊ぶ（自動保存）')
+  await page.click('価値観アルバムを見る')
+  assert.match(page.texts(),/ソラ.*ナギ/)
+  await page.click('このお題を開く')
+  await page.click('自分の回答を削除')
+  assert.doesNotMatch(page.texts(),/ソラ|A　|B　|保存せずパス/)
+  assert.match(page.texts(),/ナギ/)
+  await page.click('グループへ戻る')
+  await page.click('各自のスマホ')
+  await page.click('価値観アルバムを見る')
+  assert.doesNotMatch(page.texts(),/ソラ/)
+  assert.match(page.texts(),/ナギ/)
+})
+
+test('出題者が閉じても残った端末で1分後に発表し、未回答とパスを区別する',async t=>{
+  t.mock.timers.enable({apis:['Date','setTimeout'],now:100000})
+  const started = {seconds:100,nanoseconds:0,toDate:()=>new Date(100000)}
+  const s = {question:0,started,joined:group.joined,ready:{}}
+  const page = screen(t)
+  const store = {uid:'you',number:3,mine:()=>[group],inbox:()=>[],read:()=>group,
+    session:()=>s,vote:()=>{s.ready.you=started},reveal:()=>{s.shown=started},
+    results:()=>[{id:'you',choice:'A'}]}
+  await mountGroups(page.root,store,()=>true)
+  await page.click(group.name)
+  await page.click('各自のスマホ')
+  await page.click('A　')
+  const reveal = page.root.all().find(el=>el.textContent?.includes('全員送信'))
+  t.mock.timers.tick(59999)
+  assert.equal(reveal.disabled,true)
+  t.mock.timers.tick(1)
+  assert.equal(reveal.disabled,false)
+  await page.click('結果を発表')
+  assert.match(page.texts(),/パス 0人 ｜ 未回答 1人/)
+})
+
 for (const n of [2,4]) test(n+'端末の合流・パス・再接続・別の人の発表と同期',async t=>{
   t.mock.timers.enable({apis:['setTimeout']})
   const users = ['me','you','three','four'].slice(0,n)
@@ -260,7 +370,7 @@ for (const n of [2,4]) test(n+'端末の合流・パス・再接続・別の人�
   let s, reads = 0, fail = false
   async function open(uid) {
     const page = screen(t)
-    const store = {uid,number:g.people[uid],mine:()=>[g],inbox:()=>[],read:()=>g,
+    const store = {uid,nickname,number:g.people[uid],mine:()=>[g],inbox:()=>[],read:()=>g,
       session:()=>{reads++; if (fail) throw Error('offline'); return s},
       begin:(_,question)=>{ s={question,started,joined:g.joined,ready:{}} },
       vote:(_,session,choice)=>{
@@ -286,6 +396,7 @@ for (const n of [2,4]) test(n+'端末の合流・パス・再接続・別の人�
   fail = false
   await tick(5000)
   for (const [i,p] of pages.entries()) {
+    assert.doesNotMatch(p.texts(),/会員番号|サーバー|閲覧終了|No\.|アルバムには/)
     assert.ok(p.texts().includes(topics[g.kind][s.question][0]))
     await p.click(i?'A　':'パス')
     assert.doesNotMatch(p.texts(),/票/)
@@ -298,6 +409,8 @@ for (const n of [2,4]) test(n+'端末の合流・パス・再接続・別の人�
   for (const p of pages) {
     assert.ok(p.texts().includes((n-1)+'票'))
     assert.match(p.texts(),/パス 1人/)
+    assert.match(p.texts(),/ナギ/)
+    assert.doesNotMatch(p.texts(),/次のお題を確認|No\./)
     await p.click('グループへ戻る')
   }
   const before = reads

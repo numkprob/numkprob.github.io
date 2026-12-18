@@ -114,12 +114,18 @@ test('蓄積モードの招待・参加期間・本人回答を実ルールで�
   await commit(a,vote(a,'A')[1],403)
   await commit(a,vote(a,'A'))
   await commit(a,vote(a,'B'),403)
+  await get(a,ballot(a),403)
+  assert.deepEqual((await get(a,slot)).fields.ready,map({[a]:started}))
   await get(b,ballot(a),403)
   await get(c,slot,403)
   await commit(b,reveal,403)
   await commit(b,vote(b,'pass'))
   await get(b,ballot(a),403)
+  await commit(c,reveal,403)
   await commit(b,reveal)
+  await get(c,ballot(a),403)
+  await api(a,group+':runQuery',{structuredQuery:{from:[{collectionId:'isshoBallots'}]}},403)
+  await commit(a,begin,403)
   assert.deepEqual((await get(b,ballot(a))).fields.choice,str('A'))
   assert.deepEqual((await get(a,ballot(b))).fields.choice,str('pass'))
   await commit(b,vote(b,'B'),403)
@@ -133,7 +139,69 @@ test('蓄積モードの招待・参加期間・本人回答を実ルールで�
   await get(b,ballot(a),403)
   await reset(earlier(610000))
   await commit(a,reveal,403)
+  // The new phone mode commits a private album entry together with each A/B vote.
+  const record = 'r'+suffix
+  const path = group+'/rounds/'+record
+  const saved = u=>path+'/answers/'+u
+  const opening = put(slot,{...begin.update.fields,record:str(record)},['started'])
+  const draft = put(path,{...topic,question:num(1)},['started'])
+  await commit(a,opening,403)
+  await commit(a,[opening,put(path,topic,['started'])],403)
+  await commit(a,[opening,draft])
+  const start = (await get(b,slot)).fields.started
+  const cast = (u,choice)=>[
+    put(ballot(u),{started:start,expires,choice:str(choice)}),
+    put(slot,{ready:map({[u]:start})},[],['ready.'+u])
+  ]
+  const archive = (u,choice)=>put(saved(u),{choice:str(choice)},['saved'])
+  const publish = put(path,{},['created'],['created'])
+  await commit(a,archive(a,'A'),403)
+  await commit(a,cast(a,'A'),403)
+  await commit(a,[...cast(a,'A'),archive(a,'B')],403)
+  await commit(a,[...cast(a,'A'),archive(a,'A')])
+  await get(a,path,403)
+  await get(b,saved(a),403)
+  await get(a,saved(a),403)
+  await api(b,path+':runQuery',{structuredQuery:{from:[{collectionId:'answers'}]}},403)
+  assert.equal((await history(b,joined.mapValue.fields[b])).length,1)
+  await commit(b,[reveal,publish],403)
+  await commit(b,[...cast(b,'pass'),archive(b,'A')],403)
+  await commit(b,cast(b,'pass'))
+  await commit(b,publish,403)
+  await commit(b,reveal,403)
+  await commit(b,[reveal,publish])
+  assert.equal((await history(b,joined.mapValue.fields[b])).length,2)
+  assert.deepEqual((await get(b,saved(a))).fields.choice,str('A'))
+  await get(a,saved(b),404)
+  await get(c,saved(a),403)
+  await commit(b,archive(b,'B'),403)
+  await commit(b,del(saved(a)),403)
+  // Same people and document IDs, independent group. The first group's
+  // records must stay untouched even when both members answer here.
+  const other = '/isshoGroups/h'+suffix
+  await commit('owner',put(other,{people,joined,name,kind}))
+  const inOther = write=>({...write,update:{...write.update,name:write.update.name.replace(group,other)}})
+  await commit(a,[opening,draft].map(inOther))
+  const second = (await get(b,other+'/live/current')).fields.started
+  for (const [user,choice] of [[a,'B'],[b,'A']]) {
+    await commit(user,[
+      put(other+'/isshoBallots/'+user,{started:second,expires,choice:str(choice)}),
+      put(other+'/live/current',{ready:map({[user]:second})},[],['ready.'+user]),
+      inOther(archive(user,choice))
+    ])
+  }
+  await commit(a,[reveal,publish].map(inOther))
+  assert.deepEqual((await get(b,saved(a).replace(group,other))).fields.choice,str('B'))
+  assert.deepEqual((await get(a,saved(b).replace(group,other))).fields.choice,str('A'))
+  assert.deepEqual((await get(b,saved(a))).fields.choice,str('A'))
+  await reset(earlier(610000))
+  await commit(a,[opening,draft],403)
   await commit(b,begin)
+  await get(b,saved(a))
+  await commit(a,del(saved(a)))
+  await get(b,saved(a),404)
+  await get(b,saved(a).replace(group,other))
+  await commit(a,archive(a,'A'),403)
   await commit(a,send(c))
   await commit(c,join(c,4))
   await get(c,slot,403)

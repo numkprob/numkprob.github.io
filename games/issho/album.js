@@ -1,4 +1,3 @@
-import {serial} from '../../membership.js'
 import {topics,topicCategories} from './topics.js'
 
 const views = ['アルバム','取扱説明書','前と今']
@@ -13,7 +12,7 @@ function memberAnswers(entries,g,member) {
   })
 }
 
-export async function mountAlbum({card,store,group,show,add,button,date,detail,history,back}) {
+export async function mountAlbum({card,store,name,group,show,add,button,date,detail,history,back}) {
   const deck = topics[group.kind]
   const categories = topicCategories[group.kind]
   const label = (round,answer)=>deck[round.question][answer.choice==='A'?1:2]
@@ -70,7 +69,7 @@ export async function mountAlbum({card,store,group,show,add,button,date,detail,h
       const choices = add(box,'ul','','album-choices')
       for (const row of answers) {
         const item = add(choices,'li','','choice-'+row.choice.toLowerCase())
-        add(item,'small',serial(round.people[row.id]))
+        add(item,'small',name(row.id,round.people))
         add(item,'span',label(round,row))
       }
       button('このお題を開く',()=>detail(g,round),'secondary',box)
@@ -94,7 +93,7 @@ export async function mountAlbum({card,store,group,show,add,button,date,detail,h
   function guide(parent) {
     if (!(member in g.people)) member = store.uid
     add(parent,'p','お題ごとに、共有された回答のうちお題の日付がいちばん新しいものを表示します。')
-    picker(parent,'メンバー',Object.entries(g.people).map(([id,number])=>[id,serial(number)]),
+    picker(parent,'メンバー',Object.keys(g.people).map(id=>[id,name(id,g.people)]),
       member,value=>{ member = value },guideAnswers)
   }
 
@@ -126,12 +125,12 @@ export async function mountAlbum({card,store,group,show,add,button,date,detail,h
 
   function comparisons(parent) {
     let found = false
-    for (const [id,number] of Object.entries(g.people)) {
+    for (const id of Object.keys(g.people)) {
       const pairs = memberAnswers(entries,g,id).filter(({round})=>round.question===Number(question))
       if (pairs.length<2) continue
       found = true
       const box = add(parent,'article','','album-story')
-      add(box,'h3',serial(number))
+      add(box,'h3',name(id,g.people))
       const pair = add(box,'div','','album-pair')
       for (const [entry,title] of [[pairs[1],'前'],[pairs[0],'今']]) {
         const {round,answer} = entry

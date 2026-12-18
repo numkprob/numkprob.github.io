@@ -1,12 +1,10 @@
 import {observeAccount} from '../../account.js'
-import {serial} from '../../membership.js'
 import {groupStore} from './group-store.js'
 import {topics,kinds,tally,sameMembers} from './topics.js'
 import {predict,phones} from './together.js'
 import {mountAlbum} from './album.js'
 
 const date = stamp=>stamp.toDate().toLocaleString('ja-JP')
-const names = people=>Object.values(people).map(serial).join(' ・ ')
 
 function add(parent,tag,text,style='') {
   const node = document.createElement(tag)
@@ -47,7 +45,23 @@ export async function start(card) {
 }
 
 export function mountGroups(card,store,live) {
-  const {uid,number} = store
+  const {uid} = store
+  const nicknames = new Map()
+  async function loadNames(ids) {
+    nicknames.clear()
+    await Promise.all([...new Set(ids)].filter(Boolean).map(async id=>{
+      try { nicknames.set(id,await store.nickname(id)) }
+      catch { nicknames.delete(id) } // Non-friends cannot read each other's profile.
+    }))
+  }
+  function name(id,people) {
+    const nickname = nicknames.get(id)
+    const ids = Object.keys(people).sort((a,b)=>people[a]-people[b])
+    if (!nickname) return id===uid ? 'あなた' : 'プレイヤー'+(ids.indexOf(id)+1)
+    const same = ids.filter(key=>nicknames.get(key)===nickname)
+    return same.length>1 ? nickname+'（'+(same.indexOf(id)+1)+'）' : nickname
+  }
+  const names = people=>Object.keys(people).map(id=>name(id,people)).join(' ・ ')
   let busy = false
   let page = 0
   function show(title,detail='') {
@@ -83,11 +97,12 @@ export function mountGroups(card,store,live) {
   const back = ()=>button('グループ一覧へ',()=>home(),'secondary')
   async function home(message='') {
     const [groups,inbox] = await Promise.all([store.mine(),store.inbox()])
-    show('いつものメンバー',serial(number)+' でログイン中')
+    await loadNames([uid,...inbox.map(i=>i.sender)])
+    show('いつものメンバー',nicknames.get(uid) || '')
     if (message) add(card,'p',message,'result')
     for (const i of inbox) {
       const box = add(card,'div',i.name+' ｜ '+kinds[i.kind],'entry')
-      add(box,'p',serial(i.number)+' からの招待。参加すると会員番号が仲間に表示されます。過去のお題は見えません。')
+      add(box,'p',(nicknames.get(i.sender)||'フレンド')+' からの招待')
       for (const accept of [true,false]) button(accept?'参加する':'辞退する',async()=>{
         await store.respond(i,accept)
         await home(accept?'参加しました':'辞退しました')
@@ -97,7 +112,6 @@ export function mountGroups(card,store,live) {
     if (!groups.length) add(card,'p','グループを作ってフレンドを招待しよう。')
     button('＋ グループを作る',create)
     button('招待と一覧を更新',()=>home(),'secondary')
-    add(card,'p','回答はグループ内だけで共有します。個人の自動同期とは別に保存されます。','muted')
     link(card,'フレンドを管理','../../friends.html')
   }
   function create() {
@@ -115,7 +129,8 @@ export function mountGroups(card,store,live) {
     })
     back()
   }
-  function room(g,message='') {
+  async function room(g,message='') {
+    await loadNames(Object.keys(g.people))
     const size = Object.keys(g.people).length
     show(g.name,kinds[g.kind]+' ｜ '+size+'人')
     add(card,'p',names(g.people),'result')
@@ -123,18 +138,15 @@ export function mountGroups(card,store,live) {
     if (size>=2) button('1台を回して遊ぶ',()=>play(g),'a')
     else add(card,'p','もうひとり参加したら遊べます。')
     if (size>=2) {
-      const ui = {run,card,store,add,show,button,room,date,active:()=>{
+      const ui = {run,card,store,name,add,show,button,room,album,date,active:()=>{
         const stamp = page
         return ()=>live() && stamp===page
       }}
-      button('各自のスマホで遊ぶ',()=>phones(ui,g),'b')
-      button('あの人ならどっち？',()=>predict(ui,g),'secondary')
+      button('各自のスマホで遊ぶ（自動保存）',()=>phones(ui,g),'b')
+      button('あの人ならどっち？｜回答を当てる',()=>predict(ui,g),'secondary')
     }
-    button('お題に回答・記録を見る',()=>history(g))
-    button('価値観アルバム',()=>mountAlbum({
-      card,store,group:g,show,add,button,date,
-      detail,history,back:room
-    }),'secondary')
+    button('お題に答える・記録を見る',()=>history(g))
+    button('価値観アルバム',()=>album(g),'secondary')
     if (size<8) button('フレンドを招待',()=>invite(g),'secondary')
     button('メンバーを更新',async()=>room(await store.read(g.ref)),'secondary')
     back()
@@ -144,15 +156,21 @@ export function mountGroups(card,store,live) {
       await home('退出しました')
     },'secondary')
   }
+  function album(group) {
+    return mountAlbum({card,store,name,group,show,add,button,date,detail,history,back:room})
+  }
   async function invite(g) {
     const friends = (await store.friends()).filter(f=>!(f.peer in g.people))
     show('フレンドを招待',g.name+' に招待する人を選んでね。')
-    for (const {peer,profile} of friends) {
-      const who = profile ? profile.nickname+' '+serial(profile.number) : 'フレンド '+peer.slice(-8)
+    for (const [index,{peer,profile}] of friends.entries()) {
+      const nickname = profile?.nickname
+      const duplicates = friends.filter(f=>f.profile?.nickname===nickname)
+      const who = !nickname ? 'フレンド '+(index+1) : duplicates.length===1 ? nickname :
+        nickname+'（'+(duplicates.findIndex(f=>f.peer===peer)+1)+'）'
       button(who,async()=>{
         if (!confirm(who+' を「'+g.name+'」に招待しますか？')) return
         await store.invite(g,peer)
-        room(g,'招待しました。相手が参加したらメンバーを更新してね。')
+        return room(g,'招待しました。相手が参加したらメンバーを更新してね。')
       })
     }
     if (!friends.length) link(card,'フレンドを追加する','../../friends.html')
@@ -172,7 +190,7 @@ export function mountGroups(card,store,live) {
         button('結果を見る',result)
         return
       }
-      show((turn+1)+' / '+size+'人目の番','この場では匿名で集計します。記名で残すかは、あとで各自が選べます。')
+      show((turn+1)+' / '+size+'人目の番','匿名で回答')
       button('お題を見る',()=>{
         show(title)
         for (const [choice,label] of [['A',a],['B',b],['','パス']]) {
@@ -184,18 +202,18 @@ export function mountGroups(card,store,live) {
         }
       })
       button('中断してグループへ戻る',()=>{
-        if (!turn || confirm('ここまでの票を破棄します。端末の持ち主に戻しましたか？')) room(g)
+        if (!turn || confirm('ここまでの票を破棄します。端末の持ち主に戻しましたか？')) return room(g)
       },'secondary')
     }
     function result() {
       show(title,'匿名の集計 ｜ パスは票に含みません')
       add(card,'p',a+'　'+counts.A+'票','result')
       add(card,'p',b+'　'+counts.B+'票','result')
-      add(card,'p','お題を残すと、各自のアカウントで自分の回答を保存できます。票数は残りません。')
+      add(card,'p','自分の答えは、あとからアルバムに残せます。')
       button('お題だけをグループに残す',async()=>{
         const ref = await store.publish(g,question)
-        show('お題を残しました','各自の端末で「'+g.name+'」の「お題に回答・記録を見る」を開いてね。')
-        button('自分の回答を確認する',async()=>detail(g,await store.read(ref)))
+        show('お題を残しました','各自の端末で「'+g.name+'」の「お題に答える・記録を見る」を開いてね。')
+        button('自分の回答を保存する',async()=>detail(g,await store.read(ref)))
         next()
       })
       next()
@@ -211,7 +229,7 @@ export function mountGroups(card,store,live) {
     const items = await store.history(g,last)
     show(g.name,'参加してからのお題 ｜ 新しい順')
     for (const r of items) {
-      const box = add(card,'div',date(r.created)+' ・ '+serial(r.people[r.host]),'entry')
+      const box = add(card,'div',date(r.created)+' ・ '+name(r.host,r.people),'entry')
       button(topics[g.kind][r.question][0],()=>detail(g,r),'secondary',box)
     }
     if (!items.length) add(card,'p','表示できるお題はありません。')
@@ -225,19 +243,19 @@ export function mountGroups(card,store,live) {
     const [title,a,b] = topics[g.kind][r.question]
     show(title,date(r.created)+' ｜ '+g.name)
     const mine = answers.some(row=>row.id===uid)
-    if (!mine && sameMembers(g,r)) {
-      add(card,'p',serial(number)+' の回答を残す？ 共有先は '+names(g.people))
+    if (!mine && !r.started && sameMembers(g,r)) {
+      add(card,'p',name(uid,g.people)+' の回答を残す？ 共有先は '+names(g.people))
       for (const [key,label] of [['A',a],['B',b]]) button(key+'　'+label,async()=>{
-        if (!confirm(serial(number)+' として「'+label+'」を保存し、回答日時と一緒にグループで共有しますか？')) return
+        if (!confirm(name(uid,g.people)+' として「'+label+'」を保存し、回答日時と一緒にグループで共有しますか？')) return
         await store.save(r,key)
         await detail(g,r)
       },key.toLowerCase())
       button('保存せずパス',()=>history(g),'secondary')
-    } else if (!mine) add(card,'p','メンバーが変わったため、このお題の受付は終了しました。')
+    } else if (!mine && !r.started) add(card,'p','メンバーが変わったため、このお題の受付は終了しました。')
     const box = add(card,'div','保存された回答','entry')
     if (!answers.length) add(box,'p','まだありません。')
     for (const row of answers) {
-      add(box,'p',serial(r.people[row.id])+'　'+(row.choice==='A'?a:b),'result')
+      add(box,'p',name(row.id,r.people)+'　'+(row.choice==='A'?a:b),'result')
       add(box,'small',date(row.saved))
       if (row.id===uid) button('自分の回答を削除',async()=>{
         if (!confirm('このお題の自分の回答を削除しますか？')) return

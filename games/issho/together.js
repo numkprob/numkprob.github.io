@@ -1,10 +1,9 @@
-import {serial} from '../../membership.js'
 import {topics,sameMembers,tally} from './topics.js'
 
 const options = ([,a,b])=>[['A',a],['B',b]]
 
 export async function predict(ui,group,last) {
-  const {store,card,show,button,room,date,add} = ui
+  const {store,name,card,show,button,room,date,add} = ui
   const g = await store.read(group.ref)
   const rounds = await store.history(g,sameMembers(g,group)?last:undefined)
   const candidates = []
@@ -17,11 +16,11 @@ export async function predict(ui,group,last) {
   }
   const back = ()=>button('グループへ戻る',()=>room(g),'secondary')
   function draw() {
-    show('あの人ならどっち？',g.name+' ｜ 予想は保存されません')
+    show('あの人ならどっち？',g.name)
     if (candidates.length) {
       const [{r,answer}] = candidates.splice(Math.floor(Math.random()*candidates.length),1)
       const topic = topics[g.kind][r.question]
-      const who = serial(g.people[answer.id])
+      const who = name(answer.id,g.people)
       add(card,'p',date(r.created)+' のお題で '+who+' が選んだのは？','result')
       add(card,'h2',topic[0])
       for (const [key,label] of options(topic)) button(key+'　'+label,async()=>{
@@ -47,14 +46,14 @@ export async function predict(ui,group,last) {
 }
 
 export async function phones(ui,group) {
-  const {store,card,show,add,button,room,active,run} = ui
+  const {store,name,card,show,add,button,room,active,run} = ui
   const g = await store.read(group.ref)
   const count = Object.keys(g.people).length
   if (count<2) return room(g)
   const deck = topics[g.kind]
   const back = ()=>button('グループへ戻る',()=>room(g),'secondary')
   const elapsed = stamp=>Date.now()-stamp.toDate().getTime()
-  const until = Date.now()+600000
+  let until = Date.now()+600000
   let lastView, status, failures = 0
   async function poll(current) {
     try {
@@ -76,7 +75,9 @@ export async function phones(ui,group) {
     function watch() {
       if (!current()) return
       if (Date.now()>=until) {
-        status.textContent = '自動更新を終了しました。グループから入り直せます。'
+        show(g.name,'ひと休み中')
+        button('再開する',()=>phones(ui,g),'b')
+        back()
         return
       }
       if (document.hidden) return setTimeout(watch,5000)
@@ -87,16 +88,40 @@ export async function phones(ui,group) {
   async function refresh() {
     return render(await store.session(g))
   }
+  async function submit(s,key) {
+    const current = active()
+    try {
+      await store.vote(g,s,key)
+      if (current()) await refresh()
+    } catch (error) {
+      if (!current()) return
+      if (error.code==='permission-denied' || error.code==='unauthenticated') throw error
+      show('送信状況を確認できません',g.name+' ｜ '+deck[s.question][0])
+      add(card,'p','通信が戻ったら、現在のお題と送信状況を確認してください。回答は再送しません。')
+      const checking = active()
+      const message = add(card,'p','','muted')
+      button('送信状況を確認',async()=>{
+        try {
+          await phones(ui,g)
+        } catch (error) {
+          if (!checking() || error.code==='permission-denied' || error.code==='unauthenticated') throw error
+          message.textContent = 'まだ確認できません。通信状況を確認して、もう一度お試しください。'
+        }
+      },'b')
+      back()
+    }
+  }
   async function render(s) {
     if (!s && lastView && lastView!=='lobby') {
       return room(await store.read(g.ref),'メンバーが変わったので、この回は終了しました。')
     }
-    if (status && failures) status.textContent = '自動更新中'
+    if (status && failures) status.textContent = ''
     if (s && !sameMembers(g,s)) return room(await store.read(g.ref),'メンバーが変わりました。')
     const expired = s && elapsed(s.started)>=600000
     const ready = s ? Object.keys(s.ready).length : 0
     const view = !s || expired ? 'lobby' : [s.started.seconds,s.started.nanoseconds,ready,!!s.shown].join('/')
     if (view!==lastView) {
+      until = Date.now()+600000
       const begin = async()=>{
         const offset = 1+Math.floor(Math.random()*(deck.length-1))
         const question = s ? (s.question+offset)%deck.length : Math.floor(Math.random()*deck.length)
@@ -113,8 +138,6 @@ export async function phones(ui,group) {
       }
       if (view==='lobby') {
         show('各自のスマホで遊ぶ',g.name+' ｜ '+count+'人')
-        add(card,'p','ひとりが開始したら、みんなの画面に同じお題が届きます。')
-        add(card,'p','発表後は会員番号ごとの回答とパスを全員が確認できます。アルバムには残りません。','result')
         button('お題を出す',begin,'b')
       } else {
         const topic = deck[s.question]
@@ -124,7 +147,7 @@ export async function phones(ui,group) {
           const totals = {A:0,B:0}
           for (const row of rows) tally(totals,row.choice)
           for (const [key,label] of options(topic)) {
-            const voters = rows.filter(r=>r.choice===key).map(r=>serial(g.people[r.id]))
+            const voters = rows.filter(r=>r.choice===key).map(r=>name(r.id,g.people))
             const box = add(card,'div',label+'　'+totals[key]+'票','album-story')
             if (voters.length) add(box,'p',voters.join(' ・ '),'choice-'+key.toLowerCase())
           }
@@ -136,25 +159,21 @@ export async function phones(ui,group) {
             next.textContent = '発表から10秒後に次へ'
             setTimeout(()=>{ next.disabled=false; next.textContent='次のお題を出す' },delay)
           }
-          status = add(card,'p','次のお題を1分間、自動で確認します。','muted')
-          button('次のお題を確認',()=>phones(ui,g),'secondary')
+          if (s.record && totals.A+totals.B>0) button('価値観アルバムを見る',()=>ui.album(g),'secondary')
+          status = add(card,'p','','muted')
           back()
           lastView = view
-          if (elapsed(s.shown)<60000) schedule(5000)
-          else status.textContent = '次のお題はボタンで確認できます。'
+          schedule(5000)
           return
         }
-        show(topic[0],g.name+' ｜ '+serial(store.number))
+        show(topic[0],g.name+' ｜ '+name(store.uid,g.people))
         add(card,'p',ready+' / '+count+' 人が送信済み','result')
         if (!(store.uid in s.ready)) {
-          add(card,'p','送信後は変更できません。発表後は会員番号付きで共有し、次のお題か開始10分で閲覧終了。票はアルバムに入らず、このグループで次に投票するまでサーバーに残ります。','muted')
           for (const [key,label] of [...options(topic),['pass','パス']]) {
-            button(key==='pass'?label:key+'　'+label,async()=>{
-              await store.vote(g,s,key)
-              await refresh()
-            },key==='pass'?'secondary':key.toLowerCase())
+            button(key==='pass'?label:key+'　'+label,()=>submit(s,key),key==='pass'?'secondary':key.toLowerCase())
           }
-        } else add(card,'p','送信しました。仲間を待っています。')
+        } else if (ready<count) add(card,'p','送信しました。仲間を待っています。')
+        else add(card,'p','全員が送信しました。')
         const reveal = button('結果を発表する',async()=>{
           await store.reveal(g,s)
           await refresh()
@@ -167,12 +186,8 @@ export async function phones(ui,group) {
         }
       }
       lastView = view
-      status = add(card,'p','自動更新中 ・ 10分で終了','muted')
+      status = add(card,'p','','muted')
       back()
-    }
-    if (s?.shown && !expired && elapsed(s.shown)>=60000) {
-      status.textContent = '次のお題はボタンで確認できます。'
-      return
     }
     schedule(view==='lobby' || s?.shown ? 5000 : 3000)
   }

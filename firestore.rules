@@ -186,11 +186,17 @@ service cloud.firestore {
         return googleUser() && request.auth.uid in d.joined && d.joined == circle(id).joined;
       }
       match /live/current {
+        function pairedStart(d) {
+          let p = /databases/$(database)/documents/isshoGroups/$(id)/rounds/$(d.record);
+          return d.record is string && d.record.matches('[a-zA-Z0-9]{20}')
+            && !exists(p) && getAfter(p).data.started == request.time;
+        }
         function start(d) {
-          return d.keys().hasOnly(['started','question','joined','ready','shown'])
+          return d.keys().hasOnly(['started','question','joined','ready','shown','record'])
             && d.started == request.time && d.joined.size() >= 2
             && d.question is int && d.question >= 0 && d.question < 12
-            && d.ready == {} && d.shown == null;
+            && d.ready == {} && d.shown == null
+            && (!('record' in d) || pairedStart(d));
         }
         function replaceable(old) {
           return old.joined != circle(id).joined
@@ -208,7 +214,9 @@ service cloud.firestore {
           return d.diff(old).affectedKeys().hasOnly(['shown'])
             && d.shown == request.time
             && (old.ready.size() == old.joined.size()
-                || request.time >= old.started + duration.value(60,'s'));
+                || request.time >= old.started + duration.value(60,'s'))
+            && (!('record' in old)
+                || getAfter(/databases/$(database)/documents/isshoGroups/$(id)/rounds/$(old.record)).data.created == request.time);
         }
         allow get: if googleUser() && request.auth.uid in circle(id).joined
           && (resource == null || playing(resource.data));
@@ -232,13 +240,31 @@ service cloud.firestore {
             && b.keys().hasOnly(['started','choice','expires']) && b.started == d.started
             && b.expires >= d.started + duration.value(10,'m')
             && b.expires <= d.started + duration.value(2,'h')
-            && b.choice in ['A','B','pass'];
+            && b.choice in ['A','B','pass']
+            && (!('record' in d) || b.choice == 'pass'
+                || getAfter(/databases/$(database)/documents/isshoGroups/$(id)/rounds/$(d.record)/answers/$(voter)).data.choice == b.choice);
         }
         allow get: if readable(get(/databases/$(database)/documents/isshoGroups/$(id)/live/current).data);
         allow create, update: if cast(request.resource.data);
       }
 
       match /rounds/{round} {
+        function liveAfter() {
+          return getAfter(/databases/$(database)/documents/isshoGroups/$(id)/live/current).data;
+        }
+        function pending(r) {
+          let d = liveAfter();
+          return r.keys().hasOnly(['people','joined','started','question','host'])
+            && r.host == request.auth.uid && r.host in r.people && current(r)
+            && d.record == round && d.started == request.time && d.shown == null
+            && r.started == d.started && r.question == d.question;
+        }
+        function publish(r,next) {
+          let d = liveAfter();
+          return playing(d) && d.record == round && d.started == r.started
+            && d.shown == request.time && !('created' in r)
+            && next.diff(r).affectedKeys().hasOnly(['created']) && next.created == d.shown;
+        }
         function visible(r) {
           return googleUser() && r.created > circle(id).joined[request.auth.uid];
         }
@@ -253,16 +279,25 @@ service cloud.firestore {
             && r.question is int && r.question >= 0 && r.question < 12;
         }
         allow read: if visible(resource.data);
-        allow create: if googleUser() && validRound(request.resource.data);
+        allow create: if googleUser() && (validRound(request.resource.data) || pending(request.resource.data));
+        allow update: if googleUser() && publish(resource.data,request.resource.data);
         match /answers/{uid} {
           function topic() {
             return get(/databases/$(database)/documents/isshoGroups/$(id)/rounds/$(round)).data;
           }
           allow read: if visible(topic());
+          function pairedVote(r,answer) {
+            let d = liveAfter();
+            let b = getAfter(/databases/$(database)/documents/isshoGroups/$(id)/isshoBallots/$(uid)).data;
+            return !('created' in r) && d.record == round && d.started == r.started
+              && d.shown == null && d.ready[uid] == r.started
+              && b.started == r.started && b.choice == answer.choice;
+          }
           allow create: if googleUser() && request.auth.uid == uid
-            && visible(topic()) && current(topic())
+            && current(topic())
             && request.resource.data.keys().hasOnly(['choice','saved'])
-            && request.resource.data.choice in ['A','B'] && request.resource.data.saved == request.time;
+            && request.resource.data.choice in ['A','B'] && request.resource.data.saved == request.time
+            && ('started' in topic() ? pairedVote(topic(),request.resource.data) : visible(topic()));
           allow delete: if googleUser() && request.auth.uid == uid;
         }
       }
