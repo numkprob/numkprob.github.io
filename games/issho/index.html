@@ -28,6 +28,12 @@ header button{width:auto;margin:0;background:transparent;color:inherit;padding:6
 .row{margin:12px 0}
 strong{font-size:32px}
 svg{width:190px;max-width:100%}
+#card{overflow-wrap:anywhere}
+#card input{width:100%;font:inherit;padding:12px;border:2px solid;border-radius:12px}
+#card .entry{text-align:left;border-top:1px solid #ded9ca;margin-top:20px;padding:16px 0 4px}
+#card .entry button{padding:10px;margin-top:8px}
+#card .muted{font-size:14px;color:#514e68}
+#card button:disabled{opacity:.6}
 </style>
 <main>
 <header>
@@ -38,7 +44,7 @@ svg{width:190px;max-width:100%}
   <span id="status"></span><button id="quit" hidden>終了</button>
 </header>
 <section id="card"></section>
-<small>端末1台で遊べます。プレイ記録は保存されません。</small>
+<small>通常モードは端末1台で遊べます。プレイ記録は保存されません。</small>
 </main>
 <style>[hidden]{display:none}</style>
 <script type="module" src="game.js"></script>

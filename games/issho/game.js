@@ -73,6 +73,8 @@ function home() {
 
 function setup(extra) {
   cancelHold()
+  document.querySelector('main > small').textContent =
+    (extra ? '飲みゲー' : '通常') + 'モードのプレイ記録は保存されません。'
   if (card.querySelector('#people')) {
     players = Number(card.querySelector('#people').value)
     rounds = Number(card.querySelector('#length').value)
@@ -92,6 +94,7 @@ function setup(extra) {
     : ''
   const actions = [['ゲームを始める →', () => start(extra)]]
   if (extra) actions.push(['通常モードへ戻る', home, 'secondary'])
+  else actions.push(['蓄積モード・グループで遊ぶ', () => location.assign('?groups'), 'secondary'])
   screen(extra ? '飲みゲーモード' :
     '<button class="title-button" type="button">せーので、どっち？</button>',
     explanation +
@@ -184,7 +187,16 @@ quit.onclick = () => {
 }
 window.addEventListener('blur', cancelHold)
 document.addEventListener('visibilitychange', cancelHold)
-window.addEventListener('pageshow', event => {
-  if (event.persisted) home()
-})
-home()
+if (new URLSearchParams(location.search).has('groups')) {
+  document.querySelector('main > small').hidden = true
+  label.textContent = '蓄積モード'
+  card.textContent = 'アカウントを確認中…'
+  import('./groups.js').then(module=>module.start(card)).catch(()=>{
+    card.textContent = '接続できません。通信環境を確認して再読み込みしてください。'
+  })
+} else {
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) home()
+  })
+  home()
+}

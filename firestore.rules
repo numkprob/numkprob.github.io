@@ -128,6 +128,88 @@ service cloud.firestore {
       allow create: if request.auth != null && invitation();
       allow update: if member() && permittedEdit();
     }
+    // YORIAI: invitation and membership are separate from personal saves.
+    function myNumber() {
+      return get(/databases/$(database)/documents/members/$(request.auth.uid)).data.number;
+    }
+    function circle(id) {
+      return get(/databases/$(database)/documents/isshoGroups/$(id)).data;
+    }
+    function friends(a,b) {
+      let pair = a < b ? a + '_' + b : b + '_' + a;
+      let f = get(/databases/$(database)/documents/friendships/$(pair)).data;
+      return f.accepted && ((f.sender == a && f.receiver == b) || (f.sender == b && f.receiver == a));
+    }
+    match /isshoInvites/{key} {
+      function validInvite(d,uid) {
+        let g = circle(d.group);
+        return d.keys().hasOnly(['group','name','kind','sender','number','since','receiver'])
+          && d.group.matches('[a-zA-Z0-9]{20}') && d.receiver.matches('[a-zA-Z0-9]{20,64}')
+          && key == d.group + '_' + d.receiver && d.sender == uid
+          && d.number == g.people[uid] && d.since == g.joined[uid]
+          && d.name == g.name && d.kind == g.kind
+          && !(d.receiver in g.people) && friends(uid,d.receiver);
+      }
+      allow create: if googleUser() && validInvite(request.resource.data,request.auth.uid);
+      allow read, delete: if googleUser() && resource.data.receiver == request.auth.uid;
+    }
+    match /isshoGroups/{id} {
+      function self(g,uid) {
+        return g.people[uid] == myNumber() && g.joined[uid] == request.time;
+      }
+      function invited(g,uid) {
+        let key = id + '_' + uid;
+        let path = /databases/$(database)/documents/isshoInvites/$(key);
+        let i = get(path).data;
+        return i.receiver == uid && i.group == id && !existsAfter(path)
+          && g.joined[i.sender] == i.since && friends(i.sender,uid);
+      }
+      function membership(old,g,uid) {
+        return g.diff(old).affectedKeys().hasOnly(['people','joined'])
+          && g.people.diff(old.people).affectedKeys().hasOnly([uid])
+          && g.joined.diff(old.joined).affectedKeys().hasOnly([uid])
+          && (uid in old.people
+            ? !(uid in g.people) && !(uid in g.joined)
+            : g.people.size() <= 8 && self(g,uid) && invited(old,uid));
+      }
+      allow read: if googleUser() && resource.data.people[request.auth.uid] == myNumber();
+      allow create: if googleUser() && id.matches('[a-zA-Z0-9]{20}')
+        && request.resource.data.keys().hasOnly(['name','kind','people','joined'])
+        && request.resource.data.name is string && request.resource.data.name.size() >= 1 && request.resource.data.name.size() <= 24
+        && request.resource.data.kind in ['friends','pair']
+        && request.resource.data.people.size() == 1 && request.resource.data.joined.size() == 1
+        && self(request.resource.data,request.auth.uid);
+      allow update: if googleUser() && membership(resource.data,request.resource.data,request.auth.uid);
+
+      match /rounds/{round} {
+        function visible(r) {
+          return googleUser() && r.created > circle(id).joined[request.auth.uid];
+        }
+        function current(r) {
+          let g = circle(id);
+          return r.people == g.people && r.joined == g.joined;
+        }
+        function validRound(r) {
+          return r.keys().hasOnly(['people','joined','created','question','host'])
+            && r.host == request.auth.uid && r.host in r.people && r.people.size() >= 2
+            && r.created == request.time && current(r)
+            && r.question is int && r.question >= 0 && r.question < 12;
+        }
+        allow read: if visible(resource.data);
+        allow create: if googleUser() && validRound(request.resource.data);
+        match /answers/{uid} {
+          function topic() {
+            return get(/databases/$(database)/documents/isshoGroups/$(id)/rounds/$(round)).data;
+          }
+          allow read: if visible(topic());
+          allow create: if googleUser() && request.auth.uid == uid
+            && visible(topic()) && current(topic())
+            && request.resource.data.keys().hasOnly(['choice','saved'])
+            && request.resource.data.choice in ['A','B'] && request.resource.data.saved == request.time;
+          allow delete: if googleUser() && request.auth.uid == uid;
+        }
+      }
+    }
     match /users/{uid}/saves/{game} {
       function owner() {
         return request.auth != null && request.auth.uid == uid
