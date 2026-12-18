@@ -1,0 +1,58 @@
+*{box-sizing:border-box}
+:root{--ink:#162e2a;--paper:#fffcf1;--mint:#68e2b3;color:var(--ink);font:16px/1.6 system-ui,sans-serif}
+body{margin:0;background:radial-gradient(#16372c24 1px,transparent 1.3px) 0 0/18px 18px,#f6f1de}
+main{min-height:100svh;display:grid;place-items:center;padding:24px 16px}
+section{width:min(100%,440px);min-width:0;padding:clamp(16px,5vw,32px);background:var(--paper);border:2px solid;border-radius:24px;box-shadow:5px 6px var(--ink)}
+#home{text-align:center}
+.works-link{display:block;margin-top:6px;padding:11px 0 5px;border-top:1px solid #162e2a33;color:inherit;font-size:14px;text-underline-offset:4px}
+.eyebrow{font-size:13px;font-weight:800;letter-spacing:.16em}
+h1,h2{margin:0;text-align:center}
+h2{margin-bottom:16px}
+h3{font-size:17px;margin-bottom:0}
+p{font-size:15px;margin:12px 0 20px}
+button,input,select{font:inherit;color:inherit;background:transparent;border:0}
+button{cursor:pointer;font-weight:800;display:block;width:100%;padding:12px 0}
+#logo{font:1000 clamp(44px,14vw,78px)/1.15 Arial,sans-serif;letter-spacing:-.075em;padding:0 0 6px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.cards{display:flex;justify-content:center;gap:2%;padding:26px 0 20px}
+i{display:grid;place-items:center;border:2px solid;border-radius:12px;width:21%;aspect-ratio:3/4;box-shadow:3px 4px var(--ink);font:bold clamp(34px,11vw,60px)/1 monospace;background:#ffcf57;transform:rotate(-10deg)}
+i:nth-child(2){background:var(--mint);transform:translateY(-13%) rotate(-4deg)}
+i:nth-child(3){background:#ff9071;transform:translateY(-13%) rotate(5deg)}
+i:last-child{background:#beb6ff;transform:rotate(11deg)}
+.primary,.action,.sample{border:2px solid;border-radius:13px;box-shadow:0 4px var(--ink);margin:14px 0;background:var(--mint)}
+.action{background:white}
+.primary:active,.action:active{transform:translateY(3px);box-shadow:0 1px}
+.link{text-decoration:underline;text-underline-offset:5px}
+.sample{padding:14px;background:#fff0bb;font-weight:700;white-space:pre-line;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+label{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px;font-weight:600}
+input,select{border:1px solid;border-radius:8px;padding:8px;background:white;min-width:0;max-width:75%}
+input[type=checkbox]{width:24px;height:24px;accent-color:var(--ink)}
+input[type=number]{width:5em}
+fieldset{min-width:0;margin:14px 0;border:1px solid;border-radius:12px}
+legend{font-weight:800}
+#drink{background:#ffe1ce}
+#error{color:#962a18}
+[hidden]{display:none}
+
+#play{text-align:center;overflow-wrap:anywhere}
+#play h2{margin:4px 0 10px}
+#last,#ledger{background:#fff0bb;padding:10px;border-radius:10px;font-weight:700}
+#guess{display:block;font:bold clamp(24px,7vw,34px)/1.8 monospace;letter-spacing:.12em}
+#pad{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:20px}
+#pad button{border:2px solid;border-radius:12px;background:white;box-shadow:0 3px;padding:8px 0;font-size:20px;touch-action:manipulation}
+#pad button:last-child{background:var(--mint)}
+#pad button:disabled{opacity:.38;cursor:default}
+#pad button:active:enabled{transform:translateY(3px);box-shadow:none}
+#ledger,details{text-align:left;font-size:14px;margin:12px 0}
+#ledger div,li{white-space:pre-line;padding:6px 0;border-top:1px solid #162e2a33}
+ol{padding:0;list-style:none;font-variant-numeric:tabular-nums}
+summary{cursor:pointer;font-weight:bold;padding:10px 0}
+#next{overflow-wrap:anywhere}
+
+#last{white-space:pre-line}
+#peek{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;font-size:14px;text-decoration:underline}
+#warning:not(:empty){display:block;color:#962a18;margin:0 0 8px}
+#pad button[value="決定"]{font-size:clamp(13px,4vw,17px)}
+#guess{font-size:clamp(18px,6.4vw,32px);letter-spacing:.06em}
+#cover{margin-bottom:10px}
+#candidates{margin:10px 0;padding:8px 12px;border-radius:10px;background:#d6f6e9;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+#last{font-size:clamp(13px,3.7vw,16px);font-variant-numeric:tabular-nums}

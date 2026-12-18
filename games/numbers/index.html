@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Numbers｜数字推理ゲーム</title>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+<main>
+<section id="home">
+  <div class="eyebrow">◆　数字推理ゲーム　◆</div>
+  <h1><button id="logo">Numbers</button></h1>
+  <div class="cards" aria-hidden="true"><i>0</i><i>7</i><i>3</i><i>9</i></div>
+  <p>何桁あった？ ヒット数から答えを探ろう。</p>
+  <button class="primary" id="solo">ひとりで遊ぶ</button>
+  <button class="action" id="multi">みんなで遊ぶ</button>
+  <button class="link" id="help">遊び方</button>
+  <a class="works-link" href="../../#works">← 作品一覧に戻る</a>
+</section>
+<section id="rules" hidden>
+  <h2>遊び方</h2>
+  <p>数字と位置が両方合えば、1ヒット。どの位置が合ったかは秘密です。</p>
+  <div class="sample">正解　1234<br>予想　1534　→ 3ヒット<br>予想　4321　→ 0ヒット</div>
+  <h3>CPUの番号を当てる</h3>
+  <p>CPUが作った番号を当てた人の勝ち。ひとりなら何手で当てられるか挑戦！</p>
+  <h3>お互いの番号を当てる</h3>
+  <p>スマホを回して、一人ずつ秘密の番号を登録。順に予想を入力し、全員の番号と比べます。自分を含め誰かと完全に一致したら終了。一致した人を全員表示します。</p>
+  <p>先頭の0も使えます。「候補数」は今までのヒット数に合う番号の数です。初期候補が20万件を超えるときは集計しません。</p>
+  <button class="action back">タイトルへ</button>
+</section>
+<section id="extra" hidden>
+  <h2>飲みゲーム</h2>
+  <p>ヒット数に応じて、各自の杯数を集計します。飲むかどうかは各自の自由です。ノンアルコールでも遊べます。</p>
+  <button class="primary" id="enable">飲みゲームを設定する</button>
+  <button class="link back">戻る</button>
+</section>
+<section id="setup" hidden>
+  <h2>ゲーム設定</h2>
+  <form autocomplete="off">
+    <fieldset id="drink" hidden>
+      <legend>飲みゲーム</legend>
+      <label>基本量（杯）<input id="rate" type="number" min="0.1" max="10" step="0.1" value="0.1" required></label>
+      <label id="factorRow">完全一致の倍率<input id="factor" type="number" min="1" max="10" step="0.1" value="1" required></label>
+    </fieldset>
+    <label>出題<select id="mode"><option value="cpu">CPUの番号</option><option value="group">お互いの番号</option></select></label>
+    <p id="notice" hidden>自分の番号も判定します。誰かと完全に一致したら終了です。</p>
+    <label>人数<select id="count"></select></label>
+    <label>桁数<select id="digits"></select></label>
+    <label>同じ数字の重複を許可<input id="repeat" type="checkbox" checked></label>
+    <label>残りの候補数を表示<input id="hints" type="checkbox" checked></label>
+    <label id="shuffleRow">順番をシャッフル<input id="shuffle" type="checkbox"></label>
+    <fieldset><legend>プレイヤー名</legend><div id="names"></div></fieldset>
+    <p role="alert" id="error"></p>
+    <small>再読み込みで設定と対戦内容は消えます。</small>
+    <button class="primary">設定を確認</button>
+    <button class="link back" type="button">タイトルへ</button>
+  </form>
+</section>
+<section id="review" hidden>
+  <h2>設定の確認</h2>
+  <div class="sample" id="summary"></div>
+  <p id="registration">端末を順に渡して、秘密の番号を登録します。予想は全員に公開され、自分を含む誰かと完全に一致したら終了です。</p>
+  <button class="primary" id="start">対戦を始める</button>
+  <button class="action" id="edit">設定に戻る</button>
+  <button class="link back">タイトルへ</button>
+</section>
+<section id="play" hidden>
+  <div class="eyebrow" id="info"></div>
+  <h2 id="turn" aria-live="polite"></h2>
+  <p id="cover"></p>
+  <div id="last" aria-live="polite"></div>
+  <div id="candidates" role="status" hidden></div>
+  <div id="entry">
+    <output id="guess" aria-label="予想"></output>
+    <button id="peek" hidden>押している間だけ表示</button>
+    <small id="warning" role="alert"></small>
+    <div id="pad"></div>
+  </div>
+  <button class="primary" id="next"></button>
+  <button class="primary" id="again">同じ設定でもう一度</button>
+  <div id="ledger"></div>
+  <details id="past"><summary>予想の履歴</summary><ol id="moves"></ol></details>
+  <button class="action" id="change">設定を変える</button>
+  <button class="link" id="quit">タイトルへ</button>
+</section>
+</main>
+</html>
