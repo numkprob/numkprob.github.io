@@ -114,11 +114,12 @@ export async function render(root,status,user,app,active,open=store,count=shared
       const rows=await api.list();
       if (!active()) return;
       const accepted=rows.filter(row=>row.accepted);
+      let values={};
       let warning='';
       if (accepted.length) {
         const readings=await Promise.allSettled(Object.keys(units).map(async id=>[id,await count(app,uid,id)]));
         if (!active()) return;
-        const values=Object.fromEntries(readings.filter(reading=>reading.status==='fulfilled').map(reading=>reading.value));
+        values=Object.fromEntries(readings.filter(reading=>reading.status==='fulfilled').map(reading=>reading.value));
         const updates=await Promise.allSettled(accepted.map(async row=>{
           const patch=change(row,uid,'sync',null,values);
           if (Object.keys(patch).length) {
@@ -130,7 +131,7 @@ export async function render(root,status,user,app,active,open=store,count=shared
           warning=' 一部の進捗を更新できませんでした。';
       }
       if (!active()) return;
-      draw(rows);
+      draw(rows,values);
       status.textContent=(result || '最新の一覧を表示しています。')+warning;
     } catch {
       if (!active()) return;
@@ -141,7 +142,7 @@ export async function render(root,status,user,app,active,open=store,count=shared
       if (active()) root.inert=false;
     }
   }
-  function draw(rows) {
+  function draw(rows,ownProgress) {
     root.replaceChildren();
     const box=add(root,'section','');
     add(box,'h2','あなたのフレンドコード');
@@ -203,7 +204,7 @@ export async function render(root,status,user,app,active,open=store,count=shared
             const goals=works.find(work=>work[0]===id)?.slice(3) ?? [];
             const achieved=goals.filter(([target])=>n>=target);
             const item=add(list,'li',label(id,n));
-            progressBar(item,id,n);
+            progressBar(item,id,n,ownProgress[id]);
             if (goals.length) add(item,'small','実績 '+achieved.length+' / '+goals.length+
               (achieved.length ? ' ・ '+achieved.map(([,title])=>title).join('、') : ''));
           }

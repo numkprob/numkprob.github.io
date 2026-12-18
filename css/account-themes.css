@@ -1,0 +1,54 @@
+.account-home {
+  color-scheme:light;
+  --canvas:#f5f6f2; --surface:#fff; --edge:#d9e1d8;
+  --ink:#203027; --muted:#4f6357; --brand:#235f46; --tint:#e6f0e9;
+  background:var(--canvas);
+  color:var(--ink);
+  max-width:980px;
+  padding-block:24px 68px;
+}
+.account-home[data-theme=mist]{
+  --canvas:#edf4f8; --surface:#f9fcfe; --edge:#d0e0eb;
+  --ink:#183043; --muted:#466070; --brand:#1d5b80; --tint:#dcecf5;
+}
+.account-home[data-theme=linen]{
+  --canvas:#f7f1e7; --surface:#fffaf2; --edge:#e9dac7;
+  --ink:#392b22; --muted:#695348; --brand:#854828; --tint:#f3e3d2;
+}
+.account-home[data-theme=lavender]{
+  --canvas:#f3effa; --surface:#fdfaff; --edge:#e4d9ef;
+  --ink:#322641; --muted:#5e4c72; --brand:#69478e; --tint:#ece2f6;
+}
+.account-home[data-theme=night]{
+  color-scheme:dark;
+  --canvas:#19222b; --surface:#222f3a; --edge:#3d515e;
+  --ink:#edf4f8; --muted:#b4c5ce; --brand:#9fdfca; --tint:#30454e;
+}
+.account-heading{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:14px;margin:32px 0 20px}
+.account-home h1{margin:0;line-height:1.16;font-size:clamp(32px,6vw,54px)}
+.account-actions{display:flex;justify-content:flex-start;gap:6px}
+.account-actions a{
+  display:inline-flex;align-items:center;justify-content:center;min-height:44px;
+  padding:6px clamp(9px,2vw,16px);border:1px solid var(--edge);border-radius:10px;
+  background:var(--surface);color:var(--brand);text-decoration:none;
+  font-size:clamp(13px,3vw,15px);font-weight:650;white-space:nowrap;
+}
+.account-actions a:hover{background:var(--tint);border-color:var(--brand)}
+.account-home :is(p,small){color:var(--muted)}
+.account-home :is(aside,#friend-profile,#appearance){
+  background:var(--surface);
+  border:1px solid var(--edge);
+  border-radius:16px;
+  padding:clamp(16px,3vw,24px);
+}
+.account-home #appearance{margin-top:20px}
+.appearance-row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
+.account-home :is(#friend-profile input,#friend-profile textarea,#appearance select){
+  background:var(--canvas);color:var(--ink);border:1px solid var(--edge);border-radius:8px;padding:8px;font:inherit;
+}
+.account-home :is(#identity strong,#earned){color:var(--brand)}
+.account-home #identity img{background:var(--tint);padding:0;object-fit:cover}
+.account-home #identity img[src$="member.svg"]{background:#314d42;padding:10px}
+.account-home button{background:var(--brand);color:var(--surface);border-radius:10px}
+.account-home button[type=button]:not(#appearance button){background:var(--tint);color:var(--brand)}
+.account-home :focus-visible{outline:2px solid var(--brand);outline-offset:3px}

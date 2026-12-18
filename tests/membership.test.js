@@ -2,6 +2,30 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {allocate,serial,showBadge,showProfile} from '../membership.js';
 import {editProfile} from '../profiles.js';
+import {editTheme} from '../theme.js';
+
+test('テーマはアカウント別に読み込み、プレビューして保存する',async()=>{
+  const nodes={};
+  const doc={body:{dataset:{}}};
+  const root={ownerDocument:doc,querySelector:key=>nodes[key]??={}};
+  const saved=[];
+  const open=async (_,uid)=>({
+    read:async()=>uid==='a'?'night':'linen',
+    save:async theme=>saved.push([uid,theme])
+  });
+  await editTheme(root,{uid:'a'},null,()=>true,open);
+  assert.equal(doc.body.dataset.theme,'night');
+  nodes.select.value='mist';
+  nodes.select.onchange();
+  assert.equal(doc.body.dataset.theme,'mist');
+  assert.deepEqual(saved,[]);
+  await nodes.button.onclick();
+  assert.deepEqual(saved,[['a','mist']]);
+  await editTheme(root,{uid:'b'},null,()=>true,open);
+  assert.equal(doc.body.dataset.theme,'linen');
+  await editTheme(root,null);
+  assert.equal(doc.body.dataset.theme,'paper');
+});
 
 test('プロフィール取得が拒否されても入力でき、既存プロフィールを上書きしない',async()=>{
   const nodes={};
@@ -110,6 +134,13 @@ test('Firestore 登録番号の予約・同時更新・改ざん拒否',{skip:pr
 
   const profilePath='profiles/'+uid(0);
   const str=stringValue=>({stringValue});
+  const preferencePath='preferences/'+uid(0);
+  await commit(1,[write(preferencePath,{theme:str('night')})],403);
+  await commit(0,[write(preferencePath,{theme:str('custom')})],403);
+  await commit(0,[write(preferencePath,{theme:str('night'),nickname:str('test')})],403);
+  await commit(0,[write(preferencePath,{theme:str('night')})]);
+  await api(0,'/'+preferencePath);
+  await api(1,'/'+preferencePath,null,403);
   const fields={number:int(1),nickname:str('試験用'),bio:str('紹介'),avatar:str('data:image/jpeg;base64,AA==')};
   const profile=extra=>write(profilePath,{...fields,...extra});
   await commit(0,[profile({number:int(99999)})],403);

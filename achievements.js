@@ -13,17 +13,28 @@ export const progressLimit = {
   tongtian: 5, branchline: 11, shutterbiyori: 42, climbtrack: 25, kaggle: 8, issho: 20
 };
 
-export function progressBar(parent,id,value) {
+export function progressBar(parent,id,value,ownValue) {
   const limit=progressLimit[id];
   const bar=document.createElement('progress');
   bar.className='progress-bar';
   bar.max=limit;
   bar.value=Math.min(value,limit);
   bar.setAttribute('aria-label',`${value} / ${limit}（${['tongtian','climbtrack','issho'].includes(id) ? '最終実績の目標' : '全体'}）`);
-  parent.append(bar);
+  const track=document.createElement('div');
+  track.className='progress-track';
+  track.append(bar);
+  parent.append(track);
+  if (ownValue !== undefined) {
+    const mark=document.createElement('span');
+    mark.className='progress-marker';
+    mark.setAttribute('aria-hidden','true');
+    mark.style.left=Math.min(100,ownValue/limit*100)+'%';
+    track.append(mark);
+  }
   const caption=document.createElement('small');
   caption.className='progress-caption';
   const end=['tongtian','climbtrack','issho'].includes(id) ? '最終目標' : '全体';
   caption.textContent=`${end} ${limit} に対して ${value}`;
+  if (ownValue !== undefined) caption.textContent+=` ・ ◆ 自分 ${ownValue}`;
   parent.append(caption);
 }

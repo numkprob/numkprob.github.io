@@ -39,6 +39,15 @@ service cloud.firestore {
       allow get: if googleUser() && request.auth.uid == uid;
       allow create: if googleUser() && request.auth.uid == uid && register();
     }
+    match /preferences/{uid} {
+      function owner() {
+        return googleUser() && request.auth.uid == uid;
+      }
+      allow get: if owner();
+      allow create, update: if owner()
+        && request.resource.data.keys().hasOnly(['theme'])
+        && request.resource.data.theme in ['paper','mist','linen','lavender','night'];
+    }
     match /profiles/{uid} {
       function acceptedFriend() {
         let viewer = request.auth.uid;

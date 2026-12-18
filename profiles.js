@@ -45,6 +45,8 @@ export async function editProfile(root,user,app,active,open=profileStore,getMemb
   const bio = root.querySelector('[name=bio]');
   const file = root.querySelector('[name=avatar]');
   const preview = root.querySelector('img');
+  const identity = root.ownerDocument?.querySelector('#identity-avatar');
+  const updateIdentity = avatar => { if (identity) showAvatar(identity,avatar); };
   const reset = root.querySelector('[data-remove-avatar]');
   const unpublish = root.querySelector('[data-unpublish]');
   const status = root.querySelector('[role=status]');
@@ -53,6 +55,7 @@ export async function editProfile(root,user,app,active,open=profileStore,getMemb
   root.reset();
   controls.disabled = true;
   showAvatar(preview,'');
+  updateIdentity('');
   status.textContent = '';
   if (!user) return;
   status.textContent = 'プロフィールを読み込み中…';
@@ -69,6 +72,7 @@ export async function editProfile(root,user,app,active,open=profileStore,getMemb
   nickname.value = saved?.nickname ?? '';
   bio.value = saved?.bio ?? '';
   showAvatar(preview,avatar);
+  updateIdentity(avatar);
   status.textContent = loaded ? '' : '保存済みのプロフィールを読み込めません。入力はできます。保存時に登録済みか確認します。';
   controls.disabled = false;
   unpublish.hidden = !saved;
@@ -112,6 +116,7 @@ export async function editProfile(root,user,app,active,open=profileStore,getMemb
         await api.save(user.uid,{number:record.number,nickname:name,bio:bio.value.trim(),avatar},!loaded);
         if (active()) {
           loaded = true;
+          updateIdentity(avatar);
           status.textContent = 'プロフィールを保存しました。';
           unpublish.hidden = false;
         }
@@ -133,6 +138,7 @@ export async function editProfile(root,user,app,active,open=profileStore,getMemb
         root.reset();
         avatar = '';
         showAvatar(preview,avatar);
+        updateIdentity('');
         unpublish.hidden = true;
         status.textContent = 'プロフィールを取り下げました。';
       }

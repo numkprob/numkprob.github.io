@@ -23,7 +23,7 @@ test('申請・承認・相手別の集計',()=>{
 
 test('画面で相手と数値を確認し、自動共有・非公開・再開・ログアウト',async t=>{
   function element(tag) {
-    return {tag,children:[],setAttribute(){},
+    return {tag,children:[],style:{},setAttribute(){},
       append(node){this.children.push(node);},
       replaceChildren(){this.children=[];},
       get childElementCount(){return this.children.length;},
@@ -49,6 +49,8 @@ test('画面で相手と数値を確認し、自動共有・非公開・再開�
   assert.ok(root.all().some(el=>el.textContent==='自己紹介'));
   assert.ok(root.all().some(el=>el.tag==='img' && el.src==='data:image/jpeg;base64,AA=='));
   assert.ok(root.all().some(el=>el.textContent?.includes('実績 3 / 5')));
+  assert.ok(root.all().some(el=>el.textContent?.includes('◆ 自分 0')));
+  assert.ok(root.all().some(el=>el.className==='progress-marker' && el.style.left==='0%'));
   assert.ok(!root.all().some(el=>el.textContent?.includes('private')));
   assert.deepEqual(writes,['sync']);
   assert.deepEqual(row.sent,{tongtian:3});
