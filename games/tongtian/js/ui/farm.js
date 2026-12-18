@@ -4,16 +4,17 @@
 // 段階（四声・聞き分け・組み合わせ・変化）、強化（畑・水やり・肥料）、試練
 // ============================================================
 
-import { h, zh, ruby, toast, playButton, confirmDialog } from './dom.js';
-import { speak, hasChineseVoice } from '../core/audio.js';
+import { h, zh, ruby, toast } from './dom.js';
+import { hasChineseVoice } from '../core/audio.js';
 import { sfx } from '../core/sound.js';
 import { TONE_LABELS } from '../core/pinyin.js';
 import { faceIcon } from './portraits.js';
+import { itemIcon } from './itemArt.js';
 import { questionView } from './quizview.js';
 import { learnedItems } from '../systems/learning.js';
 import {
-  farmOf, cropsOf, TIERS, TIER, GROW_STEPS, UPGRADES, FERTILIZER_COST, FERTILIZER_MULT,
-  isTierOpen, unlockText, availableCrops, isCropMastered, recordOf, weakMult, priceOf, isFertilized,
+  farmOf, cropsOf, TIERS, TIER, GROW_STEPS, SEED_COST, UPGRADES, FERTILIZER_COST, FERTILIZER_MULT,
+  isTierOpen, unlockText, availableCrops, isCropMastered, weakMult, priceOf, isFertilized,
   plant, suggestCrop, tickFarm, questionFor, answerPlot, harvest, upgradeCost, buyUpgrade, buyFertilizer, waterOf,
   TRIALS, trialStatus, trialQuestions, recordAnswer, finishTrial,
 } from '../systems/toneFarm.js';
@@ -21,8 +22,11 @@ import { trialPanel } from './trial.js';
 
 const toneSeq = (ts) => ts.map((t) => TONE_LABELS[t].name).join('＋');
 
-// 試練の画面（trial.js）に渡す、ファームの試練の部品
-const seedMark = tier => h('span', { class: 'seed-mark seed-mark--' + tier, 'aria-hidden': 'true' });
+const seedArt = tier => h('span', { class: 'seed-art seed-art--' + tier, 'aria-hidden': 'true' },
+  h('span', { class: 'seed-art__kernel' }),
+  tier === 'pairs' && h('span', { class: 'seed-art__kernel' }));
+
+const tierLabel = { tones: '四声', sounds: '聞き分け', pairs: '組み合わせ', sandhi: '声調の変化' };
 const FARM_TRIALS = {
   compact: true,
   trials: TRIALS,
@@ -39,19 +43,28 @@ export function farmScreen(game, { guided = false } = {}) {
   const data = game.data;
   const audio = hasChineseVoice();
   const root = h('section', { class: 'screen farm' });
-  let view = 'field'; // field（畑）・pick（種を選ぶ）・grow（育てる）・trial（試練）
+  let view = 'field'; // field（畑）・pick（種一覧）・seed（種の詳細）・grow（育てる）・trial（試練）
   let pickPlot = null;
   let pickTier = null;
+  let selectedSeed = null;
 
   const pool = () => ({ learned: learnedItems(s, data.items), all: [...data.items.values()] });
   const f = () => farmOf(s);
   const crops = cropsOf(data);
   const seeds = () => s.inventory.materials.yinZhong ?? 0;
+  const isPlanted = crop => f().plots.some(p => p.crop === crop.id);
+  const seedBlock = crop => isPlanted(crop) ? '植え付け済み' : seeds() < SEED_COST ? '音の種が不足' : '';
+
+  const back = () => {
+    if (view === 'field') return game.go('training');
+    view = view === 'seed' ? 'pick' : 'field';
+    draw();
+  };
 
   const header = () => [
     h('div', { class: 'screen__top' },
-      h('button', { class: 'btn btn--ghost btn--small', onclick: () => (view === 'field' ? game.go('training') : (view = 'field', draw())) },
-        view === 'field' ? '← 修行場へ' : '← 畑へ')),
+      h('button', { class: 'btn btn--ghost btn--small', onclick: back },
+        view === 'field' ? '← 修行場へ' : view === 'seed' ? '← 種一覧へ' : '← 畑へ')),
     h('h1', { class: 'screen__title', tabindex: '-1' }, zh('声调农场'), ' ', h('small', {}, '声調ファーム')),
     h('div', { class: 'farm__bar' },
       h('span', {}, zh('铜钱'), ' ', h('strong', { class: 'farm__coins' }, s.inventory.coins.toLocaleString())),
@@ -63,7 +76,7 @@ export function farmScreen(game, { guided = false } = {}) {
   const plotView = (p, i) => {
     const crop = p.crop && crops.get(p.crop);
     if (!crop) {
-      return h('button', { class: 'plot plot--empty', onclick: () => { pickPlot = i; pickTier = null; view = 'pick'; draw(); } },
+      return h('button', { class: 'plot plot--empty', onclick: () => { pickPlot = i; pickTier = null; selectedSeed = null; view = 'pick'; draw(); } },
         h('span', { class: 'plot__soil' }), h('span', { class: 'plot__label' }, '種をまく'));
     }
     const ripe = p.growth >= GROW_STEPS;
@@ -76,16 +89,15 @@ export function farmScreen(game, { guided = false } = {}) {
       sprout(p.growth),
       ripe
         ? h('span', { class: 'plot__label' }, ruby(crop.hanzi, crop.pinyin, true), h('small', {}, `収穫 ${priceOf(s, crop, Date.now())}铜钱`))
-        : h('span', { class: 'plot__label' }, TIER[crop.tier].name, h('small', {}, `${p.growth}/${GROW_STEPS}${auto ? '・自動で育つ' : ''}`)),
+        : h('span', { class: 'plot__label' }, tierLabel[crop.tier], h('small', {}, `${p.growth}/${GROW_STEPS}${auto ? '・自動で育つ' : ''}`)),
     );
   };
 
   const doHarvest = (i) => {
     const r = harvest(s, data, i, Date.now());
     if (!r.ok) return;
-    game.save();
+    game.save(); // 入手通知は保存時にまとめて出る。
     sfx('coin');
-
     draw();
   };
 
@@ -167,14 +179,10 @@ export function farmScreen(game, { guided = false } = {}) {
 
   const harvestAll = () => {
     const now = Date.now();
-
-    f().plots.forEach((p, i) => {
-      if (!p.crop || p.growth < GROW_STEPS) return;
-      harvest(s, data, i, now);
-    });
+    const collected = f().plots.map((p, i) => harvest(s, data, i, now));
+    if (!collected.some(r => r.ok)) return;
     game.save();
     sfx('coin');
-
     draw();
   };
 
@@ -187,7 +195,7 @@ export function farmScreen(game, { guided = false } = {}) {
       const avail = availableCrops(s, data, t.id);
       const mastered = avail.filter((c) => isCropMastered(s, c)).length;
       return h('li', { class: `tiers__item${open ? '' : ' tiers__item--locked'}` },
-        h('strong', {}, seedMark(t.id), t.name),
+        h('strong', {}, seedArt(t.id), t.name),
         h('span', { class: 'tiers__count' }, open
           ? `まける ${avail.length} / ${all.length}・習熟 ${mastered}・基本 ${t.price}铜钱`
           : unlockText(t.id)),
@@ -235,35 +243,58 @@ export function farmScreen(game, { guided = false } = {}) {
     const list = availableCrops(s, data, pickTier);
     const planted = new Set(f().plots.map((p) => p.crop));
     return [
-      h('p', { class: 'lead' }, `畑${pickPlot + 1}にまく種を選ぶ（音の種を1つ使う。持っている：${seeds()}）`),
-      h('div', { class: 'tabs', role: 'tablist' }, open.map((t) => h('button', {
-        class: `tab${t.id === pickTier ? ' tab--on' : ''}`, role: 'tab', 'aria-selected': String(t.id === pickTier),
-        onclick: () => { pickTier = t.id; draw(); },
-      }, seedMark(t.id), t.name))),
+      h('h2', { class: 'farm__h2' }, `畑${pickPlot + 1}にまく種`),
+      h('div', { class: 'tabs seed-tabs', role: 'group', 'aria-label': '種の種類' }, open.map((t) => h('button', {
+        class: `tab${t.id === pickTier ? ' tab--on' : ''}`, 'aria-pressed': String(t.id === pickTier),
+        onclick: () => {
+          pickTier = t.id;
+          selectedSeed = null;
+          draw();
+          root.querySelector('.seed-tabs [aria-pressed="true"]')?.focus({ preventScroll: true });
+        },
+      }, seedArt(t.id), tierLabel[t.id]))),
       h('div', { class: 'form__actions form__actions--start' },
-        h('button', { class: 'btn btn--primary', disabled: !seeds() || !list.length, onclick: () => {
+        h('button', { class: 'btn btn--small', disabled: seeds() < SEED_COST || !list.some(c => !planted.has(c.id)), onclick: () => {
           const c = suggestCrop(s, data, Date.now(), { tierId: pickTier });
           if (c) doPlant(c.id);
-        } }, 'おまかせ（期限・苦手を先に）')),
+        } }, 'おまかせでまく')),
+      seeds() < SEED_COST && h('p', { class: 'notice' }, '音の種がない。修行場の収穫箱を確認しよう。'),
       list.length === 0
         ? h('p', { class: 'notice' }, 'この段階でまける種がまだない。竹简で音や語を学ぶと増える。')
-        : h('ul', { class: 'seeds' }, list.map((c) => {
-          const rec = recordOf(s, c);
-          const wm = weakMult(s, c);
-          return h('li', {}, h('button', {
-            class: 'seed', disabled: !seeds() || planted.has(c.id), onclick: async () => {
-              const msg = TIER[c.tier].name + 'の種「' + c.hanzi + '」　' + c.meaning.join('、')
-                + '。今の収穫見込みは ' + priceOf(s, c, Date.now()) + ' 铜钱。音の種を1つ使います。';
-              if (await confirmDialog(msg, { ok: 'まく', cancel: '戻る' })) doPlant(c.id);
-            },
-          },
-            seedMark(c.tier), zh(c.hanzi, 'seed__zh'),
-            h('span', { class: 'seed__ja' }, c.meaning.slice(0, 2).join('、')),
-            h('span', { class: 'seed__meta' },
-              planted.has(c.id) ? '畑にある' : isCropMastered(s, c) ? '習熟・自動' : rec ? `段階${rec.stage}` : '新しい',
-              wm > 1 ? `・苦手 ×${wm}` : '')));
-        })),
+        : h('ul', { class: 'seeds' }, list.map(c => h('li', {}, h('button', {
+          class: `seed${planted.has(c.id) ? ' seed--planted' : ''}`,
+          'data-seed': c.id,
+          onclick: () => { selectedSeed = c; view = 'seed'; draw(); },
+        },
+          seedArt(c.tier), zh(c.hanzi, 'seed__zh'),
+          planted.has(c.id) && h('span', { class: 'seed__status' }, '植え付け済み'))))),
     ];
+  };
+
+  const seedView = crop => {
+    const now = Date.now();
+    const weak = weakMult(s, crop);
+    const blocked = seedBlock(crop);
+    const tier = TIER[crop.tier];
+    return h('article', { class: 'seed-detail card-panel' },
+      h('div', { class: 'seed-detail__head' },
+        seedArt(crop.tier),
+        h('div', {},
+          h('h2', { class: 'seed-detail__title', tabindex: '-1' }, ruby(crop.hanzi, crop.pinyin, true)),
+          h('p', {}, `${tier.name}の種`),
+          h('p', {}, crop.meaning.join('、')),
+          isCropMastered(s, crop) && h('p', {}, '習熟 · 自動で育つ'))),
+      h('div', { class: 'seed-detail__yield' },
+        h('span', {}, '収穫見込み'),
+        h('strong', {}, itemIcon('coins'), priceOf(s, crop, now).toLocaleString(), ' ', zh('铜钱')),
+        h('small', {}, `基本 ${tier.price}`,
+          weak > 1 && ` · 苦手 ×${weak}`,
+          isFertilized(s, now) && ` · 肥料 ×${FERTILIZER_MULT}`)),
+      h('div', { class: 'seed-detail__actions' },
+        h('span', {}, blocked || `音の種 ×${SEED_COST}`),
+        h('button', { class: 'btn btn--primary', disabled: !!blocked, onclick: () => {
+          if (view === 'seed' && selectedSeed === crop) doPlant(crop.id);
+        } }, `畑${pickPlot + 1}にまく`)));
   };
 
   const doPlant = (cropId) => {
@@ -337,6 +368,7 @@ export function farmScreen(game, { guided = false } = {}) {
   const draw = () => {
     let body;
     if (view === 'pick') body = pickView();
+    else if (view === 'seed') body = seedView(selectedSeed);
     else if (view === 'grow') body = growView();
     else if (view === 'trial') body = trialPanel(game, {
       adapter: FARM_TRIALS, run: trialId,
@@ -345,7 +377,11 @@ export function farmScreen(game, { guided = false } = {}) {
     });
     else body = fieldView();
     root.replaceChildren(...header(), ...[body].flat().filter(node => node !== false));
-    root.querySelector('.guide-action, .q__choices button, .seeds button')?.focus({ preventScroll: true });
+    const previousSeed = view === 'pick' && selectedSeed
+      ? root.querySelector(`[data-seed="${CSS.escape(selectedSeed.id)}"]`) : null;
+    const detailTitle = root.querySelector('.seed-detail__title');
+    if (previousSeed || detailTitle) (previousSeed || detailTitle).focus();
+    else root.querySelector('.guide-action, .q__choices button, .seeds button')?.focus({ preventScroll: true });
   };
   draw();
   return root;

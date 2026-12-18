@@ -71,6 +71,8 @@ test('まいて、3回当てると実り、収穫で铜钱と音の種が入る'
   assert.equal(plant(s, data, 0, 'tones:f1-s-0002', T0).ok, true);
   assert.equal(s.inventory.materials.yinZhong, 9);
   assert.equal(plant(s, data, 0, 'tones:f1-s-0003', T0).ok, false, '植わっている畑にはまけない');
+  assert.equal(plant(s, data, 1, 'tones:f1-s-0002', T0).ok, false, '同じ作物は別の畑にもまけない');
+  assert.equal(s.inventory.materials.yinZhong, 9, 'まけないときは種を使わない');
   assert.equal(harvest(s, data, 0, T0).ok, false, '実る前は収穫できない');
   answerPlot(s, data, 0, { correct: true, ms: 2000, skill: 'tone', now: T0 });
   answerPlot(s, data, 0, { correct: false, ms: 2000, skill: 'tone', now: T0 });
@@ -86,6 +88,7 @@ test('まいて、3回当てると実り、収穫で铜钱と音の種が入る'
   assert.equal(s.inventory.materials.yinZhong, 9 + SEED_YIELD);
   assert.equal(farmOf(s).harvests, 1);
   assert.equal(farmOf(s).plots[0].crop, null);
+  assert.equal(harvest(s, data, 0, T0).ok, false, '収穫済みの畑からは受け取れない');
   // 音節の作物の答えは、その音の声調の記録（間隔反復）に入る
   assert.equal(s.srs['f1-s-0002'].tone.hist.length, 4);
 });
@@ -102,6 +105,9 @@ test('苦手な声調ほど高く売れ、肥料で1.5倍', () => {
   s.inventory.coins = 100;
   assert.equal(buyFertilizer(s, T0).ok, true);
   assert.equal(priceOf(s, crop, T0), Math.round(6 * 1.8 * 1.5));
+  assert.ok(plant(s, data, 0, crop.id, T0).ok);
+  farmOf(s).plots[0].growth = GROW_STEPS;
+  assert.equal(harvest(s, data, 0, T0).coins, priceOf(s, crop, T0));
   assert.equal(buyFertilizer(s, T0).ok, false, '1日1回');
 });
 

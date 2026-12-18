@@ -181,6 +181,7 @@ export function plant(state, data, plotIndex, cropId, now) {
   if (plot.crop) return { ok: false, reason: 'もう植わっている' };
   const crop = cropsOf(data).get(cropId);
   if (!crop || !availableCrops(state, data).includes(crop)) return { ok: false, reason: 'その種はまだまけない' };
+  if (f.plots.some(p => p.crop === cropId)) return { ok: false, reason: 'その種はもう植わっている' };
   if ((state.inventory.materials.yinZhong ?? 0) < SEED_COST) return { ok: false, reason: '音の種が足りない' };
   state.inventory.materials.yinZhong -= SEED_COST;
   f.plots[plotIndex] = { crop: cropId, growth: 0, at: now };
