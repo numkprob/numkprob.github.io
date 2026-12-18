@@ -22,10 +22,14 @@ const games = [
 ];
 
 const selector = document.querySelector('.selector');
+const swipeArea = document.body;
+const layout = document.querySelector('main');
+const phoneLayout = window.matchMedia('(max-width: 600px)');
 const position = document.querySelector('.position');
 const [previous, next] = document.querySelectorAll('.arrow');
 let selected = 0;
 let drag;
+let suppressClick = false;
 
 function select(index) {
   selected = Math.max(0, Math.min(index, games.length - 1));
@@ -61,13 +65,16 @@ document.addEventListener('keydown', event => {
   select(selected + (event.key === 'ArrowLeft' ? -1 : 1));
 });
 
-selector.addEventListener('pointerdown', event => {
-  if (!event.isPrimary || event.button !== 0 || !event.target.closest('.art, .wheel') || event.target.closest('button')) return;
+swipeArea.addEventListener('pointerdown', event => {
+  if (!event.isPrimary || event.button !== 0) return;
+  suppressClick = false;
+  const touch = event.pointerType === 'touch';
+  if (!touch && (!event.target.closest('.art, .wheel') || event.target.closest('button'))) return;
   drag = { id: event.pointerId, x: event.clientX, y: event.clientY };
-  selector.setPointerCapture(drag.id);
+  if (!touch) swipeArea.setPointerCapture(drag.id);
   selector.classList.add('dragging');
 });
-selector.addEventListener('pointermove', event => {
+swipeArea.addEventListener('pointermove', event => {
   if (drag?.id !== event.pointerId) return;
   const dx = event.clientX - drag.x;
   const dy = event.clientY - drag.y;
@@ -82,11 +89,31 @@ function endDrag(event) {
   drag = undefined;
   selector.classList.remove('dragging');
   selector.style.removeProperty('--drag');
-  if (event.type === 'pointerup' && Math.abs(dx) >= 36 && Math.abs(dx) > Math.abs(dy)) {
+  if (event.type !== 'pointerup') return;
+  const touch = event.pointerType === 'touch';
+  if (touch) suppressClick = Math.hypot(dx, dy) >= 24;
+  if (Math.abs(dx) >= (touch ? 24 : 36) && Math.abs(dx) > Math.abs(dy)) {
     select(selected + (dx < 0 ? 1 : -1));
   }
 }
 for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-  selector.addEventListener(event, endDrag);
+  swipeArea.addEventListener(event, endDrag);
 }
+swipeArea.addEventListener('click', event => {
+  if (!suppressClick || event.detail === 0) return;
+  suppressClick = false;
+  event.preventDefault();
+  event.stopPropagation();
+}, { capture: true });
+
+function updateScrollLock() {
+  const unzoomed = (window.visualViewport?.scale ?? 1) === 1;
+  document.documentElement.classList.toggle('swipe-locked',
+    phoneLayout.matches && unzoomed && layout.offsetHeight <= window.innerHeight);
+}
+
+new ResizeObserver(updateScrollLock).observe(layout);
+window.addEventListener('resize', updateScrollLock);
+window.visualViewport?.addEventListener('resize', updateScrollLock);
 selectFromHash();
+updateScrollLock();

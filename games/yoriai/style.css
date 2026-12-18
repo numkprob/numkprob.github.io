@@ -111,9 +111,14 @@ dd { margin: 1px 0 0; font-weight: 750; }
   font-variant-numeric: tabular-nums;
 }
 #controls { color: #dbe9d5; font-size: .75rem; margin: 5px 0 0; }
+.phone-help { display: none; }
 :focus-visible { outline: 2px solid #fff4d8; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .needle { transition: none; } }
 @media (max-width: 600px) {
   body { display: flex; min-height: 100svh; }
+  .swipe-locked { overscroll-behavior: none; }
+  .swipe-locked body { touch-action: pinch-zoom; }
   .game p { min-height: 3.1em; }
+  .wide-help { display: none; }
+  .phone-help { display: inline; }
 }
