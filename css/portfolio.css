@@ -87,6 +87,7 @@ a { color: inherit; }
   text-transform:none; font-variant-numeric:tabular-nums;
 }
 .bar__account img[hidden] { display:none; }
+.bar__account img { border-radius:50%; object-fit:cover; }
 .hero__links { display: flex; flex-wrap: wrap; gap: 16px 28px; }
 
 .profile {

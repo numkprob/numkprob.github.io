@@ -1,6 +1,9 @@
 import {observeAccount} from './account.js';
 import {accountCount} from './cloud.js';
 import {titles,check} from './cloud-local.js';
+import {profileStore,showAvatar} from './profiles.js';
+import {serial} from './membership.js';
+import {works} from './achievements.js';
 
 const units = {
   tongtian:'レベル',branchline:'章クリア',shutterbiyori:'題達成',
@@ -32,7 +35,12 @@ async function store(app,uid,active) {
   const sdk = await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-lite.js');
   const db = sdk.getFirestore(app);
   const pairs = sdk.collection(db,'friendships');
+  let profiles;
   return {
+    async profile(peer) {
+      profiles ??= await profileStore(app);
+      return profiles.read(peer);
+    },
     async list() {
       const pages = await Promise.all(['sender','receiver'].map(field =>
         sdk.getDocs(sdk.query(pairs,sdk.where(field,'==',uid)))));
@@ -132,14 +140,38 @@ export async function render(root,status,user,app,active,open=store,count=accoun
         const card=add(root,'article','');
         const outgoing=row.sender===uid;
         const peer=outgoing ? row.receiver : row.sender;
-        add(card,'code',peer);
         const edit=(action,id,n)=>api.edit(row,action,id,n);
         if (row.accepted) {
+          const header=add(card,'div','','friend-identity');
+          const avatar=add(header,'img','');
+          avatar.alt='';
+          avatar.width=avatar.height=44;
+          showAvatar(avatar,'');
+          const name=add(header,'strong','フレンド');
+          const details=add(card,'details','');
+          add(details,'summary','プロフィール');
+          add(details,'code',peer);
+          const bio=add(details,'p','プロフィールを確認中…','friend-bio');
+          Promise.resolve(api.profile?.(peer)).then(profile=>{
+            if (!active()) return;
+            if (!profile) { bio.textContent='プロフィールは未設定です。'; return; }
+            name.textContent=profile.nickname+'　'+serial(profile.number);
+            showAvatar(avatar,profile.avatar);
+            bio.textContent=profile.bio || '自己紹介は未設定です。';
+          }).catch(()=>{
+            if (active()) bio.textContent='プロフィールを読み込めません。';
+          });
           const mine=outgoing ? row.sent : row.received;
           const theirs=outgoing ? row.received : row.sent;
           add(card,'h3','相手の進捗');
           const list=add(card,'ul','');
-          for (const [id,n] of Object.entries(theirs)) add(list,'li',label(id,n));
+          for (const [id,n] of Object.entries(theirs)) {
+            const goals=works.find(work=>work[0]===id)?.slice(3) ?? [];
+            const achieved=goals.filter(([target])=>n>=target);
+            const item=add(list,'li',label(id,n));
+            if (goals.length) add(item,'small','実績 '+achieved.length+' / '+goals.length+
+              (achieved.length ? ' ・ '+achieved.map(([,title])=>title).join('、') : ''));
+          }
           if (!list.childElementCount) add(card,'p','共有された進捗はありません。');
           add(card,'h3','この相手に共有中');
           if (!Object.keys(mine).length) add(card,'p','全作品が非公開です。');
@@ -157,8 +189,9 @@ export async function render(root,status,user,app,active,open=store,count=accoun
             await edit('share',id,n);
             return '選んだ作品の数値を共有しました。';
           });
-        } else if (!outgoing) {
-          button(card,'承認',()=>confirm(peer+' の申請を承認しますか？') && edit('accept'));
+        } else {
+          add(card,'code',peer);
+          if (!outgoing) button(card,'承認',()=>confirm(peer+' の申請を承認しますか？') && edit('accept'));
         }
         const remove=row.accepted?'解除':outgoing?'申請を取り消す':'拒否';
         button(card,remove,()=>confirm(peer+'\n「'+remove+'」を実行しますか？'+

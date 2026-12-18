@@ -10,6 +10,14 @@ aside p{margin:8px 0 16px}
 #identity:not([hidden]){display:flex;align-items:center;gap:16px;margin-bottom:18px}
 #identity img{background:#222;border-radius:50%;padding:9px}
 #identity strong,#earned{font-size:20px;font-variant-numeric:tabular-nums;color:#bbf58b}
+#friend-profile{margin-top:24px;background:#151515;padding:20px;border:1px solid #383838;border-radius:16px}
+#friend-profile fieldset{padding:0;margin:0;border:0;min-width:0}
+#friend-profile label{display:block;margin:0 0 12px}
+#friend-profile :is(input,textarea){display:block;width:100%;padding:8px;background:#222;color:inherit;border:1px solid #666;border-radius:8px;font:inherit}
+#friend-profile button{margin:4px 4px 4px 0}
+#friend-profile img,.friend-identity img{border-radius:50%;object-fit:cover;background:#252525}
+.friend-identity{display:flex;align-items:center;gap:12px}
+.friend-bio{white-space:pre-wrap}
 button{background:#bbf58b;color:#101010;border:0;border-radius:24px;min-height:46px;padding:8px 20px;font:inherit;cursor:pointer}
 button:disabled{opacity:.6;cursor:wait}
 #cloud select{background:#202020;color:inherit;font:inherit;border:1px solid #666;border-radius:10px;padding:10px;max-width:100%;margin-right:10px}

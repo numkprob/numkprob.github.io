@@ -9,8 +9,16 @@
   <script type="module">
     import {observeAccount} from './account.js';
     import {showBadge} from './membership.js';
+    import {profileStore,showAvatar} from './profiles.js';
     const link = document.querySelector('.bar__account');
-    observeAccount((...session) => showBadge(link,...session)).catch(() => {
+    observeAccount((user,app,active) => {
+      const icon = link.querySelector('img');
+      showAvatar(icon,'');
+      showBadge(link,user,app,active);
+      if (user) profileStore(app).then(api => active() && api.read(user.uid)).then(profile => {
+        if (active() && profile) showAvatar(icon,profile.avatar);
+      }).catch(() => {});
+    }).catch(() => {
       link.title = 'ログイン状態を確認できません';
     });
   </script>

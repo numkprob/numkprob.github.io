@@ -1,6 +1,28 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {allocate,serial,showBadge,showProfile} from '../membership.js';
+import {editProfile} from '../profiles.js';
+
+test('プロフィール取得が拒否されても入力でき、既存プロフィールを上書きしない',async()=>{
+  const nodes={};
+  const root={querySelector:key=>nodes[key]??={},reset(){}};
+  const api={
+    async read(){throw Error('unavailable');},
+    async save(uid,data,requireAbsent){
+      assert.equal(uid,'profile-owner');
+      assert.equal(data.nickname,'入力した名前');
+      assert.equal(requireAbsent,true);
+      throw Error('existing-profile');
+    }
+  };
+  await editProfile(root,{uid:'profile-owner'},null,()=>true,async()=>api,async()=>({number:1}));
+  assert.equal(nodes.fieldset.disabled,false);
+  nodes['[name=nickname]'].value='入力した名前';
+  await root.onsubmit({preventDefault(){}});
+  assert.equal(nodes.fieldset.disabled,false);
+  assert.equal(nodes['[name=nickname]'].value,'入力した名前');
+  assert.match(nodes['[role=status]'].textContent,/保存済みのプロフィールがあります/);
+});
 
 test('予約2件・一般連番・上限',()=>{
   assert.equal(serial(allocate({last:1},{number:1}).number),'No.00001');
@@ -85,4 +107,27 @@ test('Firestore 登録番号の予約・同時更新・改ざん拒否',{skip:pr
   await commit(2,[next(2),member(2,2)]);
   await commit(3,[next(2),member(3,2)],403);
   await commit(3,[next(3),member(3,3)]);
+
+  const profilePath='profiles/'+uid(0);
+  const str=stringValue=>({stringValue});
+  const fields={number:int(1),nickname:str('試験用'),bio:str('紹介'),avatar:str('data:image/jpeg;base64,AA==')};
+  const profile=extra=>write(profilePath,{...fields,...extra});
+  await commit(0,[profile({number:int(99999)})],403);
+  await commit(0,[profile({email:str(email(0))})],403);
+  await commit(0,[profile({avatar:str('https://example.invalid/avatar.jpg')})],403);
+  await commit(1,[profile()],403);
+  await commit(0,[profile()]);
+  await api(0,'/'+profilePath);
+  await api(1,'/'+profilePath,null,403);
+  const pair='friendships/'+[uid(0),uid(1)].sort().join('_');
+  for(const accepted of [false,true]) {
+    await commit(null,[write(pair,{sender:str(uid(1)),receiver:str(uid(0)),accepted:{booleanValue:accepted}})]);
+    await api(1,'/'+profilePath,null,accepted?200:403);
+    await api(2,'/'+profilePath,null,403);
+  }
+  await commit(null,[{delete:base+'/'+pair}]);
+  await api(1,'/'+profilePath,null,403);
+  await commit(1,[{delete:base+'/'+profilePath}],403);
+  await commit(0,[{delete:base+'/'+profilePath}]);
+  await api(0,'/'+profilePath,null,404);
 });

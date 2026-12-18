@@ -39,6 +39,28 @@ service cloud.firestore {
       allow get: if googleUser() && request.auth.uid == uid;
       allow create: if googleUser() && request.auth.uid == uid && register();
     }
+    match /profiles/{uid} {
+      function acceptedFriend() {
+        let viewer = request.auth.uid;
+        let pair = uid < viewer ? uid + '_' + viewer : viewer + '_' + uid;
+        let link = get(/databases/$(database)/documents/friendships/$(pair)).data;
+        return link.accepted == true
+          && ((link.sender == uid && link.receiver == viewer)
+            || (link.sender == viewer && link.receiver == uid));
+      }
+      function validProfile() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['number','nickname','bio','avatar'])
+          && d.number == get(/databases/$(database)/documents/members/$(uid)).data.number
+          && d.nickname is string && d.nickname.size() >= 1 && d.nickname.size() <= 32
+          && d.bio is string && d.bio.size() <= 160
+          && d.avatar is string && d.avatar.size() <= 80000
+          && (d.avatar == '' || d.avatar.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+'));
+      }
+      allow get: if request.auth != null && (request.auth.uid == uid || acceptedFriend());
+      allow create, update: if googleUser() && request.auth.uid == uid && validProfile();
+      allow delete: if googleUser() && request.auth.uid == uid;
+    }
     match /friendships/{pair} {
       function member() {
         return request.auth != null &&

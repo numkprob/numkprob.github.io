@@ -1,4 +1,4 @@
-import {works} from './achievements.js';
+import {works,achievementTotal} from './achievements.js';
 
 export function serial(n) {
   if (!Number.isInteger(n) || n<1 || n>99999) throw Error('Invalid member number');
@@ -16,7 +16,7 @@ export function allocate(counter,reserved) {
   return {number, update:{last:number}};
 }
 
-async function member(user,app,active) {
+export async function member(user,app,active) {
   const sdk = await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-lite.js');
   const db = sdk.getFirestore(app);
   const ref = sdk.doc(db,'members',user.uid);
@@ -63,7 +63,7 @@ async function milestones(user,app,active) {
     const count = await accountCount(app,user.uid,id);
     return goals.filter(([target])=>count>=target).length;
   }));
-  return 'クラウドで達成　'+totals.reduce((a,b)=>a+b,0)+' / '+works.length*2;
+  return 'クラウドで達成　'+totals.reduce((a,b)=>a+b,0)+' / '+achievementTotal;
 }
 
 export async function showProfile(doc,user,app,active,load=member,summary=milestones) {

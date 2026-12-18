@@ -37,7 +37,7 @@ select{background:#191919;color:inherit;font:inherit;padding:10px;border:1px sol
 import { readCount, sessionCount } from './progress.js';
 import { observeAccount } from './account.js';
 
-import {works} from './achievements.js';
+import {works,achievementTotal} from './achievements.js';
 function add(parent, tag, text) {
   const node = document.createElement(tag);
   node.textContent = text;
@@ -96,7 +96,7 @@ async function refresh() {
   }));
   if (current !== revision || !active()) return;
   grid.replaceChildren(fragment);
-  total.textContent = '達成した実績　' + earned + ' / ' + works.length * 2 + (missing ? '（' + missing + '作品は判定保留）' : '');
+  total.textContent = '達成した実績　' + earned + ' / ' + achievementTotal + (missing ? '（' + missing + '作品は判定保留）' : '');
 }
 function display(user,app,active = () => true,offline = false) {
   session = {user,app,active,offline};

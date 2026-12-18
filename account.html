@@ -17,6 +17,22 @@
   <p role="status">ログイン状態を確認中…</p>
   <button type="button" hidden></button>
 </aside>
+<form id="friend-profile" hidden>
+  <h2>マイプロフィール</h2>
+  <p>保存した登録番号・ニックネーム・自己紹介・アイコンは、承認済みのフレンドから閲覧できます。</p>
+  <fieldset disabled>
+    <label>ニックネーム<input name="nickname" maxlength="32" required></label>
+    <label>自己紹介<textarea name="bio" maxlength="160" rows="3"></textarea></label>
+    <img width="72" height="72" alt="アイコンのプレビュー">
+    <label>アイコン画像（JPEG・PNG・WebP・GIF・AVIF、20MBまで）
+      <input name="avatar" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif">
+    </label>
+    <button type="button" data-remove-avatar>標準アイコンに戻す</button>
+    <button type="submit">保存</button>
+    <button type="button" data-unpublish hidden>プロフィールを取り下げる</button>
+  </fieldset>
+  <p role="status"></p>
+</form>
 <div class="links">
   <a href="mypage.html"><strong>実績</strong><span id="earned" hidden></span><small>6作品の進み具合と達成した目標を見る</small></a>
   <a href="friends.html"><strong>フレンド</strong><small>申請を管理する・相手と作品を選んで進捗を共有する</small></a>
@@ -27,6 +43,10 @@
 <script type="module">
 import {connect} from './account.js';
 import {showProfile} from './membership.js';
-connect(document.querySelector('aside'),undefined,undefined,(...session) => showProfile(document,...session));
+import {editProfile} from './profiles.js';
+connect(document.querySelector('aside'),undefined,undefined,(...session) => {
+  showProfile(document,...session);
+  editProfile(document.querySelector('#friend-profile'),...session);
+});
 </script>
 </html>

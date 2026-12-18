@@ -33,7 +33,9 @@ test('画面で相手と数値を確認し、取消・共有・非公開・ロ�
   const root=element('div'), status={};
   const row={...data,accepted:true,received:{issho:8}};
   const writes=[];
-  const api={list:async()=>[row],edit:async(_,action,key,n)=>{
+  const api={list:async()=>[row],
+    profile:async()=>({number:99999,nickname:'テスト',bio:'自己紹介',avatar:'data:image/jpeg;base64,AA=='}),
+    edit:async(_,action,key,n)=>{
     writes.push([action,key,n]);
     row.sent=action==='share'?{[key]:n}:{};
   }};
@@ -41,6 +43,10 @@ test('画面で相手と数値を確認し、取消・共有・非公開・ロ�
   const select=()=>root.all().find(el=>el.tag==='select').value='branchline';
   await render(root,status,{uid:a,email:'private'},null,()=>true,async()=>api,async()=>3);
   assert.ok(root.all().some(el=>el.textContent?.includes('8回プレイ')));
+  assert.ok(root.all().some(el=>el.textContent==='テスト　No.99999'));
+  assert.ok(root.all().some(el=>el.textContent==='自己紹介'));
+  assert.ok(root.all().some(el=>el.tag==='img' && el.src==='data:image/jpeg;base64,AA=='));
+  assert.ok(root.all().some(el=>el.textContent?.includes('実績 3 / 5')));
   assert.ok(!root.all().some(el=>el.textContent?.includes('private')));
   select();
   globalThis.confirm=()=>false;
