@@ -1,3 +1,4 @@
+import { encounterArt } from './encounterArt.js';
 import { createTerrain } from './terrain.js';
 import { itemIcon } from './itemArt.js';
 // ============================================================
@@ -566,6 +567,16 @@ export function exploreScreen(game) {
       h('h2', { class: 'room__name' }, name),
       text && h('p', { class: 'room__text' }, text),
     ];
+    const illustratedHead = () => {
+      const art = encounterArt(o);
+      if (!art) return head(o.name, o.text);
+      return [
+        h('h2', { class: 'encounter-title' }, zh(TYPES[o.type].mark), o.name),
+        art,
+        h('details', { class: 'encounter-notes' },
+          h('summary', {}, '情景を読む'), h('p', { class: 'room__text' }, o.text)),
+      ];
+    };
     if (o.type === 'battle') {
       const enemy = data.enemies.get(o.enemy);
       body.push(...head(enemy.name, null),
@@ -578,7 +589,7 @@ export function exploreScreen(game) {
     if (o.type === 'event') {
       const reward = seeEvent(s, o);
       game.save();
-      body.push(...head(o.name, o.text), h('div', { class: 'ev' }, (o.lines ?? []).map(lineView)));
+      body.push(...illustratedHead(), h('div', { class: 'ev' }, (o.lines ?? []).map(lineView)));
       if (reward) { body.push(h('p', { class: 'room__got' }, rewardText(reward))); sfx('coin'); drawHud(); }
       const first = o.lines?.find((l) => l.zh);
       if (first && s.settings.autoVoice) speak(first.zh, { profile: CHARACTERS[first.speaker]?.voice });
@@ -615,7 +626,7 @@ export function exploreScreen(game) {
           } }, `${to.name}へ${o.dir === 'down' ? '下りる' : '上る'}`)));
       }
     }
-    if (o.type === 'puzzle') body.push(...head(o.name, o.text), puzzleView(o));
+    if (o.type === 'puzzle') body.push(...illustratedHead(), puzzleView(o));
     if (o.type === 'shop') body.push(...head(o.name, o.text), shopView(o));
     // 謎解き・出来事・封印で物語が進んだら、その場から場面へ
     const chapterNow = currentChapter(s, data);
@@ -664,7 +675,7 @@ export function exploreScreen(game) {
     } }, h('span', { class: 'choice__label' }, c.zh), c.label && h('span', { class: 'choice__sub' }, c.label)));
     return h('div', { class: 'puzzle' }, sign,
       h('p', { class: 'puzzle__q' }, o.question),
-      h('div', { class: 'q__choices puzzle__choices', 'data-sfx': 'none' }, buttons), msg);
+      h('div', { class: 'q__choices puzzle__choices' + (o.choices.some(c => c.zh.length > 5) ? ' puzzle__choices--long' : ''), 'data-sfx': 'none' }, buttons), msg);
   }
 
   const lineView = (ln) => {

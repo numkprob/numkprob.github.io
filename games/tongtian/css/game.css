@@ -1734,3 +1734,23 @@ button.hud__who {
   .joining { animation: join-in .35s ease-out; }
   @keyframes join-in { from { opacity: 0; transform: translateY(-12px); } }
 }
+
+/* 探索の挿絵。長い日付は一行ずつ読み比べられるようにする。 */
+.encounter-title { display: flex; align-items: center; gap: .6em; margin: 0; font-size: 1.1rem; }
+.encounter-title [lang] { font-size: .85em; color: var(--bronze); border: 1px solid currentColor; padding: 0 .3em; border-radius: 4px; }
+.encounter-art { display: block; width: 100%; height: auto; aspect-ratio: 5 / 2; border-radius: 10px; overflow: hidden; }
+.encounter-notes { color: var(--bone-dim); font-size: .85rem; }
+.encounter-notes summary { cursor: pointer; padding: 3px 0; }
+.encounter-notes .room__text { padding: .4em 0; }
+.room .puzzle__choices { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.room .puzzle__choice { padding: 5px 2px; min-height: 48px; }
+.room .puzzle__choice .choice__label { font-size: 1.16rem; }
+.room .puzzle__choices--long { grid-template-columns: 1fr; }
+.room .puzzle__choices--long .choice__label { font-size: 1.05rem; }
+.room .puzzle__sign { flex-wrap: wrap; gap: 6px; padding: 9px 12px; }
+.room .puzzle__zh { flex: 1 1 70%; font-size: 1.14rem; }
+.room .puzzle__q { font-size: .94rem; }
+@media (max-width: 639px) {
+  .explore .room--open:has(.encounter-art) { max-height: 87dvh; gap: 7px; }
+  .room--open .encounter-art { max-height: 21dvh; }
+}
