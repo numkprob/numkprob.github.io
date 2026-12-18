@@ -82,12 +82,22 @@ a { color: inherit; }
 }
 
 .bar__nav .bar__account.signed-in {
-  display:grid; justify-items:center; gap:3px; padding:6px 10px;
-  border-radius:15px; font:600 12px/1.2 var(--font-en); letter-spacing:.02em;
+  position:relative; isolation:isolate; display:grid; align-items:end; justify-items:center;
+  width:clamp(56px, 7vw, 64px); height:52px; flex:none; overflow:hidden; padding:0;
+  border-radius:12px; background:#363636; font:700 11px/1.2 var(--font-en); letter-spacing:.02em;
   text-transform:none; font-variant-numeric:tabular-nums;
 }
 .bar__account img[hidden] { display:none; }
-.bar__account img { border-radius:50%; object-fit:cover; }
+.bar__account.signed-in img {
+  position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center 42%;
+  transition:filter .2s var(--ease);
+}
+.bar__account.signed-in img[src$="/member.svg"] { object-fit:contain; padding:3px 14px 14px; }
+.bar__account.signed-in span {
+  position:relative; align-self:end; width:100%; padding:10px 2px 4px; text-align:center;
+  color:#fff; background:linear-gradient(transparent, rgba(0,0,0,.86) 52%);
+}
+.bar__account.signed-in:hover img { filter:brightness(1.12); }
 .hero__links { display: flex; flex-wrap: wrap; gap: 16px 28px; }
 
 .profile {

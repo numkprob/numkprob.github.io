@@ -13,7 +13,6 @@
   <nav class="account-actions" aria-label="マイページのメニュー">
     <a href="mypage.html"><img src="assets/account/achievements.webp" alt="" width="36" height="36">実績</a>
     <a href="friends.html"><img src="assets/account/friends.webp" alt="" width="36" height="36">フレンド</a>
-    <a id="sync-menu" href="#sync-settings"><img src="assets/account/transfer.webp" alt="" width="36" height="36"><span>自動同期</span></a>
   </nav>
 </header>
 <aside id="account-profile" aria-label="アカウント">
@@ -75,6 +74,7 @@
     <a class="sync-recovery" href="transfer.html">記録の比較・復元</a>
   </form>
 </section>
+<a id="local-transfer" href="transfer.html" hidden>記録の比較・復元</a>
 </main>
 <script type="module">
 import {connect} from './account.js';
@@ -91,9 +91,7 @@ if (publicVersion) {
   syncSection.hidden=false;
   if (location.hash==='#sync-settings') syncSection.scrollIntoView();
 } else {
-  const menu=document.querySelector('#sync-menu');
-  menu.href='transfer.html';
-  menu.querySelector('span').textContent='データ移行';
+  document.querySelector('#local-transfer').hidden=false;
 }
 connect(document.querySelector('#account-profile'),undefined,undefined,(...session) => {
   showProfile(document,...session);

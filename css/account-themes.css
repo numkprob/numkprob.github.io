@@ -26,15 +26,14 @@
 }
 .account-heading{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:14px;margin:32px 0 20px}
 .account-home h1{margin:0;line-height:1.16;font-size:clamp(32px,6vw,54px)}
-.account-actions{display:flex;justify-content:flex-start;gap:6px}
+.account-actions{display:grid;grid-template-columns:repeat(2, minmax(108px, 1fr));gap:8px}
 .account-actions a{
-  display:inline-flex;align-items:center;justify-content:center;min-height:44px;
-  padding:6px clamp(9px,2vw,16px);border:1px solid var(--edge);border-radius:10px;
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:48px;
+  padding:5px clamp(8px,2vw,16px);border:1px solid var(--edge);border-radius:10px;
   background:var(--surface);color:var(--brand);text-decoration:none;
   font-size:clamp(13px,3vw,15px);font-weight:650;white-space:nowrap;
 }
 .account-actions a:hover{background:var(--tint);border-color:var(--brand)}
-.account-actions a{gap:6px}
 .account-actions img{display:block;flex:none;object-fit:contain}
 .profile-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 .account-home #identity-bio{white-space:pre-wrap;overflow-wrap:anywhere}
@@ -51,7 +50,8 @@
 .account-home :is(#friend-profile input,#friend-profile textarea,#appearance select){
   background:var(--canvas);color:var(--ink);border:1px solid var(--edge);border-radius:8px;padding:8px;font:inherit;
 }
-.account-home :is(#identity strong,#earned){color:var(--brand)}
+.account-home #identity strong{color:var(--brand)}
+.account-home #earned{font-weight:700;font-variant-numeric:tabular-nums}
 .account-home #identity img{background:var(--tint);padding:0;object-fit:cover}
 .account-home #identity img[src$="member.svg"]{background:#314d42;padding:10px}
 .account-home button{background:var(--brand);color:var(--surface);border-radius:10px}
@@ -76,6 +76,7 @@
 .account-sync small:not(:empty){display:block;margin-top:8px}
 .account-sync a{color:var(--brand)}
 .account-sync .sync-recovery{display:block;width:fit-content;margin-top:12px}
+.account-home #local-transfer:not([hidden]){display:inline-block;margin-top:16px;color:var(--brand)}
 .transfer-page #cloud>div>a{display:block;margin-bottom:12px;color:var(--brand)}
 .sync-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin:12px 0}
 .sync-options label{display:flex;align-items:center;gap:8px}

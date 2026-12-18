@@ -64,7 +64,7 @@ async function milestones(user,app,active) {
     if (id === 'tongtian') return count;
     return goals.filter(([target])=>count>=target).length;
   }));
-  return 'クラウドで達成　'+totals.reduce((a,b)=>a+b,0)+' / '+achievementTotal;
+  return '実績　'+totals.reduce((a,b)=>a+b,0)+' / '+achievementTotal;
 }
 
 export async function showProfile(doc,user,app,active,load=member,summary=milestones) {
