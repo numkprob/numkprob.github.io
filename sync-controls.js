@@ -1,56 +1,66 @@
 import {titles} from './cloud-local.js';
-import {syncApps,publicSite,bindingKey,readBinding} from './sync-policy.js';
+import {accountSyncApps,publicSite,readBinding,openSyncPreferences} from './sync-policy.js';
 
-export function mountSyncControls(root,user,active) {
-  if (!publicSite(location) || !navigator.locks || !user) return;
-  const section=document.createElement('details');
-  section.className='sync-controls';
-  const summary=document.createElement('summary');
-  summary.textContent='この端末の自動同期';
-  section.append(summary);
-  const grid=document.createElement('div');
-  grid.className='sync-options';
-  section.append(grid);
-  const inputs=syncApps.map(id=>{
+export async function editSyncPreferences(root,user,app,active,open=openSyncPreferences) {
+  root.hidden=!user || !publicSite(location);
+  const fieldset=root.querySelector('fieldset');
+  const master=root.querySelector('[name=enabled]');
+  const status=root.querySelector('[role=status]');
+  const choices=root.querySelector('.sync-options');
+  root.onsubmit=null;
+  fieldset.disabled=true;
+  choices.replaceChildren();
+  status.textContent='';
+  if (root.hidden) return;
+
+  const inputs=accountSyncApps.map(id=>{
     const label=document.createElement('label');
     const box=document.createElement('input');
     box.type='checkbox';
-    box.checked=readBinding(id)?.uid===user.uid;
     label.append(box,titles[id]);
-    grid.append(label);
+    choices.append(label);
     return {id,box};
   });
-  const tower=document.createElement('a');
-  tower.href='games/tongtian/';
-  tower.textContent='通天塔の同期設定';
-  const save=document.createElement('button');
-  save.type='button';
-  save.textContent='同期設定を保存';
-  const status=document.createElement('small');
-  status.setAttribute('role','status');
-  section.append(tower,save,status);
-  save.onclick=()=>{
-    if (!active()) return;
-    const enable=inputs.filter(({id,box})=>box.checked && readBinding(id)?.uid!==user.uid);
-    if (enable.length) {
-      const note=enable.some(({id})=>id==='kaggle' || id==='climbtrack')
-        ? '\nFirst Voyageはノートや下書き、climbtrackは練習や体調の記録も対象です。' : '';
-      if (!confirm(enable.map(({id})=>titles[id]).join('、')+'をこのアカウントで同期しますか？'+note) || !active()) return;
+  let api, saved;
+  try {
+    api=await open(app,user.uid);
+    saved=await api.read();
+  } catch {
+    if (active()) status.textContent='同期設定を読み込めませんでした。';
+    return;
+  }
+  if (!active()) return;
+
+  const previous=accountSyncApps.filter(id=>readBinding(id)?.uid===user.uid);
+  master.checked=saved?.enabled ?? previous.length>0;
+  for (const {id,box} of inputs) {
+    box.checked=saved ? !saved.excluded.includes(id) : !previous.length || previous.includes(id);
+  }
+  master.onchange=()=>{
+    for (const {box} of inputs) box.disabled=!master.checked;
+  };
+  master.onchange();
+  fieldset.disabled=false;
+  root.onsubmit=async event=>{
+    event.preventDefault();
+    if (!active() || fieldset.disabled) return;
+    const settings={enabled:master.checked,excluded:inputs.filter(({box})=>!box.checked).map(({id})=>id)};
+    const newSensitive=inputs.filter(({id,box})=>box.checked && settings.enabled
+      && ['kaggle','climbtrack'].includes(id)
+      && !(saved?.enabled && !saved.excluded.includes(id)));
+    if (newSensitive.length) {
+      const notes={kaggle:'First Voyageのノートや下書き',climbtrack:'climbtrackの練習や体調の記録'};
+      if (!confirm(newSensitive.map(({id})=>notes[id]).join('、')+'も自動同期しますか？') || !active()) return;
     }
+    fieldset.disabled=true;
     try {
-      for (const {id,box} of inputs) {
-        const binding=readBinding(id);
-        if (box.checked && binding?.uid!==user.uid) {
-          localStorage.setItem(bindingKey(id),JSON.stringify({uid:user.uid,base:null,token:crypto.randomUUID()}));
-        } else if (!box.checked && binding?.uid===user.uid) {
-          localStorage.setItem(bindingKey(id),'null');
-        }
-      }
-      status.textContent='保存しました。対象の作品を開き直すと反映されます。';
+      await api.save(settings);
+      saved=settings;
+      if (active()) status.textContent='同期設定を保存しました。';
     } catch {
-      for (const {id,box} of inputs) box.checked=readBinding(id)?.uid===user.uid;
-      status.textContent='一部の設定を保存できませんでした。';
+      if (active()) status.textContent='同期設定を保存できませんでした。';
+    } finally {
+      if (active()) fieldset.disabled=false;
     }
   };
-  root.append(section);
 }

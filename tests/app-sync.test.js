@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {syncSnapshot} from '../app-sync.js';
-import {syncApps,fingerprint,publicSite} from '../sync-policy.js';
+import {syncApps,accountSyncApps,fingerprint,publicSite,syncEnabled,bindingKey} from '../sync-policy.js';
 import {nextSave} from '../cloud.js';
 import {portable,withMedia} from '../cloud-local.js';
 import {BACKUP_STORES} from '../games/climbtrack/js/core/backup.js';
@@ -60,6 +60,28 @@ test('両側が進んだ場合とログイン変更中は更新しない',async(
     active:()=>true,startup:()=>true,read:async()=>'2',apply:async()=>assert.fail('unexpected restore')};
   assert.equal((await syncSnapshot(input)).state,'conflict');
   assert.equal((await syncSnapshot({...input,active:()=>false})).state,'retry');
+});
+
+test('アカウント設定が端末をまたいで同じ作品を有効にし、旧設定は未移行時だけ使う',()=>{
+  const legacy={uid:'personal',base:'old'};
+  assert.equal(bindingKey('tongtian'),'tongtian.cloud-sync.v1');
+  assert.equal(syncEnabled(null,'tongtian','personal',legacy),true);
+  assert.equal(syncEnabled(null,'tongtian','admin',legacy),false);
+  const settings={enabled:true,excluded:['kaggle']};
+  for (const id of accountSyncApps) {
+    assert.equal(syncEnabled(settings,id,'personal',null),id!=='kaggle');
+    assert.equal(syncEnabled(settings,id,'personal',legacy),id!=='kaggle');
+    assert.equal(syncEnabled({...settings,enabled:false},id,'personal',legacy),false);
+  }
+});
+
+test('新しい端末でアカウント設定を受け取っても未確認の端末記録は自動送信しない',async()=>{
+  const result=await syncSnapshot({
+    id:'issho',uid:'personal',base:null,allowInitialUpload:false,
+    api:{read:async()=>null,write:async()=>assert.fail('unconfirmed upload')},
+    active:()=>true,startup:()=>true,read:async()=>'2'
+  });
+  assert.equal(result.state,'conflict');
 });
 
 test('作業版は対象外で、時刻だけの違いとclimbtrack端末メディアを適切に扱う',async()=>{

@@ -40,13 +40,13 @@
 .account-home #identity-bio{white-space:pre-wrap;overflow-wrap:anywhere}
 .account-home #friend-profile{margin-top:16px;background:var(--canvas)}
 .account-home :is(p,small){color:var(--muted)}
-.account-home :is(aside,#friend-profile,#appearance){
+.account-home :is(aside,#friend-profile,#appearance,.account-sync){
   background:var(--surface);
   border:1px solid var(--edge);
   border-radius:16px;
   padding:clamp(16px,3vw,24px);
 }
-.account-home #appearance{margin-top:20px}
+.account-home :is(#appearance,.account-sync){margin-top:20px}
 .appearance-row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
 .account-home :is(#friend-profile input,#friend-profile textarea,#appearance select){
   background:var(--canvas);color:var(--ink);border:1px solid var(--edge);border-radius:8px;padding:8px;font:inherit;
@@ -71,12 +71,12 @@
 .account-subpage .progress-bar{background:var(--edge)}
 .account-subpage .progress-bar::-webkit-progress-bar{background:var(--edge)}
 .account-subpage.transfer-page #cloud button{margin-block:6px}
-.sync-controls{margin-bottom:18px;padding-bottom:12px;border-bottom:1px solid var(--edge)}
-.sync-controls summary{cursor:pointer;font-weight:650}
+.account-sync fieldset{padding:0;margin:8px 0 0;border:0;min-width:0}
+.account-sync input{accent-color:var(--brand)}
+.account-sync small:not(:empty){display:block;margin-top:8px}
+.transfer-page #cloud>div>a{display:block;margin-bottom:12px;color:var(--brand)}
 .sync-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin:12px 0}
 .sync-options label{display:flex;align-items:center;gap:8px}
-.sync-controls a{margin-inline-end:12px}
-.sync-controls small{display:block}
 @media(max-width:420px){
   .account-actions img{width:28px;height:28px}
   .account-actions a{gap:4px;padding-inline:7px}

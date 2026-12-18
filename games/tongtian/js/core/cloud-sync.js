@@ -1,26 +1,26 @@
 import {observeAccount} from '../../../../account.js';
 import {openCloudSave,validate} from '../../../../cloud.js';
 import {readLocal,restore} from '../../../../cloud-local.js';
-import {h,confirmDialog} from '../ui/dom.js';
-import {fingerprint,syncDirection} from '../../../../sync-policy.js';
+import {h} from '../ui/dom.js';
+import {fingerprint,syncDirection,publicSite,bindingKey,readBinding,openSyncPreferences,syncEnabled} from '../../../../sync-policy.js';
 
 export {fingerprint,syncDirection};
 
 const id='tongtian';
-const bindingKey='tongtian.cloud-sync.v1';
+const key=bindingKey(id);
 
 export function supportsSync(url) {
-  return url.origin==='https://numkprob.github.io' && url.pathname.startsWith('/games/tongtian/');
+  return publicSite(url) && url.pathname.startsWith('/games/tongtian/');
 }
 
-export async function reconcile({api,uid,base,active,canRestore,read=()=>readLocal(id),apply=restore}) {
+export async function reconcile({api,uid,base,active,canRestore,read=()=>readLocal(id),apply=restore,allowInitialUpload=true}) {
   const local=read();
   const cloud=await api.read();
   validate(id,cloud);
   const localHash=await fingerprint(local);
   const cloudHash=await fingerprint(cloud?.current ?? null);
   if (!active() || read()!==local) return {status:'retry'};
-  const direction=syncDirection(base,localHash,cloudHash);
+  const direction=syncDirection(base,localHash,cloudHash,allowInitialUpload);
   if (direction==='conflict') return {status:'conflict'};
   if (direction==='download') {
     if (!canRestore()) return {status:'waiting'};
@@ -31,50 +31,55 @@ export async function reconcile({api,uid,base,active,canRestore,read=()=>readLoc
   return {status:direction,base:localHash};
 }
 
-function getBinding() {
-  try { return JSON.parse(localStorage.getItem(bindingKey)); }
-  catch { return null; }
-}
-
 export function mountSync({canRestore,reload,onExternalSave}) {
   const status=h('p',{class:'title__save',role:'status'});
   const login=h('a',{class:'back-link',href:'../../account.html',hidden:true},'マイページでログイン');
   const compare=h('a',{class:'back-link',href:'../../transfer.html',hidden:true},'データ移行で比較');
-  const toggle=h('button',{class:'btn btn--ghost',hidden:true},'自動同期を有効にする');
-  const panel=h('div',{class:'title__menu'},toggle,login,status,compare);
+  const settings=h('a',{class:'back-link',href:'../../account.html#sync-settings',hidden:true},'自動同期の設定');
+  const panel=h('div',{class:'title__menu'},settings,login,status,compare);
   let session, pending, timer, generation=0;
-  const enabled=()=>session?.active() && getBinding()?.uid===session.uid;
   const setStatus=(message='',conflict=false)=>{
     status.textContent=message;
     status.hidden=!message;
     compare.hidden=!conflict;
   };
-  function updateButton(){
-    toggle.textContent=enabled()?'自動同期を停止':'自動同期を有効にする';
-  }
   function schedule(delay=1600) {
-    if (!enabled() || timer) return;
+    if (!session?.active() || timer) return;
     timer=setTimeout(()=>{
       timer=null;
       sync();
     },delay);
   }
   function sync() {
-    if (!enabled()) return Promise.resolve();
+    if (!session?.active()) return Promise.resolve();
     if (pending) return pending;
     const current=session;
     const attempt=generation;
-    const active=()=>current===session && attempt===generation && enabled();
+    const active=()=>current===session && attempt===generation && current.active();
     pending=(async()=>{
       try {
+        const binding=readBinding(id);
+        const trusted=binding?.uid===current.uid;
+        current.preferences ??= await openSyncPreferences(current.app,current.uid);
+        const preference=await current.preferences.read();
+        if (!active()) return;
+        current.enabled=syncEnabled(preference,id,current.uid,binding);
+        if (!current.enabled) {
+          if (trusted) localStorage.setItem(key,'null');
+          setStatus();
+          return;
+        }
         current.api ??= await openCloudSave(current.app,current.uid,id);
         if (!active()) return;
         const result=await reconcile({
-          api:current.api,uid:current.uid,base:getBinding()?.base ?? null,active,canRestore
+          api:current.api,uid:current.uid,base:trusted ? binding.base ?? null : null,
+          active,canRestore,allowInitialUpload:trusted
         });
         if (!active()) return;
         if (Object.hasOwn(result,'base')) {
-          localStorage.setItem(bindingKey,JSON.stringify({uid:current.uid,base:result.base}));
+          if (!trusted || binding.base!==result.base) {
+            localStorage.setItem(key,JSON.stringify({uid:current.uid,base:result.base}));
+          }
         }
         if (result.status==='download') reload();
         if (result.status==='retry') schedule();
@@ -87,58 +92,35 @@ export function mountSync({canRestore,reload,onExternalSave}) {
     })().finally(()=>{ pending=null; });
     return pending;
   }
-  toggle.onclick=async ()=>{
-    if (!session?.active()) return;
-    try {
-      if (enabled()) {
-        generation++;
-        localStorage.setItem(bindingKey,'null');
-        setStatus();
-      } else {
-        const current=session;
-        const ok=await confirmDialog('この端末の通天塔を '+current.address+' と自動同期しますか？');
-        if (!ok || current!==session || !current.active()) return;
-        localStorage.setItem(bindingKey,JSON.stringify({uid:current.uid,base:null}));
-        setStatus('同期を確認中…');
-        sync();
-      }
-      updateButton();
-    } catch {
-      setStatus('この端末では同期の設定を保存できません。');
-    }
-  };
   observeAccount((user,app,active)=>{
     generation++;
-    session=user ? {uid:user.uid,address:user.email || user.displayName || 'ログイン中のアカウント',app,active} : null;
-    toggle.hidden=!user;
+    session=user ? {uid:user.uid,app,active} : null;
+    const binding=readBinding(id);
+    if (binding?.uid && binding.uid!==user?.uid) {
+      try { localStorage.setItem(key,'null'); } catch { /* storage unavailable */ }
+    }
+    settings.hidden=!user;
     login.hidden=!!user;
-    updateButton();
-    setStatus(enabled()?'同期を確認中…':'');
-    if (enabled()) schedule(0);
+    setStatus(user?'同期を確認中…':'');
+    if (user) schedule(0);
   }).catch(()=>setStatus('ログイン状態を確認できませんでした。'));
   window.addEventListener('focus',()=>schedule(0));
   document.addEventListener('visibilitychange',()=>{
     if (document.visibilityState==='visible') schedule(0);
   });
   window.addEventListener('storage',event=>{
-    if (event.key===bindingKey) {
+    if (event.key===key) {
       generation++;
-      updateButton();
-      setStatus(enabled()?'自動同期オン':'');
+      schedule(0);
     }
-    if (event.key==='tongtian.save' && enabled()) onExternalSave();
+    if (event.key==='tongtian.save' && session?.enabled) onExternalSave();
   });
   return {
     panel,
     title(){ schedule(0); },
-    saved(){
-      if (enabled()) schedule();
-      else if (getBinding()?.uid) {
-        try { localStorage.setItem(bindingKey,'null'); } catch { /* storage unavailable */ }
-      }
-    },
+    saved(){ schedule(); },
     async beforePlay(){
-      if (!enabled()) return;
+      if (!session?.active()) return;
       let timeout;
       try {
         await Promise.race([sync(),new Promise(resolve=>{ timeout=setTimeout(resolve,4000); })]);

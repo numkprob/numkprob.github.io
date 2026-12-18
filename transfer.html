@@ -16,7 +16,7 @@
 import {observeAccount} from './account.js';
 import {mountCloud} from './cloud.js';
 import {applyTheme} from './theme.js';
-import {mountSyncControls} from './sync-controls.js';
+import {publicSite} from './sync-policy.js';
 const box = document.querySelector('#cloud');
 const state = document.querySelector('#state');
 observeAccount((user,app,current) => {
@@ -34,7 +34,12 @@ observeAccount((user,app,current) => {
   const root = document.createElement('div');
   box.append(root);
   const active=() => current() && box.firstChild === root;
-  mountSyncControls(root,user,active);
+  if (publicSite(location)) {
+    const settings=document.createElement('a');
+    settings.href='account.html#sync-settings';
+    settings.textContent='自動同期の設定';
+    root.append(settings);
+  }
   mountCloud(root,app,user,active);
 }).catch(() => { state.textContent = '認証を確認できません。通信環境を確認して再読み込みしてください。'; });
 </script>

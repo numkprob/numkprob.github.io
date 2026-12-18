@@ -61,16 +61,27 @@
   </div>
   <small role="status"></small>
 </section>
+<form id="sync-settings" class="account-sync" aria-labelledby="sync-title" hidden>
+  <h2 id="sync-title">自動同期</h2>
+  <fieldset disabled>
+    <label><input type="checkbox" name="enabled">対応作品を自動同期</label>
+    <div class="sync-options" role="group" aria-label="同期する作品"></div>
+    <button type="submit">同期設定を保存</button>
+  </fieldset>
+  <small role="status"></small>
+</form>
 </main>
 <script type="module">
 import {connect} from './account.js';
 import {showProfile} from './membership.js';
 import {editProfile} from './profiles.js';
 import {editTheme} from './theme.js';
+import {editSyncPreferences} from './sync-controls.js';
 connect(document.querySelector('aside'),undefined,undefined,(...session) => {
   showProfile(document,...session);
   editProfile(document.querySelector('#friend-profile'),...session);
   editTheme(document.querySelector('#appearance'),...session);
+  editSyncPreferences(document.querySelector('#sync-settings'),...session);
 });
 </script>
 </body>
