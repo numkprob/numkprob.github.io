@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>フレンド | numkprob</title>
+<link rel="stylesheet" href="./css/account.css">
+<style>
+main{overflow-wrap:anywhere}
+section,article{background:#151515;border:1px solid #383838;border-radius:16px;padding:20px;margin:18px 0}
+input,select,code{display:block;background:#222;color:inherit;padding:12px;border:1px solid #555;border-radius:10px;font:inherit;width:100%}
+code{color:#bbf58b;font-family:monospace;user-select:all}
+button{margin:10px 8px 0 0}
+.secondary{background:#303030;color:#fff}
+h3{margin:18px 0 4px}
+li{margin:6px 0}
+#status{color:#bbf58b}
+</style>
+<nav><a href="account.html">← マイページ</a><a href="transfer.html">データ移行</a></nav>
+<main>
+<h1>フレンド</h1>
+<p>承認しても全作品が非公開です。相手ごとに、アカウントに保存した実績の数値だけを選んで送れます。更新は手動です。</p>
+<p id="status" role="status">ログイン状態を確認中…</p>
+<div id="friends"></div>
+</main>
+<script type="module" src="./friends.js"></script>
+</html>

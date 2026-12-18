@@ -1,6 +1,46 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    match /friendships/{pair} {
+      function member() {
+        return request.auth != null &&
+          (resource.data.sender == request.auth.uid || resource.data.receiver == request.auth.uid);
+      }
+      function code(uid) {
+        return uid is string && uid.matches('[A-Za-z0-9]{20,64}');
+      }
+      function invitation() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['sender','receiver','created','accepted','sent','received'])
+          && d.sender == request.auth.uid && code(d.sender) && code(d.receiver)
+          && d.sender != d.receiver
+          && pair == (d.sender < d.receiver ? d.sender + '_' + d.receiver : d.receiver + '_' + d.sender)
+          && d.created == request.time && d.accepted == false
+          && d.sent == {} && d.received == {};
+      }
+      function count(m,key) {
+        let n = m.get(key,0);
+        return n is int && n >= 0 && n <= 9999999;
+      }
+      function summary(m) {
+        return m is map
+          && m.keys().hasOnly(['tongtian','branchline','shutterbiyori','climbtrack','kaggle','issho'])
+          && count(m,'tongtian') && count(m,'branchline') && count(m,'shutterbiyori')
+          && count(m,'climbtrack') && count(m,'kaggle') && count(m,'issho');
+      }
+      function permittedEdit() {
+        let d = request.resource.data;
+        let old = resource.data;
+        let changed = d.diff(old).affectedKeys();
+        let mine = request.auth.uid == old.sender ? 'sent' : 'received';
+        return old.accepted
+          ? changed.hasOnly([mine]) && summary(d[mine])
+          : request.auth.uid == old.receiver && changed.hasOnly(['accepted']) && d.accepted == true;
+      }
+      allow read, delete: if member();
+      allow create: if request.auth != null && invitation();
+      allow update: if member() && permittedEdit();
+    }
     match /users/{uid}/saves/{game} {
       function owner() {
         return request.auth != null && request.auth.uid == uid
