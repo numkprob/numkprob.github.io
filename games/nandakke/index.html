@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#332238">
+  <title>え、なんだっけ？｜YORIAI</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header class="site-head">
+    <a href="../yoriai/#nandakke">← YORIAIに戻る</a>
+    <span aria-hidden="true">絵とことばの伝言ゲーム</span>
+  </header>
+  <main>
+    <section id="setup" class="sheet" aria-labelledby="setup-title">
+      <img class="cover" src="cover.webp" width="960" height="480" alt="">
+      <div class="content">
+        <h1 id="setup-title" tabindex="-1">え、なんだっけ？</h1>
+        <p class="intro">最初のお題は、最後に何になってる？<br>端末を回して、絵とことばで伝言しよう。</p>
+        <ol class="how">
+          <li>お題を描く</li>
+          <li>絵を見て答える</li>
+          <li>交互に続ける</li>
+        </ol>
+        <form id="setup-form" class="actions">
+          <label class="people">遊ぶ人数
+            <select id="people">
+              <option value="3">3人</option>
+              <option value="4" selected>4人</option>
+              <option value="5">5人</option>
+              <option value="6">6人</option>
+              <option value="7">7人</option>
+              <option value="8">8人</option>
+            </select>
+          </label>
+          <button class="primary" type="submit">伝言を始める</button>
+        </form>
+      </div>
+    </section>
+
+    <section id="handoff" class="sheet content sealed" aria-labelledby="handoff-title" hidden>
+      <p id="handoff-count" class="meta"></p>
+      <div class="envelope" aria-hidden="true"><span>？</span></div>
+      <h1 id="handoff-title" tabindex="-1"></h1>
+      <p id="handoff-help"></p>
+      <button id="open" class="primary" type="button"></button>
+    </section>
+
+    <section id="turn" class="sheet content" aria-labelledby="turn-title" hidden>
+      <p id="turn-count" class="meta"></p>
+      <h1 id="turn-title" tabindex="-1"></h1>
+      <p id="turn-help"></p>
+      <figure id="source" class="source">
+        <figcaption id="source-label"></figcaption>
+        <p id="source-word"></p>
+        <canvas id="source-art" width="640" height="360" role="img" aria-label="前の人が描いた絵" hidden></canvas>
+      </figure>
+      <form id="turn-form">
+        <div id="drawing">
+          <canvas id="pad" width="640" height="360" aria-label="お絵描き欄"></canvas>
+          <div class="toolbar">
+            <div id="palette" role="group" aria-label="ペンの色">
+              <button type="button" data-ink="#332238" style="--ink:#332238" aria-label="黒紫" aria-pressed="true"></button>
+              <button type="button" data-ink="#be3958" style="--ink:#be3958" aria-label="赤" aria-pressed="false"></button>
+              <button type="button" data-ink="#236c85" style="--ink:#236c85" aria-label="青" aria-pressed="false"></button>
+              <button type="button" data-ink="#a76109" style="--ink:#a76109" aria-label="黄土色" aria-pressed="false"></button>
+            </div>
+            <div class="edits">
+              <button id="undo" type="button" disabled>ひと筆戻す</button>
+              <button id="clear" type="button" disabled>描き直す</button>
+            </div>
+          </div>
+        </div>
+        <label id="guess-label" class="guess" hidden>あなたの答え
+          <input id="guess" type="text" maxlength="60" autocomplete="off" spellcheck="false" disabled>
+        </label>
+        <button id="send" class="primary send" type="submit" disabled></button>
+      </form>
+    </section>
+
+    <section id="results" class="sheet content" aria-labelledby="results-title" hidden>
+      <h1 id="results-title" tabindex="-1">答え合わせ</h1>
+      <ol id="chain" class="chain"></ol>
+      <button id="reveal" class="primary" type="button"></button>
+      <div id="restart" class="actions" hidden>
+        <button id="replay" class="primary" type="button">同じ人数でもう一度</button>
+        <button id="change-people" type="button">人数を変える</button>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

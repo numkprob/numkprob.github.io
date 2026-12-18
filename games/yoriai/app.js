@@ -14,6 +14,11 @@ const games = [
     description: '順番に7秒を体感で計って、チームの合計を目標に近づけよう。',
     people: '2〜8人', time: '1〜2分',
   },
+  {
+    id: 'nandakke', name: 'え、なんだっけ？', art: 'sketch',
+    description: '絵とことばを交互に手渡して、最初のお題がどう変わったか見てみよう。',
+    people: '3〜8人', time: '5〜10分',
+  },
 ];
 
 const selector = document.querySelector('.selector');

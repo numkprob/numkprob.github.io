@@ -17,7 +17,7 @@ header a { color: inherit; font-size: .82rem; padding-block: 10px; width: fit-co
 h1 { font-size: clamp(1.65rem, 5vw, 2.6rem); letter-spacing: .16em; margin: 0; }
 .selector {
   --accent: #f9d682;
-  --angle: -36deg;
+  --angle: -54deg;
   margin-top: 14px;
   padding: clamp(12px, 4vw, 30px);
   text-align: center;
@@ -26,8 +26,9 @@ h1 { font-size: clamp(1.65rem, 5vw, 2.6rem); letter-spacing: .16em; margin: 0; }
   border-radius: 28px;
   touch-action: pan-y pinch-zoom;
 }
-.selector[data-game="numbers"] { --accent: #a7e6ce; --angle: 0deg; }
-.selector[data-game="pittari"] { --accent: #ffbbac; --angle: 36deg; }
+.selector[data-game="numbers"] { --accent: #a7e6ce; --angle: -18deg; }
+.selector[data-game="pittari"] { --accent: #ffbbac; --angle: 18deg; }
+.selector[data-game="nandakke"] { --accent: #e8c9ec; --angle: 54deg; }
 .art {
   height: clamp(136px, 25vh, 224px);
   display: grid;
@@ -37,7 +38,7 @@ h1 { font-size: clamp(1.65rem, 5vw, 2.6rem); letter-spacing: .16em; margin: 0; }
   overflow: hidden;
   user-select: none;
 }
-.relay { width: 100%; height: 100%; min-height: 0; object-fit: cover; pointer-events: none; }
+.relay, .sketch { width: 100%; height: 100%; min-height: 0; object-fit: cover; pointer-events: none; }
 .choices, .digits { display: flex; gap: clamp(7px, 2vw, 15px); align-items: center; }
 .art span {
   display: grid;
@@ -118,10 +119,16 @@ dd { margin: 1px 0 0; font-weight: 750; }
   -webkit-tap-highlight-color: transparent;
 }
 .arrow { flex: 0 0 44px; }
-.stops { display: flex; justify-content: center; gap: 4px; margin-bottom: 11px; }
+.stops { display: flex; justify-content: center; min-width: 0; gap: 4px; margin-bottom: 11px; }
 .stops button { padding: 4px clamp(4px, 1.5vw, 12px); font-size: clamp(.66rem, 2.65vw, .9rem); line-height: 1.25; }
 .stops span { white-space: nowrap; }
 .stops [aria-pressed="true"] { background: var(--accent); border-color: transparent; color: #102e2a; font-weight: 800; }
 #controls { color: #dbe9d5; font-size: .75rem; margin: 5px 0 0; }
 :focus-visible { outline: 2px solid #fff4d8; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .needle { transition: none; } }
+@media (max-width: 390px) {
+  .arrow { flex-basis: 36px; }
+  .stops { display: grid; flex: 1; grid-template-columns: 1fr minmax(49px, 1fr) .9fr 1.05fr; }
+  .stops button { min-width: 0; padding-inline: 3px; font-size: .65rem; }
+  .stops span { white-space: normal; }
+}
