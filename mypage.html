@@ -3,6 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>実績 | numkprob</title>
+<link rel="stylesheet" href="./css/progress.css">
 <style>
 *{box-sizing:border-box}
 body{background:#0a0a0a;color:#fafafa;font:16px/1.7 system-ui,sans-serif;margin:auto;padding:32px 5vw 72px;max-width:1180px}
@@ -14,7 +15,6 @@ section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px
 article{border:1px solid #383838;background:#151515;padding:22px;border-radius:16px}
 h2{font-size:20px;margin:0}
 strong{display:block;font-size:26px;margin:18px 0 4px}
-progress{width:100%;height:10px;accent-color:#bbf58b}
 ul{padding:0;list-style:none;color:#bbb;font-size:14px}
 li{padding:8px 0;border-bottom:1px solid #333}
 .done{color:#bbf58b}
@@ -37,7 +37,7 @@ select{background:#191919;color:inherit;font:inherit;padding:10px;border:1px sol
 import { readCount, sessionCount } from './progress.js';
 import { observeAccount } from './account.js';
 
-import {works,achievementTotal} from './achievements.js';
+import {works,achievementTotal,progressBar} from './achievements.js';
 function add(parent, tag, text) {
   const node = document.createElement(tag);
   node.textContent = text;
@@ -81,10 +81,7 @@ async function refresh() {
     }
     const format = n => id === 'tongtian' ? 'レベル ' + n : n + unit;
     add(card,'strong',count ? format(count) : '記録なし');
-    const meter = add(card,'progress','');
-    meter.max = goals.at(-1)[0];
-    meter.value = count;
-    meter.setAttribute('aria-label',name + 'の最終実績まで');
+    progressBar(card,id,count);
     const list = add(card,'ul','');
     for (const [goal,label] of goals) {
       const done = count >= goal;

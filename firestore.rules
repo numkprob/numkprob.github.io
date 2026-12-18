@@ -93,8 +93,13 @@ service cloud.firestore {
         let old = resource.data;
         let changed = d.diff(old).affectedKeys();
         let mine = request.auth.uid == old.sender ? 'sent' : 'received';
+        let privacy = mine == 'sent' ? 'sentHidden' : 'receivedHidden';
+        let hidden = d.get(privacy, []);
         return old.accepted
-          ? changed.hasOnly([mine]) && summary(d[mine])
+          ? changed.hasOnly([mine,privacy]) && summary(d[mine])
+            && hidden is list && hidden.size() <= 6
+            && hidden.hasOnly(['tongtian','branchline','shutterbiyori','climbtrack','kaggle','issho'])
+            && !d[mine].keys().hasAny(hidden)
           : request.auth.uid == old.receiver && changed.hasOnly(['accepted']) && d.accepted == true;
       }
       allow read, delete: if member();

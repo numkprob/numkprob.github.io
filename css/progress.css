@@ -1,0 +1,27 @@
+.progress-bar {
+  display:block;
+  width:100%;
+  height:12px;
+  margin:6px 0;
+  border:0;
+  border-radius:999px;
+  background:#343434;
+  accent-color:#bbf58b;
+}
+.progress-bar::-webkit-progress-bar {
+  background:#343434;
+  border-radius:999px;
+}
+.progress-bar::-webkit-progress-value {
+  background:linear-gradient(90deg,#49c5e4,#bbf58b);
+  border-radius:999px;
+}
+.progress-bar::-moz-progress-bar {
+  background:linear-gradient(90deg,#49c5e4,#bbf58b);
+  border-radius:999px;
+}
+.progress-caption {
+  display:block;
+  margin-bottom:6px;
+  font-variant-numeric:tabular-nums;
+}

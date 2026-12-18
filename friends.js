@@ -1,9 +1,9 @@
 import {observeAccount} from './account.js';
-import {accountCount} from './cloud.js';
+import {sharedCount} from './cloud.js';
 import {titles,check} from './cloud-local.js';
 import {profileStore,showAvatar} from './profiles.js';
 import {serial} from './membership.js';
-import {works} from './achievements.js';
+import {works,progressBar} from './achievements.js';
 
 const units = {
   tongtian:'レベル',branchline:'章クリア',shutterbiyori:'題達成',
@@ -24,11 +24,28 @@ export function change(row,uid,action,id,n) {
     check(!outgoing && !row.accepted);
     return {accepted:true};
   }
-  check(row.accepted && Object.hasOwn(units,id));
+  check(row.accepted);
   const key = outgoing ? 'sent' : 'received';
-  if (action==='hide') return {[key+'.'+id]:null};
-  check(action==='share' && Number.isSafeInteger(n) && n>=0 && n<=9999999);
-  return {[key+'.'+id]:n};
+  const privacy = key+'Hidden';
+  const hidden = new Set(row[privacy] ?? []);
+  const summary = {...row[key]};
+  if (action==='sync') {
+    for (const [work,value] of Object.entries(n)) {
+      check(Object.hasOwn(units,work) && Number.isSafeInteger(value) && value>=0 && value<=9999999);
+      if (hidden.has(work) || value===0) delete summary[work];
+      else summary[work]=value;
+    }
+    const previous=row[key];
+    if (Object.keys(summary).length===Object.keys(previous).length
+      && Object.entries(summary).every(([work,value])=>previous[work]===value)) return {};
+    return {[key]:summary};
+  }
+  check(Object.hasOwn(units,id) && ['hide','enable'].includes(action));
+  if (action==='hide') {
+    hidden.add(id);
+    delete summary[id];
+  } else hidden.delete(id);
+  return {[key]:summary,[privacy]:[...hidden]};
 }
 
 async function store(app,uid,active) {
@@ -57,10 +74,8 @@ async function store(app,uid,active) {
         check(active() && latest?.created.isEqual(row.created) && latest.accepted===row.accepted);
         const patch = change(latest,uid,action,id,n);
         if (!patch) tx.delete(row.ref);
-        else {
-          if (action==='hide') patch[Object.keys(patch)[0]]=sdk.deleteField();
-          tx.update(row.ref,patch);
-        }
+        else if (Object.keys(patch).length) tx.update(row.ref,patch);
+        return patch;
       });
     }
   };
@@ -74,13 +89,14 @@ function add(parent,tag,text,style='') {
   return node;
 }
 
-export async function render(root,status,user,app,active,open=store,count=accountCount) {
+export async function render(root,status,user,app,active,open=store,count=sharedCount) {
   root.replaceChildren();
   if (!user) {
     status.textContent='マイページでログインすると利用できます。';
     return;
   }
   const uid=user.uid;
+  const expandedSettings=new Set();
   let api;
   function button(parent,title,fn,secondary=false) {
     const b=add(parent,'button',title,secondary?'secondary':'');
@@ -97,8 +113,25 @@ export async function render(root,status,user,app,active,open=store,count=accoun
       api ??= await open(app,uid,active);
       const rows=await api.list();
       if (!active()) return;
+      const accepted=rows.filter(row=>row.accepted);
+      let warning='';
+      if (accepted.length) {
+        const readings=await Promise.allSettled(Object.keys(units).map(async id=>[id,await count(app,uid,id)]));
+        if (!active()) return;
+        const values=Object.fromEntries(readings.filter(reading=>reading.status==='fulfilled').map(reading=>reading.value));
+        const updates=await Promise.allSettled(accepted.map(async row=>{
+          const patch=change(row,uid,'sync',null,values);
+          if (Object.keys(patch).length) {
+            const applied=await api.edit(row,'sync',null,values);
+            Object.assign(row,applied);
+          }
+        }));
+        if (readings.some(r=>r.status==='rejected') || updates.some(r=>r.status==='rejected'))
+          warning=' 一部の進捗を更新できませんでした。';
+      }
+      if (!active()) return;
       draw(rows);
-      status.textContent=result || '最新の一覧を表示しています。';
+      status.textContent=(result || '最新の一覧を表示しています。')+warning;
     } catch {
       if (!active()) return;
       root.replaceChildren();
@@ -150,8 +183,8 @@ export async function render(root,status,user,app,active,open=store,count=accoun
           const name=add(header,'strong','フレンド');
           const details=add(card,'details','');
           add(details,'summary','プロフィール');
-          add(details,'code',peer);
           const bio=add(details,'p','プロフィールを確認中…','friend-bio');
+          add(details,'small','フレンドコード '+peer,'profile-code');
           Promise.resolve(api.profile?.(peer)).then(profile=>{
             if (!active()) return;
             if (!profile) { bio.textContent='プロフィールは未設定です。'; return; }
@@ -162,6 +195,7 @@ export async function render(root,status,user,app,active,open=store,count=accoun
             if (active()) bio.textContent='プロフィールを読み込めません。';
           });
           const mine=outgoing ? row.sent : row.received;
+          const hidden=outgoing ? row.sentHidden : row.receivedHidden;
           const theirs=outgoing ? row.received : row.sent;
           add(card,'h3','相手の進捗');
           const list=add(card,'ul','');
@@ -169,26 +203,25 @@ export async function render(root,status,user,app,active,open=store,count=accoun
             const goals=works.find(work=>work[0]===id)?.slice(3) ?? [];
             const achieved=goals.filter(([target])=>n>=target);
             const item=add(list,'li',label(id,n));
+            progressBar(item,id,n);
             if (goals.length) add(item,'small','実績 '+achieved.length+' / '+goals.length+
               (achieved.length ? ' ・ '+achieved.map(([,title])=>title).join('、') : ''));
           }
           if (!list.childElementCount) add(card,'p','共有された進捗はありません。');
-          add(card,'h3','この相手に共有中');
-          if (!Object.keys(mine).length) add(card,'p','全作品が非公開です。');
-          for (const [id,n] of Object.entries(mine)) {
-            const line=add(card,'div',label(id,n)+'　');
-            button(line,'非公開に戻す',()=>edit('hide',id),true);
+          const settings=add(card,'details','');
+          settings.open=expandedSettings.has(peer);
+          settings.ontoggle=()=>{
+            if (settings.open) expandedSettings.add(peer);
+            else expandedSettings.delete(peer);
+          };
+          add(settings,'summary','この相手への共有設定');
+          const options=add(settings,'ul','');
+          for (const id of Object.keys(units)) {
+            const privateWork=hidden?.includes(id);
+            const state=privateWork ? '非公開' : Object.hasOwn(mine,id) ? label(id,mine[id]) : '共有対象の記録なし';
+            const line=add(options,'li',privateWork || !Object.hasOwn(mine,id) ? titles[id]+'　'+state : state);
+            button(line,privateWork?'自動共有を再開':'非公開にする',()=>edit(privateWork?'enable':'hide',id),true);
           }
-          const select=add(card,'select','');
-          select.setAttribute('aria-label','共有する作品');
-          for (const id of Object.keys(units)) add(select,'option',titles[id]).value=id;
-          button(card,'共有内容を確認',async()=>{
-            const id=select.value;
-            const n=await count(app,uid,id);
-            if (!active() || !confirm(peer+' に次の数値を共有・更新しますか？\n'+label(id,n)+'\n未保存の場合は 0 です。')) return false;
-            await edit('share',id,n);
-            return '選んだ作品の数値を共有しました。';
-          });
         } else {
           add(card,'code',peer);
           if (!outgoing) button(card,'承認',()=>confirm(peer+' の申請を承認しますか？') && edit('accept'));

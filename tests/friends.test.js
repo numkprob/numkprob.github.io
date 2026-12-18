@@ -10,17 +10,18 @@ test('申請・承認・相手別の集計',()=>{
   assert.equal(id,invitation(b,a,null).id);
   for (const peer of [a,'', 'name@example.org','../other']) assert.throws(()=>invitation(a,peer,null));
   assert.throws(()=>change(data,a,'accept'));
-  assert.throws(()=>change(data,b,'share','issho',1));
+  assert.throws(()=>change(data,b,'sync',null,{issho:1}));
   const row={...data,...change(data,b,'accept')};
-  assert.deepEqual(change(row,a,'share','climbtrack',2),{'sent.climbtrack':2});
-  assert.deepEqual(change(row,b,'share','issho',0),{'received.issho':0});
-  assert.deepEqual(change(row,b,'hide','issho'),{'received.issho':null});
+  assert.deepEqual(change(row,a,'sync',null,{climbtrack:2,issho:0}),{sent:{climbtrack:2}});
+  assert.deepEqual(change(row,b,'hide','issho'),{received:{},receivedHidden:['issho']});
+  assert.deepEqual(change({...row,receivedHidden:['issho']},b,'sync',null,{issho:3}),{});
+  assert.deepEqual(change({...row,receivedHidden:['issho']},b,'enable','issho'),{received:{},receivedHidden:[]});
   assert.throws(()=>change(row,c,'remove'));
-  assert.throws(()=>change(row,b,'share','memo',2));
-  for(const n of [-1,1.2,NaN,{},'1']) assert.throws(()=>change(row,a,'share','issho',n));
+  assert.throws(()=>change(row,b,'sync',null,{memo:2}));
+  for(const n of [-1,1.2,NaN,{},'1']) assert.throws(()=>change(row,a,'sync',null,{issho:n}));
 });
 
-test('画面で相手と数値を確認し、取消・共有・非公開・ログアウト',async t=>{
+test('画面で相手と数値を確認し、自動共有・非公開・再開・ログアウト',async t=>{
   function element(tag) {
     return {tag,children:[],setAttribute(){},
       append(node){this.children.push(node);},
@@ -36,27 +37,27 @@ test('画面で相手と数値を確認し、取消・共有・非公開・ロ�
   const api={list:async()=>[row],
     profile:async()=>({number:99999,nickname:'テスト',bio:'自己紹介',avatar:'data:image/jpeg;base64,AA=='}),
     edit:async(_,action,key,n)=>{
-    writes.push([action,key,n]);
-    row.sent=action==='share'?{[key]:n}:{};
+    writes.push(action);
+    const patch=change(row,a,action,key,n);
+    Object.assign(row,patch);
+    return patch;
   }};
-  const click=text=>root.all().find(el=>el.textContent===text).onclick();
-  const select=()=>root.all().find(el=>el.tag==='select').value='branchline';
-  await render(root,status,{uid:a,email:'private'},null,()=>true,async()=>api,async()=>3);
+  const click=text=>root.all().find(el=>el.tag==='button' && el.textContent===text).onclick();
+  await render(root,status,{uid:a,email:'private'},null,()=>true,async()=>api,async(_,__,id)=>id==='tongtian'?3:0);
   assert.ok(root.all().some(el=>el.textContent?.includes('8回プレイ')));
   assert.ok(root.all().some(el=>el.textContent==='テスト　No.99999'));
   assert.ok(root.all().some(el=>el.textContent==='自己紹介'));
   assert.ok(root.all().some(el=>el.tag==='img' && el.src==='data:image/jpeg;base64,AA=='));
   assert.ok(root.all().some(el=>el.textContent?.includes('実績 3 / 5')));
   assert.ok(!root.all().some(el=>el.textContent?.includes('private')));
-  select();
-  globalThis.confirm=()=>false;
-  await click('共有内容を確認');
-  assert.equal(writes.length,0);
-  globalThis.confirm=text=>text.includes(b) && text.includes('3章クリア');
-  await click('共有内容を確認');
-  assert.deepEqual(writes,[['share','branchline',3]]);
-  await click('非公開に戻す');
+  assert.deepEqual(writes,['sync']);
+  assert.deepEqual(row.sent,{tongtian:3});
+  await click('非公開にする');
+  assert.deepEqual(row.sentHidden,['tongtian']);
+  await click('一覧を更新');
   assert.deepEqual(row.sent,{});
+  await click('自動共有を再開');
+  assert.deepEqual(row.sent,{tongtian:3});
   await render(root,status,null);
   assert.equal(root.childElementCount,0);
 });
@@ -121,6 +122,13 @@ test('Firestore 権限と再申請',{skip:process.env.FRIENDS_EMULATOR!=='1'},as
   for(const bad of [{memo:str('test')},{photo:str('test')},{email:str('test')},{issho:str('test')},{issho:num(-1)}])
     await write(a,{sent:map(bad)},403);
   assert.equal((await request(b,pair)).fields.sent.mapValue.fields.issho.integerValue,'3');
+  const hidden=arrayValue=>({arrayValue:{values:arrayValue.map(str)}});
+  await write(b,{sentHidden:hidden(['issho'])},403);
+  await write(a,{sentHidden:hidden(['memo'])},403);
+  await write(a,{sentHidden:hidden(['issho'])},403);
+  await write(a,{sentHidden:hidden(['issho']),sent:map({})});
+  await write(a,share,403);
+  await write(a,{sentHidden:hidden([]),...share});
   await request(b,'/users/'+a+'/saves/issho',undefined,403);
   await write(a,{sent:map({})});
   await write(a,share);

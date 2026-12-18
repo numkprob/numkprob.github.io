@@ -7,3 +7,23 @@ export const works = [
   ['issho','せーので、どっち？','回のプレイ記録',[1,'初パーティー'],[3,'3回プレイ'],[5,'いつもの仲間'],[10,'10回プレイ'],[20,'20回プレイ']]
 ];
 export const achievementTotal = works.reduce((total, work) => total + work.length - 3, 0);
+
+// 有限の教材は全件、レベルや回数に固定上限がない作品は最後の目標まで。
+export const progressLimit = {
+  tongtian: 5, branchline: 11, shutterbiyori: 42, climbtrack: 25, kaggle: 8, issho: 20
+};
+
+export function progressBar(parent,id,value) {
+  const limit=progressLimit[id];
+  const bar=document.createElement('progress');
+  bar.className='progress-bar';
+  bar.max=limit;
+  bar.value=Math.min(value,limit);
+  bar.setAttribute('aria-label',`${value} / ${limit}（${['tongtian','climbtrack','issho'].includes(id) ? '最終実績の目標' : '全体'}）`);
+  parent.append(bar);
+  const caption=document.createElement('small');
+  caption.className='progress-caption';
+  const end=['tongtian','climbtrack','issho'].includes(id) ? '最終目標' : '全体';
+  caption.textContent=`${end} ${limit} に対して ${value}`;
+  parent.append(caption);
+}
