@@ -28,7 +28,7 @@ let selected = 0;
 let drag;
 
 function select(index) {
-  selected = (index + games.length) % games.length;
+  selected = Math.max(0, Math.min(index, games.length - 1));
   const game = games[selected];
   const hash = '#' + game.id;
   if (location.hash !== hash) history.replaceState(null, '', hash);
@@ -39,6 +39,8 @@ function select(index) {
   document.querySelector('#time').textContent = game.time;
   document.querySelector('.play').href = `../${game.id}/`;
   position.textContent = (selected + 1) + ' / ' + games.length;
+  previous.disabled = selected === 0;
+  next.disabled = selected === games.length - 1;
   games.forEach(({ art }, i) => {
     document.querySelector('.' + art).hidden = i !== selected;
   });
@@ -67,7 +69,10 @@ selector.addEventListener('pointerdown', event => {
 });
 selector.addEventListener('pointermove', event => {
   if (drag?.id !== event.pointerId) return;
-  const angle = Math.max(-45, Math.min(45, (event.clientX - drag.x) / 3));
+  const dx = event.clientX - drag.x;
+  const dy = event.clientY - drag.y;
+  const dragAngle = Math.abs(dx) > Math.abs(dy) ? -dx / 3 : 0;
+  const angle = Math.max(previous.disabled ? 0 : -36, Math.min(next.disabled ? 0 : 36, dragAngle));
   selector.style.setProperty('--drag', angle + 'deg');
 });
 function endDrag(event) {

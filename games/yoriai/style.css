@@ -36,7 +36,7 @@ h1 { font-size: clamp(1.65rem, 5vw, 2.6rem); letter-spacing: .16em; margin: 0; }
   user-select: none;
 }
 .art img { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
-.art, .wheel { touch-action: pinch-zoom; }
+.art, .wheel { touch-action: pan-y pinch-zoom; }
 .wheel button { touch-action: manipulation; }
 h2 { font-size: clamp(1.35rem, 5vw, 2.2rem); margin: 12px 0 2px; }
 .game p { margin: 0; color: #dbe9d5; font-size: .85rem; }
@@ -102,6 +102,7 @@ dd { margin: 1px 0 0; font-weight: 750; }
   -webkit-tap-highlight-color: transparent;
 }
 .arrow { flex: 0 0 44px; }
+.arrow:disabled { cursor: default; opacity: .45; }
 .position {
   position: relative;
   align-self: end;
@@ -112,3 +113,7 @@ dd { margin: 1px 0 0; font-weight: 750; }
 #controls { color: #dbe9d5; font-size: .75rem; margin: 5px 0 0; }
 :focus-visible { outline: 2px solid #fff4d8; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .needle { transition: none; } }
+@media (max-width: 600px) {
+  body { display: flex; min-height: 100svh; }
+  .game p { min-height: 3.1em; }
+}
