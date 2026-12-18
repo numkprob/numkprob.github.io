@@ -1,5 +1,6 @@
 import {member} from '../../membership.js'
 import {profileStore} from '../../profiles.js'
+import {drawQuestion,topics} from './topics.js'
 
 export async function groupStore(user,app,active) {
   const {uid} = user
@@ -22,6 +23,31 @@ export async function groupStore(user,app,active) {
   }
   const slot = g=>sdk.doc(g.ref,'live/current')
   const ballot = (g,u)=>sdk.doc(g.ref,'isshoBallots',u)
+  // Draw and reserve in one transaction even when two phones start together.
+  function draw(g,players) {
+    guard()
+    const ref = sdk.doc(g.ref,'deck/current')
+    return sdk.runTransaction(db,async tx=>{
+      const history = (await tx.get(ref)).data()
+      let seen = history?.seen
+      if (!seen) {
+        // Only on the first draw after upgrade. Older versions had 12 topics.
+        const previous = await list(rounds(g),sdk.where('created','>',g.joined[uid]),sdk.orderBy('created','desc'))
+        seen = [...new Set(previous.map(r=>r.question))].reverse()
+      }
+      guard()
+      const next = drawQuestion(topics[g.kind].length,seen)
+      tx.set(ref,next)
+      if (players) {
+        const record = sdk.doc(rounds(g))
+        const common = {question:next.question,joined:g.joined,players,started:now()}
+        tx.set(slot(g),{...common,ready:{},shown:null,record:record.id})
+        // Only the reveal transaction adds created, making this visible in history.
+        tx.set(record,{...common,host:uid,people:g.people})
+      }
+      return next.question
+    })
+  }
   return {
     uid,number,
     async nickname(id) {
@@ -45,15 +71,8 @@ export async function groupStore(user,app,active) {
         return undefined
       }
     },
-    begin(g,question) {
-      guard()
-      const record = sdk.doc(rounds(g))
-      const batch = sdk.writeBatch(db)
-      batch.set(slot(g),{question,joined:g.joined,started:now(),ready:{},shown:null,record:record.id})
-      // History is ordered by created. Only the reveal transaction adds that field.
-      batch.set(record,{question,host:uid,people:g.people,joined:g.joined,started:now()})
-      return batch.commit()
-    },
+    begin:(g,players)=>draw(g,players),
+    draw:g=>draw(g),
     vote(g,{started,record},choice) {
       guard()
       const batch = sdk.writeBatch(db)
@@ -127,9 +146,9 @@ export async function groupStore(user,app,active) {
       if (last) filters.push(sdk.startAfter(last.snapshot))
       return list(rounds(g),...filters)
     },
-    publish(g,question) {
+    publish(g,question,players) {
       guard()
-      return sdk.addDoc(rounds(g),{question,host:uid,people:g.people,joined:g.joined,created:now()})
+      return sdk.addDoc(rounds(g),{question,players,host:uid,people:g.people,joined:g.joined,created:now()})
     },
     answers:r=>list(answers(r)),
     save(r,choice) {

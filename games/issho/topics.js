@@ -1,3 +1,24 @@
+import {generalExtra,friendsExtra,pairExtra} from './extra-topics.js'
+
+export const questions = [
+  ['一生無料になるなら？','交通費','食費'],
+  ['旅行の計画は？','分刻みで決める','現地で決める'],
+  ['一つだけ使えるなら？','瞬間移動','時間停止'],
+  ['無人島に建てるなら？','木の上の家','海辺の小屋'],
+  ['最後の一口は？','好きなもの','残ったもの'],
+  ['突然の連休、どっち？','知らない街へ','家でごろごろ'],
+  ['動物と話せるなら？','空を飛ぶ動物','海に住む動物'],
+  ['一緒に挑戦するなら？','脱出ゲーム','巨大パフェ'],
+  ['毎朝届くなら？','焼きたてのパン','炊きたてのご飯'],
+  ['映画を観るなら？','結末に驚きたい','最後は安心したい'],
+  ['タイム旅行するなら？','百年前','百年後'],
+  ['夏祭り、先に行くのは？','屋台','花火の場所取り'],
+  ['一晩だけ泊まるなら？','閉館後の水族館','貸し切りの遊園地'],
+  ['どっちの才能が欲しい？','楽器を弾きこなす','絵を自在に描く'],
+  ['集合の10分前は？','もう着いている','まだ移動中'],
+  ['魔法のポケットから出すなら？','なくした物','忘れた記憶']
+].concat(generalExtra)
+
 // IDs are positions in each deck. Append only so saved questions keep their meaning.
 export const kinds = {friends:'友だち・シェア暮らし', pair:'ふたり・恋人'}
 export const topics = {
@@ -35,6 +56,27 @@ export const topics = {
 export const topicCategories = {
   friends: ['暮らし','食事','暮らし','趣味','食事','暮らし','暮らし','おでかけ','思い出','食事','暮らし','暮らし'],
   pair: ['おでかけ','食事','おでかけ','思い出','おでかけ','おでかけ','趣味','おでかけ','食事','暮らし','思い出','おでかけ']
+}
+
+for (const [kind,extra] of Object.entries({friends:friendsExtra,pair:pairExtra})) {
+  for (const [category,...question] of extra) {
+    topics[kind].push(question)
+    topicCategories[kind].push(category)
+  }
+}
+
+// One cycle per group, independent of the people who happen to be playing.
+export function drawQuestion(size,history=[],inGame=[]) {
+  const used = [...new Set(history.filter(i=>Number.isInteger(i) && i>=0 && i<size))]
+  const seen = used.length===size ? [] : used
+  const blocked = new Set([...seen,...inGame,used.at(-1)])
+  const choices = Array.from({length:size},(_,i)=>i).filter(i=>!blocked.has(i))
+  const question = choices[Math.floor(Math.random()*choices.length)]
+  return {question,seen:[...seen,question]}
+}
+
+export function participants(round) {
+  return round.players ?? Object.keys(round.joined)
 }
 
 export function tally(counts, choice) {

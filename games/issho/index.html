@@ -42,6 +42,11 @@ svg{width:190px;max-width:100%}
 .leave-group{display:inline-block;width:auto;background:none;color:inherit;border:0;padding:6px;margin:0;font-size:14px;text-decoration:underline;text-underline-offset:4px}
 .predict-game,.open-album{color:#22223d;background:#ffda65;box-shadow:0 3px #22223d}
 .open-album{background:#93df91}
+.player-picker{margin:14px 0;text-align:left;border:2px solid #22223d;border-radius:15px;padding:0 14px}
+.player-picker summary{cursor:pointer;padding:12px 0}
+.player-picker label{display:flex;align-items:center;gap:12px;min-height:46px;cursor:pointer;border-top:1px solid #ded9ca}
+#card .player-picker input{width:21px;height:21px;flex:none;accent-color:#20645c}
+.lineup{font-size:13px;margin:6px 0;color:#514e68}
 .album-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:18px 0}
 .album-nav button{margin:0;padding:8px 2px;font-size:clamp(13px,4vw,15px);border-radius:12px}
 .album-nav [aria-pressed="true"]{background:#22223d;color:white}
@@ -70,7 +75,7 @@ svg{width:190px;max-width:100%}
   <span id="status"></span><button id="quit" hidden>終了</button>
 </header>
 <section id="card"></section>
-<small>通常モードは端末1台で遊べます。プレイ記録は保存されません。</small>
+<small>通常モードは端末1台で遊べます。回答は保存されません。</small>
 </main>
 <style>[hidden]{display:none}</style>
 <script type="module" src="game.js"></script>

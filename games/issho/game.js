@@ -1,23 +1,12 @@
-import { cupAmounts, targetSide } from './drink.js'
+import {cupAmounts,targetSide} from './drink.js'
+import {questions,drawQuestion} from './topics.js'
 
-const questions = [
-  ['一生無料になるなら？','交通費','食費'],
-  ['旅行の計画は？','分刻みで決める','現地で決める'],
-  ['一つだけ使えるなら？','瞬間移動','時間停止'],
-  ['無人島に建てるなら？','木の上の家','海辺の小屋'],
-  ['最後の一口は？','好きなもの','残ったもの'],
-  ['突然の連休、どっち？','知らない街へ','家でごろごろ'],
-  ['動物と話せるなら？','空を飛ぶ動物','海に住む動物'],
-  ['一緒に挑戦するなら？','脱出ゲーム','巨大パフェ'],
-  ['毎朝届くなら？','焼きたてのパン','炊きたてのご飯'],
-  ['映画を観るなら？','結末に驚きたい','最後は安心したい'],
-  ['タイム旅行するなら？','百年前','百年後'],
-  ['夏祭り、先に行くのは？','屋台','花火の場所取り'],
-  ['一晩だけ泊まるなら？','閉館後の水族館','貸し切りの遊園地'],
-  ['どっちの才能が欲しい？','楽器を弾きこなす','絵を自在に描く'],
-  ['集合の10分前は？','もう着いている','まだ移動中'],
-  ['魔法のポケットから出すなら？','なくした物','忘れた記憶']
-]
+const historyKey = 'issho.questions.v1'
+let seen = []
+try {
+  const saved = JSON.parse(localStorage.getItem(historyKey))
+  if (Array.isArray(saved)) seen = saved
+} catch { /* Private browsing can disable storage. */ }
 const card = document.querySelector('#card')
 const quit = document.querySelector('#quit')
 const label = document.querySelector('#status')
@@ -74,7 +63,7 @@ function home() {
 function setup(extra) {
   cancelHold()
   document.querySelector('main > small').textContent =
-    (extra ? '飲みゲー' : '通常') + 'モードのプレイ記録は保存されません。'
+    (extra ? '飲みゲー' : '通常') + 'モードの回答は保存されません。'
   if (card.querySelector('#people')) {
     players = Number(card.querySelector('#people').value)
     rounds = Number(card.querySelector('#length').value)
@@ -115,11 +104,7 @@ function start(extra) {
     cups: Number(card.querySelector('#cups').value),
     rule: card.querySelector('#rule').value
   }
-  deck = questions.slice()
-  for (let i = deck.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1))
-    ;[deck[i], deck[j]] = [deck[j], deck[i]]
-  }
+  deck = []
   quit.hidden = false
   round = score = 0
   next()
@@ -142,7 +127,13 @@ function pass() {
 }
 
 function choose() {
-  const [title, a, b] = deck[round - 1]
+  if (deck.length<round) {
+    const draw = drawQuestion(questions.length,seen,deck)
+    deck.push(draw.question)
+    seen = draw.seen
+    try { localStorage.setItem(historyKey,JSON.stringify(seen)) } catch { /* Keep session history. */ }
+  }
+  const [title, a, b] = questions[deck[round - 1]]
   screen(title, '<p>直感でひとつ選んでね。</p>', [
     ['A　' + a, () => vote(0), 'a'], ['B　' + b, () => vote(1), 'b']
   ])
@@ -155,7 +146,7 @@ function vote(index) {
 }
 
 function reveal() {
-  const [title, a, b] = deck[round - 1]
+  const [title, a, b] = questions[deck[round - 1]]
   const match = votes.includes(players)
   if (match) score++
   let result = '<p>チーム合計　' + score + '点</p>'

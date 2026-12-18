@@ -1,4 +1,4 @@
-import {topics,sameMembers,tally} from './topics.js'
+import {topics,sameMembers,tally,participants} from './topics.js'
 
 const options = ([,a,b])=>[['A',a],['B',b]]
 
@@ -48,8 +48,7 @@ export async function predict(ui,group,last) {
 export async function phones(ui,group) {
   const {store,name,card,show,add,button,room,active,run} = ui
   const g = await store.read(group.ref)
-  const count = Object.keys(g.people).length
-  if (count<2) return room(g)
+  if (Object.keys(g.people).length<2) return room(g)
   const deck = topics[g.kind]
   const back = ()=>button('グループへ戻る',()=>room(g),'secondary')
   const elapsed = stamp=>Date.now()-stamp.toDate().getTime()
@@ -122,11 +121,15 @@ export async function phones(ui,group) {
     const view = !s || expired ? 'lobby' : [s.started.seconds,s.started.nanoseconds,ready,!!s.shown].join('/')
     if (view!==lastView) {
       until = Date.now()+600000
+      const players = view==='lobby' ? Object.keys(g.people) : participants(s)
+      const count = players.length
+      const lineup = players.map(id=>name(id,g.people)).join(' ・ ')
+      let selection
       const begin = async()=>{
-        const offset = 1+Math.floor(Math.random()*(deck.length-1))
-        const question = s ? (s.question+offset)%deck.length : Math.floor(Math.random()*deck.length)
+        const selected = selection()
+        if (!selected) return
         try {
-          await store.begin(g,question)
+          await store.begin(g,selected)
         } catch (error) {
           // Simultaneous starts converge on the winning session.
           if (error.code!=='permission-denied') throw error
@@ -137,13 +140,17 @@ export async function phones(ui,group) {
         await refresh()
       }
       if (view==='lobby') {
-        show('各自のスマホで遊ぶ',g.name+' ｜ '+count+'人')
+        show('各自のスマホで遊ぶ',g.name)
+        selection = ui.selectPlayers(g)
         button('お題を出す',begin,'b')
+      } else if (!s.shown && !players.includes(store.uid)) {
+        show('ほかのメンバーがプレイ中',lineup)
       } else {
         const topic = deck[s.question]
         if (s.shown) {
           const rows = await store.results(g,s)
           show('せーの、結果発表！',topic[0])
+          add(card,'p','参加者　'+lineup,'muted')
           const totals = {A:0,B:0}
           for (const row of rows) tally(totals,row.choice)
           for (const [key,label] of options(topic)) {
@@ -152,6 +159,7 @@ export async function phones(ui,group) {
             if (voters.length) add(box,'p',voters.join(' ・ '),'choice-'+key.toLowerCase())
           }
           add(card,'p','パス '+(ready-totals.A-totals.B)+'人 ｜ 未回答 '+(count-ready)+'人')
+          selection = ui.selectPlayers(g,players,players.includes(store.uid))
           const next = button('次のお題を出す',begin,'b')
           const delay = 10000-elapsed(s.shown)
           if (delay>0) {
@@ -167,6 +175,7 @@ export async function phones(ui,group) {
           return
         }
         show(topic[0],g.name+' ｜ '+name(store.uid,g.people))
+        add(card,'p','参加者　'+lineup,'muted')
         add(card,'p',ready+' / '+count+' 人が送信済み','result')
         if (!(store.uid in s.ready)) {
           for (const [key,label] of [...options(topic),['pass','パス']]) {

@@ -1,15 +1,40 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {mountGroups} from '../games/issho/groups.js'
-import {sameMembers,topicCategories,topics} from '../games/issho/topics.js'
+import {sameMembers,topicCategories,topics,questions,drawQuestion} from '../games/issho/topics.js'
 
 const time = {toDate:()=>new Date(2026,11,19),isEqual:other=>other===time}
 const nickname = id=>id==='me'?'ソラ':'ナギ'
+test('全400問のタイトルと選択肢、各周で未出題を優先し周の境目でも連続しない',()=>{
+  const all = [...questions,...topics.friends,...topics.pair]
+  assert.equal(questions.length,100)
+  assert.equal(new Set(all.map(q=>q[0])).size,400)
+  assert.ok(all.every(row=>row.length===3 && row.every(x=>x.trim()) && row[1]!==row[2]))
+  for (const size of [100,150]) {
+    let history = [], last
+    for (let cycle=0;cycle<3;cycle++) {
+      const seen = new Set()
+      for (let i=0;i<size;i++) {
+        const draw = drawQuestion(size,history)
+        assert.notEqual(draw.question,last)
+        assert.ok(draw.question>=0 && draw.question<size)
+        seen.add(draw.question)
+        last = draw.question
+        history = draw.seen
+      }
+      assert.equal(seen.size,size)
+    }
+  }
+  const history = Array.from({length:149},(_,i)=>i)
+  assert.equal(drawQuestion(150,history).question,149)
+  const next = drawQuestion(100,Array.from({length:100},(_,i)=>i),history.slice(0,9))
+  assert.ok(next.question>=9 && next.question!==99)
+})
 const group = {name:'夜ふかし組',kind:'friends',people:{me:2,you:3},joined:{me:time,you:time},ref:'g'}
 test('関係別のお題と再参加の識別',()=>{
   for (const [kind,deck] of Object.entries(topics)) {
-    assert.equal(deck.length,12)
-    assert.equal(new Set(deck.map(row=>row[0])).size,12)
+    assert.equal(deck.length,150)
+    assert.equal(new Set(deck.map(row=>row[0])).size,150)
     assert.ok(deck.every(row=>row.length===3 && row.every(Boolean) && row[1]!==row[2]))
     assert.equal(topicCategories[kind].length,deck.length)
   }
@@ -49,6 +74,7 @@ test('1台の匿名投票とパスは送信せず、お題公開後に本人が�
   let round
   const store = {
     uid:'me',number:2,nickname,mine:()=>[group],inbox:()=>[],
+    draw:()=>1,
     publish:(g,question)=>{
       calls.push(['publish',question])
       round = {...g,host:'me',question,created:time,ref:'r'}
@@ -209,7 +235,7 @@ test('アルバムの共有回答、カテゴリ別ガイドと10件をまたい
   await click('さらに前のお題')
   assert.equal(read.length,11)
   assert.match(texts(),/前 ｜ 2026\/12\/6.*巨大なソファ.*今 ｜ 2026\/12\/19.*卓球台/)
-  assert.doesNotMatch(texts(),/ナギ/)
+  assert.ok(!root.all().some(el=>el.tag==='h3' && el.textContent==='ナギ'))
   await click('アルバム')
   await click('このお題を開く')
   await click('自分の回答を削除')
@@ -353,6 +379,69 @@ test('発表から1分を過ぎても他の端末が出した次のお題に自�
   assert.match(page.texts(),/A　/)
 })
 
+test('3人のうち2人で遊び、欠席者を待たずに発表。顔ぶれを変えてもグループの出題履歴は共通',async t=>{
+  t.mock.timers.enable({apis:['Date','setTimeout'],now:100000})
+  const g = {...group,people:{me:2,you:3,third:4},joined:{...group.joined,third:time}}
+  const stamp = ()=>{const ms=Date.now();return {seconds:ms/1000,nanoseconds:0,toDate:()=>new Date(ms)}}
+  const history = []
+  let seen = Array.from({length:149},(_,i)=>i), session
+  const open = async uid=>{
+    const page = screen(t)
+    const store = {uid,nickname:id=>id==='third'?'リン':nickname(id),mine:()=>[g],inbox:()=>[],read:()=>g,
+      session:()=>session,
+      begin:(group,players)=>{
+        const draw = drawQuestion(topics[group.kind].length,seen)
+        seen = draw.seen
+        session = {...g,question:draw.question,players,started:stamp(),ready:{},rows:[],record:'current'}
+      },
+      vote:(_,s,choice)=>{s.ready[uid]=s.started;s.rows.push({id:uid,choice,saved:stamp()})},
+      reveal:(_,s)=>{s.shown=s.created=stamp();history.unshift(s)},
+      results:(_,s)=>s.rows,history:()=>history,answers:r=>r.rows.filter(row=>row.choice!=='pass')}
+    await mountGroups(page.root,store,()=>true)
+    await page.click(group.name)
+    await page.click('各自のスマホ')
+    return page
+  }
+  const host = await open('me')
+  function select(index,checked) {
+    const node = host.root.all().filter(el=>el.type==='checkbox')[index]
+    node.checked = checked
+    node.onchange()
+  }
+  select(2,false)
+  select(1,false)
+  await host.click('お題を出す')
+  assert.equal(session,undefined)
+  select(1,true)
+  await host.click('お題を出す')
+  assert.deepEqual(session.players,['me','you'])
+  assert.equal(session.question,149)
+  const absent = await open('third')
+  assert.doesNotMatch(absent.texts(),/A　|パス|結果を発表/)
+  await host.click('A　')
+  const second = await open('you')
+  await second.click('パス')
+  assert.match(second.texts(),/2 \/ 2/)
+  await second.click('結果を発表')
+  assert.match(second.texts(),/パス 1人 ｜ 未回答 0人/)
+  const tick = async ms=>{t.mock.timers.tick(ms);await new Promise(resolve=>setImmediate(resolve))}
+  await tick(3000)
+  await tick(10000)
+  assert.deepEqual(host.root.all().filter(el=>el.type==='checkbox').map(el=>el.checked),[true,true,false])
+  select(1,false)
+  select(2,true)
+  await host.click('次のお題を出す')
+  assert.deepEqual(session.players,['me','third'])
+  assert.notEqual(session.question,149)
+  await host.click('B　')
+  const third = await open('third')
+  await third.click('A　')
+  await third.click('結果を発表')
+  await third.click('価値観アルバムを見る')
+  assert.deepEqual(third.root.all().filter(el=>el.className==='lineup').map(el=>el.textContent),
+    ['参加者　ソラ ・ リン','参加者　ソラ ・ ナギ'])
+})
+
 test('発表からグループのアルバムへ進み、自分の回答を削除しても再保存されない',async t=>{
   t.mock.timers.enable({apis:['Date','setTimeout'],now:time.toDate().getTime()+15000})
   const page = screen(t)
@@ -371,12 +460,12 @@ test('発表からグループのアルバムへ進み、自分の回答を削�
   assert.match(page.texts(),/ソラ.*ナギ/)
   await page.click('このお題を開く')
   await page.click('自分の回答を削除')
-  assert.doesNotMatch(page.texts(),/ソラ|A　|B　|保存せずパス/)
+  assert.doesNotMatch(page.texts(),/自分の回答を削除|A　|B　|保存せずパス/)
   assert.match(page.texts(),/ナギ/)
   await page.click('グループへ戻る')
   await page.click('各自のスマホ')
   await page.click('価値観アルバムを見る')
-  assert.doesNotMatch(page.texts(),/ソラ/)
+  assert.ok(!page.root.all().some(el=>el.tag==='small' && el.textContent==='ソラ'))
   assert.match(page.texts(),/ナギ/)
 })
 
@@ -414,7 +503,7 @@ for (const n of [2,4]) test(n+'端末の合流・パス・再接続・別の人�
     const page = screen(t)
     const store = {uid,nickname,number:g.people[uid],mine:()=>[g],inbox:()=>[],read:()=>g,
       session:()=>{reads++; if (fail) throw Error('offline'); return s},
-      begin:(_,question)=>{ s={question,started,joined:g.joined,ready:{}} },
+      begin:(_,players)=>{ s={question:1,players,started,joined:g.joined,ready:{}} },
       vote:(_,session,choice)=>{
         assert.equal(session,s)
         assert.ok(!(uid in s.ready))

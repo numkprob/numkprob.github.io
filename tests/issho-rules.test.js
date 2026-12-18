@@ -77,7 +77,7 @@ test('蓄積モードの招待・参加期間・本人回答を実ルールで�
   const {people,joined} = await roster()
   const topic = {people,joined,host:str(a),question:num(0)}
   await commit(b,put(round,topic,['created']),403)
-  await commit(a,put(round,{...topic,question:num(12)},['created']),403)
+  await commit(a,put(round,{...topic,question:num(150)},['created']),403)
   await commit(a,put(round,{...topic,created:since}),403)
   await commit(a,put(round,topic,['created']))
   const save = (u,choice='A')=>put(answer(u),{choice:str(choice)},['saved'])
@@ -207,12 +207,59 @@ test('蓄積モードの招待・参加期間・本人回答を実ルールで�
   await get(c,slot,403)
   await get(a,ballot(b),403)
   const updated = (await roster()).joined
+  assert.ok(!(await history(c,updated.mapValue.fields[c]))[0].document)
+  const array = (...values)=>({arrayValue:{values}})
+  const deck = group+'/deck/current'
+  const draw = put(deck,{seen:array(num(0),num(149)),question:num(149)})
+  await get(c,deck,404)
+  await get(d,deck,403)
+  await commit(d,draw,403)
+  await commit(c,put(deck,{seen:array(num(150)),question:num(150)}),403)
+  const selected = array(str(a),str(c))
+  const three = {joined:updated,people:(await roster()).people,players:selected,question:num(149)}
+  const manual = group+'/rounds/manual'
+  await commit(a,put(manual,{...three,host:str(a)},['created']))
+  await commit(b,put(manual+'/answers/'+b,{choice:str('A')},['saved']),403)
+  await commit(c,put(manual+'/answers/'+c,{choice:str('B')},['saved']))
+  const selectedStart = (players,question=149)=>put(slot,{
+    ...begin.update.fields,joined:updated,players,question:num(question),record:str('s'+suffix)
+  },['started'])
+  const selectedPath = group+'/rounds/s'+suffix
+  const selectedDraft = players=>put(selectedPath,{...three,host:str(a),players},['started'])
+  for (const ids of [[a],[a,a],[a,d],[b,c]]) {
+    const players = array(...ids.map(str))
+    await commit(a,[selectedStart(players),selectedDraft(players)],403)
+  }
+  await commit(a,[selectedStart(selected),selectedDraft(array(str(a),str(b)))],403)
+  await commit(a,[selectedStart(selected),selectedDraft(selected),draw])
+  assert.deepEqual((await get(b,deck)).fields.question,num('149'))
+  await commit(b,draw,403)
+  await commit(b,put(deck,{seen:array(num(1)),question:num(1)}),403)
+  await commit(b,put(deck,{seen:array(num(0),num(149),num(1)),question:num(1)}))
+  await commit('owner',put(deck,{seen:array(...Array.from({length:150},(_,i)=>num(i))),question:num(149)}))
+  await commit(b,put(deck,{seen:array(num(149)),question:num(149)}),403)
+  await commit(c,put(deck,{seen:array(num(32)),question:num(32)}))
+  const stamp = (await get(b,slot)).fields.started
+  const submit = u=>[
+    put(ballot(u),{started:stamp,expires,choice:str('A')}),
+    put(slot,{ready:map({[u]:stamp})},[],['ready.'+u]),
+    put(selectedPath+'/answers/'+u,{choice:str('A')},['saved'])
+  ]
+  await commit(b,submit(b),403)
+  await commit(a,submit(a))
+  const finish = [reveal,put(selectedPath,{},['created'],['created'])]
+  await commit(a,finish,403)
+  await commit(c,submit(c))
+  await commit(b,finish,403)
+  await commit(c,finish)
+  assert.deepEqual((await get(b,selectedPath)).fields.players,selected)
+  await get(b,selectedPath+'/answers/'+a)
+  await reset(earlier(610000))
   await commit(c,put(slot,{...begin.update.fields,joined:updated},['started']))
   await get(b,slot)
   await get(c,round,403)
   await get(c,answer(b),403)
   await history(c,since,403)
-  assert.ok(!(await history(c,(await roster()).joined.mapValue.fields[c]))[0].document)
   await commit(c,save(c),403)
   await commit(a,save(a),403)
   await commit(b,leave(b))

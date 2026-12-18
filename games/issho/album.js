@@ -1,4 +1,4 @@
-import {topics,topicCategories,sameMembers} from './topics.js'
+import {topics,topicCategories,sameMembers,participants} from './topics.js'
 
 const views = ['アルバム','取扱説明書','前と今']
 
@@ -12,7 +12,7 @@ function memberAnswers(entries,g,member) {
   })
 }
 
-export async function mountAlbum({card,store,name,group,show,add,button,date,detail,back}) {
+export async function mountAlbum({card,store,name,lineup,group,show,add,button,date,detail,back}) {
   const deck = topics[group.kind]
   const categories = topicCategories[group.kind]
   const label = (round,answer)=>deck[round.question][answer.choice==='A'?1:2]
@@ -58,7 +58,8 @@ export async function mountAlbum({card,store,name,group,show,add,button,date,det
 
   function album(parent) {
     const shared = entries.filter(entry=>entry.answers.length)
-    const pending = entries.filter(({round,answers})=>!answers.length && !round.started && sameMembers(g,round))
+    const pending = entries.filter(({round,answers})=>!answers.length && !round.started &&
+      participants(round).includes(store.uid) && sameMembers(g,round))
     if (pending.length) {
       const list = add(parent,'details','','album-pending')
       add(list,'summary','1台で遊んだお題（'+pending.length+'件）')
@@ -66,6 +67,7 @@ export async function mountAlbum({card,store,name,group,show,add,button,date,det
       for (const {round} of pending) {
         const box = story(list,round.question)
         add(box,'small',date(round.created))
+        add(box,'p',lineup(round),'lineup')
         button('このお題に答える',()=>detail(g,round),'secondary',box)
       }
     }
@@ -76,6 +78,7 @@ export async function mountAlbum({card,store,name,group,show,add,button,date,det
     for (const {round,answers} of shared) {
       const box = story(parent,round.question)
       add(box,'small',date(round.created))
+      add(box,'p',lineup(round),'lineup')
       const choices = add(box,'ul','','album-choices')
       for (const row of answers) {
         const item = add(choices,'li','','choice-'+row.choice.toLowerCase())
@@ -122,14 +125,17 @@ export async function mountAlbum({card,store,name,group,show,add,button,date,det
         add(box,'h3',deck[round.question][0])
         add(box,'p',label(round,answer),'choice-'+answer.choice.toLowerCase())
         add(box,'small',date(round.created)+' のお題')
+        add(box,'p',lineup(round),'lineup')
       }
     }
   }
 
   function compare(parent) {
     add(parent,'p','今のメンバーの、同じお題への直近2回の共有回答を、お題の日付順に並べます。')
-    const options = deck.map(([title],index)=>[String(index),title])
-    question ??= String(entries.find(({answers})=>answers.length)?.round.question ?? 0)
+    const options = [...new Set(entries.filter(e=>e.answers.length).map(e=>e.round.question))]
+      .map(index=>[String(index),deck[index][0]])
+    if (!options.length) return add(parent,'p','まだ比較できる回答がありません。')
+    if (!options.some(([id])=>id===question)) question = options[0][0]
     picker(parent,'お題',options,question,value=>{ question = value },comparisons)
   }
 
@@ -147,6 +153,7 @@ export async function mountAlbum({card,store,name,group,show,add,button,date,det
         const choice = add(pair,'div','','choice-'+answer.choice.toLowerCase())
         add(choice,'small',title+' ｜ '+date(round.created))
         add(choice,'span',label(round,answer))
+        add(choice,'small',lineup(round))
       }
     }
     if (!found) add(parent,'p','読み込んだお題には、同じ人の共有回答がまだ2回ありません。')

@@ -185,6 +185,34 @@ service cloud.firestore {
       function playing(d) {
         return googleUser() && request.auth.uid in d.joined && d.joined == circle(id).joined;
       }
+      // Legacy rounds counted the full roster. New rounds freeze the selected subset.
+      function players(d) {
+        return d.get('players',d.joined.keys());
+      }
+      function validPlayers(d) {
+        let ids = players(d);
+        return ids is list && ids.size() >= 2 && ids.size() <= 8
+          && ids.toSet().size() == ids.size() && ids.hasOnly(d.joined.keys())
+          && request.auth.uid in ids;
+      }
+      match /deck/current {
+        function validDraw(d) {
+          return d.keys().hasOnly(['seen','question']) && d.question is int
+            && d.question >= 0 && d.question < 150 && d.seen is list
+            && d.seen.size() > 0 && d.seen.size() <= 150
+            && d.seen.toSet().size() == d.seen.size() && d.seen[d.seen.size()-1] == d.question;
+        }
+        allow get: if googleUser() && request.auth.uid in circle(id).joined;
+        // The first draw can import IDs 0–11 from the previous version.
+        allow create: if googleUser() && request.auth.uid in circle(id).joined
+          && validDraw(request.resource.data)
+          && request.resource.data.seen.hasOnly([0,1,2,3,4,5,6,7,8,9,10,11,request.resource.data.question]);
+        allow update: if googleUser() && request.auth.uid in circle(id).joined
+          && validDraw(request.resource.data)
+          && (resource.data.seen.size() == 150
+            ? request.resource.data.seen.size() == 1 && request.resource.data.question != resource.data.question
+            : request.resource.data.seen == resource.data.seen.concat([request.resource.data.question]));
+      }
       match /live/current {
         function pairedStart(d) {
           let p = /databases/$(database)/documents/isshoGroups/$(id)/rounds/$(d.record);
@@ -192,9 +220,9 @@ service cloud.firestore {
             && !exists(p) && getAfter(p).data.started == request.time;
         }
         function start(d) {
-          return d.keys().hasOnly(['started','question','joined','ready','shown','record'])
-            && d.started == request.time && d.joined.size() >= 2
-            && d.question is int && d.question >= 0 && d.question < 12
+          return d.keys().hasOnly(['started','question','joined','ready','shown','record','players'])
+            && d.started == request.time && validPlayers(d)
+            && d.question is int && d.question >= 0 && d.question < 150
             && d.ready == {} && d.shown == null
             && (!('record' in d) || pairedStart(d));
         }
@@ -206,14 +234,15 @@ service cloud.firestore {
         function mark(old,d,u) {
           let p = /databases/$(database)/documents/isshoGroups/$(id)/isshoBallots/$(u);
           return d.diff(old).affectedKeys().hasOnly(['ready'])
-            && !(u in old.ready) && d.ready[u] == old.started
+            && u in players(old) && !(u in old.ready) && d.ready[u] == old.started
             && d.ready.diff(old.ready).affectedKeys().hasOnly([u])
             && getAfter(p).data.started == old.started;
         }
         function reveal(old,d) {
           return d.diff(old).affectedKeys().hasOnly(['shown'])
             && d.shown == request.time
-            && (old.ready.size() == old.joined.size()
+            && request.auth.uid in players(old)
+            && (old.ready.size() == players(old).size()
                 || request.time >= old.started + duration.value(60,'s'))
             && (!('record' in old)
                 || getAfter(/databases/$(database)/documents/isshoGroups/$(id)/rounds/$(old.record)).data.created == request.time);
@@ -235,7 +264,7 @@ service cloud.firestore {
         function cast(b) {
           let p = /databases/$(database)/documents/isshoGroups/$(id)/live/current;
           let d = get(p).data;
-          return playing(d) && request.auth.uid == voter && d.shown == null
+          return playing(d) && request.auth.uid == voter && voter in players(d) && d.shown == null
             && !(voter in d.ready) && getAfter(p).data.ready[voter] == d.started
             && b.keys().hasOnly(['started','choice','expires']) && b.started == d.started
             && b.expires >= d.started + duration.value(10,'m')
@@ -254,7 +283,8 @@ service cloud.firestore {
         }
         function pending(r) {
           let d = liveAfter();
-          return r.keys().hasOnly(['people','joined','started','question','host'])
+          return r.keys().hasOnly(['people','joined','started','question','host','players'])
+            && r.get('players',null) == d.get('players',null)
             && r.host == request.auth.uid && r.host in r.people && current(r)
             && d.record == round && d.started == request.time && d.shown == null
             && r.started == d.started && r.question == d.question;
@@ -273,10 +303,10 @@ service cloud.firestore {
           return r.people == g.people && r.joined == g.joined;
         }
         function validRound(r) {
-          return r.keys().hasOnly(['people','joined','created','question','host'])
-            && r.host == request.auth.uid && r.host in r.people && r.people.size() >= 2
+          return r.keys().hasOnly(['people','joined','created','question','host','players'])
+            && r.host == request.auth.uid && r.host in r.people && validPlayers(r)
             && r.created == request.time && current(r)
-            && r.question is int && r.question >= 0 && r.question < 12;
+            && r.question is int && r.question >= 0 && r.question < 150;
         }
         allow read: if visible(resource.data);
         allow create: if googleUser() && (validRound(request.resource.data) || pending(request.resource.data));
@@ -294,7 +324,7 @@ service cloud.firestore {
               && b.started == r.started && b.choice == answer.choice;
           }
           allow create: if googleUser() && request.auth.uid == uid
-            && current(topic())
+            && current(topic()) && uid in players(topic())
             && request.resource.data.keys().hasOnly(['choice','saved'])
             && request.resource.data.choice in ['A','B'] && request.resource.data.saved == request.time
             && ('started' in topic() ? pairedVote(topic(),request.resource.data) : visible(topic()));

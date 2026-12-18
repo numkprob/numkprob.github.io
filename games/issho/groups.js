@@ -1,6 +1,6 @@
 import {observeAccount} from '../../account.js'
 import {groupStore} from './group-store.js'
-import {topics,kinds,tally,sameMembers} from './topics.js'
+import {topics,kinds,tally,sameMembers,participants} from './topics.js'
 import {predict,phones} from './together.js'
 import {mountAlbum} from './album.js'
 
@@ -62,6 +62,7 @@ export function mountGroups(card,store,live) {
     return same.length>1 ? nickname+'（'+(same.indexOf(id)+1)+'）' : nickname
   }
   const names = people=>Object.keys(people).map(id=>name(id,people)).join(' ・ ')
+  const lineup = r=>(r.players?'参加者　':'当時のメンバー　')+participants(r).map(id=>name(id,r.people)).join(' ・ ')
   let busy = false
   let page = 0
   function show(title,detail='',refresh,label) {
@@ -101,6 +102,35 @@ export function mountGroups(card,store,live) {
     return node
   }
   const back = ()=>button('グループ一覧へ',()=>home(),'secondary')
+  function selectPlayers(g,initial=Object.keys(g.people),collapsed=false) {
+    const ids = Object.keys(g.people)
+    if (ids.length===2) return ()=>ids
+    const box = add(card,'details','','player-picker')
+    box.open = !collapsed
+    const summary = add(box,'summary','')
+    const selected = new Set(initial)
+    selected.add(uid)
+    const update = ()=>{ summary.textContent='今回遊ぶ人　'+selected.size+'人' }
+    for (const id of ids) {
+      const label = add(box,'label','')
+      const input = add(label,'input','')
+      input.type = 'checkbox'
+      input.checked = selected.has(id)
+      input.disabled = id===uid
+      input.onchange = ()=>{
+        if (input.checked) selected.add(id)
+        else selected.delete(id)
+        update()
+      }
+      add(label,'span',name(id,g.people)+(id===uid?'（自分）':''))
+    }
+    update()
+    return ()=>{
+      if (selected.size>=2) return ids.filter(id=>selected.has(id))
+      box.open = true
+      summary.textContent = 'もうひとり選んでね'
+    }
+  }
   async function home(message='') {
     const [groups,inbox] = await Promise.all([store.mine(),store.inbox()])
     await loadNames([uid,...inbox.map(i=>i.sender)])
@@ -146,10 +176,19 @@ export function mountGroups(card,store,live) {
       await home('グループを脱退しました')
     },'leave-group',members)
     if (message) add(card,'p',message)
-    if (size>=2) button('1台を回して遊ぶ',()=>play(g),'a')
+    if (size>=2) button('1台を回して遊ぶ',()=>{
+      if (size===2) return play(g,Object.keys(g.people))
+      show('1台を回して遊ぶ',g.name)
+      const selection = selectPlayers(g)
+      button('始める',()=>{
+        const players = selection()
+        if (players) return play(g,players)
+      },'a')
+      button('グループへ戻る',()=>room(g),'secondary')
+    },'a')
     else add(card,'p','もうひとり参加したら遊べます。')
     if (size>=2) {
-      const ui = {run,card,store,name,add,show,button,room,album,date,active:()=>{
+      const ui = {run,card,store,name,add,show,button,room,album,date,selectPlayers,active:()=>{
         const stamp = page
         return ()=>live() && stamp===page
       }}
@@ -161,7 +200,7 @@ export function mountGroups(card,store,live) {
     button('退出する',()=>home())
   }
   function album(group) {
-    return mountAlbum({card,store,name,group,show,add,button,date,detail,back:room})
+    return mountAlbum({card,store,name,lineup,group,show,add,button,date,detail,back:room})
   }
   async function invite(g) {
     g = await store.read(g.ref)
@@ -182,12 +221,10 @@ export function mountGroups(card,store,live) {
     if (!friends.length) link(card,'フレンドを追加する','../../friends.html')
     button('グループへ戻る',()=>room(g),'secondary')
   }
-  function play(g,previous) {
+  function play(g,players) {
     const deck = topics[g.kind]
-    const index = Math.floor(Math.random()*(deck.length-(previous===undefined?0:1)))
-    const question = previous!==undefined && index>=previous ? index+1 : index
-    const [title,a,b] = deck[question]
-    const size = Object.keys(g.people).length
+    let question
+    const size = players.length
     const counts = {A:0,B:0}
     let turn = 0
     function pass() {
@@ -197,7 +234,9 @@ export function mountGroups(card,store,live) {
         return
       }
       show((turn+1)+' / '+size+'人目の番','匿名で回答')
-      button('お題を見る',()=>{
+      button('お題を見る',async()=>{
+        question ??= await store.draw(g)
+        const [title,a,b] = deck[question]
         show(title)
         for (const [choice,label] of [['A',a],['B',b],['','パス']]) {
           button(choice+'　'+label,()=>{
@@ -212,12 +251,13 @@ export function mountGroups(card,store,live) {
       },'secondary')
     }
     function result() {
+      const [title,a,b] = deck[question]
       show(title,'匿名の集計 ｜ パスは票に含みません')
       add(card,'p',a+'　'+counts.A+'票','result')
       add(card,'p',b+'　'+counts.B+'票','result')
       add(card,'p','自分の答えは、あとからアルバムに残せます。')
       button('お題だけをグループに残す',async()=>{
-        const ref = await store.publish(g,question)
+        const ref = await store.publish(g,question,players)
         show('お題を残しました','各自の端末で「'+g.name+'」の「価値観アルバム」を開いてね。')
         button('自分の回答を保存する',async()=>detail(g,await store.read(ref)))
         next()
@@ -225,7 +265,7 @@ export function mountGroups(card,store,live) {
       next()
     }
     function next() {
-      button('次のお題へ',()=>play(g,question),'secondary')
+      button('次のお題へ',()=>play(g,players),'secondary')
       button('グループへ戻る',()=>room(g),'secondary')
     }
     pass()
@@ -235,8 +275,9 @@ export function mountGroups(card,store,live) {
     const answers = await store.answers(r)
     const [title,a,b] = topics[g.kind][r.question]
     show(title,date(r.created)+' ｜ '+g.name)
+    add(card,'p',lineup(r),'result')
     const mine = answers.some(row=>row.id===uid)
-    if (!mine && !r.started && sameMembers(g,r)) {
+    if (!mine && !r.started && participants(r).includes(uid) && sameMembers(g,r)) {
       add(card,'p',name(uid,g.people)+' の回答を残す？ 共有先は '+names(g.people))
       for (const [key,label] of [['A',a],['B',b]]) button(key+'　'+label,async()=>{
         if (!confirm(name(uid,g.people)+' として「'+label+'」を保存し、回答日時と一緒にグループで共有しますか？')) return
@@ -244,7 +285,7 @@ export function mountGroups(card,store,live) {
         await detail(g,r)
       },key.toLowerCase())
       button('保存せずパス',()=>album(g),'secondary')
-    } else if (!mine && !r.started) add(card,'p','メンバーが変わったため、このお題の受付は終了しました。')
+    } else if (!mine && !r.started && !sameMembers(g,r)) add(card,'p','メンバーが変わったため、このお題の受付は終了しました。')
     const box = add(card,'div','保存された回答','entry')
     if (!answers.length) add(box,'p','まだありません。')
     for (const row of answers) {
