@@ -2,6 +2,7 @@ import {observeAccount} from '../../account.js'
 import {serial} from '../../membership.js'
 import {groupStore} from './group-store.js'
 import {topics,kinds,tally,sameMembers} from './topics.js'
+import {predict,phones} from './together.js'
 import {mountAlbum} from './album.js'
 
 const date = stamp=>stamp.toDate().toLocaleString('ja-JP')
@@ -48,9 +49,11 @@ export async function start(card) {
 export function mountGroups(card,store,live) {
   const {uid,number} = store
   let busy = false
+  let page = 0
   function show(title,detail='') {
     if (!live()) throw Error('Session changed')
     card.replaceChildren()
+    page++
     const heading = add(card,'h1',title)
     heading.tabIndex = -1
     heading.focus()
@@ -119,6 +122,14 @@ export function mountGroups(card,store,live) {
     if (message) add(card,'p',message)
     if (size>=2) button('1台を回して遊ぶ',()=>play(g),'a')
     else add(card,'p','もうひとり参加したら遊べます。')
+    if (size>=2) {
+      const ui = {run,card,store,add,show,button,room,date,active:()=>{
+        const stamp = page
+        return ()=>live() && stamp===page
+      }}
+      button('各自のスマホで遊ぶ',()=>phones(ui,g),'b')
+      button('あの人ならどっち？',()=>predict(ui,g),'secondary')
+    }
     button('お題に回答・記録を見る',()=>history(g))
     button('価値観アルバム',()=>mountAlbum({
       card,store,group:g,show,add,button,date,

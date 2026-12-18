@@ -20,8 +20,49 @@ export async function groupStore(user,app,active) {
     guard()
     return result.docs.map(row)
   }
+  const slot = g=>sdk.doc(g.ref,'live/current')
+  const ballot = (g,u)=>sdk.doc(g.ref,'isshoBallots',u)
   return {
     uid,number,
+    async session(g) {
+      guard()
+      try {
+        const snap = await sdk.getDoc(slot(g))
+        guard()
+        return snap.data()
+      } catch (error) {
+        // A roster change seals the previous session. Only current members can restart.
+        if (error.code!=='permission-denied') throw error
+        const current = await this.read(g.ref)
+        if (!current.joined[uid].isEqual(g.joined[uid])) throw error
+        return undefined
+      }
+    },
+    begin(g,question) {
+      guard()
+      return sdk.setDoc(slot(g),{question,joined:g.joined,started:now(),ready:{},shown:null})
+    },
+    vote(g,{started},choice) {
+      guard()
+      const batch = sdk.writeBatch(db)
+      const expires = sdk.Timestamp.fromMillis(started.toMillis()+3600000)
+      batch.set(ballot(g,uid),{started,choice,expires})
+      batch.update(slot(g),field('ready'),started)
+      return batch.commit()
+    },
+    reveal(g,session) {
+      guard()
+      return sdk.runTransaction(db,async tx=>{
+        const latest = (await tx.get(slot(g))).data()
+        guard()
+        if (latest.started.isEqual(session.started) && !latest.shown) tx.update(slot(g),{shown:now()})
+      })
+    },
+    async results(g,session) {
+      const rows = await Promise.all(Object.keys(session.ready).map(u=>this.read(ballot(g,u))))
+      if (rows.some(r=>!r.started.isEqual(session.started))) throw Error('Round changed')
+      return rows
+    },
     mine:()=>list(groups,sdk.where(field('people'),'==',number)),
     inbox:()=>list(invites,sdk.where('receiver','==',uid)),
     async friends() {

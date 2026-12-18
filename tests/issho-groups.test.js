@@ -218,3 +218,89 @@ test('初回・別グループ・招待後と再参加後の境界を引き継�
   assert.doesNotMatch(texts(),/巨大なソファ/)
   assert.match(texts(),/0件のお題を確認済み/)
 })
+
+test('予想は他人の現参加期間だけ。削除・再参加を答え合わせでも再確認',async t=>{
+  const {root,texts,click} = screen(t)
+  let current = group
+  const r = {...group,question:0,created:time}
+  const mine = {id:'me',choice:'A',saved:time}
+  const peer = {id:'you',choice:'B',saved:time}
+  let answers = [mine,peer,{id:'left',choice:'B',saved:time}]
+  const store = {uid:'me',number:2,mine:()=>[group],inbox:()=>[],read:()=>current,
+    history:()=>[r],answers:()=>answers}
+  await mountGroups(root,store,()=>true)
+  await click(group.name)
+  await click('あの人なら')
+  assert.match(texts(),/No.00003/)
+  await click('B　')
+  assert.match(texts(),/正解！.*卓球台/)
+  await click('グループへ戻る')
+  await click('あの人なら')
+  answers = [mine]
+  await click('A　')
+  assert.match(texts(),/変わりました/)
+  assert.doesNotMatch(texts(),/卓球台/)
+  answers = [peer]
+  await click('あの人なら')
+  current = {...group,joined:{me:time,you:{isEqual:()=>false}}}
+  await click('B　')
+  assert.match(texts(),/変わりました/)
+  await click('あの人なら')
+  assert.match(texts(),/問題はありません/)
+})
+
+for (const n of [2,4]) test(n+'端末の合流・パス・再接続・別の人の発表と同期',async t=>{
+  t.mock.timers.enable({apis:['setTimeout']})
+  const users = ['me','you','three','four'].slice(0,n)
+  const g = {...group,kind:n===2?'pair':'friends',
+    people:Object.fromEntries(users.map((u,i)=>[u,i+2])),
+    joined:Object.fromEntries(users.map(u=>[u,time]))}
+  const started = {seconds:1,nanoseconds:0,toDate:()=>new Date()}
+  const rows = []
+  let s, reads = 0, fail = false
+  async function open(uid) {
+    const page = screen(t)
+    const store = {uid,number:g.people[uid],mine:()=>[g],inbox:()=>[],read:()=>g,
+      session:()=>{reads++; if (fail) throw Error('offline'); return s},
+      begin:(_,question)=>{ s={question,started,joined:g.joined,ready:{}} },
+      vote:(_,session,choice)=>{
+        assert.equal(session,s)
+        assert.ok(!(uid in s.ready))
+        rows.push({id:uid,choice})
+        s.ready[uid]=started
+      },
+      reveal:()=>{s.shown=started},
+      results:()=>{assert.ok(s.shown);return rows}
+    }
+    await mountGroups(page.root,store,()=>true)
+    await page.click(group.name)
+    await page.click('各自のスマホ')
+    return page
+  }
+  const tick = async ms=>{t.mock.timers.tick(ms);await new Promise(resolve=>setImmediate(resolve))}
+  const pages = await Promise.all(users.map(open))
+  await pages[0].click('お題を出す')
+  fail = true
+  await tick(5000)
+  assert.match(pages[1].texts(),/通信を再確認/)
+  fail = false
+  await tick(5000)
+  for (const [i,p] of pages.entries()) {
+    assert.ok(p.texts().includes(topics[g.kind][s.question][0]))
+    await p.click(i?'A　':'パス')
+    assert.doesNotMatch(p.texts(),/票/)
+  }
+  await pages[0].click('グループへ戻る')
+  pages[0] = await open(users[0])
+  assert.match(pages[0].texts(),/送信しました/)
+  await pages.at(-1).click('結果を発表')
+  await tick(3000)
+  for (const p of pages) {
+    assert.ok(p.texts().includes((n-1)+'票'))
+    assert.match(p.texts(),/パス 1人/)
+    await p.click('グループへ戻る')
+  }
+  const before = reads
+  await tick(60000)
+  assert.equal(reads,before)
+})

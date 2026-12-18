@@ -181,6 +181,63 @@ service cloud.firestore {
         && self(request.resource.data,request.auth.uid);
       allow update: if googleUser() && membership(resource.data,request.resource.data,request.auth.uid);
 
+      // One live slot per group. A server timestamp identifies the generation.
+      function playing(d) {
+        return googleUser() && request.auth.uid in d.joined && d.joined == circle(id).joined;
+      }
+      match /live/current {
+        function start(d) {
+          return d.keys().hasOnly(['started','question','joined','ready','shown'])
+            && d.started == request.time && d.joined.size() >= 2
+            && d.question is int && d.question >= 0 && d.question < 12
+            && d.ready == {} && d.shown == null;
+        }
+        function replaceable(old) {
+          return old.joined != circle(id).joined
+            || request.time >= old.started + duration.value(10,'m')
+            || (old.shown != null && request.time >= old.shown + duration.value(10,'s'));
+        }
+        function mark(old,d,u) {
+          let p = /databases/$(database)/documents/isshoGroups/$(id)/isshoBallots/$(u);
+          return d.diff(old).affectedKeys().hasOnly(['ready'])
+            && !(u in old.ready) && d.ready[u] == old.started
+            && d.ready.diff(old.ready).affectedKeys().hasOnly([u])
+            && getAfter(p).data.started == old.started;
+        }
+        function reveal(old,d) {
+          return d.diff(old).affectedKeys().hasOnly(['shown'])
+            && d.shown == request.time
+            && (old.ready.size() == old.joined.size()
+                || request.time >= old.started + duration.value(60,'s'));
+        }
+        allow get: if googleUser() && request.auth.uid in circle(id).joined
+          && (resource == null || playing(resource.data));
+        allow create: if playing(request.resource.data) && start(request.resource.data);
+        allow update: if playing(request.resource.data) && (
+          (start(request.resource.data) && replaceable(resource.data)) ||
+          (resource.data.shown == null && request.time < resource.data.started + duration.value(10,'m')
+            && (mark(resource.data,request.resource.data,request.auth.uid)
+                || reveal(resource.data,request.resource.data))));
+      }
+      match /isshoBallots/{voter} {
+        function readable(d) {
+          return playing(d) && resource.data.started == d.started && d.shown != null
+            && request.time < d.started + duration.value(10,'m');
+        }
+        function cast(b) {
+          let p = /databases/$(database)/documents/isshoGroups/$(id)/live/current;
+          let d = get(p).data;
+          return playing(d) && request.auth.uid == voter && d.shown == null
+            && !(voter in d.ready) && getAfter(p).data.ready[voter] == d.started
+            && b.keys().hasOnly(['started','choice','expires']) && b.started == d.started
+            && b.expires >= d.started + duration.value(10,'m')
+            && b.expires <= d.started + duration.value(2,'h')
+            && b.choice in ['A','B','pass'];
+        }
+        allow get: if readable(get(/databases/$(database)/documents/isshoGroups/$(id)/live/current).data);
+        allow create, update: if cast(request.resource.data);
+      }
+
       match /rounds/{round} {
         function visible(r) {
           return googleUser() && r.created > circle(id).joined[request.auth.uid];
