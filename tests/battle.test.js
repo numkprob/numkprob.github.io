@@ -9,7 +9,7 @@ import {
 } from '../games/tongtian/js/systems/battle.js';
 import { evaluateSeal, evaluateAll } from '../games/tongtian/js/systems/seals.js';
 import {
-  ensureExplore, step, winBattle, openSeal, defeat, openChest, objectOf, isRevealed, reachable, roomAt, seeEvent,
+  ensureExplore, step, winBattle, openSeal, defeat, openChest, solvePuzzle, objectOf, isRevealed, reachable, roomAt, seeEvent,
 } from '../games/tongtian/js/systems/explore.js';
 import { practice, newRecord } from '../games/tongtian/js/core/srs.js';
 import { createNewSave } from '../games/tongtian/js/core/state.js';
@@ -525,4 +525,33 @@ test('熱茶は1戦1回。余った在庫は保持する', () => {
   assert.ok(actions(b).find(a => a.id === 'tea').disabled);
   assert.ok(chooseAction(b, 'tea').ignored);
   assert.equal(b.tea, 5);
+});
+
+test('探索の熱茶は不足分だけ補充する。銅銭・素材と次のセーブの報酬は変わらない', () => {
+  const chest = objectOf(load('floor1/map.json').areas[1], 'a2-r06');
+  for (const [stock, add] of [[3, 1], [4, 0], [9, 0], [1, 2]]) {
+    const s = createNewSave();
+    s.inventory.items.tea = stock;
+    const got = openChest(s, chest);
+    assert.equal(got.items.tea ?? 0, add);
+    assert.equal(!!got.teaLimited, add < 2);
+    assert.equal(s.inventory.items.tea, stock + add);
+    assert.equal(s.inventory.coins, 50);
+    assert.equal(s.explore.run.coins, 50);
+    assert.equal(s.inventory.materials.jiaguPian, 2);
+    assert.equal(openChest(s, chest), null);
+  }
+  assert.equal(chest.reward.items.tea, 2);
+});
+
+test('旧セーブで熱茶が多くても謎解きの進行と初回報酬は残る', () => {
+  const s = createNewSave();
+  s.inventory.items.tea = 12;
+  const puzzle = objectOf(area, 'p01');
+  const { reward } = solvePuzzle(s, puzzle, puzzle.answer);
+  assert.equal(reward.teaLimited, true);
+  assert.ok(s.story.flags[puzzle.flag]);
+  assert.equal(s.inventory.items.tea, 12);
+  assert.equal(s.inventory.coins, puzzle.reward.coins);
+  assert.equal(solvePuzzle(s, puzzle, puzzle.answer).reward, null);
 });

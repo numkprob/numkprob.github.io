@@ -6,6 +6,7 @@
 // 贈り物は買うとすぐ仲間に渡り、親密度が上がる。
 // ============================================================
 
+import { TEA_LIMIT } from './rewards.js';
 import { dayKey } from '../core/srs.js';
 import { addAffinity } from './companions.js';
 import { addStat } from './achievements.js';
@@ -15,8 +16,8 @@ export const SLOTS = { brush: '筆', inkstone: '硯', ink: '墨', paper: '紙', 
 /** 買えるか：{ ok, reason } */
 export function canBuy(state, def) {
   // 市場で一度買うことが必須。探索報酬で既に上限に達していても初回は買える。
-  if (def.consumable && def.id === 'tea' && state.story.flags.a4Bought && state.inventory.items.tea >= 4)
-    return { ok: false, reason: '熱茶は4個まで購入可' };
+  if (def.consumable && def.id === 'tea' && state.story.flags.a4Bought && state.inventory.items.tea >= TEA_LIMIT)
+    return { ok: false, reason: `熱茶は所持${TEA_LIMIT}杯まで` };
   const friend = def.gift && state.companions[def.gift];
   if (friend?.level >= 10) return { ok: false, reason: '親密度は最高です' };
   if (friend?.level >= 4 && friend.lastGift === dayKey(Date.now()))

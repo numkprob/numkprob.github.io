@@ -13,6 +13,7 @@
 //     hp（null＝満タン）, run: { coins } }
 // ============================================================
 
+import { teaRefill } from './rewards.js';
 import { recordWin } from './dex.js';
 import { addStat } from './achievements.js';
 
@@ -151,6 +152,16 @@ export function reachable(area, state = null) {
 
 /** 報酬を受け取る（銅銭・道具・素材）。探索中に拾った銅銭も数えておく（負けたら半分失う） */
 export function grant(state, reward = {}) {
+  // 教材側の報酬は共有されるので変更せず、受け取れた分だけを画面に渡す。
+  if (reward.items?.tea) {
+    const tea = teaRefill(state.inventory.items.tea ?? 0, reward.items.tea);
+    if (tea < reward.items.tea) {
+      const items = { ...reward.items };
+      if (tea) items.tea = tea;
+      else delete items.tea;
+      reward = { ...reward, items, teaLimited: true };
+    }
+  }
   const coins = reward.coins ?? 0;
   state.inventory.coins += coins;
   state.explore.run.coins += coins;

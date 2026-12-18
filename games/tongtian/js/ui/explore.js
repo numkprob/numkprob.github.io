@@ -22,6 +22,7 @@ import {
 } from '../systems/explore.js';
 import { questionView } from './quizview.js';
 import { monster, monsterImage } from './monsters.js';
+import { TEA_LIMIT } from '../systems/rewards.js';
 import { SLOTS, goodsOf, canBuy, buy, equip } from '../systems/equipment.js';
 import { explorationFlags, explorationGuide, currentChapter, ensureThreads } from '../systems/chat.js';
 import { faceIcon } from './portraits.js';
@@ -749,7 +750,9 @@ export function exploreScreen(game) {
     if (r.coins) parts.push(`铜钱 +${r.coins}`);
     for (const [id, n] of Object.entries(r.items ?? {})) parts.push(`${data.itemDefs.items[id]?.name ?? id} ×${n}`);
     for (const [id, n] of Object.entries(r.materials ?? {})) parts.push(`${data.itemDefs.materials[id]?.name ?? id} ×${n}`);
-    return `手に入れた：${parts.join('・')}`;
+    const got = parts.length ? '手に入れた：' + parts.join('・') : '';
+    const note = r.teaLimited ? `熱茶の補充は所持${TEA_LIMIT}杯まで` : '';
+    return got && note ? `${got}（${note}）` : got || note;
   };
 
   // ---------------- 屋台 ----------------
@@ -785,7 +788,8 @@ export function exploreScreen(game) {
         h('div', { class: 'shop__head' }, itemIcon(def.id),
           ruby(def.name, def.pinyin ?? '', true),
           h('span', { class: 'shop__kind' }, kind)),
-        h('p', { class: 'shop__desc' }, def.desc ?? def.ja ?? ''),
+        h('p', { class: 'shop__desc' }, def.desc ?? def.ja ?? '',
+          def.id === 'tea' && ` 1戦1杯。市場での初回購入を除き、所持${TEA_LIMIT}杯まで。`),
         h('div', { class: 'shop__foot' },
           h('span', { class: 'shop__price' }, owned ? '' : `${def.price} 铜钱${mats.length ? `＋${mats.join('・')}` : ''}`),
           action)));
