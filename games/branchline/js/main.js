@@ -3,7 +3,9 @@
 // タイトル → 指令室（拠点） → 各メニュー
 // ============================================================
 
-import { store, recordVisit } from './core/state.js';
+import { store, playtestStore, recordVisit, startNewGame } from './core/state.js';
+import { playtestScreen, prepareProgress } from './ui/playtest.js';
+import { observePlaytestAccount } from '../../_shared/playtest-account.js';
 import { sfx } from './core/sfx.js';
 import { titleScreen } from './ui/title.js';
 import { hqScreen } from './ui/hq.js';
@@ -21,6 +23,7 @@ import { toast, h } from './ui/dom.js';
 
 const SCREENS = {
   title: { render: titleScreen, label: null },
+  playtest: { render: playtestScreen, label: '検証モード' },
   hq: { render: hqScreen, label: '指令室', needsSave: true },
   soon: { render: soonScreen, label: '準備中', needsSave: true },
   settings: { render: settingsScreen, label: '設定' },
@@ -44,7 +47,14 @@ const game = {
 
   /** 画面を切り替える */
   go(name, params = {}, { keepPrevious = false } = {}) {
+    // 検証中の非同期処理が終わっても、通常画面を切り替えない。
+    if (this.testing && game.testSession !== this) return;
     let screen = SCREENS[name] ? name : 'title';
+    if (screen === 'title' && (this.testing || this.testSession)) return game.leavePlaytest('title');
+    if (screen === 'playtest') {
+      if (!this.testStore) screen = 'title';
+      else this.testSave = this.testStore.load();
+    }
     if (SCREENS[screen].needsSave && !this.state) screen = 'title';
     if (!keepPrevious) this.previous = this.current;
     this.current = screen;
@@ -54,6 +64,12 @@ const game = {
     if (def.wide) app.dataset.wide = ''; // ターミナルと路線図のある画面は横に広く使う（CSS）
     else delete app.dataset.wide;
     app.replaceChildren(def.render(this, params));
+    if (this.testing) {
+      app.prepend(h('div', { class: 'screen__top' },
+        h('span', {}, '検証プレイ'),
+        h('button', { class: 'btn btn--ghost btn--small', onclick: () => game.leavePlaytest('playtest') },
+          '開始地点の選択へ')));
+    }
     document.title = def.label ? `${def.label} — Branch Line` : 'Branch Line — Git と GitHub を学ぶ路線図のゲーム';
     window.scrollTo(0, 0);
     app.querySelector('[tabindex="-1"]')?.focus({ preventScroll: true });
@@ -61,10 +77,47 @@ const game = {
 
   /** セーブする（失敗したら知らせる） */
   save() {
-    if (!this.state) return false;
-    const ok = store.save(this.state);
+    if (!this.state || (this.testing && game.testSession !== this)) return false;
+    const ok = (this.testSaveStore ?? store).save(this.state);
     if (!ok) toast('セーブできませんでした（ブラウザの保存場所がいっぱいか、使えない設定です）', 'error');
     return ok;
+  },
+
+  async startPlaytest(chapter, launch) {
+    if (!this.testStore || this.current !== 'playtest' || this.testSession) return;
+    const state = startNewGame();
+    if (this.state) state.settings = structuredClone(this.state.settings);
+    prepareProgress(state, chapter);
+    const session = this.createPlaytest(state);
+    try {
+      await launch(session);
+    } catch {
+      if (this.testSession !== session) return;
+      this.leavePlaytest('playtest');
+      toast('開始地点を準備できませんでした。', 'error');
+    }
+  },
+
+  createPlaytest(state) {
+    const session = Object.assign(Object.create(this), {
+      state, testing: true, testSaveStore: this.testStore, loadError: null,
+      current: null, previous: null,
+    });
+    this.testSession = session;
+    session.applySettings();
+    return session;
+  },
+
+  resumePlaytest() {
+    if (this.testStore && this.testSave?.state && !this.testSession && this.current === 'playtest') {
+      this.createPlaytest(this.testSave.state).go('hq');
+    }
+  },
+
+  leavePlaytest(screen) {
+    this.testSession = null;
+    this.applySettings();
+    this.go(screen);
   },
 
   /** 設定（音量・動き）を画面に反映する */
@@ -111,6 +164,11 @@ async function boot() {
   });
 
   game.go('title');
+  observePlaytestAccount(uid => {
+    game.testStore = uid ? playtestStore(uid) : null;
+    if (!uid && (game.testSession || game.current === 'playtest')) game.leavePlaytest('title');
+    else if (game.current === 'title' && !game.testSession) game.go('title');
+  });
 }
 
 boot();

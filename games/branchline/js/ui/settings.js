@@ -22,7 +22,7 @@ export function settingsScreen(game) {
     st ? playSettings(game) : h('p', { class: 'notice' },
       '音量と動きの設定は、ゲームを始めると変えられます。下の「読み込む」で、書き出しておいたセーブを入れることもできます。'),
 
-    saveSettings(game),
+    !game.testing && saveSettings(game),
   );
 }
 

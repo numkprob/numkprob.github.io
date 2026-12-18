@@ -48,6 +48,8 @@ export function titleScreen(game) {
         !s && h('span', { class: 'btn__sub' }, '新人の運行設計士として入社する')),
       h('button', { type: 'button', class: 'btn btn--ghost btn--wide', onclick: () => game.go('settings') },
         h('span', { class: 'btn__main' }, '設定')),
+      game.testStore && h('button', { type: 'button', class: 'btn btn--ghost btn--wide',
+        onclick: () => game.go('playtest') }, h('span', { class: 'btn__main' }, '検証モード')),
     ),
 
     h('footer', { class: 'title__foot' },

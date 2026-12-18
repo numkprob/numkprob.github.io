@@ -46,15 +46,20 @@ export function createNewSave(now = Date.now()) {
 // 例：MIGRATIONS[1] = (d) => { d.player.title = ''; d.version = 2; return d; };
 const MIGRATIONS = {};
 
-export const store = createSaveStore({
-  key: SAVE_KEY,
-  version: SAVE_VERSION,
-  game: 'branchline',
-  gameName: 'Branch Line ',
-  exportPrefix: 'BRANCHLINE-SAVE.',
-  createNew: () => createNewSave(),
-  migrations: MIGRATIONS,
-});
+export const store = makeStore(SAVE_KEY);
+export const playtestStore = uid => makeStore('branchline.playtest.' + uid);
+
+function makeStore(key) {
+  return createSaveStore({
+    key,
+    version: SAVE_VERSION,
+    game: 'branchline',
+    gameName: 'Branch Line ',
+    exportPrefix: 'BRANCHLINE-SAVE.',
+    createNew: () => createNewSave(),
+    migrations: MIGRATIONS,
+  });
+}
 
 /** 社員番号を作る（例：BL-0427）。rand は 0〜1 を返す関数 */
 export function makeStaffNo(rand = Math.random) {
