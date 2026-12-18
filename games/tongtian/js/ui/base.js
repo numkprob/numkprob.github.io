@@ -1,5 +1,6 @@
 import { FLOOR_GOALS } from '../systems/floorGuide.js';
-import { canOpenCihai, hasSeaPass } from '../systems/cihai.js';
+import { seaRoute } from '../systems/seaRoute.js';
+import { campInvites } from './invitations.js';
 import { showFloorGuide } from './floorGuide.js';
 import { noticeDot, noticePreview, NOTICE_TEXT } from './chat.js';
 import { itemIcon } from './itemArt.js';
@@ -19,7 +20,7 @@ import { ensureThreads, chatNotices, explorationGuide, nodeOf, missingLessons, c
 import { backdrop } from './backdrops.js';
 import { faceIcon } from './portraits.js';
 import { CHARACTERS, joinedCompanions } from '../systems/companions.js';
-import { PLACES, PLACE_IDS, isOpen, anyOpen, tickIdle, totalStashCoins } from '../systems/training.js';
+import { anyOpen, tickIdle, totalStashCoins } from '../systems/training.js';
 
 // 拠点のメニュー（設計書 4.1）。ready: true のものだけ押せる
 const MENU = [
@@ -35,6 +36,9 @@ const MENU = [
 
 // 探索の通知と同じ順で、今の章から直接進める行き先をひとつ選ぶ。
 export function campAction(s, data, chapter) {
+  const sea = seaRoute(s);
+  const voyage = sea && { screen: 'cihai', title: sea.title, note: sea.note, params: sea.params };
+  if (voyage && chapter?.id === 'epilogue') return voyage;
   const guide = explorationGuide(s, chapter);
   if (guide) {
     const { id, kind, scene } = guide;
@@ -57,12 +61,12 @@ export function campAction(s, data, chapter) {
   const [goal] = pendingGoals(s, chapter);
   if (goal) {
     const node = nodeOf(chapter, goal.thread, s.chat.threads[goal.thread].at);
+    if (node.needFlags?.includes('a4DoorOpen') && !s.inventory.equipment.includes('qingtongbi')) {
+      return { screen: 'craft', params: { door: true }, title: '青铜笔の作り方を見る', note: node.ja, hint: goal.text };
+    }
     return { screen: 'explore', title: '探索へ', note: node.ja, hint: goal.text };
   }
-  if (canOpenCihai(s) && !hasSeaPass(s)) return {
-    screen: 'cihai', title: '词海へ出航する', note: '同じ島で5語の意味と読みに正解して、第2層の通行証を手に入れよう。',
-  };
-  return { screen: 'explore', title: '塔を探索する' };
+  return voyage ?? { screen: 'explore', title: '塔を探索する' };
 }
 
 export function baseScreen(game, params = {}) {
@@ -92,7 +96,7 @@ export function baseScreen(game, params = {}) {
       face, noticeDot(notice.kind));
   };
   tickIdle(s, game.data, now);
-  const invitation = PLACE_IDS.find(id => isOpen(s, id) && !s.minigames[id]?.openedAt);
+  const sea = seaRoute(s);
   const stashCoins = totalStashCoins(s);
   const badges = { review: dueNow, learn: newRemaining(s, now) > 0 && daily.newLearned === 0 ? 1 : 0 };
 
@@ -127,17 +131,15 @@ export function baseScreen(game, params = {}) {
       h('div', { class: 'camp-next__head' },
         action.id && faceIcon(action.id, { cls: 'avatar--small' }),
         h('div', {},
-          h('small', {}, action.screen === 'cihai' ? '第2層への準備' : chapter?.title ?? '次の目標'),
+          h('small', {}, action.screen === 'cihai' ? '第1層 ✓ → 词海 ' + sea.bronze + '/8島 → 第2層' : chapter?.title ?? '次の目標'),
           action.note && h('p', {}, action.note),
           action.kind === 'new' && h('p', {}, noticePreview(s, chapter, action.id, action.kind)))),
       action.hint && action.hint !== action.note && h('details', {},
         h('summary', {}, '場所と進め方'), h('p', {}, action.hint)),
       h('button', { class: 'btn btn--primary', onclick: () => game.go(action.screen, action.params ?? {}) }, action.title + ' ›')),
-    canOpenCihai(s) && !hasSeaPass(s) && action.screen !== 'cihai' &&
-      h('button', { class: 'btn', onclick: () => game.go('cihai') }, '词海で第2層の通行証を手に入れよう ›'),
-    invitation && h('button', { class: 'btn', onclick: () => game.go('training') },
-      faceIcon(PLACES[invitation].owner, { cls: 'avatar--small', face: 'smile' }),
-      CHARACTERS[PLACES[invitation].owner].name + 'と' + PLACES[invitation].ja + 'を始めよう ›'),
+    sea && (action.screen !== 'cihai' || sea.ready || sea.params.study || sea.params.island) &&
+      h('button', { class: 'btn', onclick: () => game.go('cihai') }, '词海の地図　' + sea.progress + ' ›'),
+    campInvites(game),
     params.welcome && chapter?.number === 0 && h('p', { class: 'lead' }, 'ようこそ、' + s.player.name + '。ここは塔の第1層にある野営地。まずは仲間を探そう。'),
     otherNotices.length > 0 && h('div', { class: 'camp-inbox' }, otherNotices.map(({ id, kind }) =>
       h('button', { class: 'camp-message', onclick: () => openChat(id) },
@@ -187,8 +189,7 @@ export function baseScreen(game, params = {}) {
     h('div', { class: 'base-extras' },
       h('button', { class: 'btn archive-link', onclick: () => game.go('archive') },
         zh('回忆录'), '　回想・単元復習　›'),
-      hasSeaPass(s) && h('button', { class: 'btn', onclick: () => game.go('cihai') },
-        zh('词海'), '　第2層の通行証 ✓　›')),
+    ),
 
     h('footer', { class: 'base__foot' },
       h('button', { class: 'btn btn--ghost btn--small', onclick: () => game.go('title') }, 'タイトルへ'),

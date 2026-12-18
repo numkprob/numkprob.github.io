@@ -1,3 +1,4 @@
+import { chapterInvite } from './invitations.js';
 // ============================================================
 // 場面の画面（会って話す。設計書 4.3・4.15）
 // 背景の上に立ち絵、画面の下に会話枠。押すか Enter・スペースで次へ。
@@ -303,12 +304,15 @@ export function sceneScreen(game, params = {}) {
   }
 
   function showEnd(end) {
+    const guide = chapterInvite(game, chapter);
     nextMark.hidden = true;
     sfx('win');
     gateEl.replaceChildren(
       h('p', { class: 'result__big' }, `${chapter.title} クリア！`),
       end.reward?.coins ? h('p', {}, zh('铜钱'), ` +${end.reward.coins}`) : null,
-      h('button', { class: 'btn btn--primary', onclick: (e) => { e.stopPropagation(); game.go('base'); } }, '野営地へ'));
+      guide,
+      h('button', { class: guide ? 'btn btn--ghost' : 'btn btn--primary',
+        onclick: (e) => { e.stopPropagation(); game.go('base'); } }, guide ? 'あとで・野営地へ' : '野営地へ'));
     gateEl.hidden = false;
   }
 

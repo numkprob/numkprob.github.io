@@ -3,12 +3,13 @@
 // 声調ファーム（苏云）・漢字錬成工房（顾墨）への入口と、放置収益の収穫箱
 // ============================================================
 
+import { enterPlace } from './invitations.js';
 import { h, zh, toast } from './dom.js';
 import { sfx } from '../core/sound.js';
 import { faceIcon } from './portraits.js';
 import { CHARACTERS } from '../systems/companions.js';
 import {
-  PLACES, PLACE_IDS, IDLE_MAX_COUNT, isOpen, placeState, openPlace, tickIdle, ratesOf, stash, collectStash,
+  PLACES, PLACE_IDS, IDLE_MAX_COUNT, isOpen, placeState, tickIdle, ratesOf, stash, collectStash,
 } from '../systems/training.js';
 import { IDLE_CAP_HOURS } from '../systems/idle.js';
 import { isMarketOpen } from '../systems/market.js';
@@ -78,12 +79,7 @@ export function trainingScreen(game) {
         ready
           ? h('button', {
             class: 'btn btn--primary',
-            onclick: () => {
-              const starter = openPlace(s, id, Date.now());
-              game.save();
-              if (starter && Object.keys(starter).length) toast(`${owner.name}から：${gotText(starter)}`);
-              game.go(SCREEN_OF[id], { guided: starter !== null });
-            },
+            onclick: () => enterPlace(game, id),
           }, m.openedAt ? `${p.ja}へ` : `${owner.name}と始める`)
           : h('span', { class: 'place__soon' }, '準備中（このあとの更新で開きます）'),
         m.openedAt && ready && h('button', { class: 'btn btn--ghost btn--small', onclick: () => game.go(SCREEN_OF[id], { guided: true }) }, `${owner.name}の案内をもう一度`)));

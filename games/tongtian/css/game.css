@@ -1711,6 +1711,15 @@ button.hud__who {
 .cihai [role="status"]:not(:empty) { display: grid; gap: 10px; }
 .cihai { overflow-wrap: anywhere; }
 .cihai :is(button, select) { min-height: 44px; }
+.travel-call {
+  display: grid; gap: 9px; min-width: 0; padding: 12px;
+  color: var(--bone); background: var(--ink-3); border-radius: 12px;
+  text-align: left; overflow-wrap: anywhere; line-height: 1.55;
+}
+.travel-call strong { color: #f2cf90; }
+.travel-call p { margin: 0; }
+.travel-call .btn, .cihai .btn { white-space: normal; min-width: 0; }
+.travel-call + .travel-call { margin-top: 8px; }
 .sea-total { color: var(--bronze); text-align: center; font-weight: 700; }
 .sea-grid { align-items: start; }
 .sea-chart {

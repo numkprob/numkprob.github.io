@@ -38,7 +38,7 @@ const FARM_TRIALS = {
   rewardText: (r) => [r.coins && `铜钱 ${r.coins}`, r.idleMult && `ファームの放置収益 ×${r.idleMult}`].filter(Boolean).join('・'),
 };
 
-export function farmScreen(game, { guided = false } = {}) {
+export function farmScreen(game, { guided = false, returnTo } = {}) {
   const s = game.state;
   const data = game.data;
   const audio = hasChineseVoice();
@@ -63,6 +63,9 @@ export function farmScreen(game, { guided = false } = {}) {
 
   const header = () => [
     h('div', { class: 'screen__top' },
+      returnTo && h('button', { class: 'btn btn--ghost btn--small',
+        onclick: () => game.go(returnTo, returnTo === 'craft' ? { door: true } : {}) },
+        returnTo === 'craft' ? '← 作业台へ' : '← 冒険へ戻る'),
       h('button', { class: 'btn btn--ghost btn--small', onclick: back },
         view === 'field' ? '← 修行場へ' : view === 'seed' ? '← 種一覧へ' : '← 畑へ')),
     h('h1', { class: 'screen__title', tabindex: '-1' }, zh('声调农场'), ' ', h('small', {}, '声調ファーム')),
@@ -384,6 +387,7 @@ export function farmScreen(game, { guided = false } = {}) {
     else root.querySelector('.guide-action, .q__choices button, .seeds button')?.focus({ preventScroll: true });
   };
   draw();
+  if (returnTo === 'craft') queueMicrotask(() => root.querySelector('.trials')?.scrollIntoView({ block: 'start' }));
   return root;
 }
 

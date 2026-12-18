@@ -1,6 +1,7 @@
 import { h, zh, playButton, confirmDialog, formatTime } from './dom.js';
 import { speak } from '../core/audio.js';
 import { isMastered, SKILLS } from '../core/srs.js';
+import { seaRoute, finishingQueue } from '../systems/seaRoute.js';
 import { islands, words, skills, progress, plan, resume, answer, choicesFor, seals } from '../systems/cihai.js';
 
 const button = (text, onclick, cls = '') => h('button', { class: 'btn ' + cls, onclick }, text);
@@ -31,36 +32,53 @@ export function mapScreen(game, { island, study, focus, reviewDue } = {}) {
     if (commit(game, { ...data, session: next })) return exercise(game, next, go);
   }
   const available = islands.filter(i => words.some(w => w.island === i.id));
-  const selected = available.find(i => i.id === island) ?? available[0];
+  const route = seaRoute(game.state);
+  const selected = available.find(i => i.id === island) ?? route.next ?? available[0];
   const root = h('section', { class: 'screen cihai' },
     h('div', { class: 'screen__top' }, button('← 野営地へ', () => game.go('base'), 'btn--ghost btn--small')),
     h('h1', { class: 'screen__title', tabindex: '-1' }, zh('词海'), '　cíhǎi'),
     all.total > 0 && h('p', { class: 'sea-total' }, `学んだ ${all.learned}語　${count(all)}`));
 
-  function launch(rows, mode, label) {
-    const queue = plan(rows, mode);
+  function launch(rows, mode, label, queue = plan(rows, mode), primary = false) {
     if (!queue.length) return null;
     const size = new Set(queue.map(q => q.id)).size;
     return button(`${label}　${size}語・${queue.length}問`, async () => {
       if (session && !await confirmDialog('回答済みの記録は残ります。残りの問題を終了しますか？',
         { ok: '新しい練習を始める' })) return;
+      if (game.state.cihai !== data) return;
       if (commit(game, { ...data, session: { queue, mode, index: 0 } })) go({ study: true });
-    }, 'btn--primary');
+      else notice.textContent = '保存できませんでした。空き容量を確認して再試行してください。';
+    }, primary && !session ? 'btn--primary' : '');
+  }
+
+  const notice = h('p', { role: 'status', class: 'field__hint' });
+  const book = route.book;
+  if (!island) {
+    root.append(h('div', { class: 'travel-call' },
+      h('strong', {}, '第1層 ✓ → 词海 ' + route.bronze + '/8島 → 第2層'),
+      h('p', {}, route.note),
+      route.ready && button('第2層へ上る', () => go({ entrance: true }), 'btn--primary'),
+      !route.ready && !session && button(route.next.name + 'へ進む',
+        () => go({ island: route.next.id }), 'btn--primary')));
+  }
+  root.append(notice);
+  if (route.ready && !island) {
+    root.append(note('穷奇に挑む準備　銀印以上 ' + route.silver + '/8島（各15語）'));
   }
 
   if (session) {
     const w = findWord(session.queue[session.index].id);
     const name = available.find(i => i.id === w.island).name;
     root.append(button(`続きから　${name}　${session.index + 1}問目 / ${session.queue.length}問`,
-      () => go({ study: true }), 'btn--primary'));
+      () => go({ study: true }), route.ready && !island ? '' : 'btn--primary'));
   }
   const trial = button('お試しの1問（記録なし）', () => go({ practice: true }), 'btn--ghost');
   if (!selected) {
     root.append(trial);
     return root;
   }
-  if (all.due) root.append(launch(all.rows, 'review', '今できる復習'));
-  else if (Number.isFinite(all.next)) {
+  if (!island && all.due) root.append(launch(all.rows, 'review', '今できる復習'));
+  else if (!all.due && Number.isFinite(all.next)) {
     root.append(note('次の復習　' + formatTime(Math.ceil(all.next / 60000) * 60000)));
     // 地図を開いたまま最初の期限を迎えたときにも復習を選べるようにする。
     const refresh = () => {
@@ -73,31 +91,30 @@ export function mapScreen(game, { island, study, focus, reviewDue } = {}) {
   }
 
   const stats = i => progress(words.filter(w => w.island === i.id), data.records, now);
-  const book = seals(data.records);
-  root.append(h('p', { class: 'sea-total' }, book.total
-    ? '✓ 第2層の通行証を所持'
-    : '第2層の通行証まで、同じ島で5語の意味と読みに正解しよう。'));
-  const stamp = id => book.stamps.find(s => s.id === id);
+  const stamp = id => route.stops.find(s => s.id === id);
   root.append(h('details', { class: 'sea-book' },
     h('summary', {}, `印章帳　${book.total} / 24　・　${book.title}`),
     note('意味と読みでそれぞれ1回以上正解した語を数えます。各島で5語なら銅、15語なら銀、全語なら金。間違えても獲得した印章は残ります。'),
     h('div', { class: 'sea-stamps' }, book.stamps.map(s =>
       h('div', {}, zh(s.name), ['銅','銀','金'].map((name, n) =>
         h('span', { class: s.rank > n ? 'earned' : '', 'aria-label': name + (s.rank > n ? '獲得済み' : '未獲得') }, name))))),
+    ...route.stops.filter(s => s.charm).map(s => note(s.name + 'の護符　' + s.charm)),
     note('全島で銅を集めると「词海の旅人」、銀で「词海の案内人」、金で「八島の航海士」。')));
   const tiles = available.map(i => {
     const p = stats(i);
     const tile = button([zh(i.name), h('small', {}, i.pinyin), h('strong', {}, i.label),
-      stamp(i.id).medal && h('small', { class: 'earned' }, stamp(i.id).medal + '印'),
+      h('small', { class: stamp(i.id).rank ? 'earned' : '' }, stamp(i.id).medal
+        ? '✓ ' + stamp(i.id).medal + '印' : '銅印 ' + stamp(i.id).done + '/5'),
       h('progress', { max: p.total, value: p.mastered, 'aria-label': i.label + 'の習熟度' }),
       h('small', {}, count(p) + (p.due ? `　復習 ${p.due}語` : ''))],
       () => go({ island: i.id }), 'sea-island sea-' + i.id);
-    tile.setAttribute('aria-pressed', String(i === selected));
+    tile.setAttribute('aria-pressed', String(i.id === selected.id));
     if (i.id === focus) queueMicrotask(() => tile.focus());
     return tile;
   });
   const p = stats(selected);
   const award = stamp(selected.id);
+  const finish = finishingQueue(data.records, selected.id, (award.next ?? award.done) - award.done);
   const grammar = [...new Set(p.rows.map(r => game.data.items.get(r.word.grammar).title))];
   const detail = h('section', { class: 'card-panel sea-detail' },
     button('← 地図へ', () => go({ focus: selected.id }), 'sea-back btn--ghost'),
@@ -105,13 +122,18 @@ export function mapScreen(game, { island, study, focus, reviewDue } = {}) {
     h('p', {}, `学んだ ${p.learned} / ${p.total}語　${count(p)}`),
     note(`未学習 ${p.total - p.learned}語 ｜ 練習中 ${p.learned - p.mastered}語 ｜ 習熟 ${p.mastered}語`),
     note(award.next ? `意味・読みの両方に正解　${award.done}語 ｜ ${['銅','銀','金'][award.rank]}印まであと${award.next - award.done}語` : '金印獲得！ 全語で意味と読みに正解しました。'),
-    available.length > 1 && launch(p.rows, 'review', '復習する'), launch(p.rows, 'new', '新しく学ぶ'),
+    award.charm && note('護符　' + award.charm),
+    award.done >= route.target && route.next && button('次の島へ　' + route.next.name, () => go({ island: route.next.id }), 'btn--primary'),
+    route.ready && button('第2層へ上る', () => go({ entrance: true })),
+    launch(p.rows, 'review', '未正解の意味・読みを仕上げる', finish, award.done < route.target),
+    launch(p.rows, 'new', '新しく学ぶ', undefined, !finish.length && award.done < route.target),
+    available.length > 1 && launch(p.rows, 'review', '復習する'),
     available.length > 1 && !p.due && Number.isFinite(p.next) && p.next !== all.next &&
       note('この島の次の復習　' + formatTime(Math.ceil(p.next / 60000) * 60000)),
     note('使う文法　' + grammar.join('、')), wordList(p.rows));
   root.append(h('div', { class: 'cihai-grid sea-grid' + (island ? ' sea-open' : '') },
     h('nav', { class: 'sea-chart', 'aria-label': '分野マップ' }, tiles), detail),
-    note('意味と読みが両方とも段階4に届くと習熟です。本編の成績には影響しません。'), trial);
+    note('意味と読みの両方に正解した語が銅印の対象です。両方とも段階4に届くと習熟です。'), trial);
   if (island) queueMicrotask(() => detail.querySelector('h2').focus());
   return root;
 }
@@ -165,12 +187,33 @@ function exercise(game, session, go) {
         return;
       }
       choices.forEach(b => { b.disabled = true; });
-      const onward = button(next.session ? '次へ' : '結果を見る', () =>
-        go(next.session ? { study: true } : { island: word.island }), 'btn--primary');
+      const route = seaRoute(game.state);
+      const earned = route.stops.find(s => s.id === word.island);
+      const newIsland = earned.rank === 1 && !before.stamps.find(s => s.id === word.island).rank;
+      let nextLabel = '結果を見る';
+      let destination = { island: word.island };
+      if (next.session) {
+        nextLabel = '次へ';
+        destination = { study: true };
+      } else if (newIsland && route.ready) {
+        nextLabel = '第2層へ上る';
+        destination = { entrance: true };
+      } else if (earned.done >= 5 && !route.ready) {
+        nextLabel = '次の島へ　' + route.next.name;
+        destination = { island: route.next.id };
+      }
+      const onward = button(nextLabel, () => go(destination), 'btn--primary');
       status.replaceChildren(h('strong', {}, correct ? '正解！' : '正解は「' + word[skill] + '」'),
         h('p', {}, word.reading, '　', word.meaning), example(), onward);
-      const after = seals(next.records);
-      if (!before.total && after.total) onward.before(h('strong', { class: 'earned' }, '第2層の通行証を獲得！'));
+      const after = route.book;
+      if (newIsland) {
+        onward.before(h('p', {}, (before.total ? '' : '通行証を手に入れた！ ') + route.progress),
+          h('p', {}, '護符「' + earned.charm + '」を獲得。' +
+            (route.ready ? '八つの印がそろい、階段が開いた！' : '第2層でこの島の言葉が筆の力を戻す。')));
+      }
+      if (correct && !newIsland && earned.done < 5 && !next.records[id][skill === 'meaning' ? 'reading' : 'meaning']?.correct) {
+        onward.before(note(skill === 'meaning' ? '意味 ✓　読みも正解すると1語です。' : '読み ✓　意味も正解すると1語です。'));
+      }
       if (after.total > before.total) {
         const stamp = after.stamps.find(s => s.id === word.island);
         onward.before(h('strong', { class: 'earned' }, stamp.name + 'の' + stamp.medal + '印を獲得！',

@@ -1,3 +1,5 @@
+import { invite, pendingInvites } from './invitations.js';
+import { seaRoute } from '../systems/seaRoute.js';
 import { encounterArt, puzzlePromptLabel, puzzleChoiceArt } from './encounterArt.js';
 import { createTerrain } from './terrain.js';
 import { itemIcon } from './itemArt.js';
@@ -648,10 +650,12 @@ export function exploreScreen(game) {
         ? '屋台から影が消え、市場のざわめきが戻っている。'
         : '晓阳の言葉を奪った影は、奥の錆びた扉へ逃げた。'));
     } else if (o.type === 'event') {
+      const arrival = o.flag === 'a4Arrived' && !ex.seen[o.id];
       const reward = seeEvent(s, o);
       game.save();
       body.push(...illustratedHead(), h('div', { class: 'ev' }, (o.lines ?? []).map(lineView)));
       if (reward) { body.push(h('p', { class: 'room__got' }, rewardText(reward))); sfx('coin'); drawHud(); }
+      if (arrival && pendingInvites(s).includes('market')) body.push(invite(game, 'market', 'explore'));
       const first = o.lines?.find((l) => l.zh);
       if (first && s.settings.autoVoice) speak(first.zh, { profile: CHARACTERS[first.speaker]?.voice });
     }
@@ -675,7 +679,10 @@ export function exploreScreen(game) {
     }
     if (o.type === 'seal') body.push(...head(o.name, o.text), sealView(o));
     if (o.type === 'exit') {
-      body.push(...head(o.name, o.text));
+      const sea = o.id === 'a5-r09' && seaRoute(s);
+      body.push(...head(o.name, sea ? sea.note : o.text));
+      if (sea) body.push(h('div', { class: 'travel-call' }, h('strong', {}, sea.progress),
+        h('button', { class: 'btn btn--primary', onclick: () => game.go('cihai', sea.params) }, sea.title)));
       const to = o.to && data.areas.get(o.to);
       if (to) {
         body.push(h('div', { class: 'form__actions form__actions--start' },
@@ -865,6 +872,10 @@ export function exploreScreen(game) {
       btns.append(h('button', { class: 'btn btn--primary', disabled: !ev.ok, onclick: () => skillOpen(o, skill) },
         ev.ok ? `${skill.name}で開ける` : 'まだ開けられない'));
     } else {
+      if (!ev.ok && o.seal.item === 'qingtongbi') {
+        btns.append(h('button', { class: 'btn btn--primary',
+          onclick: () => game.go('craft', { door: true }) }, '青铜笔の作り方を見る'));
+      }
       if (o.seal.practice) btns.append(h('button', { class: `btn ${ev.ok ? '' : 'btn--primary'}`, onclick: () => practiceSeal(o) }, '扉の前で練習する'));
       btns.append(h('button', { class: `btn ${ev.ok ? 'btn--primary' : ''}`, disabled: !ev.ok, onclick: () => unseal(o) }, '扉を開ける'));
     }

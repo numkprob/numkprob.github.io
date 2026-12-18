@@ -1,3 +1,4 @@
+import { chapterInvite } from './invitations.js';
 // ============================================================
 // 传音（チャット）の画面（設計書 4.3）
 // スレッドの一覧 → トーク画面。進行の計算は systems/chat.js
@@ -50,7 +51,7 @@ function threadList(game, chapter) {
           ));
       }),
     ),
-    allChaptersDone(s, game.data) && h('p', { class: 'notice' }, '今ある話はここまで。続きは次のアップデートで追加されます。'),
+    allChaptersDone(s, game.data) && h('p', { class: 'notice' }, '第1層の物語を踏破。野営地から词海へ進めます。'),
   );
 }
 
@@ -202,6 +203,8 @@ function talkView(game, chapter, tid) {
       // 探索で何かをするまで待つ
       dock.replaceChildren(h('div', { class: 'gate' },
         h('p', {}, node.ja),
+        flags.includes('a4DoorOpen') && !s.inventory.equipment.includes('qingtongbi') &&
+          h('button', { class: 'btn', onclick: () => game.go('craft', { door: true }) }, '青铜笔の作り方を見る'),
         node.hint && h('p', { class: 'field__hint' }, node.hint),
         h('button', { class: 'btn btn--primary', onclick: () => game.go('explore') }, '探索へ'),
       ));
@@ -231,11 +234,14 @@ function talkView(game, chapter, tid) {
   }
 
   function showEnd(end) {
+    const guide = chapterInvite(game, chapter);
     dock.replaceChildren(h('div', { class: 'gate gate--end' },
       h('p', { class: 'result__big' }, `${chapter.title} クリア！`),
       end.reward?.coins ? h('p', {}, zh('铜钱'), ` +${end.reward.coins}`) : null,
-      h('p', { class: 'field__hint' }, allChaptersDone(s, game.data) ? '続きは次のアップデートで追加されます。それまでは竹简と复习で語を育てましょう。' : '野営地へ戻ると、次の章が始まります。'),
-      h('button', { class: 'btn btn--primary', onclick: () => game.go('base') }, '野営地へ'),
+      guide ?? h('p', { class: 'field__hint' }, allChaptersDone(s, game.data)
+        ? '词海の八つの島で銅印を集めると、第2層への階段が開きます。' : '野営地へ戻ると、次の章が始まります。'),
+      h('button', { class: guide ? 'btn btn--ghost' : 'btn btn--primary', onclick: () => game.go('base') },
+        guide ? 'あとで・野営地へ' : '野営地へ'),
     ));
     scrollDown();
   }

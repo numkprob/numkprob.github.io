@@ -11,7 +11,7 @@ import { faceIcon } from './portraits.js';
 import { questionView } from './quizview.js';
 import { SESSION, COINS_PER, STREAK_MAX, canPlay, makeOrder, answerOrder, finishSession, marketOf } from '../systems/market.js';
 
-export function marketScreen(game) {
+export function marketScreen(game, { guided = false, returnTo = 'training' } = {}) {
   const s = game.state;
   const data = game.data;
   const audio = hasChineseVoice();
@@ -29,7 +29,7 @@ export function marketScreen(game) {
   };
   const header = () => [
     h('div', { class: 'screen__top' },
-      h('button', { class: 'btn btn--ghost btn--small', onclick: () => { if (index < SESSION) showEarnings(); game.go('training'); } }, '← 修行場へ')),
+      h('button', { class: 'btn btn--ghost btn--small', onclick: () => { if (index < SESSION) showEarnings(); game.go(returnTo); } }, returnTo === 'training' ? '← 修行場へ' : '← 冒険へ戻る')),
     h('h1', { class: 'screen__title', tabindex: '-1' }, zh('小摊'), ' ', h('small', {}, '市場の店番')),
   ];
 
@@ -45,7 +45,8 @@ export function marketScreen(game) {
       h('div', { class: 'form__actions form__actions--start' },
         can.ok
           ? h('button', { class: 'btn btn--primary', onclick: () => { index = 0; next(); } }, '店番を始める')
-          : h('span', { class: 'trial__lock' }, can.reason)));
+          : h('div', {}, h('p', { class: 'trial__lock' }, can.reason),
+            h('button', { class: 'btn', onclick: () => game.go('learn') }, '竹简で学ぶ'))));
   };
 
   const next = () => {
@@ -106,6 +107,7 @@ export function marketScreen(game) {
     root.replaceChildren(...header(), ...body);
     root.querySelector('.q__choices button, .trial-run__result .btn--primary')?.focus({ preventScroll: true });
   };
-  draw();
+  if (guided && canPlay(s, data).ok) { index = 0; next(); }
+  else draw();
   return root;
 }

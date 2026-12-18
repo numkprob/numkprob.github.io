@@ -1,3 +1,4 @@
+import { enterPlace } from './invitations.js';
 import { itemIcon } from './itemArt.js';
 // ============================================================
 // 作业台（装備を作る。設計書 4.7）
@@ -19,14 +20,14 @@ export function trialLabel(key) {
   return `${PLACES[place]?.ja ?? place}「${TRIAL_NAMES[place]?.[id]?.name ?? id}」`;
 }
 
-export function craftScreen(game) {
+export function craftScreen(game, { door = false } = {}) {
   const s = game.state;
   const data = game.data;
   const root = h('section', { class: 'screen craft' });
   const matName = (id) => data.itemDefs.materials[id]?.name ?? id;
 
   const draw = () => {
-    const list = [...data.equipment.values()].filter((e) => e.craft);
+    const list = [...data.equipment.values()].filter(e => e.craft && (!door || e.id === 'qingtongbi'));
     root.replaceChildren(
       h('div', { class: 'screen__top' },
         h('button', { class: 'btn btn--ghost btn--small', onclick: () => game.go('training') }, '← 修行場へ')),
@@ -35,12 +36,18 @@ export function craftScreen(game) {
       h('div', { class: 'farm__bar' },
         h('span', {}, itemIcon('coins'), zh('铜钱'), ' ', h('strong', {}, s.inventory.coins.toLocaleString())),
         ...Object.keys(data.itemDefs.materials).map((m) => h('span', {}, itemIcon(m), `${matName(m)} `, h('strong', {}, String(s.inventory.materials[m] ?? 0))))),
+      door && !s.inventory.equipment.includes('qingtongbi') &&
+        h('button', { class: 'btn btn--ghost', onclick: () => game.go('explore') }, '探索に戻る'),
+      door && s.inventory.equipment.includes('qingtongbi') &&
+        h('button', { class: 'btn btn--primary', onclick: () => game.go('explore') }, '錆びた扉へ戻る'),
       h('ul', { class: 'shop__list' }, list.map((def) => {
         const owned = s.inventory.equipment.includes(def.id);
         const worn = s.inventory.equipped[def.slot] === def.id;
         const can = canCraft(s, def);
         const needs = h('ul', { class: 'craft__needs' },
-          ...(def.craft.trials ?? []).map((k) => need(trialPassed(s, k), trialLabel(k))),
+          ...(def.craft.trials ?? []).map((k) => need(trialPassed(s, k), trialLabel(k),
+            door && !trialPassed(s, k) && h('button', { class: 'btn btn--small', onclick: () =>
+              enterPlace(game, k.split('.')[0], { guided: false, returnTo: 'craft' }) }, '試練を確認'))),
           ...Object.entries(def.materials ?? {}).map(([m, n]) => need((s.inventory.materials[m] ?? 0) >= n, `${matName(m)} ${s.inventory.materials[m] ?? 0} / ${n}`)),
           need(s.inventory.coins >= def.price, `铜钱 ${def.price}`));
         let action;
@@ -69,4 +76,4 @@ export function craftScreen(game) {
   return root;
 }
 
-const need = (ok, text) => h('li', { class: ok ? 'craft__need craft__need--ok' : 'craft__need' }, ok ? '✓ ' : '・', text);
+const need = (ok, text, link) => h('li', { class: ok ? 'craft__need craft__need--ok' : 'craft__need' }, ok ? '✓ ' : '・', text, link);

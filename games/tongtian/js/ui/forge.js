@@ -31,7 +31,7 @@ const FORGE_TRIALS = {
   rewardText: (r) => [r.coins && `铜钱 ${r.coins}`, r.pozi && `破字の威力 +${r.pozi}`].filter(Boolean).join('・'),
 };
 
-export function forgeScreen(game, { guided = false } = {}) {
+export function forgeScreen(game, { guided = false, returnTo } = {}) {
   const s = game.state;
   const data = game.data;
   const root = h('section', { class: 'screen forge' });
@@ -58,6 +58,9 @@ export function forgeScreen(game, { guided = false } = {}) {
 
   const header = () => [
     h('div', { class: 'screen__top' },
+      returnTo && h('button', { class: 'btn btn--ghost btn--small',
+        onclick: () => game.go(returnTo, returnTo === 'craft' ? { door: true } : {}) },
+        returnTo === 'craft' ? '← 作业台へ' : '← 冒険へ戻る'),
       h('button', { class: 'btn btn--ghost btn--small', onclick: () => (view === 'shop' ? game.go('training') : back()) },
         view === 'shop' ? '← 修行場へ' : '← 工房へ')),
     h('h1', { class: 'screen__title', tabindex: '-1' }, zh('炼字工坊'), ' ', h('small', {}, '漢字錬成工房')),
@@ -321,5 +324,6 @@ export function forgeScreen(game, { guided = false } = {}) {
     root.querySelector('.q__choices button, .card-panel h2[tabindex]')?.focus({ preventScroll: true });
   };
   draw();
+  if (returnTo === 'craft') queueMicrotask(() => root.querySelector('.trials')?.scrollIntoView({ block: 'start' }));
   return root;
 }
