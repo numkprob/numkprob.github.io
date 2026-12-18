@@ -13,10 +13,10 @@
   <nav class="account-actions" aria-label="マイページのメニュー">
     <a href="mypage.html"><img src="assets/account/achievements.webp" alt="" width="36" height="36">実績</a>
     <a href="friends.html"><img src="assets/account/friends.webp" alt="" width="36" height="36">フレンド</a>
-    <a href="transfer.html"><img src="assets/account/transfer.webp" alt="" width="36" height="36">データ移行</a>
+    <a id="sync-menu" href="#sync-settings"><img src="assets/account/transfer.webp" alt="" width="36" height="36"><span>自動同期</span></a>
   </nav>
 </header>
-<aside aria-label="アカウント">
+<aside id="account-profile" aria-label="アカウント">
   <div id="identity" hidden>
     <img id="identity-avatar" src="css/member.svg" width="64" height="64" alt="">
     <div><small>本人用プロフィール</small><br><strong id="number" role="status"></strong></div>
@@ -61,15 +61,19 @@
   </div>
   <small role="status"></small>
 </section>
-<form id="sync-settings" class="account-sync" aria-labelledby="sync-title" hidden>
+<section id="sync-settings" class="account-sync" aria-labelledby="sync-title" tabindex="-1" hidden>
   <h2 id="sync-title">自動同期</h2>
-  <fieldset disabled>
-    <label><input type="checkbox" name="enabled">対応作品を自動同期</label>
-    <div class="sync-options" role="group" aria-label="同期する作品"></div>
-    <button type="submit">同期設定を保存</button>
-  </fieldset>
-  <small role="status"></small>
-</form>
+  <a id="sync-login" href="#account-profile" hidden>Googleでログイン</a>
+  <form id="sync-form" hidden>
+    <fieldset disabled>
+      <label><input type="checkbox" name="enabled">対応作品を自動同期</label>
+      <div class="sync-options" role="group" aria-label="同期する作品"></div>
+      <button type="submit">同期設定を保存</button>
+    </fieldset>
+    <small role="status"></small>
+    <a class="sync-recovery" href="transfer.html">記録の比較・復元</a>
+  </form>
+</section>
 </main>
 <script type="module">
 import {connect} from './account.js';
@@ -77,11 +81,27 @@ import {showProfile} from './membership.js';
 import {editProfile} from './profiles.js';
 import {editTheme} from './theme.js';
 import {editSyncPreferences} from './sync-controls.js';
-connect(document.querySelector('aside'),undefined,undefined,(...session) => {
+import {publicSite} from './sync-policy.js';
+const syncSection=document.querySelector('#sync-settings');
+const syncForm=document.querySelector('#sync-form');
+const syncLogin=document.querySelector('#sync-login');
+const publicVersion=publicSite(location);
+if (publicVersion) {
+  syncSection.hidden=false;
+  if (location.hash==='#sync-settings') syncSection.scrollIntoView();
+} else {
+  const menu=document.querySelector('#sync-menu');
+  menu.href='transfer.html';
+  menu.querySelector('span').textContent='データ移行';
+}
+connect(document.querySelector('#account-profile'),undefined,undefined,(...session) => {
   showProfile(document,...session);
   editProfile(document.querySelector('#friend-profile'),...session);
   editTheme(document.querySelector('#appearance'),...session);
-  editSyncPreferences(document.querySelector('#sync-settings'),...session);
+  if (publicVersion) {
+    syncLogin.hidden=Boolean(session[0]);
+    editSyncPreferences(syncForm,...session);
+  }
 });
 </script>
 </body>

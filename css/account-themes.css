@@ -74,6 +74,8 @@
 .account-sync fieldset{padding:0;margin:8px 0 0;border:0;min-width:0}
 .account-sync input{accent-color:var(--brand)}
 .account-sync small:not(:empty){display:block;margin-top:8px}
+.account-sync a{color:var(--brand)}
+.account-sync .sync-recovery{display:block;width:fit-content;margin-top:12px}
 .transfer-page #cloud>div>a{display:block;margin-bottom:12px;color:var(--brand)}
 .sync-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin:12px 0}
 .sync-options label{display:flex;align-items:center;gap:8px}
