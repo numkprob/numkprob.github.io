@@ -67,17 +67,18 @@ export async function observeAccount(callback) {
   return sdk.onAuthStateChanged(auth,user => callback(user,app,() => auth.currentUser === user));
 }
 
-export async function connect(panel, options = config, load = loadFirebase) {
+export async function connect(panel, options = config, load = loadFirebase, onSession = () => {}) {
   if (!options.projectId || !options.apiKey || !options.authDomain || !options.appId) return;
   const hint = panel.querySelector('p');
   hint.textContent = 'ログイン状態を確認中…';
   try {
-    const {sdk,auth} = await session(options,load);
+    const {sdk,auth,app} = await session(options,load);
     const google = new sdk.GoogleAuthProvider();
     google.setCustomParameters({ prompt: 'select_account' });
     mount(panel, {
       subscribe: callback => sdk.onAuthStateChanged(auth, user => {
         callback(user);
+        onSession(user,app,() => auth.currentUser === user);
         const note = panel.ownerDocument?.querySelector('#summary');
         if (note) note.textContent = user
           ? '実績にはこのアカウントに保存した記録が表示されます。新しく遊んだ分は「データ移行」から保存してください。'

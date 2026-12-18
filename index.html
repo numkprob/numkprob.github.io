@@ -6,7 +6,14 @@
   <title>numkprob — Portfolio</title>
   <meta name="description" content="作品の置き場。中国語を学ぶ塔のRPG「通天塔」など。">
   <meta name="theme-color" content="#0a0a0a">
-  <!-- 外部から読み込むのはフォントだけ（設計書 6.1） -->
+  <script type="module">
+    import {observeAccount} from './account.js';
+    import {showBadge} from './membership.js';
+    const link = document.querySelector('.bar__account');
+    observeAccount((...session) => showBadge(link,...session)).catch(() => {
+      link.title = 'ログイン状態を確認できません';
+    });
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+SC:wght@700&display=swap" rel="stylesheet">
@@ -25,7 +32,7 @@
       <a href="#gallery">Gallery</a>
       <a href="#about">About</a>
       <a href="#contact">Contact</a>
-      <a class="bar__account" href="account.html">マイページ</a>
+      <a class="bar__account" href="account.html"><img hidden src="css/member.svg" width="24" height="24" alt=""><span>マイページ</span></a>
     </nav>
   </header>
 

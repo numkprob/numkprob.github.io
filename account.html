@@ -8,12 +8,17 @@
 <main>
 <h1>マイページ</h1>
 <aside aria-label="アカウント">
+  <div id="identity" hidden>
+    <img src="css/member.svg" width="52" height="52" alt="">
+    <div><small>本人用プロフィール</small><br><strong id="number" role="status"></strong></div>
+  </div>
   <h2>ゲスト</h2>
+  <small id="registered"></small>
   <p role="status">ログイン状態を確認中…</p>
   <button type="button" hidden></button>
 </aside>
 <div class="links">
-  <a href="mypage.html"><strong>実績</strong><small>6作品の進み具合と達成した目標を見る</small></a>
+  <a href="mypage.html"><strong>実績</strong><span id="earned" hidden></span><small>6作品の進み具合と達成した目標を見る</small></a>
   <a href="friends.html"><strong>フレンド</strong><small>申請を管理する・相手と作品を選んで進捗を共有する</small></a>
   <a href="transfer.html"><strong>データ移行</strong><small>この端末の記録をアカウントに保存する・別の端末で復元する</small></a>
 </div>
@@ -21,6 +26,7 @@
 </main>
 <script type="module">
 import {connect} from './account.js';
-connect(document.querySelector('aside'));
+import {showProfile} from './membership.js';
+connect(document.querySelector('aside'),undefined,undefined,(...session) => showProfile(document,...session));
 </script>
 </html>

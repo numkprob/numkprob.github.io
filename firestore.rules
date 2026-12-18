@@ -1,6 +1,44 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    function googleUser() {
+      return request.auth != null && request.auth.token.email_verified == true
+        && request.auth.token.firebase.sign_in_provider == 'google'
+        && request.auth.token.email is string;
+    }
+    // Only the console provisions reservations. Clients can check their own address.
+    match /reservations/{email} {
+      allow get: if googleUser() && email == request.auth.token.email;
+    }
+    function allocation(before, after, number) {
+      let email = request.auth.token.email;
+      let path = /databases/$(database)/documents/reservations/$(email);
+      let changes = after.diff(before).affectedKeys();
+      return number is int && (exists(path)
+        ? get(path).data.number == number && (
+            (number == 1 && changes.hasOnly(['personal']) && !('personal' in before) && after.personal == true)
+            || (number == 99999 && changes.hasOnly(['admin']) && !('admin' in before) && after.admin == true))
+        : changes.hasOnly(['last']) && after.last is int && after.last == number
+          && number == before.last + 1 && number >= 2 && number <= 99998);
+    }
+    match /registry/counter {
+      function newMember() {
+        let member = /databases/$(database)/documents/members/$(request.auth.uid);
+        return !exists(member) && allocation(resource.data, request.resource.data, getAfter(member).data.number);
+      }
+      allow get: if googleUser();
+      allow update: if googleUser() && newMember();
+    }
+    match /members/{uid} {
+      function register() {
+        let counter = /databases/$(database)/documents/registry/counter;
+        let d = request.resource.data;
+        return d.keys().hasOnly(['number','registered']) && d.registered == request.time
+          && allocation(get(counter).data, getAfter(counter).data, d.number);
+      }
+      allow get: if googleUser() && request.auth.uid == uid;
+      allow create: if googleUser() && request.auth.uid == uid && register();
+    }
     match /friendships/{pair} {
       function member() {
         return request.auth != null &&

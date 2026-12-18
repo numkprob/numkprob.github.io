@@ -81,6 +81,12 @@ a { color: inherit; }
   .bar__nav .bar__account { padding-inline:7px; }
 }
 
+.bar__nav .bar__account.signed-in {
+  display:grid; justify-items:center; gap:3px; padding:6px 10px;
+  border-radius:15px; font:600 12px/1.2 var(--font-en); letter-spacing:.02em;
+  text-transform:none; font-variant-numeric:tabular-nums;
+}
+.bar__account img[hidden] { display:none; }
 .hero__links { display: flex; flex-wrap: wrap; gap: 16px 28px; }
 
 .profile {
