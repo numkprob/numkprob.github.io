@@ -16,14 +16,14 @@
     </header>
     <section class="selector" aria-label="ゲーム選択" aria-describedby="controls">
       <div class="art" aria-hidden="true">
-        <div class="choices"><span>A</span><span>B</span></div>
-        <div class="digits" hidden><span>0</span><span>7</span><span>3</span><span>?</span></div>
-        <img class="relay" src="../pittari/cover.webp" width="960" height="480" alt="" hidden>
-        <img class="sketch" src="../nandakke/cover.webp" width="960" height="480" alt="" hidden>
+        <img class="choices" src="../issho/cover.webp" width="960" height="480" alt="" draggable="false">
+        <img class="digits" src="../numbers/cover.webp" width="960" height="480" alt="" draggable="false" hidden>
+        <img class="relay" src="../pittari/cover.webp" width="960" height="480" alt="" draggable="false" hidden>
+        <img class="sketch" src="../nandakke/cover.webp" width="960" height="480" alt="" draggable="false" hidden>
       </div>
       <div class="game" aria-live="polite" aria-atomic="true">
         <h2 id="game-name">せーので、どっち？</h2>
-        <p id="game-description">二択に順番に答えて、みんなの気が合うか試そう。</p>
+        <p id="game-description">二択の答えをみんなでそろえるパーティゲーム</p>
         <dl>
           <div><dt>人数</dt><dd id="people">2〜8人</dd></div>
           <div><dt>時間の目安</dt><dd id="time">5〜15分</dd></div>
@@ -35,15 +35,10 @@
         <div class="arc" aria-hidden="true"></div>
         <div class="needle" aria-hidden="true"></div>
         <button class="arrow" type="button" aria-label="前のゲーム">←</button>
-        <div class="stops" role="group" aria-label="収録ゲーム">
-          <button type="button" aria-pressed="true"><span>せーので、</span><wbr><span>どっち？</span></button>
-          <button type="button" aria-pressed="false">Numbers</button>
-          <button type="button" aria-pressed="false"><span>ぴったり</span><wbr><span>リレー</span></button>
-          <button type="button" aria-pressed="false"><span>え、</span><wbr><span>なんだっけ？</span></button>
-        </div>
+        <span class="position" aria-live="polite" aria-atomic="true">1 / 4</span>
         <button class="arrow" type="button" aria-label="次のゲーム">→</button>
       </div>
-      <p id="controls">スワイプ・矢印ボタン・← → キーで選択</p>
+      <p id="controls">イラストを左右にスワイプ、または矢印で選択</p>
     </section>
   </main>
 </body>

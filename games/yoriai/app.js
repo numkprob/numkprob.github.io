@@ -1,28 +1,28 @@
 const games = [
   {
     id: 'issho', name: 'せーので、どっち？', art: 'choices',
-    description: '二択に順番に答えて、みんなの気が合うか試そう。',
+    description: '二択の答えをみんなでそろえるパーティゲーム',
     people: '2〜8人', time: '5〜15分',
   },
   {
     id: 'numbers', name: 'Numbers', art: 'digits',
-    description: '数字と位置のヒット数から、秘密の番号を当てよう。',
+    description: '数字と位置の一致を手がかりに秘密の番号を当てる推理ゲーム',
     people: '1〜10人', time: '5〜20分',
   },
   {
     id: 'pittari', name: 'ぴったりリレー', art: 'relay',
-    description: '順番に7秒を体感で計って、チームの合計を目標に近づけよう。',
+    description: '体感で計った秒数を足し合わせて目標タイムを狙う協力ゲーム',
     people: '2〜8人', time: '1〜2分',
   },
   {
     id: 'nandakke', name: 'え、なんだっけ？', art: 'sketch',
-    description: '絵とことばを交互に手渡して、最初のお題がどう変わったか見てみよう。',
+    description: '絵とことばを交互に渡していくお絵描き伝言ゲーム',
     people: '3〜8人', time: '5〜10分',
   },
 ];
 
 const selector = document.querySelector('.selector');
-const stops = [...document.querySelectorAll('.stops button')];
+const position = document.querySelector('.position');
 const [previous, next] = document.querySelectorAll('.arrow');
 let selected = 0;
 let drag;
@@ -38,9 +38,9 @@ function select(index) {
   document.querySelector('#people').textContent = game.people;
   document.querySelector('#time').textContent = game.time;
   document.querySelector('.play').href = `../${game.id}/`;
+  position.textContent = (selected + 1) + ' / ' + games.length;
   games.forEach(({ art }, i) => {
     document.querySelector('.' + art).hidden = i !== selected;
-    stops[i].setAttribute('aria-pressed', String(i === selected));
   });
 }
 
@@ -51,7 +51,6 @@ function selectFromHash() {
 
 previous.addEventListener('click', () => select(selected - 1));
 next.addEventListener('click', () => select(selected + 1));
-stops.forEach((button, index) => button.addEventListener('click', () => select(index)));
 window.addEventListener('hashchange', selectFromHash);
 document.addEventListener('keydown', event => {
   if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
@@ -61,7 +60,7 @@ document.addEventListener('keydown', event => {
 });
 
 selector.addEventListener('pointerdown', event => {
-  if (!event.isPrimary || event.button !== 0 || event.target.closest('a, button')) return;
+  if (!event.isPrimary || event.button !== 0 || !event.target.closest('.art, .wheel') || event.target.closest('button')) return;
   drag = { id: event.pointerId, x: event.clientX, y: event.clientY };
   selector.setPointerCapture(drag.id);
   selector.classList.add('dragging');
