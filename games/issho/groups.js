@@ -2,6 +2,7 @@ import {observeAccount} from '../../account.js'
 import {serial} from '../../membership.js'
 import {groupStore} from './group-store.js'
 import {topics,kinds,tally,sameMembers} from './topics.js'
+import {mountAlbum} from './album.js'
 
 const date = stamp=>stamp.toDate().toLocaleString('ja-JP')
 const names = people=>Object.values(people).map(serial).join(' ・ ')
@@ -74,6 +75,7 @@ export function mountGroups(card,store,live) {
   function button(text,action,style='',parent=card) {
     const node = add(parent,'button',text,style)
     node.onclick = ()=>run(action)
+    return node
   }
   const back = ()=>button('グループ一覧へ',()=>home(),'secondary')
   async function home(message='') {
@@ -118,6 +120,10 @@ export function mountGroups(card,store,live) {
     if (size>=2) button('1台を回して遊ぶ',()=>play(g),'a')
     else add(card,'p','もうひとり参加したら遊べます。')
     button('お題に回答・記録を見る',()=>history(g))
+    button('価値観アルバム',()=>mountAlbum({
+      card,store,group:g,show,add,button,date,
+      detail,history,back:room
+    }),'secondary')
     if (size<8) button('フレンドを招待',()=>invite(g),'secondary')
     button('メンバーを更新',async()=>room(await store.read(g.ref)),'secondary')
     back()

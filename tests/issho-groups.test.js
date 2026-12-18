@@ -1,15 +1,16 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {mountGroups} from '../games/issho/groups.js'
-import {sameMembers,topics} from '../games/issho/topics.js'
+import {sameMembers,topicCategories,topics} from '../games/issho/topics.js'
 
 const time = {toDate:()=>new Date(2026,11,19),isEqual:other=>other===time}
 const group = {name:'夜ふかし組',kind:'friends',people:{me:2,you:3},joined:{me:time,you:time},ref:'g'}
 test('関係別のお題と再参加の識別',()=>{
-  for (const deck of Object.values(topics)) {
+  for (const [kind,deck] of Object.entries(topics)) {
     assert.equal(deck.length,12)
     assert.equal(new Set(deck.map(row=>row[0])).size,12)
     assert.ok(deck.every(row=>row.length===3 && row.every(Boolean) && row[1]!==row[2]))
+    assert.equal(topicCategories[kind].length,deck.length)
   }
   assert.equal(sameMembers(group,group),true)
   assert.equal(sameMembers(group,{joined:{me:time,you:{}}}),false)
@@ -33,7 +34,12 @@ function screen(t) {
     assert.ok(el,text+' がありません '+texts())
     await el.onclick()
   }
-  return {root,texts,click}
+  const select = value=>{
+    const el = root.all().find(el=>el.tag==='select')
+    el.value = value
+    el.onchange()
+  }
+  return {root,texts,click,select}
 }
 
 test('1台の匿名投票とパスは送信せず、お題公開後に本人が確認した回答のみ保存・再読込・削除',async t=>{
@@ -107,4 +113,108 @@ test('グループ作成、フレンド招待、参加、辞退、退出とセ�
   active = false
   await click('参加する')
   assert.deepEqual(calls,[true,false,['夜の会','pair'],'other',group.name])
+})
+
+test('アルバムの共有回答、カテゴリ別ガイドと10件をまたいだ同じお題の比較',async t=>{
+  const {root,texts,click,select} = screen(t)
+  const stamp = day=>({toDate:()=>new Date(2026,11,day),isEqual:other=>other===time})
+  const recent = {...group,created:stamp(19),host:'me',question:0,ref:'recent'}
+  const meal = {...recent,question:1,ref:'meal'}
+  const older = {...recent,created:stamp(6),ref:'older'}
+  const blank = {...recent,question:3,ref:'blank'}
+  const unshared = Array.from({length:8},(_,index)=>({...blank,ref:'blank'+index}))
+  const pages = [[recent,meal,...unshared],[older]]
+  const answers = {
+    recent:[{id:'me',choice:'B',saved:time},{id:'you',choice:'A',saved:time}],
+    meal:[{id:'me',choice:'A',saved:time}],
+    older:[{id:'me',choice:'A',saved:time}]
+  }
+  const read = []
+  let pagesRead = 0
+  const store = {
+    uid:'me',number:2,mine:()=>[group],inbox:()=>[],
+    read:()=>group,history:(g,last)=>{
+      assert.equal(g,group)
+      if (last) assert.equal(last,unshared.at(-1))
+      pagesRead++
+      return pages[last?1:0]
+    },
+    answers:r=>{read.push(r.ref);return answers[r.ref] ?? []},
+    remove:r=>{answers[r.ref] = answers[r.ref].filter(a=>a.id!=='me')}
+  }
+  await mountGroups(root,store,()=>true)
+  await click(group.name)
+  assert.deepEqual(read,[])
+  await click('価値観アルバム')
+  assert.equal(read.length,10)
+  assert.match(texts(),/巨大なソファ/)
+  assert.match(texts(),/卓球台/)
+  assert.doesNotMatch(texts(),/家のテーマ曲/)
+  await click('取扱説明書')
+  assert.match(texts(),/暮らし.*卓球台.*食事.*山盛り焼きそば/)
+  assert.doesNotMatch(texts(),/巨大なソファ/)
+  select('you')
+  assert.match(texts(),/巨大なソファ/)
+  assert.doesNotMatch(texts(),/卓球台|山盛り焼きそば/)
+  await click('前と今')
+  assert.match(texts(),/まだ2回ありません/)
+  assert.equal(pagesRead,1)
+  assert.equal(read.length,10)
+  await click('さらに前のお題')
+  assert.equal(read.length,11)
+  assert.match(texts(),/前 ｜ 2026\/12\/6.*巨大なソファ.*今 ｜ 2026\/12\/19.*卓球台/)
+  assert.doesNotMatch(texts(),/No\.00003/)
+  await click('アルバム')
+  await click('このお題を開く')
+  await click('自分の回答を削除')
+  await click('グループへ戻る')
+  await click('価値観アルバム')
+  assert.doesNotMatch(texts(),/卓球台/)
+})
+
+test('初回・別グループ・招待後と再参加後の境界を引き継いでアルバムを読む',async t=>{
+  const {root,texts,click} = screen(t)
+  const first = {...group,id:'first'}
+  const other = {...group,id:'other',name:'ふたり組',kind:'pair',ref:'other'}
+  const returned = {toDate:time.toDate,isEqual:x=>x===returned}
+  const rejoined = {...first,joined:{...first.joined,me:returned}}
+  const peerReturned = {...first,joined:{...first.joined,you:returned}}
+  const round = {...first,question:0,created:time,host:'you',ref:'r'}
+  const secondRound = {...round,ref:'r2'}
+  const oldRounds = [round,secondRound,...Array.from({length:8},(_,i)=>({...round,ref:'extra'+i}))]
+  let current = first
+  const history = [], answerReads = []
+  const store = {
+    uid:'me',number:2,mine:()=>[current,other],inbox:()=>[],
+    read:ref=>ref==='other'?other:current,
+    history:(g,last)=>{
+      history.push([g.id,g.joined.me,last])
+      return g===other || g===rejoined ? [] : oldRounds
+    },
+    answers:r=>{
+      answerReads.push(r.ref)
+      return r===round || r===secondRound ? [{id:'you',choice:'A',saved:time}] : []
+    }
+  }
+  await mountGroups(root,store,()=>true)
+  await click('ふたり組')
+  await click('価値観アルバム')
+  assert.match(texts(),/共有回答はありません/)
+  assert.deepEqual(answerReads,[])
+  await click('お題一覧を開く')
+  assert.match(texts(),/表示できるお題はありません/)
+  await click('グループへ戻る')
+  await click('グループ一覧へ')
+  await click(first.name)
+  current = peerReturned
+  await click('価値観アルバム')
+  assert.match(texts(),/巨大なソファ/)
+  await click('前と今')
+  assert.match(texts(),/まだ2回ありません/)
+  current = rejoined
+  await click('さらに前のお題')
+  assert.deepEqual(history.at(-1),['first',returned,undefined])
+  assert.equal(answerReads.length,10)
+  assert.doesNotMatch(texts(),/巨大なソファ/)
+  assert.match(texts(),/0件のお題を確認済み/)
 })

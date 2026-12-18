@@ -31,6 +31,12 @@ export const topics = {
   ]
 }
 
+// Categories are display metadata, keyed by the same stable deck positions.
+export const topicCategories = {
+  friends: ['暮らし','食事','暮らし','趣味','食事','暮らし','暮らし','おでかけ','思い出','食事','暮らし','暮らし'],
+  pair: ['おでかけ','食事','おでかけ','思い出','おでかけ','おでかけ','趣味','おでかけ','食事','暮らし','思い出','おでかけ']
+}
+
 export function tally(counts, choice) {
   if (choice === 'A' || choice === 'B') counts[choice]++
 }
