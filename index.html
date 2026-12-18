@@ -25,7 +25,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+SC:wght@700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/portfolio.css?v=profile-badge">
+  <link rel="stylesheet" href="css/portfolio.css?v=work-covers">
+  <script type="module" src="work-covers.js"></script>
   <!-- Gallery の区切りに最新の写真を並べる（写真の一覧は gallery/data/photos.json） -->
   <script type="module" src="gallery/js/latest.js"></script>
 </head>
@@ -67,6 +68,12 @@
         <h2 id="works-title" class="section__title">Works</h2>
       </header>
 
+      <fieldset class="cover-picker" hidden>
+        <legend>作品カードの絵</legend>
+        <label><input type="radio" name="work-cover" value="mono" checked>モノクロ</label>
+        <label><input type="radio" name="work-cover" value="color">カラー</label>
+      </fieldset>
+
       <fieldset class="work-filter">
         <legend>目的で絞り込む</legend>
         <div>
@@ -101,6 +108,7 @@
                   <line x1="100" y1="8" x2="100" y2="31" stroke="currentColor" stroke-width="1.5"/>
                 </svg>
                 <span class="card__glyph" lang="zh-CN">通天塔</span>
+                <img class="work-cover" src="games/tongtian/cover.webp" width="960" height="480" alt="" loading="lazy" decoding="async">
               </div>
               <div class="card__body">
                 <p class="card__meta">Game / 2026 — 第1層を遊べます</p>
@@ -142,6 +150,7 @@
                   <circle cx="150" cy="96" r="7" fill="currentColor"/>
                 </svg>
                 <span class="card__code">git log --graph</span>
+                <img class="work-cover" src="games/branchline/cover.webp" width="960" height="480" alt="" loading="lazy" decoding="async">
               </div>
               <div class="card__body">
                 <p class="card__meta">Game / 2026 — 0章〜終章を遊べます</p>
@@ -165,6 +174,7 @@
                   <path d="M35 41H87" stroke-dasharray="4 5"/>
                 </svg>
                 <span class="card__code">model.predict(X)</span>
+                <img class="work-cover" src="games/kaggle/cover.webp" width="960" height="480" alt="" loading="lazy" decoding="async">
               </div>
               <div class="card__body">
                 <p class="card__meta">App / 2026 — データ分析</p>
@@ -196,6 +206,7 @@
                   <circle r="44" fill="none" stroke="currentColor" stroke-width="2"/>
                 </svg>
                 <span class="card__code">f/2.8 · 1/250 · ISO 400</span>
+                <img class="work-cover" src="games/shutterbiyori/cover.webp" width="960" height="480" alt="" loading="lazy" decoding="async">
               </div>
               <div class="card__body">
                 <p class="card__meta">App / 2026 — お題42題・写真判定</p>
@@ -234,6 +245,7 @@
                   <circle cx="78" cy="12" r="4" fill="currentColor" class="wall__goal"/>
                 </svg>
                 <span class="card__code">3級 · 強傾斜 · 4 tries</span>
+                <img class="work-cover" src="games/climbtrack/cover.webp" width="960" height="480" alt="" loading="lazy" decoding="async">
               </div>
               <div class="card__body">
                 <p class="card__meta">App / 2026 — 記録・動画比較（PWA）</p>
@@ -251,7 +263,10 @@
         <li data-category="collection">
           <article class="card">
             <a class="card__link" href="games/yoriai/">
-              <div class="card__media yoriai-cover" aria-hidden="true"><span>YORIAI</span></div>
+              <div class="card__media yoriai-cover" aria-hidden="true">
+                <span>YORIAI</span>
+                <img class="work-cover" src="games/yoriai/cover.webp" width="960" height="480" alt="" loading="lazy" decoding="async">
+              </div>
               <div class="card__body">
                 <p class="card__meta">Game Collection / 2026</p>
                 <h3 class="card__title">YORIAI <span class="card__en">ミニゲーム集</span></h3>
@@ -270,6 +285,7 @@
                   <rect x="105" y="34" width="80" height="80" rx="20" transform="rotate(8 145 74)"/>
                   <path d="M48 60v10m22-10v10m59-10v10m22-10v10M48 80q11 18 22 0m59 0q11 18 22 0M100 14v13M87 19l6 10m20-10-6 10"/>
                 </svg>
+                <img class="work-cover" src="games/issho/cover.webp" width="960" height="480" alt="" loading="lazy" decoding="async">
               </div>
               <div class="card__body">
                 <p class="card__meta">Game / 2026 — 2〜8人・スマホ1台</p>
@@ -306,6 +322,7 @@
                     <path d="M-8 -10Q-8 -20 1 -20C13 -20 12 -8 5 -4Q0 -1 0 5M0 15V16" stroke-width="4"/>
                   </g>
                 </svg>
+                <img class="work-cover" src="games/numbers/cover.webp" width="960" height="480" alt="" loading="lazy" decoding="async">
               </div>
               <div class="card__body">
                 <p class="card__meta">Game / 2026 — 1〜10人・スマホ1台</p>
@@ -322,8 +339,8 @@
         <li data-category="party">
           <article class="card">
             <a class="card__link" href="games/pittari/" aria-label="ぴったりリレーを遊ぶ">
-              <div class="card__media illustrated-cover" aria-hidden="true">
-                <img src="games/pittari/cover.webp" width="960" height="480" alt="" loading="lazy">
+              <div class="card__media image-only-cover" aria-hidden="true">
+                <img class="work-cover" src="games/pittari/cover.webp" width="960" height="480" alt="" loading="lazy">
               </div>
               <div class="card__body">
                 <p class="card__meta">Game / 2026 — 2〜8人・スマホ1台</p>
@@ -337,8 +354,8 @@
         <li data-category="party">
           <article class="card">
             <a class="card__link" href="games/nandakke/" aria-label="え、なんだっけ？を遊ぶ">
-              <div class="card__media illustrated-cover" aria-hidden="true">
-                <img src="games/nandakke/cover.webp" width="960" height="480" alt="" loading="lazy">
+              <div class="card__media image-only-cover" aria-hidden="true">
+                <img class="work-cover" src="games/nandakke/cover.webp" width="960" height="480" alt="" loading="lazy">
               </div>
               <div class="card__body">
                 <p class="card__meta">Game / 2026 — 3〜8人・スマホ1台</p>
