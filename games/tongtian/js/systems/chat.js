@@ -199,6 +199,39 @@ export function chatNotices(state, chapter) {
     .sort((a, b) => Number(a.kind === 'reply') - Number(b.kind === 'reply'));
 }
 
+// 探索の要所だけ、台本の進行を照合する。会話は読んだことにしない。
+export function explorationFlags(data) {
+  const flags = new Set();
+  for (const chapter of Object.values(data.chapters)) {
+    for (const thread of Object.values(chapter.threads)) {
+      for (const node of Object.values(thread.nodes)) {
+        for (const flag of node.needFlags ?? []) flags.add(flag);
+      }
+    }
+  }
+  return flags;
+}
+
+// flag なしは上部のお知らせ。指定時はその目的を今達成してよいなら null。
+export function explorationGuide(state, chapter, flag) {
+  if (!chapter || (flag && state.story.flags[flag])) return null;
+  const pending = [];
+  for (const [id, thread] of Object.entries(state.chat.threads)) {
+    if (thread.done || !chapter.threads[id]) continue;
+    const node = nodeOf(chapter, id, thread.at);
+    if (!node) continue;
+    const waiting = node.type === 'gate' && missingFlags(state, node).length > 0;
+    const lesson = node.type === 'gate' && missingLessons(state, node).length > 0;
+    const scene = isScene(chapter, id);
+    const kind = waiting ? 'goal' : lesson ? 'lesson' : scene ? 'scene' : chatNotice(state, chapter, id) ?? 'resume';
+    pending.push({ id, scene, kind, goals: node.needFlags, hint: waiting ? node.hint ?? node.ja : null, closing: node.type === 'close' });
+  }
+  // 次の相手が開いた瞬間に離れた場合、前の相手の終了文より次の目的を優先。
+  const guide = pending.find(p => !p.closing) ?? pending[0];
+  if (guide?.kind === 'goal' && (!flag || guide.goals.includes(flag))) return null;
+  return guide ?? null;
+}
+
 export function unreadCount(state, chapter) {
   return chatNotices(state, chapter).length;
 }

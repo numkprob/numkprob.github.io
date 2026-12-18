@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createNewSave } from '../games/tongtian/js/core/state.js';
 import { buildItems } from '../games/tongtian/js/core/data.js';
-import { ensureThreads, next, choose, chatNotice, chatNotices, unreadCount, requiredLessons, openScenes, currentChapter, allChaptersDone, nodeOf, setPlayerName } from '../games/tongtian/js/systems/chat.js';
+import { explorationFlags, explorationGuide, ensureThreads, next, choose, chatNotice, chatNotices, unreadCount, requiredLessons, openScenes, currentChapter, allChaptersDone, nodeOf, setPlayerName } from '../games/tongtian/js/systems/chat.js';
 import { finishLesson, isLessonLearned, today, reviewQueue } from '../games/tongtian/js/systems/learning.js';
 
 const load = (f) => JSON.parse(readFileSync(new URL(`../games/tongtian/data/floor1/${f}`, import.meta.url), 'utf8'));
@@ -24,6 +24,64 @@ function runThread(state, tid, pick) {
 }
 const natural = (node) => node.choices.findIndex((c) => c.grade === 'natural');
 const learn = (state, id) => finishLesson(state, lessons.find((l) => l.id === id), items, [], NOW);
+
+test('第1〜8章の探索案内は、台本が待つ目標だけを通し、達成後は会話に戻す', () => {
+  const chapters = Object.fromEntries(load('floor.json').chapters.map(id => [id, load('dialogues/' + id + '.json')]));
+  const flags = explorationFlags({ chapters });
+  const visited = new Set();
+  const s = createNewSave();
+  s.story.chapter = 1;
+  for (let step = 0; step < 1000 && s.story.chapter <= 8; step++) {
+    const c = currentChapter(s, { chapters });
+    ensureThreads(s, c);
+    const guide = explorationGuide(s, c);
+    const allowed = [...flags].filter(f => !s.story.flags[f] && !explorationGuide(s, c, f));
+    if (!guide) {
+      assert.equal(allowed.length, 1, c.id);
+      const flag = allowed[0];
+      visited.add(flag);
+      s.story.flags[flag] = true;
+      assert.ok(explorationGuide(s, c), flag);
+      assert.equal(explorationGuide(s, c, flag), null);
+      continue;
+    }
+    assert.deepEqual(allowed, [], c.id);
+    const r = next(s, c, guide.id);
+    if (r.kind === 'choices') choose(s, c, guide.id, natural(r.node));
+    if (r.kind === 'gate') {
+      assert.equal(guide.kind, 'lesson');
+      for (const id of r.missing) learn(s, id);
+    }
+  }
+  assert.equal(s.story.chapter, 9);
+  assert.deepEqual(visited, flags);
+});
+
+test('空っぽの屋台は警告のあと。旧セーブで事件を見ていても再発せず、伝音から野営地へ進める', () => {
+  const c = load('dialogues/chapter7.json');
+  for (const seen of [false, true]) {
+    const s = createNewSave();
+    s.story.chapter = 7;
+    s.story.flags.a4Eaten = seen;
+    ensureThreads(s, c);
+    const before = JSON.stringify(s);
+    assert.equal(explorationGuide(s, c, 'a4Eaten')?.id, seen ? undefined : 'bai');
+    assert.equal(JSON.stringify(s), before);
+    next(s, c, 'bai');
+    assert.equal(explorationGuide(s, c, 'a4Eaten'), null);
+    if (!seen) {
+      assert.match(explorationGuide(s, c, 'dingDefeated').hint, /屋台/);
+      s.story.flags.a4Eaten = true;
+    }
+    assert.equal(explorationGuide(s, c).kind, 'ready');
+    for (const l of lessons) learn(s, l.id);
+    while (next(s, c, 'bai').kind === 'shown') {}
+    const guide = explorationGuide(s, c, 'dingDefeated');
+    assert.equal(guide.id, 'xiaoyang');
+    assert.equal(guide.scene, true);
+  }
+});
+
 
 test('序章：自然な返事を選び続けると最後まで進み、報酬と親密度が入る', () => {
   const state = createNewSave();

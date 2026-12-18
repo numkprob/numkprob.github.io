@@ -23,7 +23,7 @@ import {
 import { questionView } from './quizview.js';
 import { monster, monsterImage } from './monsters.js';
 import { SLOTS, goodsOf, canBuy, buy, equip } from '../systems/equipment.js';
-import { chatNotices, openScenes, currentChapter, ensureThreads } from '../systems/chat.js';
+import { explorationFlags, explorationGuide, currentChapter, ensureThreads } from '../systems/chat.js';
 import { faceIcon } from './portraits.js';
 import { playerLevel } from '../systems/level.js';
 import { RINNE_BOSS, MODS, isUnlocked, rinneOf, nextRound, wuFor, wuMult } from '../systems/rinne.js';
@@ -422,6 +422,7 @@ export function exploreScreen(game) {
   }
 
   function encounter(obj) {
+    if (!ex.cleared[obj.id] && needsStory(obj)) return;
     // 挑む条件（饕餮など）：そろうまで戦えない。足りないものを見せる
     if (obj.require && !ex.cleared[obj.id]) {
       const ev = evaluateAll(s, obj.require, sealCtx);
@@ -523,20 +524,46 @@ export function exploreScreen(game) {
   // ============================================================
   let panelMode = 'room';
 
-  const notice = h('div', { class: 'explore-notice' });
+  const chapter = currentChapter(s, data);
+  if (chapter) ensureThreads(s, chapter);
+  const storyFlags = explorationFlags(data);
+  const notice = h('div', { class: 'explore-notice', 'aria-live': 'polite' });
   top.append(notice);
-  function notifyChat() {
-    const chapter = currentChapter(s, data);
-    if (!chapter) { notice.replaceChildren(); return; }
-    ensureThreads(s, chapter);
-    const id = openScenes(s, chapter)[0] ?? chatNotices(s, chapter)[0]?.id;
-    if (!id) { notice.replaceChildren(); return; }
-    if (notice.dataset.thread === id && notice.childElementCount) return;
-    notice.dataset.thread = id;
-    notice.replaceChildren(h('button', { class: 'btn', onclick: () => {
+
+  function guideButton(guide, primary = false) {
+    const name = CHARACTERS[guide.id]?.name ?? chapter.threads[guide.id].name;
+    const label = guide.kind === 'goal' ? '目的を確認する'
+      : guide.kind === 'lesson' ? name + 'と竹简を確認'
+      : guide.scene ? name + 'と話す'
+      : guide.kind === 'reply' ? name + 'に返信する'
+      : guide.kind === 'ready' ? name + 'からの続報を読む'
+      : name + 'の伝音を開く';
+    return h('button', { class: primary ? 'btn btn--primary' : 'btn', onclick: () => {
       game.save();
-      game.go('chat', { thread: id });
-    } }, (CHARACTERS[id]?.name ?? chapter.threads[id].name) + ' からの伝音を読む ›'));
+      game.go(guide.scene ? 'scene' : 'chat', { thread: guide.id });
+    } }, label + ' ›');
+  }
+  function notifyChat() {
+    const guide = explorationGuide(s, chapter);
+    if (!guide) { notice.replaceChildren(); return; }
+    const key = guide.id + '-' + guide.kind;
+    if (notice.dataset.thread === key && notice.childElementCount) return;
+    notice.dataset.thread = key;
+    notice.replaceChildren(guideButton(guide));
+  }
+
+  function needsStory(o) {
+    if (!storyFlags.has(o.flag)) return false;
+    const guide = explorationGuide(s, chapter, o.flag);
+    if (!guide) return false;
+    panelMode = 'object';
+    panel.replaceChildren(
+      h('h2', { class: 'room__name' }, o.name ?? data.enemies.get(o.enemy)?.name),
+      h('p', { class: 'room__text' }, guide.hint ?? (guide.kind === 'lesson'
+        ? '先に、仲間が教えてくれた竹简を確認しよう。' : 'この先へ進む前に、仲間の話を聞こう。')),
+      guideButton(guide, true));
+    inspectRoom();
+    return true;
   }
   function inspectRoom() {
     held = null;
@@ -560,6 +587,7 @@ export function exploreScreen(game) {
   }
 
   function showObject(o) {
+    if (needsStory(o)) return;
     panelMode = 'object';
     const body = [];
     const head = (name, text) => [
@@ -586,7 +614,11 @@ export function exploreScreen(game) {
           h('button', { class: 'btn', onclick: () => encounter(o) }, 'もう一度戦う（復習になる）')));
       if (o.enemy === RINNE_BOSS && isUnlocked(s)) body.push(rinneView(o));
     }
-    if (o.type === 'event') {
+    if (o.flag === 'a4Eaten' && s.story.flags.a4Eaten) {
+      body.push(...head(o.name, s.story.flags.dingDefeated
+        ? '屋台から影が消え、市場のざわめきが戻っている。'
+        : '晓阳の言葉を奪った影は、奥の錆びた扉へ逃げた。'));
+    } else if (o.type === 'event') {
       const reward = seeEvent(s, o);
       game.save();
       body.push(...illustratedHead(), h('div', { class: 'ev' }, (o.lines ?? []).map(lineView)));
@@ -628,16 +660,9 @@ export function exploreScreen(game) {
     }
     if (o.type === 'puzzle') body.push(...illustratedHead(), puzzleView(o));
     if (o.type === 'shop') body.push(...head(o.name, o.text), shopView(o));
-    // 謎解き・出来事・封印で物語が進んだら、その場から場面へ
-    const chapterNow = currentChapter(s, data);
-    if (chapterNow) ensureThreads(s, chapterNow);
-    const scenes = openScenes(s, chapterNow);
-    if (scenes.length) {
-      body.push(h('div', { class: 'story story--inline' },
-        h('p', {}, '物語の続きがある。'),
-        h('button', { class: 'btn btn--primary', onclick: () => { game.save(); game.go('scene', { thread: scenes[0] }); } },
-          `${CHARACTERS[scenes[0]]?.name ?? ''}と話す`)));
-    }
+    // スマホでは上部の通知が隠れても、目的を果たした場面から直接続けられる。
+    const guide = explorationGuide(s, chapter);
+    if (guide && o.flag && s.story.flags[o.flag]) body.push(guideButton(guide, true));
     panel.replaceChildren(...body.filter(Boolean));
     inspectRoom();
   }
@@ -882,7 +907,10 @@ export function exploreScreen(game) {
   // ---------------- 始める ----------------
   drawHud();
   const under = objectAt(area, ex.pos.x, ex.pos.y, s);
-  if (under && under.type === 'battle') showObject(under);
+  // 伝音を読んで同じマスに戻ったら、未読の出来事をその場で再開する。
+  if (under && (under.type === 'battle' ||
+      (under.type === 'event' && !ex.seen[under.id] && storyFlags.has(under.flag)
+        && !explorationGuide(s, chapter, under.flag)))) showObject(under);
   else showRoom();
   queueMicrotask(() => { resize(); requestAnimationFrame(loop); });
   return root;
