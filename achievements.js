@@ -22,6 +22,10 @@ export function progressBar(parent,id,value,ownValue) {
   bar.setAttribute('aria-label',`${value} / ${limit}（${['tongtian','climbtrack','issho'].includes(id) ? '最終実績の目標' : '全体'}）`);
   const track=document.createElement('div');
   track.className='progress-track';
+  const ratio=document.createElement('small');
+  ratio.className='progress-ratio';
+  ratio.textContent=`${value} / ${limit}`;
+  parent.append(ratio);
   track.append(bar);
   parent.append(track);
   if (ownValue !== undefined) {
@@ -31,10 +35,10 @@ export function progressBar(parent,id,value,ownValue) {
     mark.style.left=Math.min(100,ownValue/limit*100)+'%';
     track.append(mark);
   }
-  const caption=document.createElement('small');
-  caption.className='progress-caption';
-  const end=['tongtian','climbtrack','issho'].includes(id) ? '最終目標' : '全体';
-  caption.textContent=`${end} ${limit} に対して ${value}`;
-  if (ownValue !== undefined) caption.textContent+=` ・ ◆ 自分 ${ownValue}`;
-  parent.append(caption);
+  if (ownValue !== undefined) {
+    const caption=document.createElement('small');
+    caption.className='progress-caption';
+    caption.textContent=`◆ 自分 ${ownValue}`;
+    parent.append(caption);
+  }
 }

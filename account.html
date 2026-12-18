@@ -11,9 +11,9 @@
 <header class="account-heading">
   <h1>マイページ</h1>
   <nav class="account-actions" aria-label="マイページのメニュー">
-    <a href="mypage.html">実績</a>
-    <a href="friends.html">フレンド</a>
-    <a href="transfer.html">データ移行</a>
+    <a href="mypage.html"><img src="assets/account/achievements.webp" alt="" width="36" height="36">実績</a>
+    <a href="friends.html"><img src="assets/account/friends.webp" alt="" width="36" height="36">フレンド</a>
+    <a href="transfer.html"><img src="assets/account/transfer.webp" alt="" width="36" height="36">データ移行</a>
   </nav>
 </header>
 <aside aria-label="アカウント">
@@ -21,11 +21,31 @@
     <img id="identity-avatar" src="css/member.svg" width="64" height="64" alt="">
     <div><small>本人用プロフィール</small><br><strong id="number" role="status"></strong></div>
   </div>
-  <h2>ゲスト</h2>
+  <h2 id="identity-name">ゲスト</h2>
   <small id="registered"></small>
   <p role="status">ログイン状態を確認中…</p>
+  <p id="identity-bio" hidden></p>
   <p id="earned" hidden></p>
-  <button type="button" hidden></button>
+  <div class="profile-actions">
+    <button type="button" hidden></button>
+    <button type="button" id="edit-profile" aria-expanded="false" aria-controls="friend-profile" hidden>設定を変更する</button>
+  </div>
+<form id="friend-profile" hidden>
+  <h2>公開プロフィールの設定</h2>
+  <p>保存した登録番号・ニックネーム・自己紹介・アイコンは、承認済みのフレンドから閲覧できます。</p>
+  <fieldset disabled>
+    <label>ニックネーム<input name="nickname" maxlength="32" required></label>
+    <label>自己紹介<textarea name="bio" maxlength="160" rows="3"></textarea></label>
+    <img width="72" height="72" alt="アイコンのプレビュー">
+    <label>アイコン画像（JPEG・PNG・WebP・GIF・AVIF、20MBまで）
+      <input name="avatar" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif">
+    </label>
+    <button type="button" data-remove-avatar>標準アイコンに戻す</button>
+    <button type="submit">保存</button>
+    <button type="button" data-unpublish hidden>プロフィールを取り下げる</button>
+  </fieldset>
+  <p role="status"></p>
+</form>
 </aside>
 <section id="appearance" aria-labelledby="appearance-title" hidden>
   <h2 id="appearance-title">マイページのテーマ</h2>
@@ -41,22 +61,6 @@
   </div>
   <small role="status"></small>
 </section>
-<form id="friend-profile" hidden>
-  <h2>マイプロフィール</h2>
-  <p>保存した登録番号・ニックネーム・自己紹介・アイコンは、承認済みのフレンドから閲覧できます。</p>
-  <fieldset disabled>
-    <label>ニックネーム<input name="nickname" maxlength="32" required></label>
-    <label>自己紹介<textarea name="bio" maxlength="160" rows="3"></textarea></label>
-    <img width="72" height="72" alt="アイコンのプレビュー">
-    <label>アイコン画像（JPEG・PNG・WebP・GIF・AVIF、20MBまで）
-      <input name="avatar" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif">
-    </label>
-    <button type="button" data-remove-avatar>標準アイコンに戻す</button>
-    <button type="submit">保存</button>
-    <button type="button" data-unpublish hidden>プロフィールを取り下げる</button>
-  </fieldset>
-  <p role="status"></p>
-</form>
 </main>
 <script type="module">
 import {connect} from './account.js';

@@ -9,6 +9,17 @@ async function preference(app,uid) {
   };
 }
 
+export async function applyTheme(body,user,app,active,open=preference) {
+  body.dataset.theme='paper';
+  if (!user) return;
+  try {
+    const selected=await (await open(app,user.uid)).read();
+    if (active() && themes.includes(selected)) body.dataset.theme=selected;
+  } catch {
+    // Keep the default theme when the preference is unavailable.
+  }
+}
+
 export async function editTheme(root,user,app,active,open=preference) {
   const body=root.ownerDocument.body;
   const select=root.querySelector('select');

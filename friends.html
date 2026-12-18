@@ -17,13 +17,33 @@ li{margin:6px 0}
 li small{display:block}
 .profile-code{margin-top:12px;color:#a8a8a8;overflow-wrap:anywhere}
 #status{color:#bbf58b}
+#status:empty{display:none}
+.friend-card>summary{display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none}
+.friend-card>summary::-webkit-details-marker{display:none}
+.friend-card>summary::after{content:'+';margin-left:auto;color:var(--brand)}
+.friend-card[open]>summary::after{content:'−'}
+.friend-card h3{font-size:1rem}
+.friend-sections{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:12px}
+.friend-sections>details>summary{cursor:pointer;color:var(--brand);font-weight:600}
+.friend-sections>details[open]{flex-basis:100%;min-width:0}
+.friend-progress{list-style:none;padding:0;margin:8px 0}
+.friend-progress>li{padding-block:8px;border-bottom:1px solid var(--edge)}
+.friend-invite summary{cursor:pointer;font-weight:600}
+.friend-code-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0}
+.friend-code-row code{width:auto;max-width:100%;padding:4px 8px;font-size:.78rem}
+.friend-code-row button{margin:0}
+.friend-toolbar{display:flex;align-items:center;justify-content:flex-end}
+.friend-toolbar button{margin:0}
+.friend-card .friend-identity{min-width:0}
 </style>
-<nav><a href="account.html">← マイページ</a><a href="transfer.html">データ移行</a></nav>
+<link rel="stylesheet" href="./css/account-themes.css">
+<body class="account-home account-subpage" data-theme="paper">
+<nav><a href="account.html">← マイページ</a></nav>
 <main>
 <h1>フレンド</h1>
-<p>フレンド画面を開くか一覧を更新すると、クラウドに保存した作品の進捗が承認済みの相手に共有されます。「この相手への共有設定」から作品ごとに非公開にできます。</p>
 <p id="status" role="status">ログイン状態を確認中…</p>
 <div id="friends"></div>
 </main>
 <script type="module" src="./friends.js"></script>
+</body>
 </html>

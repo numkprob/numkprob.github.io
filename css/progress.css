@@ -25,6 +25,13 @@
   margin-bottom:6px;
   font-variant-numeric:tabular-nums;
 }
+.progress-ratio {
+  display:block;
+  text-align:right;
+  font-size:12px;
+  font-variant-numeric:tabular-nums;
+  line-height:1.3;
+}
 .progress-track{position:relative}
 .progress-marker{
   position:absolute;

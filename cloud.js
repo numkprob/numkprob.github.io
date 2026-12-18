@@ -57,24 +57,17 @@ export function mountCloud(root,app,user,active,connect = remote) {
     return el;
   }
   add(root,'h2','作品を選ぶ');
-  add(root,'p',account + ' 専用の保存先です。作品を閉じてから操作してください。自動同期や記録の合算は行いません。');
+  add(root,'small','保存先　'+account);
   const select = add(root,'select','');
   select.setAttribute('aria-label','同期する作品');
   for (const [id,title] of Object.entries(titles)) add(select,'option',title).value = id;
   const compare = add(root,'button','記録を比較');
-  const notice = add(root,'p','');
   const status = add(root,'p','');
   status.setAttribute('role','status');
   const actions = add(root,'div','');
   function reset() {
     actions.replaceChildren();
     status.textContent = '';
-    notice.textContent = ({
-      climbtrack:'練習・ジム・投稿・体調・痛みなどの個人記録を含みます。壁写真・動画・端末設定は同期しません。',
-      kaggle:'ノート・コード・下書きも含みます。秘密情報がないか確認してください。',
-      shutterbiyori:'メモと撮影設定を含みます。画像そのものは送りません。',
-      issho:'記録を選んだプレイ回数のみです。'
-    })[select.value] || '作品内の名前・学習記録・設定など、セーブ全体を扱います。';
   }
   select.onchange = reset;
   reset();
@@ -97,9 +90,15 @@ export function mountCloud(root,app,user,active,connect = remote) {
     const id = select.value;
     const local = await readLocal(id);
     const label = describe(id,local);
+    const note = ({
+      climbtrack:'体調や痛みなどの記録を含みます。壁写真・動画・端末設定は対象外です。',
+      kaggle:'ノート・コード・下書きも含みます。',
+      shutterbiyori:'メモと撮影設定を含みます。',
+      issho:'記録したプレイ回数を扱います。'
+    })[id] ?? '作品内の名前・学習記録・設定などを含みます。';
     function action(text,warning,task) {
       add(actions,'button',text).onclick = () => {
-        if (!active() || !confirm([account,titles[id],notice.textContent,warning].join('\n'))) return;
+        if (!active() || !confirm([account,titles[id],note,warning].join('\n'))) return;
         return run(task);
       };
     }

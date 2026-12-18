@@ -4,6 +4,7 @@ import {titles,check} from './cloud-local.js';
 import {profileStore,showAvatar} from './profiles.js';
 import {serial} from './membership.js';
 import {works,progressBar} from './achievements.js';
+import {applyTheme} from './theme.js';
 
 const units = {
   tongtian:'レベル',branchline:'章クリア',shutterbiyori:'題達成',
@@ -96,7 +97,10 @@ export async function render(root,status,user,app,active,open=store,count=shared
     return;
   }
   const uid=user.uid;
+  const expandedFriends=new Set();
+  const expandedProgress=new Set();
   const expandedSettings=new Set();
+  let inviteOpen=false;
   let api;
   function button(parent,title,fn,secondary=false) {
     const b=add(parent,'button',title,secondary?'secondary':'');
@@ -132,7 +136,7 @@ export async function render(root,status,user,app,active,open=store,count=shared
       }
       if (!active()) return;
       draw(rows,values);
-      status.textContent=(result || '最新の一覧を表示しています。')+warning;
+      status.textContent=(typeof result==='string' ? result : '')+warning;
     } catch {
       if (!active()) return;
       root.replaceChildren();
@@ -144,10 +148,24 @@ export async function render(root,status,user,app,active,open=store,count=shared
   }
   function draw(rows,ownProgress) {
     root.replaceChildren();
-    const box=add(root,'section','');
-    add(box,'h2','あなたのフレンドコード');
-    add(box,'p','アカウント固有のIDです。知り合い同士で交換し、承認前に照合してください。');
-    add(box,'code',uid);
+    const toolbar=add(root,'div','','friend-toolbar');
+    button(toolbar,'一覧を更新',()=>{},true);
+    const box=add(root,'details','','friend-invite');
+    box.open=inviteOpen;
+    box.ontoggle=()=>{inviteOpen=box.open;};
+    add(box,'summary','フレンドを追加');
+    const codeRow=add(box,'div','','friend-code-row');
+    add(codeRow,'small','自分のコード');
+    add(codeRow,'code',uid);
+    const copy=add(codeRow,'button','コピー','secondary');
+    copy.onclick=async()=>{
+      try {
+        await navigator.clipboard.writeText(uid);
+        if (active()) copy.textContent='コピー済み';
+      } catch {
+        if (active()) status.textContent='コードを選択してコピーしてください。';
+      }
+    };
     const field=add(box,'label','相手のコード');
     const input=add(field,'input','');
     input.autocomplete='off';
@@ -163,12 +181,12 @@ export async function render(root,status,user,app,active,open=store,count=shared
       await api.send(peer);
       return '申請を送信しました。';
     });
-    button(box,'一覧を更新',()=>{},true);
     for (const [title,items] of [
       ['届いた申請',rows.filter(r=>!r.accepted && r.receiver===uid)],
       ['申請中',rows.filter(r=>!r.accepted && r.sender===uid)],
       ['フレンド',rows.filter(r=>r.accepted)]
     ]) {
+      if (!items.length && title!=='フレンド') continue;
       add(root,'h2',title+'　'+items.length);
       for (const row of items) {
         const card=add(root,'article','');
@@ -176,13 +194,17 @@ export async function render(root,status,user,app,active,open=store,count=shared
         const peer=outgoing ? row.receiver : row.sender;
         const edit=(action,id,n)=>api.edit(row,action,id,n);
         if (row.accepted) {
-          const header=add(card,'div','','friend-identity');
+          const friend=add(card,'details','','friend-card');
+          friend.open=expandedFriends.has(peer);
+          friend.ontoggle=()=>{if(friend.open) expandedFriends.add(peer); else expandedFriends.delete(peer);};
+          const header=add(friend,'summary','','friend-identity');
           const avatar=add(header,'img','');
           avatar.alt='';
           avatar.width=avatar.height=44;
           showAvatar(avatar,'');
           const name=add(header,'strong','フレンド');
-          const details=add(card,'details','');
+          const sections=add(friend,'div','','friend-sections');
+          const details=add(sections,'details','');
           add(details,'summary','プロフィール');
           const bio=add(details,'p','プロフィールを確認中…','friend-bio');
           add(details,'small','フレンドコード '+peer,'profile-code');
@@ -198,8 +220,11 @@ export async function render(root,status,user,app,active,open=store,count=shared
           const mine=outgoing ? row.sent : row.received;
           const hidden=outgoing ? row.sentHidden : row.receivedHidden;
           const theirs=outgoing ? row.received : row.sent;
-          add(card,'h3','相手の進捗');
-          const list=add(card,'ul','');
+          const progress=add(sections,'details','');
+          progress.open=expandedProgress.has(peer);
+          progress.ontoggle=()=>{if(progress.open) expandedProgress.add(peer); else expandedProgress.delete(peer);};
+          add(progress,'summary','進捗');
+          const list=add(progress,'ul','','friend-progress');
           for (const [id,n] of Object.entries(theirs)) {
             const goals=works.find(work=>work[0]===id)?.slice(3) ?? [];
             const achieved=goals.filter(([target])=>n>=target);
@@ -208,14 +233,14 @@ export async function render(root,status,user,app,active,open=store,count=shared
             if (goals.length) add(item,'small','実績 '+achieved.length+' / '+goals.length+
               (achieved.length ? ' ・ '+achieved.map(([,title])=>title).join('、') : ''));
           }
-          if (!list.childElementCount) add(card,'p','共有された進捗はありません。');
-          const settings=add(card,'details','');
+          if (!list.childElementCount) add(progress,'p','共有された進捗はありません。');
+          const settings=add(sections,'details','');
           settings.open=expandedSettings.has(peer);
           settings.ontoggle=()=>{
             if (settings.open) expandedSettings.add(peer);
             else expandedSettings.delete(peer);
           };
-          add(settings,'summary','この相手への共有設定');
+          add(settings,'summary','自動共有の設定');
           const options=add(settings,'ul','');
           for (const id of Object.keys(units)) {
             const privateWork=hidden?.includes(id);
@@ -223,13 +248,13 @@ export async function render(root,status,user,app,active,open=store,count=shared
             const line=add(options,'li',privateWork || !Object.hasOwn(mine,id) ? titles[id]+'　'+state : state);
             button(line,privateWork?'自動共有を再開':'非公開にする',()=>edit(privateWork?'enable':'hide',id),true);
           }
+          button(settings,'フレンド解除',()=>confirm('このフレンドを解除しますか？') && edit('remove'),true);
         } else {
-          add(card,'code',peer);
+          add(card,'small',peer,'profile-code');
           if (!outgoing) button(card,'承認',()=>confirm(peer+' の申請を承認しますか？') && edit('accept'));
+          const remove=outgoing?'申請を取り消す':'拒否';
+          button(card,remove,()=>confirm(peer+'\n「'+remove+'」を実行しますか？') && edit('remove'),true);
         }
-        const remove=row.accepted?'解除':outgoing?'申請を取り消す':'拒否';
-        button(card,remove,()=>confirm(peer+'\n「'+remove+'」を実行しますか？'+
-          (row.accepted?' 双方の共有数値も消えます。':'')) && edit('remove'),true);
       }
     }
   }
@@ -240,7 +265,10 @@ export async function render(root,status,user,app,active,open=store,count=shared
 if (typeof document!=='undefined') {
   const root=document.querySelector('#friends');
   const status=document.querySelector('#status');
-  observeAccount((...args)=>render(root,status,...args)).catch(()=>{
+  observeAccount((user,app,active)=>{
+    applyTheme(document.body,user,app,active);
+    return render(root,status,user,app,active);
+  }).catch(()=>{
     status.textContent='ログイン状態を確認できません。再読み込みしてください。';
   });
 }

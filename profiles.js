@@ -45,17 +45,39 @@ export async function editProfile(root,user,app,active,open=profileStore,getMemb
   const bio = root.querySelector('[name=bio]');
   const file = root.querySelector('[name=avatar]');
   const preview = root.querySelector('img');
-  const identity = root.ownerDocument?.querySelector('#identity-avatar');
-  const updateIdentity = avatar => { if (identity) showAvatar(identity,avatar); };
+  const doc = root.ownerDocument;
+  const identity = doc?.querySelector('#identity-avatar');
+  const displayName = doc?.querySelector('#identity-name');
+  const introduction = doc?.querySelector('#identity-bio');
+  const toggle = doc?.querySelector('#edit-profile');
+  const updateIdentity = profile => {
+    if (identity) showAvatar(identity,profile?.avatar);
+    if (displayName && user) displayName.textContent=profile?.nickname || user.displayName || 'ログイン中';
+    if (introduction) {
+      introduction.textContent=profile?.bio || '';
+      introduction.hidden=!profile?.bio;
+    }
+  };
   const reset = root.querySelector('[data-remove-avatar]');
   const unpublish = root.querySelector('[data-unpublish]');
   const status = root.querySelector('[role=status]');
-  root.hidden = !user;
+  root.hidden = !user || Boolean(toggle);
+  if (toggle) {
+    toggle.hidden=!user;
+    toggle.setAttribute('aria-expanded','false');
+    toggle.textContent='設定を変更する';
+    toggle.onclick=()=>{
+      root.hidden=!root.hidden;
+      toggle.setAttribute('aria-expanded',String(!root.hidden));
+      toggle.textContent=root.hidden?'設定を変更する':'設定を閉じる';
+      if (!root.hidden && !controls.disabled) nickname.focus();
+    };
+  }
   root.onsubmit = file.onchange = reset.onclick = unpublish.onclick = null;
   root.reset();
   controls.disabled = true;
   showAvatar(preview,'');
-  updateIdentity('');
+  updateIdentity();
   status.textContent = '';
   if (!user) return;
   status.textContent = 'プロフィールを読み込み中…';
@@ -72,7 +94,7 @@ export async function editProfile(root,user,app,active,open=profileStore,getMemb
   nickname.value = saved?.nickname ?? '';
   bio.value = saved?.bio ?? '';
   showAvatar(preview,avatar);
-  updateIdentity(avatar);
+  updateIdentity(saved);
   status.textContent = loaded ? '' : '保存済みのプロフィールを読み込めません。入力はできます。保存時に登録済みか確認します。';
   controls.disabled = false;
   unpublish.hidden = !saved;
@@ -113,10 +135,11 @@ export async function editProfile(root,user,app,active,open=profileStore,getMemb
         const record = await getMember(user,app,active);
         if (!active()) return;
         serial(record.number);
-        await api.save(user.uid,{number:record.number,nickname:name,bio:bio.value.trim(),avatar},!loaded);
+        const next={number:record.number,nickname:name,bio:bio.value.trim(),avatar};
+        await api.save(user.uid,next,!loaded);
         if (active()) {
           loaded = true;
-          updateIdentity(avatar);
+          updateIdentity(next);
           status.textContent = 'プロフィールを保存しました。';
           unpublish.hidden = false;
         }
@@ -138,7 +161,7 @@ export async function editProfile(root,user,app,active,open=profileStore,getMemb
         root.reset();
         avatar = '';
         showAvatar(preview,avatar);
-        updateIdentity('');
+        updateIdentity();
         unpublish.hidden = true;
         status.textContent = 'プロフィールを取り下げました。';
       }

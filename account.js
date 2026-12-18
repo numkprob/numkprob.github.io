@@ -9,7 +9,7 @@ export function mount(panel, provider) {
     signedIn = Boolean(user);
     title.textContent = signedIn ? (user.displayName || 'ログイン中') : 'ゲスト';
     hint.textContent = signedIn
-      ? [user.email, '通常はこのブラウザでログインを維持します。共有端末ではログアウトしてください。'].filter(Boolean).join('　')
+      ? (user.email || '')
       : '初回はGoogleの名前とメールアドレスでアカウントを作成します。ログインだけで端末の記録が送信されることはありません。';
     button.textContent = signedIn ? 'ログアウト' : 'Google でログイン';
     button.hidden = false;

@@ -20,22 +20,25 @@ li{padding:8px 0;border-bottom:1px solid #333}
 .done{color:#bbf58b}
 nav{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 select{background:#191919;color:inherit;font:inherit;padding:10px;border:1px solid #666;border-radius:10px}
-#source{overflow-wrap:anywhere}
+article details{margin-top:12px}
+article summary{cursor:pointer;width:fit-content}
 </style>
-<nav><a href="index.html">← numkprob</a><a href="account.html">マイページ</a></nav>
+<link rel="stylesheet" href="./css/account-themes.css">
+<body class="account-home account-subpage" data-theme="paper">
+<nav><a href="account.html">← マイページ</a></nav>
 <main>
 <h1>実績</h1>
 <select id="scope" aria-label="実績の表示元" hidden>
-  <option value="account">アカウント</option>
+  <option value="account">クラウド</option>
   <option value="device">この端末</option>
 </select>
-<p id="source">実績の表示元を確認中…</p>
 <p id="total" role="status"></p>
 <section aria-label="作品ごとの進捗"></section>
 </main>
 <script type="module">
 import { readCount, sessionCount } from './progress.js';
 import { observeAccount } from './account.js';
+import {applyTheme} from './theme.js';
 
 import {works,achievementTotal,progressBar} from './achievements.js';
 function add(parent, tag, text) {
@@ -48,18 +51,15 @@ const grid = document.querySelector('section');
 const total = document.querySelector('#total');
 let revision = 0;
 const scope = document.querySelector('#scope');
-const source = document.querySelector('#source');
+const expanded = new Set();
 let session;
 async function refresh() {
   if (!session) return;
   const current = ++revision;
-  const {user,app,active,offline} = session;
+  const {user,app,active} = session;
   const cloud = user && scope.value === 'account';
   grid.replaceChildren();
   total.textContent = '実績を確認中…';
-  source.textContent = cloud
-    ? (user.displayName || user.email || 'ログイン中') + ' さんが最後にクラウドに保存した記録です。作品を開くとこの端末の記録で始まります。'
-    : (offline ? '認証を確認できないため、' : '') + 'この端末の記録を表示しています。ゲストや別のアカウントでも共通です。';
   let earned = 0, missing = 0;
   const fragment = document.createDocumentFragment();
   await Promise.all(works.map(async ([id,name,unit,...goals]) => {
@@ -82,21 +82,25 @@ async function refresh() {
     const format = n => id === 'tongtian' ? 'レベル ' + n : n + unit;
     add(card,'strong',count ? format(count) : '記録なし');
     progressBar(card,id,count);
-    const list = add(card,'ul','');
+    const details = add(card,'details','');
+    details.open=expanded.has(id);
+    details.ontoggle=()=>{ if(details.open) expanded.add(id); else expanded.delete(id); };
+    add(details,'summary','詳細');
+    const list = add(details,'ul','');
     for (const [goal,label] of goals) {
       const done = count >= goal;
       if (done) earned++;
       const item = add(list,'li',(done ? '✓ 達成　' : '○ ') + label + ' · ' + format(goal));
       if (done) item.className = 'done';
     }
-    if (id === 'issho') add(card,'small','最終結果で「回数だけ記録」を選んだ分を表示します。');
   }));
   if (current !== revision || !active()) return;
   grid.replaceChildren(fragment);
   total.textContent = '達成した実績　' + earned + ' / ' + achievementTotal + (missing ? '（' + missing + '作品は判定保留）' : '');
 }
-function display(user,app,active = () => true,offline = false) {
-  session = {user,app,active,offline};
+function display(user,app,active = () => true) {
+  applyTheme(document.body,user,app,active);
+  session = {user,app,active};
   scope.hidden = !user;
   scope.value = user ? 'account' : 'device';
   refresh();
@@ -106,6 +110,7 @@ const localRefresh = () => { if (scope.value === 'device') refresh(); };
 window.addEventListener('focus',localRefresh);
 window.addEventListener('storage',localRefresh);
 window.addEventListener('pageshow',event => { if (event.persisted) refresh(); });
-observeAccount(display).catch(() => display(null,null,undefined,true));
+observeAccount(display).catch(() => display(null));
 </script>
+</body>
 </html>

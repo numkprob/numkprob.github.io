@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {allocate,serial,showBadge,showProfile} from '../membership.js';
 import {editProfile} from '../profiles.js';
-import {editTheme} from '../theme.js';
+import {applyTheme,editTheme} from '../theme.js';
 
 test('テーマはアカウント別に読み込み、プレビューして保存する',async()=>{
   const nodes={};
@@ -21,10 +21,32 @@ test('テーマはアカウント別に読み込み、プレビューして保�
   assert.deepEqual(saved,[]);
   await nodes.button.onclick();
   assert.deepEqual(saved,[['a','mist']]);
+  await applyTheme(doc.body,{uid:'a'},null,()=>true,async()=>({read:async()=>saved[0][1]}));
+  assert.equal(doc.body.dataset.theme,'mist');
   await editTheme(root,{uid:'b'},null,()=>true,open);
   assert.equal(doc.body.dataset.theme,'linen');
   await editTheme(root,null);
   assert.equal(doc.body.dataset.theme,'paper');
+});
+
+test('本人用と公開用のプロフィール内容が一致し、設定はボタンで開く',async()=>{
+  const nodes={};
+  const node=key=>nodes[key]??={setAttribute(){},focus(){}};
+  const root={querySelector:node,ownerDocument:{querySelector:node},reset(){}};
+  const existing={number:1,nickname:'テストの名前',bio:'テストの紹介',avatar:'data:image/jpeg;base64,AA=='};
+  const api={read:async()=>existing,save:async(_,next)=>Object.assign(existing,next)};
+  await editProfile(root,{uid:'demo'},null,()=>true,async()=>api,async()=>({number:1}));
+  assert.equal(root.hidden,true);
+  assert.equal(nodes['#identity-name'].textContent,existing.nickname);
+  assert.equal(nodes['#identity-bio'].textContent,existing.bio);
+  assert.equal(nodes['#identity-avatar'].src,existing.avatar);
+  nodes['#edit-profile'].onclick();
+  assert.equal(root.hidden,false);
+  nodes['[name=nickname]'].value='変更後';
+  await root.onsubmit({preventDefault(){}});
+  assert.equal(nodes['#identity-name'].textContent,'変更後');
+  nodes['#edit-profile'].onclick();
+  assert.equal(root.hidden,true);
 });
 
 test('プロフィール取得が拒否されても入力でき、既存プロフィールを上書きしない',async()=>{

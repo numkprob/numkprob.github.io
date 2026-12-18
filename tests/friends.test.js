@@ -50,6 +50,9 @@ test('画面で相手と数値を確認し、自動共有・非公開・再開�
   assert.ok(root.all().some(el=>el.tag==='img' && el.src==='data:image/jpeg;base64,AA=='));
   assert.ok(root.all().some(el=>el.textContent?.includes('実績 3 / 5')));
   assert.ok(root.all().some(el=>el.textContent?.includes('◆ 自分 0')));
+  assert.ok(root.all().some(el=>el.className==='progress-ratio' && el.textContent==='8 / 20'));
+  assert.equal(root.all().find(el=>el.className==='friend-card').open,false);
+  assert.equal(root.all().find(el=>el.className==='friend-invite').open,false);
   assert.ok(root.all().some(el=>el.className==='progress-marker' && el.style.left==='0%'));
   assert.ok(!root.all().some(el=>el.textContent?.includes('private')));
   assert.deepEqual(writes,['sync']);

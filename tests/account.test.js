@@ -61,7 +61,7 @@ test('Firebaseでブラウザを閉じても認証を維持し、ログアウト
   };
   await connect({querySelector: tag => nodes[tag]}, config, async () => sdk);
   assert.deepEqual(persistence, ['local','session']);
-  assert.match(nodes.p.textContent, /ログインを維持/);
+  assert.doesNotMatch(nodes.p.textContent, /ログインを維持/);
   assert.equal(params.prompt, 'select_account');
   assert.equal(nodes.h2.textContent, 'テスト');
   await nodes.button.onclick();
