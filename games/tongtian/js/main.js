@@ -1,5 +1,5 @@
 import { playerLevel } from './systems/level.js';
-import { showLevelUp, showJoining } from './ui/level.js';
+import { showLevelUp, showJoining, showAffinityGain } from './ui/level.js';
 import { inventoryCounts, gains } from './systems/rewards.js';
 import { showRewards } from './ui/rewards.js';
 import { joinedCompanions } from './systems/companions.js';
@@ -115,7 +115,7 @@ const game = {
   },
 
   /** 今の状態を保存する（行動のたびに呼ぶ）。成功したら true */
-  save({ retry = false } = {}) {
+  save({ retry = false, affinity } = {}) {
     if (!this.state || (this.pauseAutosave && !retry)) return false;
     const got = this.data ? checkAchievements(this.state, this.data) : [];
     if (!saveGame(this.state)) {
@@ -138,11 +138,12 @@ const game = {
     const newcomers = members.filter(id => !party.get(this.state)?.includes(id));
     party.set(this.state, members);
     const announce = () => {
+      if (leveledUp) showLevelUp(level, previousLevel);
+      if (affinity?.result) showAffinityGain(affinity);
       for (const id of newcomers) {
         sfx('win');
         showJoining(id, this.state.settings);
       }
-      if (leveledUp) showLevelUp(level, previousLevel);
       if (got.length === 1) toast('🏅 実績「' + got[0].name + '」を取った！');
       if (got.length > 1) toast('🏅 実績を ' + got.length + ' 個取った！（図鑑の「実績」で見られる）');
     };

@@ -746,10 +746,9 @@ export function exploreScreen(game) {
           const r = buy(s, def);
           if (!r.ok) return;
           if (o.flag) s.story.flags[o.flag] = true;
-          game.save();
+          game.save({ affinity: { id: def.gift, amount: def.affinity ?? 3, result: r.affinity, gift: def.name } });
           sfx('coin');
           drawHud();
-          if (def.gift) toast(`${CHARACTERS[def.gift].name}に${def.name}を渡した。親密度 +${def.affinity}${r.affinity?.leveledUp ? `（Lv${r.affinity.previousLevel} → ${r.affinity.level}）` : ''}`);
           showObject(o);
         } }, can.ok ? '買う' : can.material ? `${data.itemDefs.materials[can.material]?.name ?? can.material}が足りない` : can.reason);
       }

@@ -3,7 +3,7 @@
 // スレッドの一覧 → トーク画面。進行の計算は systems/chat.js
 // ============================================================
 
-import { h, zh, playButton, toast, sleep, reducedMotion } from './dom.js';
+import { h, zh, playButton, sleep, reducedMotion } from './dom.js';
 import { speak } from '../core/audio.js';
 import { CHARACTERS } from '../systems/companions.js';
 import { ensureThreads, next, choose, replyEntries, nodeOf, chatNotice, isScene, currentChapter, allChaptersDone } from '../systems/chat.js';
@@ -191,10 +191,7 @@ function talkView(game, chapter, tid) {
       buttons.forEach((b) => { b.disabled = true; });
       const { choice, affinity } = choose(s, chapter, tid, i);
       log.append(...entryView(chapter, tid, th.log[th.log.length - 1]));
-      if (affinity) {
-        toast(`${CHARACTERS[node.speaker].name}との親密度 +${choice.affinity}${affinity.leveledUp ? `（Lv${affinity.previousLevel} → ${affinity.level}）` : ''}`);
-      }
-      game.save();
+      game.save({ affinity: { id: node.speaker, amount: choice.affinity, result: affinity } });
       scrollDown();
       pump();
     }

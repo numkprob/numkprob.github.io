@@ -1,5 +1,5 @@
 import { partyMaxHp } from '../systems/battle.js';
-import { h, toast, ruby } from './dom.js';
+import { h, toast, ruby, zh, appendNotice } from './dom.js';
 import { faceIcon } from './portraits.js';
 import { CHARACTERS } from '../systems/companions.js';
 import { speak } from '../core/audio.js';
@@ -22,6 +22,27 @@ export function showJoining(id, settings) {
   if (settings.autoVoice && settings.sound?.voice !== 0) speak(line, { profile: friend.voice });
 }
 
+export function showAffinityGain({ id, amount, result, gift }) {
+  const friend = CHARACTERS[id];
+  const note = gift ? `${gift}を贈った・親密度 +${amount}` : `親密度 +${amount}`;
+  if (!result.leveledUp) {
+    toast(`${friend.name}との親密度 +${amount}${gift ? `（${gift}を贈った）` : ''}`);
+    return;
+  }
+
+  const banner = h('div', { class: 'affinity-up', role: 'status' },
+    faceIcon(id, { face: 'smile', fallback: friend }),
+    h('div', { class: 'affinity-up__body' },
+      h('div', { class: 'affinity-up__label' }, zh(friend.name), ' 親密度アップ'),
+      h('div', { class: 'affinity-up__levels' },
+        h('span', {}, `Lv ${result.previousLevel}`),
+        h('span', {}, ' → '),
+        h('strong', {}, `Lv ${result.level}`)),
+      h('small', {}, note)));
+  appendNotice(banner);
+  setTimeout(() => banner.remove(), 2600);
+}
+
 export function levelRing({ level, earned, need, goal }) {
   const label = 'レベル ' + level + '。次まであと' + (need - earned) + 'スキル（' + goal + '）';
   return h('button', {
@@ -35,6 +56,6 @@ export function showLevelUp(level, previousLevel) {
   const banner = h('div', { class: 'level-up', role: 'status' },
     h('span', {}, 'LEVEL UP'), h('strong', {}, 'Lv. ' + previousLevel + ' → ' + level),
     h('small', {}, '最大体力 ' + partyMaxHp(level)));
-  document.body.append(banner);
+  appendNotice(banner);
   setTimeout(() => banner.remove(), 2000);
 }

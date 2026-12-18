@@ -82,15 +82,20 @@ export function confirmDialog(message, { ok = 'はい', cancel = 'やめる', da
   });
 }
 
-/** 画面の上に短く出るお知らせ */
-export function toast(message, duration = 1800) {
-  const el = h('div', { class: 'toast', role: 'status' }, message);
+/** 通知を同じ列に並べ、加入や昇級の表示が重ならないようにする。 */
+export function appendNotice(el) {
   let stack = document.querySelector('.toast-stack');
   if (!stack) {
     stack = h('div', { class: 'toast-stack' });
     document.body.append(stack);
   }
   stack.append(el);
+}
+
+/** 画面の上に短く出るお知らせ */
+export function toast(message, duration = 1800) {
+  const el = h('div', { class: 'toast', role: 'status' }, message);
+  appendNotice(el);
   setTimeout(() => el.classList.add('toast--out'), duration);
   setTimeout(() => el.remove(), duration + 500);
 }

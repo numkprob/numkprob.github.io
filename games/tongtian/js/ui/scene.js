@@ -5,7 +5,7 @@
 // params：{ thread }
 // ============================================================
 
-import { h, zh, ruby, sleep, reducedMotion, toast } from './dom.js';
+import { h, zh, ruby, sleep, reducedMotion } from './dom.js';
 import { speak, stopSpeaking } from '../core/audio.js';
 import { sfx } from '../core/sound.js';
 import { CHARACTERS } from '../systems/companions.js';
@@ -219,11 +219,10 @@ export function sceneScreen(game, params = {}) {
         const picked = await showChoices(r.node);
         if (!alive()) return;
         const { choice, affinity } = choose(s, chapter, tid, picked);
-        game.save();
+        game.save({ affinity: { id: r.node.speaker, amount: choice.affinity, result: affinity } });
         await say({
           kind: 'me', name: s.player.name, zhText: choice.zh, pinyin: choice.pinyin, ja: choice.ja,
         });
-        if (affinity) toast(`${CHARACTERS[r.node.speaker].name}との親密度 +${choice.affinity}${affinity.leveledUp ? `（Lv${affinity.previousLevel} → ${affinity.level}）` : ''}`);
         await waitTap();
         if (!alive()) return;
         if (choice.grade !== 'natural' && choice.feedback) {

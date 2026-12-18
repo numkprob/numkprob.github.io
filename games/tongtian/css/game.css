@@ -1304,8 +1304,7 @@ button.today__btn:hover { border-color: var(--bronze); }
 }
 
 .level-up {
-  position: fixed; z-index: 180; top: 1%; left: 50%; transform: translateX(-50%);
-  width: min(82vw, 300px); text-align: center; pointer-events: none;
+  width: min(100%, 300px); text-align: center; pointer-events: none;
   padding: 10px; border-block: 1px solid #e7b969; color: #ffe0a1;
   background: linear-gradient(90deg, transparent, #1b1120f5 18% 82%, transparent);
   animation: level-up 2s both;
@@ -1314,11 +1313,46 @@ button.today__btn:hover { border-color: var(--bronze); }
 .level-up strong { display: block; font: bold 2.4rem Georgia, serif; text-shadow: 0 0 20px #ffc44c; }
 .level-up small { color: var(--bone); }
 @keyframes level-up {
-  0% { opacity: 0; transform: translate(-50%, 12px) scale(.92); }
-  16%, 78% { opacity: 1; transform: translateX(-50%); }
-  100% { opacity: 0; transform: translate(-50%, -12px); }
+  0% { opacity: 0; transform: scale(.92); }
+  16%, 78% { opacity: 1; transform: none; }
+  100% { opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .level-up { animation: none; } }
+
+/* 仲間の親密度アップ */
+.affinity-up {
+  display: flex; align-items: center; gap: 12px;
+  max-width: 100%; padding: 8px 16px 8px 10px; pointer-events: none;
+  border: 1px solid var(--bronze); border-radius: 14px;
+  background: linear-gradient(115deg, #43252b, var(--ink) 70%); color: var(--bone);
+  box-shadow: 0 6px 20px #0008;
+}
+.affinity-up .face-icon {
+  flex: none; width: 48px; height: 48px;
+  border: 1px solid var(--bronze); background: var(--ink-2);
+}
+.affinity-up__body { min-width: 0; }
+.affinity-up__label { font-size: .875rem; }
+.affinity-up__levels { font: 700 1.25rem/1.15 Georgia, serif; white-space: nowrap; }
+.affinity-up__levels strong { display: inline-block; color: #ffe0a1; font-size: 1.5rem; }
+.affinity-up small { display: block; font-size: .75rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .affinity-up { animation: affinity-up 2.6s both; }
+  .affinity-up__levels strong { animation: affinity-new-level .5s .3s both; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast, .toast--out { animation: none; transition: none; }
+}
+@keyframes affinity-up {
+  0% { opacity: 0; }
+  12%, 89% { opacity: 1; transform: none; }
+  100% { opacity: 0; }
+}
+@keyframes affinity-new-level {
+  0% { opacity: 0; transform: translateX(-5px) scale(.9); }
+  62% { opacity: 1; transform: scale(1.12); text-shadow: 0 0 12px #ffc44c; }
+  100% { transform: none; }
+}
 
 /* 道具絵と入手演出 */
 .item-art { display: inline-block; width: 1.45em; height: 1.45em; vertical-align: middle; margin-right: .24em; flex: none; }
