@@ -8,15 +8,21 @@
 body{margin:0;background:radial-gradient(#ded9ca 1px,transparent 1px) 0 0/16px 16px,#fff9ed;color:#22223d;font: bold 17px/1.65 system-ui,sans-serif}
 main{width:min(92%,460px);margin:auto;padding:4vh 0;text-align:center}
 header,.row{display:flex;align-items:center;justify-content:space-between}
-header{letter-spacing:.12em;font-size:14px}
+header{gap:10px;flex-wrap:wrap;font-size:14px}
+nav{display:flex;flex-wrap:wrap;gap:4px 16px}
+a{color:inherit;text-underline-offset:4px;padding:6px 0}
 section{background:white;border:2px solid;border-radius:26px;box-shadow:4px 6px;padding:clamp(16px,5vw,32px);margin:24px 4px 16px 0}
 h1{font-size:clamp(24px,6vw,32px);line-height:1.35;margin:16px 0;outline:none}
 p,small{font-weight:500;font-size:15px}
 button,select{font:inherit;color:inherit;background:white;border:2px solid #22223d;border-radius:15px;min-height:48px;padding:9px 14px;cursor:pointer;touch-action:manipulation}
 button{display:block;width:100%;background:#22223d;color:white;margin-top:16px;padding:15px}
 button:active{transform:translateY(2px)}
-button:focus-visible,select:focus-visible{outline:4px solid #9362ed}
+button:focus-visible,select:focus-visible,a:focus-visible{outline:4px solid #9362ed}
 header button{width:auto;margin:0;background:transparent;color:inherit;padding:6px 12px}
+.title-button{margin:0;padding:0;border:0;background:transparent;color:inherit;user-select:none;-webkit-touch-callout:none}
+.secondary{background:white;color:inherit}
+.result{padding:8px 12px;border-radius:12px;background:#f7eccd}
+.row select{max-width:64%}
 .a,.b{color:#22223d;background:#ffab91;box-shadow:0 3px #22223d}
 .b{background:#80e2d4}
 .row{margin:12px 0}
@@ -24,14 +30,16 @@ strong{font-size:32px}
 svg{width:190px;max-width:100%}
 </style>
 <main>
-<header>ISSHO ✦ <span id="status"></span><button id="quit" hidden>終了</button></header>
+<header>
+  <nav aria-label="戻る">
+    <a href="../yoriai/#issho">← YORIAIに戻る</a>
+    <a href="../../#works">作品一覧</a>
+  </nav>
+  <span id="status"></span><button id="quit" hidden>終了</button>
+</header>
 <section id="card"></section>
-<small>端末1台で遊べます。回答は保存しません。</small>
+<small>端末1台で遊べます。プレイ記録は保存されません。</small>
 </main>
 <style>[hidden]{display:none}</style>
-<link rel="stylesheet" href="../../css/auto-sync.css">
-<script type="module">
-  import {prepareAppSync} from '../../app-sync.js';
-  if (await prepareAppSync('issho')) await import('./game.js');
-</script>
+<script type="module" src="game.js"></script>
 </html>

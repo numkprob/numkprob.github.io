@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#133a35">
+  <title>YORIAI｜ミニゲーム集</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <a href="../../#works">← 作品一覧</a>
+      <h1>YORIAI</h1>
+    </header>
+    <section class="selector" aria-label="ゲーム選択" aria-describedby="controls">
+      <div class="art" aria-hidden="true">
+        <div class="choices"><span>A</span><span>B</span></div>
+        <div class="digits" hidden><span>0</span><span>7</span><span>3</span><span>?</span></div>
+      </div>
+      <div class="game" aria-live="polite" aria-atomic="true">
+        <h2 id="game-name">せーので、どっち？</h2>
+        <p id="game-description">二択に順番に答えて、みんなの気が合うか試そう。</p>
+        <dl>
+          <div><dt>人数</dt><dd id="people">2〜8人</dd></div>
+          <div><dt>時間の目安</dt><dd id="time">5〜15分</dd></div>
+          <div><dt>端末</dt><dd>1台</dd></div>
+        </dl>
+      </div>
+      <a class="play" href="../issho/">このゲームで遊ぶ <span aria-hidden="true">↗</span></a>
+      <div class="wheel">
+        <div class="arc" aria-hidden="true"></div>
+        <div class="needle" aria-hidden="true"></div>
+        <button class="arrow" type="button" aria-label="前のゲーム">←</button>
+        <div class="stops" role="group" aria-label="収録ゲーム">
+          <button type="button" aria-pressed="true">せーので、どっち？</button>
+          <button type="button" aria-pressed="false">Numbers</button>
+        </div>
+        <button class="arrow" type="button" aria-label="次のゲーム">→</button>
+      </div>
+      <p id="controls">スワイプ・矢印ボタン・← → キーで選択</p>
+    </section>
+  </main>
+</body>
+</html>

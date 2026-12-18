@@ -1,3 +1,5 @@
+import { cupAmounts, targetSide } from './drink.js'
+
 const questions = [
   ['一生無料になるなら？','交通費','食費'],
   ['旅行の計画は？','分刻みで決める','現地で決める'],
@@ -19,7 +21,8 @@ const questions = [
 const card = document.querySelector('#card')
 const quit = document.querySelector('#quit')
 const label = document.querySelector('#status')
-let players = 4, rounds = 5, deck, round, score, votes, count
+let players = 4, rounds = 5, deck, round, score, votes, count, drink
+let holdTimer
 
 function screen(title, body, actions, art = '') {
   card.innerHTML = art + '<h1 tabindex="-1">' + title + '</h1>' + body
@@ -33,28 +36,82 @@ function screen(title, body, actions, art = '') {
   card.querySelector('h1').focus()
 }
 
-function field(id, name, options, value) {
+function field(id, name, options, value, format = String) {
   return '<label class="row">' + name + '<select id="' + id + '">' +
-    options.map(n => '<option' + (n === value ? ' selected' : '') + '>' + n + '</option>').join('') +
+    options.map(n => '<option value="' + n + '"' + (n === value ? ' selected' : '') + '>' + format(n) + '</option>').join('') +
     '</select></label>'
 }
 
+function cancelHold() {
+  clearTimeout(holdTimer)
+  holdTimer = undefined
+}
+
+function bindTitleHold() {
+  const button = card.querySelector('.title-button')
+  function beginHold() {
+    if (holdTimer === undefined) holdTimer = setTimeout(() => setup(true), 2000)
+  }
+  button.addEventListener('pointerdown', event => {
+    if (event.isPrimary && event.button === 0) beginHold()
+  })
+  button.addEventListener('pointermove', event => {
+    if (document.elementFromPoint(event.clientX, event.clientY) !== button) cancelHold()
+  })
+  button.addEventListener('keydown', event => {
+    if ((event.key === 'Enter' || event.key === ' ') && !event.repeat) beginHold()
+  })
+  button.addEventListener('contextmenu', event => event.preventDefault())
+  for (const event of ['pointerleave', 'pointercancel', 'pointerup', 'keyup', 'blur']) {
+    button.addEventListener(event, cancelHold)
+  }
+}
+
 function home() {
+  setup(false)
+}
+
+function setup(extra) {
+  cancelHold()
+  if (card.querySelector('#people')) {
+    players = Number(card.querySelector('#people').value)
+    rounds = Number(card.querySelector('#length').value)
+  }
+  deck = votes = undefined
+  score = round = count = 0
+  drink = null
   quit.hidden = true
-  label.textContent = 'PARTY GAME'
-  screen('せーので、どっち？',
-    '<p>相談せずに、ひとりずつ二択に回答。<br>全員そろえばチームに1点！</p>' +
+  label.textContent = ''
+  const explanation = extra
+    ? '<p>杯数はゲーム上のカウントです。飲むかどうかは各自の自由で、ノンアルコールでも遊べます。</p>'
+    : '<p>相談せずに、ひとりずつ二択に回答。<br>全員そろえばチームに1点！</p>'
+  const drinkFields = extra
+    ? field('cups', '1問あたりの杯数', cupAmounts, 0.5, n => n + '杯') +
+      field('rule', '対象', ['majority', 'minority'], 'majority',
+        rule => rule === 'majority' ? 'マジョリティ（多い方）' : 'マイノリティ（少ない方）')
+    : ''
+  const actions = [['ゲームを始める →', () => start(extra)]]
+  if (extra) actions.push(['通常モードへ戻る', home, 'secondary'])
+  screen(extra ? '飲みゲーモード' :
+    '<button class="title-button" type="button">せーので、どっち？</button>',
+    explanation +
     field('people','遊ぶ人数',[2,3,4,5,6,7,8],players) +
-    field('length','問題数',[3,5,10],rounds), [['ゲームを始める →', start]],
+    field('length','問題数',[3,5,10],rounds) + drinkFields, actions,
     `<svg viewBox="0 0 200 110" aria-hidden="true" stroke="#22223d" stroke-width="3">
     <circle cx="57" cy="59" r="46" fill="#ffab91"/>
     <rect x="101" y="14" width="87" height="87" rx="23" fill="#80e2d4" transform="rotate(8 145 57)"/>
     <path d="M50 43v12m24-12v12m52-12v12m24-12v12M50 65q12 20 24 0m52 0q12 20 24 0M99 4v12M88 8l5 9m17-9-5 9" stroke-linecap="round" fill="none"/></svg>`)
+  if (!extra) bindTitleHold()
 }
 
-function start() {
+function start(extra) {
+  cancelHold()
   players = Number(card.querySelector('#people').value)
   rounds = Number(card.querySelector('#length').value)
+  if (extra) drink = {
+    cups: Number(card.querySelector('#cups').value),
+    rule: card.querySelector('#rule').value
+  }
   deck = questions.slice()
   for (let i = deck.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1))
@@ -66,7 +123,7 @@ function start() {
 }
 
 function next() {
-  label.textContent = ++round + ' / ' + rounds + ' 問'
+  label.textContent = (drink ? '飲みゲーモード　' : '') + ++round + ' / ' + rounds + ' 問'
   votes = [0, 0]
   count = 0
   pass()
@@ -98,37 +155,36 @@ function reveal() {
   const [title, a, b] = deck[round - 1]
   const match = votes.includes(players)
   if (match) score++
-  screen(match ? '全員一致！ ＋1点' : '意見が分かれた！',
+  let result = '<p>チーム合計　' + score + '点</p>'
+  if (drink) {
+    const side = targetSide(votes, drink.rule)
+    const target = { a: 'A「' + a + '」を選んだ人', b: 'B「' + b + '」を選んだ人', all: '全員' }
+    result = '<p class="result">' + (side === 'none' ? '対象者なし' : target[side] + 'に ' + drink.cups + '杯分') + '</p>'
+  }
+  const heading = match ? (drink ? '全員一致！' : '全員一致！ ＋1点') : (votes[0] === votes[1] ? '同票！' : '意見が分かれた！')
+  screen(heading,
     '<p>' + title + '</p><div class="row">A　' + a + '<b>' + votes[0] +
     '票</b></div><div class="row">B　' + b + '<b>' + votes[1] +
-    '票</b></div><p>チーム合計　' + score + '点</p>',
+    '票</b></div>' + result,
     round < rounds ? [['次のお題へ', next]] : [['最終結果へ', finish]])
 }
 
 function finish() {
   quit.hidden = true
-  label.textContent = 'FINISH'
-  screen(score === rounds ? '全問一致！' : 'チームの結果',
-    '<strong>' + score + ' / ' + rounds + ' 点</strong><p>いちばん迷ったお題はどれ？</p>',
-    [['もう一度遊ぶ', home], ['プレイを1回記録', recordPlay]])
-}
-
-function recordPlay({ currentTarget: button }) {
-  button.disabled = true
-  try {
-    const key = 'issho.plays.v1'
-    const raw = localStorage.getItem(key) ?? '0'
-    const next = Number(raw) + 1
-    if (!/^(0|[1-9]\d*)$/.test(raw) || !Number.isSafeInteger(next)) throw Error()
-    localStorage.setItem(key, String(next))
-    window.dispatchEvent(new Event('portfolio-save'))
-    button.textContent = '1回分を記録しました'
-  } catch {
-    button.textContent = '記録できませんでした'
-  }
+  label.textContent = ''
+  const actions = [['もう一度遊ぶ', () => setup(Boolean(drink))]]
+  if (drink) actions.push(['通常モードへ戻る', home, 'secondary'])
+  screen(drink ? 'ゲーム終了！' : (score === rounds ? '全問一致！' : 'チームの結果'),
+    (drink ? '' : '<strong>' + score + ' / ' + rounds + ' 点</strong>') +
+    '<p>いちばん迷ったお題はどれ？</p>', actions)
 }
 
 quit.onclick = () => {
-  if (confirm('今回の回答と得点を破棄して終了しますか？')) home()
+  if (confirm('今回のゲームを終了しますか？')) home()
 }
+window.addEventListener('blur', cancelHold)
+document.addEventListener('visibilitychange', cancelHold)
+window.addEventListener('pageshow', event => {
+  if (event.persisted) home()
+})
 home()

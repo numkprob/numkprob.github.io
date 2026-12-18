@@ -1,0 +1,78 @@
+const games = [
+  {
+    id: 'issho', name: 'せーので、どっち？', art: 'choices',
+    description: '二択に順番に答えて、みんなの気が合うか試そう。',
+    people: '2〜8人', time: '5〜15分',
+  },
+  {
+    id: 'numbers', name: 'Numbers', art: 'digits',
+    description: '数字と位置のヒット数から、秘密の番号を当てよう。',
+    people: '1〜10人', time: '5〜20分',
+  },
+];
+
+const selector = document.querySelector('.selector');
+const stops = [...document.querySelectorAll('.stops button')];
+const [previous, next] = document.querySelectorAll('.arrow');
+let selected = 0;
+let drag;
+
+function select(index) {
+  selected = (index + games.length) % games.length;
+  const game = games[selected];
+  const hash = '#' + game.id;
+  if (location.hash !== hash) history.replaceState(null, '', hash);
+  selector.dataset.game = game.id;
+  document.querySelector('#game-name').textContent = game.name;
+  document.querySelector('#game-description').textContent = game.description;
+  document.querySelector('#people').textContent = game.people;
+  document.querySelector('#time').textContent = game.time;
+  document.querySelector('.play').href = `../${game.id}/`;
+  games.forEach(({ art }, i) => {
+    document.querySelector('.' + art).hidden = i !== selected;
+    stops[i].setAttribute('aria-pressed', String(i === selected));
+  });
+}
+
+function selectFromHash() {
+  const index = games.findIndex(game => '#' + game.id === location.hash);
+  select(Math.max(index, 0));
+}
+
+previous.addEventListener('click', () => select(selected - 1));
+next.addEventListener('click', () => select(selected + 1));
+stops.forEach((button, index) => button.addEventListener('click', () => select(index)));
+window.addEventListener('hashchange', selectFromHash);
+document.addEventListener('keydown', event => {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+  event.preventDefault();
+  select(selected + (event.key === 'ArrowLeft' ? -1 : 1));
+});
+
+selector.addEventListener('pointerdown', event => {
+  if (!event.isPrimary || event.button !== 0 || event.target.closest('a, button')) return;
+  drag = { id: event.pointerId, x: event.clientX, y: event.clientY };
+  selector.setPointerCapture(drag.id);
+  selector.classList.add('dragging');
+});
+selector.addEventListener('pointermove', event => {
+  if (drag?.id !== event.pointerId) return;
+  const angle = Math.max(-45, Math.min(45, (event.clientX - drag.x) / 3));
+  selector.style.setProperty('--drag', angle + 'deg');
+});
+function endDrag(event) {
+  if (drag?.id !== event.pointerId) return;
+  const dx = event.clientX - drag.x;
+  const dy = event.clientY - drag.y;
+  drag = undefined;
+  selector.classList.remove('dragging');
+  selector.style.removeProperty('--drag');
+  if (event.type === 'pointerup' && Math.abs(dx) >= 36 && Math.abs(dx) > Math.abs(dy)) {
+    select(selected + (dx < 0 ? 1 : -1));
+  }
+}
+for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+  selector.addEventListener(event, endDrag);
+}
+selectFromHash();

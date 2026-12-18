@@ -165,6 +165,14 @@ a { color: inherit; }
 
 /* ---------- 2. WORKS ---------- */
 .work-filter { display: none; margin: 0 0 24px; padding: 0; border: 0; min-width: 0; }
+.works > [data-category="party"] { display: none; }
+.card__media.yoriai-cover {
+  background: repeating-radial-gradient(circle at 50% 115%, #144942 0 18px, #1b5c52 19px 20px, #144942 21px 34px);
+  color: #fbe7a2;
+  font-size: clamp(2rem, 6vw, 4rem);
+  font-weight: 700;
+  letter-spacing: .12em;
+}
 @supports selector(:has(*)) {
   .work-filter { display: block; }
   .work-filter legend { padding: 0; margin-bottom: 10px; font-size: .85rem; }
@@ -184,6 +192,7 @@ a { color: inherit; }
   .work-filter:has([value="photo"]:checked) + .works > :not([data-category="photo"]),
   .work-filter:has([value="sport"]:checked) + .works > :not([data-category="sport"]),
   .work-filter:has([value="party"]:checked) + .works > :not([data-category="party"]) { display: none; }
+  .work-filter:has([value="party"]:checked) + .works > [data-category="party"] { display: block; }
   @media (max-width: 600px) {
     .work-filter div { display: grid; grid-template-columns: repeat(2, 1fr); }
     .work-filter label { padding: 0 4px; }

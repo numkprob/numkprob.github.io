@@ -1,0 +1,121 @@
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+:root {
+  color-scheme: dark;
+  font: 500 16px/1.55 system-ui, sans-serif;
+  background: #133a35;
+  color: #fff4d8;
+}
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: radial-gradient(ellipse at top, #25594d, transparent 70%);
+}
+main { width: min(100% - 28px, 680px); margin: auto; padding: 16px 0 28px; }
+header { display: grid; align-items: center; grid-template-columns: 1fr auto 1fr; }
+header a { color: inherit; font-size: .82rem; padding-block: 10px; width: fit-content; }
+h1 { font-size: clamp(1.65rem, 5vw, 2.6rem); letter-spacing: .16em; margin: 0; }
+.selector {
+  --accent: #f9d682;
+  --angle: -24deg;
+  margin-top: 14px;
+  padding: clamp(12px, 4vw, 30px);
+  text-align: center;
+  background: #102e2a;
+  border: 1px solid #79ac9680;
+  border-radius: 28px;
+  touch-action: pan-y pinch-zoom;
+}
+.selector[data-game="numbers"] { --accent: #a7e6ce; --angle: 24deg; }
+.art {
+  height: clamp(136px, 25vh, 224px);
+  display: grid;
+  place-items: center;
+  border-radius: 18px;
+  background: repeating-radial-gradient(ellipse at 50% 110%, transparent 0 18px, #fbe5a330 19px 20px), #28574c;
+  user-select: none;
+}
+.choices, .digits { display: flex; gap: clamp(7px, 2vw, 15px); align-items: center; }
+.art span {
+  display: grid;
+  place-items: center;
+  color: #152e29;
+  font-size: clamp(1.5rem, 6vw, 2.8rem);
+  font-weight: 850;
+  border: 2px solid #152e29;
+  box-shadow: 4px 6px #152e29;
+}
+.choices span { width: clamp(66px, 18vw, 105px); aspect-ratio: 1; }
+.choices span:first-child { border-radius: 50%; background: #f4a689; transform: rotate(-13deg); }
+.choices span:last-child { border-radius: 22%; background: #f9d682; transform: rotate(12deg); }
+.digits span { width: clamp(38px, 11vw, 60px); aspect-ratio: 2/3; background: #a7e6ce; border-radius: 12px; }
+.digits span:first-child { transform: rotate(-12deg) translateY(5px); }
+.digits span:last-child { transform: rotate(12deg) translateY(5px); background: #f9d682; }
+h2 { font-size: clamp(1.35rem, 5vw, 2.2rem); margin: 12px 0 2px; }
+.game p { margin: 0; color: #dbe9d5; font-size: .85rem; }
+dl { display: flex; justify-content: center; margin: 12px 0; }
+dl div { padding: 0 clamp(10px, 4vw, 28px); }
+dl div + div { border-left: 1px solid #79ac9680; }
+dt { color: #dbe9d5; font-size: .76rem; }
+dd { margin: 1px 0 0; font-weight: 750; }
+.play {
+  display: inline-flex;
+  gap: 16px;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 22px;
+  border-radius: 25px;
+  color: #102e2a;
+  background: var(--accent);
+  text-decoration: none;
+  font-weight: 800;
+}
+.wheel {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 4px;
+  max-width: 420px;
+  height: 90px;
+  margin: 12px auto 0;
+  overflow: hidden;
+  padding: 0 4px 4px;
+}
+.arc, .needle { position: absolute; pointer-events: none; }
+.arc {
+  inset: 14px 2px auto;
+  height: 175px;
+  border: 1px solid #79ac9680;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 5px #102e2a, inset 0 0 0 6px #79ac9660;
+}
+.needle {
+  top: 14px;
+  left: calc(50% - 4px);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  transform-origin: center 86px;
+  transform: rotate(calc(var(--angle) + var(--drag, 0deg)));
+  transition: transform .25s ease;
+}
+.selector.dragging .needle { transition: none; }
+.wheel button {
+  position: relative;
+  background: #193f39;
+  color: inherit;
+  border: 1px solid #79ac96;
+  border-radius: 24px;
+  min-height: 44px;
+  font: inherit;
+  cursor: pointer;
+}
+.arrow { flex: 0 0 44px; }
+.stops { display: flex; justify-content: center; gap: 4px; margin-bottom: 11px; }
+.stops button { padding: 4px clamp(4px, 1.5vw, 12px); font-size: clamp(.66rem, 2.65vw, .9rem); }
+.stops [aria-pressed="true"] { background: var(--accent); border-color: transparent; color: #102e2a; font-weight: 800; }
+#controls { color: #dbe9d5; font-size: .75rem; margin: 5px 0 0; }
+:focus-visible { outline: 2px solid #fff4d8; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .needle { transition: none; } }
