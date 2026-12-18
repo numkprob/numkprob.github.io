@@ -9,6 +9,11 @@ const games = [
     description: '数字と位置のヒット数から、秘密の番号を当てよう。',
     people: '1〜10人', time: '5〜20分',
   },
+  {
+    id: 'pittari', name: 'ぴったりリレー', art: 'relay',
+    description: '順番に7秒を体感で計って、チームの合計を目標に近づけよう。',
+    people: '2〜8人', time: '1〜2分',
+  },
 ];
 
 const selector = document.querySelector('.selector');

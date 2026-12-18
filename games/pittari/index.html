@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#19203d">
+  <title>ぴったりリレー｜YORIAI</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header class="site-head">
+    <a href="../yoriai/#pittari">← YORIAIに戻る</a>
+    <h1>ぴったりリレー</h1>
+  </header>
+  <main>
+    <section id="setup" class="board" aria-labelledby="setup-title">
+      <img class="cover" src="cover.webp" width="960" height="480" alt="">
+      <div class="content">
+        <h2 id="setup-title" tabindex="-1">みんなで、ぴったり。</h2>
+        <p class="intro">端末を順番に回して、1人7秒を体感で計ります。全員の合計をチームの目標に近づけよう。</p>
+        <form id="setup-form">
+          <div class="settings">
+            <label for="people">遊ぶ人数</label>
+            <select id="people">
+              <option value="2">2人</option>
+              <option value="3">3人</option>
+              <option value="4">4人</option>
+              <option value="5">5人</option>
+              <option value="6">6人</option>
+              <option value="7">7人</option>
+              <option value="8">8人</option>
+            </select>
+            <span>チーム目標 <output id="setup-goal" for="people">14秒</output></span>
+          </div>
+          <button class="primary" type="submit">リレーを始める</button>
+        </form>
+      </div>
+    </section>
+
+    <section id="play" class="board content" aria-labelledby="turn-title" hidden>
+      <p id="progress" class="progress"></p>
+      <div class="track" aria-hidden="true"><div id="baton" class="baton"></div></div>
+      <div class="turn-copy" aria-live="polite" aria-atomic="true">
+        <h2 id="turn-title" tabindex="-1"></h2>
+        <p id="turn-help"></p>
+      </div>
+      <button class="primary" id="turn-action" type="button"></button>
+    </section>
+
+    <section id="results" class="board content" aria-labelledby="result-title" hidden>
+      <h2 id="result-title" tabindex="-1">リレーの結果</h2>
+      <dl class="score">
+        <div><dt>チーム合計</dt><dd id="total"></dd></div>
+        <div><dt>目標</dt><dd id="target"></dd></div>
+      </dl>
+      <p id="difference" class="difference"></p>
+      <p id="offset" class="offset"></p>
+      <table>
+        <thead><tr><th scope="col">順番</th><th scope="col">計った時間</th><th scope="col">7秒との差</th></tr></thead>
+        <tbody id="splits"></tbody>
+      </table>
+      <button class="primary" id="replay" type="button">同じ人数でもう一度</button>
+      <button class="secondary" id="edit-people" type="button">人数を変える</button>
+    </section>
+  </main>
+</body>
+</html>
