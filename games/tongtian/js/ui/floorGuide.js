@@ -21,7 +21,7 @@ function floors(current) {
       h('summary', { class: 'guide-row', 'aria-current': g.floor === current ? 'step' : null },
         h('span', { class: 'guide-number' }, g.floor), zh(g.name),
         h('span', {}, '約' + g.words.toLocaleString() + '語'), h('span', {}, g.exam)),
-      h('p', {}, h('strong', {}, g.era), '　', g.topic))),
+      h('p', {}, h('strong', {}, '第' + g.floor + '幕　' + g.era), '　', g.topic))),
     h('p', { class: 'guide-note' }, '級と「前半・後半」はゲーム独自の学習目標です。合格や試験範囲の網羅を示すものではありません。'));
 }
 

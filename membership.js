@@ -61,6 +61,7 @@ async function milestones(user,app,active) {
   if (!active()) return '';
   const totals = await Promise.all(works.map(async ([id,,, ...goals])=>{
     const count = await accountCount(app,user.uid,id);
+    if (id === 'tongtian') return count;
     return goals.filter(([target])=>count>=target).length;
   }));
   return 'クラウドで達成　'+totals.reduce((a,b)=>a+b,0)+' / '+achievementTotal;

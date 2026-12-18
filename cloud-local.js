@@ -31,7 +31,7 @@ export function describe(id, raw) {
   if (id === 'tongtian') {
     check(value.player && typeof value.player === 'object' && !Array.isArray(value.player));
     migrate(value);
-    return 'レベル ' + n;
+    return '通天塔の実績 ' + n + '件';
   }
   if (id === 'kaggle') {
     check(Array.isArray(value.notes) && value.notes.every(Array.isArray) && Array.isArray(value.draft));

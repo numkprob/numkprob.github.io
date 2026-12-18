@@ -40,7 +40,7 @@ import { readCount, sessionCount } from './progress.js';
 import { observeAccount } from './account.js';
 import {applyTheme} from './theme.js';
 
-import {works,achievementTotal,progressBar} from './achievements.js';
+import {works,achievementTotal,progressBar,progressLimit} from './achievements.js';
 function add(parent, tag, text) {
   const node = document.createElement(tag);
   node.textContent = text;
@@ -68,18 +68,37 @@ async function refresh() {
     let count;
     try {
       if (cloud) {
-        const {accountCount} = await import('./cloud.js');
+        const {accountProgress} = await import('./cloud.js');
         if (!active() || current !== revision) return;
-        count = await accountCount(app,user.uid,id);
+        count = await accountProgress(app,user.uid,id);
       } else {
-        count = id === 'climbtrack' ? await sessionCount(indexedDB) : readCount(id,localStorage);
+        count = id === 'climbtrack' ? await sessionCount(indexedDB) : readCount(id,localStorage,true);
       }
     } catch {
       missing++;
       add(card,'p','記録を読み取れません。実績の判定を保留しています。');
       return;
     }
-    const format = n => id === 'tongtian' ? 'レベル ' + n : n + unit;
+    if (id === 'tongtian') {
+      earned += count.count;
+      add(card,'strong','実績 ' + count.count + ' / ' + progressLimit[id]);
+      progressBar(card,id,count.count);
+      for (const [group,rows] of count.groups) {
+        const key = id + group;
+        const details = add(card,'details','');
+        details.open = expanded.has(key);
+        details.ontoggle = () => details.open ? expanded.add(key) : expanded.delete(key);
+        add(details,'summary',group+'　'+rows.filter(r=>r.done).length+' / '+rows.length);
+        if (group === '词海の印章') add(details,'small','同じ島で意味と読みの両方に正解した語を数えます。');
+        const list = add(details,'ul','');
+        for (const row of rows) {
+          const item = add(list,'li',(row.done ? '✓ 達成　' : '○ ') + row.label);
+          if (row.done) item.className = 'done';
+        }
+      }
+      return;
+    }
+    const format = n => n + unit;
     add(card,'strong',count ? format(count) : '記録なし');
     progressBar(card,id,count);
     const details = add(card,'details','');

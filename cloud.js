@@ -1,21 +1,21 @@
 import { titles, check, describe, readLocal, restore, undoKey } from './cloud-local.js';
 import { readCount } from './progress.js';
-import { levelProgress } from './games/tongtian/js/systems/level.js';
+import {towerProgress,shareTower} from './tower-progress.js';
 import {syncApps,appLock,publicSite,fingerprint} from './sync-policy.js';
 
-export async function accountCount(app,uid,id,connect = remote,sharing = false) {
+export async function accountCount(app,uid,id,connect = remote,sharing = false, detailed = false) {
   const api = await connect(app,uid,id);
   const saved = await api.read();
-  if (!saved) return 0;
+  if (!saved) return detailed && id === 'tongtian' ? towerProgress(null) : 0;
   validate(id,saved);
   if (sharing && id === 'tongtian') {
-    const {level,earned} = levelProgress(JSON.parse(saved.current));
-    return level === 1 && earned === 0 ? 0 : level;
+    return shareTower(towerProgress(JSON.parse(saved.current)).count);
   }
   return id === 'climbtrack' ? JSON.parse(saved.current).stores.sessions.length
-    : readCount(id,{getItem:() => saved.current});
+    : readCount(id,{getItem:() => saved.current},detailed);
 }
 
+export const accountProgress = (app,uid,id,connect = remote) => accountCount(app,uid,id,connect,false,true);
 export const sharedCount = (app,uid,id) => accountCount(app,uid,id,remote,true);
 
 export function validate(id, doc) {

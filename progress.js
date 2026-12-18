@@ -1,4 +1,4 @@
-import { levelProgress } from './games/tongtian/js/systems/level.js';
+import {towerProgress} from './tower-progress.js';
 
 function check(ok) {
   if (!ok) throw Error('Invalid progress');
@@ -8,10 +8,10 @@ function records(value) {
   return Object.values(value);
 }
 
-export function readCount(id, storage) {
+export function readCount(id, storage, detailed = false) {
   const key = { kaggle: 'firstvoyage.v1', issho: 'issho.plays.v1' }[id] ?? id + '.save';
   const raw = storage.getItem(key);
-  if (raw === null) return 0;
+  if (raw === null) return detailed && id === 'tongtian' ? towerProgress(null) : 0;
   if (id === 'issho') {
     check(/^(0|[1-9]\d*)$/.test(raw) && Number.isSafeInteger(Number(raw)));
     return Number(raw);
@@ -24,7 +24,8 @@ export function readCount(id, storage) {
   if (id === 'tongtian') {
     check([1,2,3,4].includes(data.version));
     records(data.srs);
-    return levelProgress(data).level;
+    const result = towerProgress(data);
+    return detailed ? result : result.count;
   }
   check(data.game === id && (data.version === 1 || (id === 'shutterbiyori' && data.version === 2)));
   const branch = id === 'branchline';

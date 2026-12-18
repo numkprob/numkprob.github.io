@@ -3,14 +3,15 @@ import {sharedCount} from './cloud.js';
 import {titles,check} from './cloud-local.js';
 import {profileStore,showAvatar} from './profiles.js';
 import {serial} from './membership.js';
+import {sharedTowerCount,towerLimit} from './tower-progress.js';
 import {works,progressBar} from './achievements.js';
 import {applyTheme} from './theme.js';
 
 const units = {
-  tongtian:'レベル',branchline:'章クリア',shutterbiyori:'題達成',
+  tongtian:'実績',branchline:'章クリア',shutterbiyori:'題達成',
   climbtrack:'回の練習記録',kaggle:'ステップ完了',issho:'回プレイ'
 };
-const label = (id,n) => titles[id] + '　' + (id==='tongtian' ? 'レベル '+n : n+units[id]);
+const label = (id,n) => titles[id] + '　' + (id==='tongtian' ? (sharedTowerCount(n) === null ? '旧記録・更新待ち' : '実績 '+sharedTowerCount(n)+' / '+towerLimit) : n+units[id]);
 export function invitation(uid,peer,created) {
   check(uid!==peer && [uid,peer].every(s=>/^[a-zA-Z0-9]{20,64}$/.test(s)));
   return {id:[uid,peer].sort().join('_'),
@@ -229,6 +230,11 @@ export async function render(root,status,user,app,active,open=store,count=shared
             const goals=works.find(work=>work[0]===id)?.slice(3) ?? [];
             const achieved=goals.filter(([target])=>n>=target);
             const item=add(list,'li',label(id,n));
+            if (id === 'tongtian') {
+              const value = sharedTowerCount(n);
+              if (value !== null) progressBar(item,id,value,sharedTowerCount(ownProgress[id]) ?? undefined);
+              continue;
+            }
             progressBar(item,id,n,ownProgress[id]);
             if (goals.length) add(item,'small','実績 '+achieved.length+' / '+goals.length+
               (achieved.length ? ' ・ '+achieved.map(([,title])=>title).join('、') : ''));

@@ -64,7 +64,7 @@ export function exploreScreen(game) {
       h('h1', { class: 'screen__title', tabindex: '-1' }, zh('探索'), ' ', h('small', {}, 'マップと戦闘')),
       h('div', { class: 'card-panel empty' },
         h('p', { class: 'empty__big' }, 'まだ塔の奥へは進めない'),
-        h('p', {}, '物語（序章）を進め、仲間と合流してから探索しよう。'),
+        h('p', {}, '物語（第1幕 序章）を進め、仲間と合流してから探索しよう。'),
         h('div', { class: 'form__actions' },
           h('button', { class: 'btn btn--primary', onclick: () => game.go('chat') }, '传音へ'))));
     return root;

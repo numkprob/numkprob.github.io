@@ -72,7 +72,7 @@ export function titleScreen(game) {
       `セーブ：${save.player.name || '名前なし'}・第${save.player.floor}層・最終保存 ${formatTime(save.lastSaved)}`),
     game.cloudSync?.panel,
 
-    h('p', { class: 'title__ver' }, '第1層 制作中 / 序章〜第8章・後日談'),
+    h('p', { class: 'title__ver' }, '第1幕（第1層） 序章〜第8章・後日談'),
   );
 }
 

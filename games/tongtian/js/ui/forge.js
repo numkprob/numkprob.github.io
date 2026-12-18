@@ -116,7 +116,7 @@ export function forgeScreen(game, { guided = false, returnTo } = {}) {
               h('span', { class: 'glyph-card__form' }, form === LAST_FORM ? '納品済み' : zh(FORMS[form].zh)),
               h('span', { class: 'glyph-card__bar' }, h('span', { style: `width:${(form / LAST_FORM) * 100}%` }))));
           }))
-          : h('p', { class: 'notice' }, '第4章で字を学ぶと、ここに並ぶ。'),
+          : h('p', { class: 'notice' }, '第1幕 第4章で字を学ぶと、ここに並ぶ。'),
         h('p', { class: 'farm__note' }, `簡体字まで錬成すると：${rewardText(COMPLETE_REWARD)}。意味を習熟（段階4）した字は、遊んでいない間も工房で生産される。`)),
       h('button', { class: 'btn', disabled: partShelf(s, data).length < 2, onclick: () => { view = 'compose'; picked = []; composeMsg = null; draw(); } }, '部品を組む'),
       radicalsView(),

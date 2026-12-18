@@ -24,6 +24,11 @@ async function getJson(url) {
   return res.json();
 }
 
+export function actTitle(floor, title, chapterNumber) {
+  const local = chapterNumber ? title.replace(/^第[0-9]+章/, '第' + chapterNumber + '章') : title;
+  return '第' + floor + '幕 ' + local;
+}
+
 /**
  * 層のデータを読む。floor.json に、その層の章（台本のファイル）の順番を書いておく。
  * 戻り値：{ items: Map(ID→項目), lessons: [束], lessonById: Map, chapters: { chapter0: 台本 }, chapterOrder,
@@ -50,6 +55,12 @@ export async function loadFloor(n) {
     getJson('data/common/companions.json'),
     ...floor.chapters.map((id) => getJson(`${base}dialogues/${id}.json`)),
   ]);
+  // 保存用の章番号とIDは変えず、序章・後日談を除く章の表示番号を幕ごとに振る。
+  let chapterNumber = 0;
+  for (const chapter of chapterList) {
+    const number = /^第[0-9]+章/.test(chapter.title) ? ++chapterNumber : undefined;
+    chapter.title = actTitle(n, chapter.title, number);
+  }
   return {
     floor: n,
     items: buildItems({ vocab, syllables, hanzi, grammar }),
@@ -64,7 +75,9 @@ export async function loadFloor(n) {
     farm, // 声調ファームだけの作物（farm.json）
     forge, // 漢字錬成工房の部品の紹介（forge.json）
     market, // 市場の店番の品物と注文の形（market.json）
-    achievements, // 実績（achievements.json）
+    achievements: achievements.map(a => a.group === 'story' ? {
+      ...a, name: actTitle(n, a.name), desc: a.desc.replace(/^(序章|第\d+章|後日談)/, part => actTitle(n, part))
+    } : a), // 実績（achievements.json）
     skills: Object.fromEntries(skills.map((sk) => [sk.id, sk])),
     equipment: new Map(equipment.map((e) => [e.id, e])),
     companions, // 仲間のプロフィール（図鑑）
