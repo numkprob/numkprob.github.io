@@ -55,7 +55,7 @@ test('修行場は担当の仲間が加わると開き、初めて開くと素�
   assert.equal(openPlace(state, 'toneFarm', T0 + 1), null); // 2回目はもらわない
 });
 
-test('習熟した項目がなければ生産しない。習熟すると、その数に比例する', () => {
+test('習熟した項目がなければ生産しない。習熟2件までは従来の量を生産する', () => {
   const state = createNewSave();
   state.story.flags.suyunJoined = true;
   // 音節の項目（s2 は聞き分けもある）。作物は 四声 s1・s2・s3 と 聞き分け s2
@@ -67,6 +67,7 @@ test('習熟した項目がなければ生産しない。習熟すると、そ�
   openPlace(state, 'toneFarm', T0);
   tickIdle(state, data, T0 + 2 * HOUR);
   assert.equal(totalStashCoins(state), 0);
+  assert.equal(placeState(state, 'toneFarm').idle.hours, 0);
   state.srs['s1'] = { tone: { stage: 4, due: T0, hist: [] } };
   state.minigames.toneFarm.harvests = 3; // 聞き分けの段階を開く
   state.srs['s2'] = { tone: { stage: 2, due: T0, hist: [] }, hear: { stage: 5, due: T0, hist: [] } };
@@ -74,5 +75,44 @@ test('習熟した項目がなければ生産しない。習熟すると、そ�
   assert.equal(ratesOf(state, data, 'toneFarm').count, 2);
   tickIdle(state, data, T0 + 4 * HOUR);
   assert.equal(totalStashCoins(state), 2 * 2 * 2); // 2つ × 2銅銭 × 2時間
-  assert.ok(placeState(state, 'toneFarm').idle.hours > 0);
+  assert.equal(placeState(state, 'toneFarm').idle.hours, 2);
+});
+
+test('旧版の空の満杯箱は復帰し、端数や既存の報酬は減らない', () => {
+  const idle = { ...newIdle(), hours: 8, last: T0, materials: { yinZhong: 0 } };
+  accrue(idle, T0 + HOUR, rates);
+  assert.equal(idle.hours, 1);
+  assert.equal(idle.coins, 10);
+  const old = { ...idle, hours: 8, coins: 512.25 };
+  accrue(old, T0 + 2 * HOUR, rates);
+  assert.deepEqual(collect(createNewSave(), old), { coins: 512, materials: {} });
+  assert.equal(old.coins, 0.25);
+  assert.equal(old.materials.yinZhong, 0.5);
+});
+
+test('時計を戻して同じ時間を二重に受け取れない', () => {
+  const idle = { ...newIdle(), last: T0 };
+  for (const t of [2, 1, 2]) accrue(idle, T0 + t * HOUR, rates);
+  assert.equal(idle.coins, 20);
+});
+
+test('工房の基本生産量は習熟3字まで等倍、以降は増分が4分の1、15字で最大。悟りは別枠', () => {
+  const state = createNewSave();
+  const data = { items: new Map() };
+  for (let i = 1; i <= 24; i++) {
+    data.items.set(i, { id: i, kind: 'hanzi' });
+    state.srs[i] = { meaning: { stage: 4 } };
+    const rate = ratesOf(state, data, 'glyphForge');
+    assert.equal(rate.count, i);
+    if (i <= 3) assert.equal(rate.coins, 2 * i);
+    if (i === 4) assert.equal(rate.coins, 6.5);
+    if (i >= 15) assert.equal(rate.coins, 12);
+  }
+  state.story.flags.gumoJoined = true;
+  openPlace(state, 'glyphForge', T0);
+  tickIdle(state, data, T0 + 12 * HOUR);
+  const idle = placeState(state, 'glyphForge').idle;
+  assert.deepEqual(collect(state, idle), { coins: 96, materials: { moDing: 4, jiaguPian: 2 } });
+  state.rinne = { wu: 10 };
+  assert.equal(ratesOf(state, data, 'glyphForge').coins, 24);
 });

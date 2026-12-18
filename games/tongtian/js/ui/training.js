@@ -8,7 +8,7 @@ import { sfx } from '../core/sound.js';
 import { faceIcon } from './portraits.js';
 import { CHARACTERS } from '../systems/companions.js';
 import {
-  PLACES, PLACE_IDS, isOpen, placeState, openPlace, tickIdle, ratesOf, stash, collectStash,
+  PLACES, PLACE_IDS, IDLE_MAX_COUNT, isOpen, placeState, openPlace, tickIdle, ratesOf, stash, collectStash,
 } from '../systems/training.js';
 import { IDLE_CAP_HOURS } from '../systems/idle.js';
 import { isMarketOpen } from '../systems/market.js';
@@ -46,6 +46,7 @@ export function trainingScreen(game) {
     const m = placeState(s, id);
     const rates = ratesOf(s, data, id);
     const box = stash(s, id);
+    const production = rates.count >= IDLE_MAX_COUNT ? '基本生産量は最大' : IDLE_MAX_COUNT + '件で基本生産量が最大';
     const ready = !!SCREEN_OF[id];
     const stashLine = m.openedAt
       ? h('div', { class: 'place__stash' },
@@ -55,11 +56,12 @@ export function trainingScreen(game) {
           h('span', { class: 'place__hours' }, `（${box.hours.toFixed(1)} / ${IDLE_CAP_HOURS}時間ぶん${box.full ? '・満杯' : ''}）`)),
         h('p', { class: 'place__rate' },
           rates.count > 0
-            ? `習熟した${p.unit} ${rates.count}：1時間に 铜钱 ${fmt(rates.coins)}${Object.entries(rates.materials).map(([mm, v]) => `・${matName(mm)} ${fmt(v)}`).join('')}`
+            ? `習熟 ${rates.count}件・${production}　毎時 铜钱 ${fmt(rates.coins)}${Object.entries(rates.materials).map(([mm, v]) => `・${matName(mm)} ${fmt(v)}`).join('')}`
             : `習熟した${p.unit}がまだない。復習を重ねて習熟する（段階4）と、遊んでいない間も生産する。`),
         h('button', {
           class: 'btn btn--small', disabled: !box.coins && !Object.keys(box.materials).length,
           onclick: () => {
+            tickIdle(s, data, Date.now());
             const got = collectStash(s, id);
             game.save();
             sfx('coin');
@@ -130,4 +132,4 @@ export function trainingScreen(game) {
   return root;
 }
 
-const fmt = (v) => (Number.isInteger(v) ? String(v) : v.toFixed(1));
+const fmt = (v) => (Number.isInteger(v) ? String(v) : String(+v.toFixed(3)));

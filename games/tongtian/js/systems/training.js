@@ -58,15 +58,20 @@ const counters = {
 };
 export const masteredCount = (state, data, id) => counters[id](state, data);
 
-/** 1時間あたりの生産量（習熟した数 × 1つあたりの量 × 倍率） */
+// 最初の3件は従来通り。以降は4件で1件分増え、15件で基本生産量が最大になる。
+const FULL_RATE_COUNT = 3;
+export const IDLE_MAX_COUNT = 15;
+
+/** 習熟数による基本生産量に、試練と輪回の倍率を掛ける。 */
 export function ratesOf(state, data, id) {
   const n = masteredCount(state, data, id);
+  const units = Math.min(n, FULL_RATE_COUNT) + Math.max(0, Math.min(n, IDLE_MAX_COUNT) - FULL_RATE_COUNT) / 4;
   const mult = (placeState(state, id).idleMult ?? 1) * wuMult(state); // 試練の加護と、輪回の悟り
   const r = PLACES[id].rate;
   return {
     count: n,
-    coins: n * r.coins * mult,
-    materials: Object.fromEntries(Object.entries(r.materials).map(([m, v]) => [m, n * v * mult])),
+    coins: units * r.coins * mult,
+    materials: Object.fromEntries(Object.entries(r.materials).map(([m, v]) => [m, units * v * mult])),
   };
 }
 

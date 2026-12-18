@@ -1,6 +1,6 @@
 // ============================================================
 // 放置収益（設計書 4.9）
-// 修行場は、遊んでいない間も生産する。生産量は「その修行場で習熟した項目の数」に比例し、
+// 修行場は、遊んでいない間も生産する。生産量は修行場ごとの習熟数に応じて増え、上限があり、
 // たまるのは 8時間ぶんまで。たまった分は「収穫箱」（stash）に入り、受け取ると持ち物に移る。
 // 画面を持たない計算だけの部品（tests/idle.test.js で確かめる）。
 // ============================================================
@@ -19,8 +19,12 @@ export const newIdle = () => ({ last: 0, hours: 0, coins: 0, materials: {} });
  */
 export function accrue(idle, now, rates) {
   if (!idle.last) { idle.last = now; return 0; } // 初めて開いたときは数え始めるだけ
-  const elapsed = Math.max(0, (now - idle.last) / HOUR);
+  // 旧セーブでは習熟ゼロのまま空箱が満杯になることがある。端数を含む箱はそのまま残す。
+  if (!idle.coins && !Object.values(idle.materials).some(n => n > 0)) idle.hours = 0;
+  if (now <= idle.last) return 0;
+  const elapsed = (now - idle.last) / HOUR;
   idle.last = now;
+  if (!rates.coins && !Object.values(rates.materials ?? {}).some(v => v > 0)) return 0;
   const add = Math.min(elapsed, Math.max(0, IDLE_CAP_HOURS - idle.hours));
   if (add <= 0) return 0;
   idle.hours += add;
