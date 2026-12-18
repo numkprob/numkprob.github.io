@@ -70,6 +70,11 @@ const paperRoll = shape('M94 91L260 98 308 136 118 130Z', paper) +
   stroke('M101 90L122 132M258 97L306 134', '#ac6041', 6);
 const brush = stroke('M0 -50V0', '#42261b', 7) + stroke('M0 -46V-12', gold, 3) +
   shape('M-4 0Q-6 7 1 17Q6 7 4 0', '#19171b');
+const reachingHand = (sleeve) =>
+  shape('M-94 14L-34 -9 -23 8 -66 28Z', sleeve) +
+  stroke('M-37 -8L-26 10', gold, 3) +
+  shape('M-30 -5Q-16 -12 -6 -9L13 -7Q19 -5 13 -2L-4 -2 2 5Q1 10 -10 10L-25 6Z', '#eab58a') +
+  stroke('M-9 2L-3 5M-15 4L-9 8', '#a96f55', 1.2);
 const mouth = oval(0, 0, 54, 34, '#160d1b') +
   shape('M-48 -7Q0 -37 48 -7Q0 51 -48 -7', '#822837') +
   repeat(7, i => at(-37 + i * 12.3, -17 + (i - 3) ** 2, shape('M-5 0L0 12 5 0', '#ffe5b3')));
@@ -79,6 +84,8 @@ const tablet = box(-46, -30, 92, 65, stone, 9) + box(-52, 27, 104, 9, '#545450')
 const mark = box(-29, -18, 58, 36, stone, 8) + stroke('M-21 -11H21M-21 11H21', '#6d6661');
 const molds = ['亻', '也'].map((letter, i) => at(141 + i * 78, 54, box(-33, -33, 66, 66, jade, 7) +
   box(-28, -28, 56, 56, '#183432', 4) + ink(0, 16, letter, 42, gold))).join('');
+const bronzePiece = shape('M-19 -9L13 -14 23 6 5 18 -21 10Z', jade) +
+  stroke('M-14 -6L9 -10 19 4', gold);
 const scenes = {
   r03: [hall + stairs + light(225, 70) + actor +
     at(224, 69, box(-61, -28, 122, 56, jade, 14) + box(-55, -22, 110, 44, '#183737', 10) +
@@ -92,6 +99,7 @@ const scenes = {
     shadow(215, 125, 43) + at(224, 72, bone, 1.35, 7) + actor, 'xiaoyang', 'think'],
   'a2-r07': [grove + light(174, 53) + counter + repeat(4, i => at(64, 108 - i * 9, shell, .97, -6)) +
     at(186, 73, shell, 1.85, -15) + at(306, 102, shell, .93, 17) +
+    at(137, 101, reachingHand('#324e4a'), 1.18, -20) +
     at(227, 40, stroke('M0 0L45 -57', '#492422', 8) + glow(0, 0, 34) + oval(0, 0, 5, 6, '#ffae3a'))],
   'a3-r02': [gate + light(189, 119) + actor + at(313, 58, lantern, .88), 'suyun', 'surprise'],
   'a3-r06': [hall + light(122, 55) + at(285, 42, lantern) + at(8, -10, actor, .78, 4) + at(0, 12, counter) + paperRoll +
@@ -101,13 +109,15 @@ const scenes = {
     at(158, 95, brush, 1.2, -30) + stroke('M139 62L147 64M140 67L148 69M139 72L148 73', '#ffd6ae', 4) + oval(309, 111, 24, 11, dark) +
     oval(309, 108, 19, 6, '#0d1013'), 'gumo', 'serious'],
   'a3-r08': [hall + light(190, 62) + counter + shadow(93, 126, 38) + at(88, 78, bone, 1.1, -16) + at(226, 78, vessel, 1.5) +
-    at(226, 51, engraving.replace('#6b4830', '#ffca77'), .49) + at(313, 39, lantern, .72)],
+    at(226, 51, engraving.replace('#6b4830', '#ffca77'), .49) + at(313, 39, lantern, .72) +
+    at(204, 53, reachingHand('#292b40'), 1.2, 161)],
   'a4-r02': [hall + counter + canopy + actor + at(218, 49, plaque + ink(0, 7, '殷墟市场', 22, gold)) +
     repeat(7, i => at(160 + i * 22, 104 + (i % 2) * 7, apple, 1.1)) +
     box(145, 112, 176, 13, '#ab6e44', 3), 'xiaoyang', 'smile'],
   'a4-r07': [hall + canopy + counter + at(81, 78, rods, 1.45, -26) + at(273, 87, rods, 1.38, 19) +
     at(181, 86, box(-44, -46, 88, 89, paper, 5) +
-      stroke('M-32 -20H-6M-32 0H-6M-32 20H-6M5 0H33M19 -22V22', '#a44427', 5))],
+      stroke('M-32 -20H-6M-32 0H-6M-32 20H-6M5 0H33M19 -22V22', '#a44427', 5)) +
+    at(241, 103, reachingHand('#70453d'), 1.34, 167)],
   'a4-r14': [hall + counter + canopy + actor + glow(213, 76, 90) +
     shape('M360 25Q246 12 213 84Q302 89 286 145H360', '#17111e') + at(277, 75, mouth, 1.25, -9) +
     glyphs.map((letter, i) => at(116 + i * 32, 96 - Math.sin(i) * 22, ink(0, 6, letter, 22, '#ffe692'), 1 - i / 12, i * 13 - 15)).join(''),
@@ -115,8 +125,7 @@ const scenes = {
   'a5-r02': [gate + at(223, 109, mouth, .86) + light(112, 19) + actor, 'gumo', 'troubled'],
   p01: [hall + light(180, 33) + stairs + at(180, 38, bone, .96, 87) + three(statue, .91)],
   'a2-p02': [grove + light(179, 46) + counter + at(180, 49, tablet) + three(shell, .99)],
-  'a3-p03': [hall + light(181, 44) + counter + molds +
-    three(shape('M-19 -9L13 -14 23 6 5 18 -21 10Z', jade) + stroke('M-14 -6L9 -10 19 4', gold))],
+  'a3-p03': [hall + light(181, 44) + counter + molds + three(bronzePiece)],
   'a4-p04': [hall + canopy + counter + at(180, 53, plaque + ink(0, 8, '苹果', 22, gold), .88) +
     at(45, 95, apple, 1.2) + at(308, 88, apple, 1.3) + at(329, 98, apple) + three(sack, .92)],
   'a4-p05': [hall + stairs + stroke('M139 37L180 9 221 37', '#b89767', 3) +
@@ -124,6 +133,28 @@ const scenes = {
   'a5-p06': [hall + stairs + light(180, 39) + at(180, 40, tablet, .9) +
     at(52, 43, lantern) + at(308, 43, lantern) + three(vessel, .83)],
 };
+const puzzleProps = {
+  p01: ['骨の看板', statue],
+  'a2-p02': ['石碑', shell],
+  'a3-p03': ['鋳型の文字', bronzePiece],
+  'a4-p04': ['値札', sack],
+  'a4-p05': ['木の札', mark],
+  'a5-p06': ['祭壇の碑', vessel],
+};
+export function puzzlePromptLabel(id) {
+  return puzzleProps[id]?.[0];
+}
+
+export function puzzleChoiceArt(id) {
+  const prop = puzzleProps[id]?.[1];
+  if (!prop) return null;
+  // どの選択肢も同じ形・色で描く。読める文字はボタン側に置く。
+  const template = document.createElement('template');
+  const colors = { jade: '#6a8b79', stone: '#aca99a', paper: '#dfbb7c' };
+  const art = prop.replace(/url\(#(jade|stone|paper)\)/g, (_, color) => colors[color]);
+  template.innerHTML = `<svg class="puzzle__prop" viewBox="-44 -39 88 80" aria-hidden="true">${art}</svg>`;
+  return template.content.firstElementChild;
+}
 const palette = {
   a1: ['#171423', '#955433'], a2: ['#103137', '#699d79'], a3: ['#242029', '#b5613d'],
   a4: ['#6a252a', '#db9548'], a5: ['#141226', '#5d456d'],

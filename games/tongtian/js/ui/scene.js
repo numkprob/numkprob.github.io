@@ -12,6 +12,7 @@ import { CHARACTERS } from '../systems/companions.js';
 import { ensureThreads, next, choose, replyEntries, nodeOf, chatNotices, currentChapter } from '../systems/chat.js';
 import { portrait, hasPortrait } from './portraits.js';
 import { backdrop } from './backdrops.js';
+import { writingDemo } from './writing.js';
 
 const TYPE_MS = 28; // 1字を出す間隔
 
@@ -44,6 +45,7 @@ export function sceneScreen(game, params = {}) {
     nameEl, h('div', { class: 'banner__body' }, zhEl, jaEl), replay, nextMark);
   const choicesEl = h('div', { class: 'scene__choices', hidden: true });
   const gateEl = h('div', { class: 'scene__gate', hidden: true });
+  const actionEl = h('div', { class: 'scene__action', hidden: true });
 
   const root = h('section', {
     class: `screen scene ${st.showPinyin ? '' : 'scene--no-py'} ${st.showJa ? '' : 'scene--no-ja'}`, 'data-sfx': 'none',
@@ -58,6 +60,7 @@ export function sceneScreen(game, params = {}) {
         toggleTool('訳', 'showJa', 'scene--no-ja'),
         tool('野営地へ', () => game.go('base')),
       ),
+      actionEl,
       choicesEl,
       gateEl,
       banner,
@@ -138,7 +141,7 @@ export function sceneScreen(game, params = {}) {
   }
 
   /** 会話枠に1行出す。kind：line（人物）・me（自分）・narr（地の文）・system */
-  async function say({ kind, who = null, name = '', zhText = '', pinyin = '', ja = '', face = 'normal', voiceOf = null }) {
+  async function say({ kind, who = null, name = '', zhText = '', pinyin = '', ja = '', face = 'normal', voiceOf = null, writing = false }, animate = true) {
     banner.className = `banner banner--${kind}`;
     nextMark.hidden = true;
     if (kind === 'line') showActor(who, face);
@@ -146,10 +149,9 @@ export function sceneScreen(game, params = {}) {
     nameEl.replaceChildren(name ? (kind === 'line' ? zh(name) : name) : '');
     nameEl.hidden = !name;
     zhEl.replaceChildren(zhText ? ruby(zhText, pinyin, true, 'banner__ruby') : '');
-    if (ja.startsWith('（紙に「見」と書いて）')) {
-      zhEl.prepend(h('span', { class: 'ink-sheet', 'aria-label': '紙に書かれた見' }, '見'));
-      ja = ja.replace('（紙に「見」と書いて）', '');
-    }
+    actionEl.replaceChildren(...(writing ? [writingDemo(animate)] : []));
+    actionEl.hidden = !writing;
+    root.classList.toggle('scene--writing', writing);
     zhEl.hidden = !zhText;
     if (zhText) { zhEl.classList.remove('is-in'); void zhEl.offsetWidth; zhEl.classList.add('is-in'); }
     voice(voiceOf);
@@ -198,6 +200,7 @@ export function sceneScreen(game, params = {}) {
     return {
       kind: 'line', who: node.speaker, name: c?.name ?? '', face: node.face ?? 'normal',
       zhText: node.zh ?? '', pinyin: node.pinyin ?? '', ja: node.ja ?? '',
+      writing: node.action === 'writeTraditionalJian',
       voiceOf: node.zh ? { lang: 'zh', text: node.zh, who: node.speaker } : node.ja ? { lang: 'ja', text: node.ja, who: node.speaker } : null,
     };
   }
@@ -320,7 +323,9 @@ export function sceneScreen(game, params = {}) {
       }
       const ln = nodeLine(node);
       if (ln.kind !== 'line') return h('li', { class: 'log__narr' }, ln.ja);
-      return h('li', {}, h('strong', {}, zh(ln.name)), ln.zhText && zh(ln.zhText), ln.zhText && h('span', { class: 'log__py', lang: 'zh-Latn' }, ln.pinyin), h('span', {}, ln.ja));
+      return h('li', {}, h('strong', {}, zh(ln.name)),
+        ln.writing && h('span', {}, '筆で紙に「見」を書いた。'),
+        ln.zhText && zh(ln.zhText), ln.zhText && h('span', { class: 'log__py', lang: 'zh-Latn' }, ln.pinyin), h('span', {}, ln.ja));
     });
     const dialog = h('dialog', { class: 'dialog dialog--log', 'data-sfx': 'none' },
       h('h2', { class: 'group__title' }, '履歴'),
@@ -338,7 +343,7 @@ export function sceneScreen(game, params = {}) {
     await sleep(reducedMotion() ? 0 : 400);
     if (!alive()) return;
     // 返事を選ぶ途中で離れていたときは、相手の言葉をもう一度出す
-    if (th.awaiting) await say(nodeLine(nodeOf(chapter, tid, th.awaiting)));
+    if (th.awaiting) await say(nodeLine(nodeOf(chapter, tid, th.awaiting)), false);
     if (alive()) run();
   });
   return root;

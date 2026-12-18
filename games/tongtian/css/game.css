@@ -1834,7 +1834,25 @@ button.hud__who {
   .explore:has(.room--open) .dpad { pointer-events: none; }
   .room-close { display: block; position: sticky; bottom: 0; background: var(--ink-2); z-index: 1; }
 }
-.ink-sheet { display: inline-block; margin: .25em .6em; padding: .08em .32em; font: 2rem serif; color: #36251b; transform: rotate(-5deg); background: linear-gradient(135deg,#ffedc9,#dfc498); box-shadow: 1px 3px 6px #0006; }
+.scene--writing .stage {
+  display: flex; flex-direction: column; gap: 12px;
+  height: auto; min-height: 420px; padding: 60px 12px 12px; isolation: isolate;
+}
+.scene--writing .stage__bg, .scene--writing .stage__actor { z-index: -1; }
+.scene__action {
+  position: relative; width: min(100%, 480px); align-self: center;
+  border: 1px solid var(--bronze); border-radius: 10px; overflow: hidden;
+  background: #312421 url('../art/writing-desk.jpg') center / cover;
+}
+.writing-demo { display: block; width: 100%; max-height: 190px; }
+.scene--writing .banner, .scene--writing .scene__choices { position: relative; inset: auto; }
+.scene--writing .banner { order: 1; min-height: auto; margin-top: 6px; }
+.scene--writing .scene__choices { order: 2; }
+@media (prefers-reduced-motion: reduce) {
+  .scene .banner__zh.is-in, .scene .is-talking .pt-mouth { animation: none; }
+  .scene .is-talking .pt-mouth-open { display: none; }
+  .scene .stage__actor { transition: none; }
+}
 .screen.base { gap: 14px; }
 .camp-next {
   display: grid; gap: 10px; padding: 14px; border-radius: var(--radius);
@@ -1881,6 +1899,14 @@ button.hud__who {
 .room .puzzle__sign { flex-wrap: wrap; gap: 6px; padding: 9px 12px; }
 .room .puzzle__zh { flex: 1 1 70%; font-size: 1.14rem; }
 .room .puzzle__q { font-size: .94rem; }
+.puzzle__source { flex-basis: 100%; font-size: .78rem; font-weight: 700; color: #554130; }
+.puzzle__prop { display: block; width: 36px; height: 32px; }
+.puzzle__choices--long .puzzle__choice {
+  display: grid; grid-template-columns: 40px minmax(0, 1fr);
+  align-items: center; text-align: start; gap: 4px 8px; padding-inline: 8px;
+}
+.puzzle__choices--long .puzzle__prop { grid-row: 1 / span 2; }
+.puzzle__choices--long .choice__sub { grid-column: 2; }
 @media (max-width: 639px) {
   .explore .room--open:has(.encounter-art) { max-height: 87dvh; gap: 7px; }
   .room--open .encounter-art { max-height: 21dvh; }

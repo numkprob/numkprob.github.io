@@ -48,7 +48,7 @@
         "m408": { "speaker": "gumo", "face": "serious", "ja": "今の中国の字は「簡体字」。昔の字を簡単にしたものだ。日本の字と比べれば、仕組みがわかる。……知りたいなら、教える。", "next": "g402" },
         "g402": { "type": "gate", "requires": ["f1-l-27"], "ja": "竹简で「簡体字のしくみ」を学ぼう。", "next": "m409" },
         "m409": {
-          "speaker": "gumo", "face": "normal", "zh": "简体字是什么？", "pinyin": "Jiǎntǐzì shì shénme?", "ja": "（紙に「見」と書いて）……この字の簡体字は。",
+          "speaker": "gumo", "face": "normal", "action": "writeTraditionalJian", "zh": "简体字是什么？", "pinyin": "Jiǎntǐzì shì shénme?", "ja": "……この字の簡体字は。",
           "choices": [
             { "zh": "见", "pinyin": "jiàn", "ja": "见", "grade": "natural", "affinity": 3, "next": "m410" },
             { "zh": "贝", "pinyin": "bèi", "ja": "贝（貝の簡体字）", "grade": "wrong", "affinity": 0, "feedback": "それは「貝」だ。見→见。下が「儿」になる。", "next": "m410" },

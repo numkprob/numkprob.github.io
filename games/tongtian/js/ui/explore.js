@@ -1,4 +1,4 @@
-import { encounterArt } from './encounterArt.js';
+import { encounterArt, puzzlePromptLabel, puzzleChoiceArt } from './encounterArt.js';
 import { createTerrain } from './terrain.js';
 import { itemIcon } from './itemArt.js';
 // ============================================================
@@ -703,6 +703,7 @@ export function exploreScreen(game) {
     const solved = ex.solved?.[o.id];
     const tries = ex.tries?.[o.id] ?? 0;
     const sign = h('div', { class: 'puzzle__sign' },
+      h('span', { class: 'puzzle__source' }, puzzlePromptLabel(o.id) ?? '手掛かり'),
       zh(o.sign.zh, 'puzzle__zh'),
       playButton(() => speak(o.sign.zh)),
       (solved || tries >= 1) && h('p', { class: 'puzzle__py', lang: 'zh-Latn' }, o.sign.pinyin),
@@ -725,7 +726,7 @@ export function exploreScreen(game) {
       if (r.reward) { sfx('chest'); drawHud(); }
       showObject(o);
       if (r.reward) panel.append(h('p', { class: 'room__got' }, rewardText(r.reward)));
-    } }, h('span', { class: 'choice__label' }, c.zh), c.label && h('span', { class: 'choice__sub' }, c.label)));
+    } }, puzzleChoiceArt(o.id), h('span', { class: 'choice__label' }, c.zh), c.label && h('span', { class: 'choice__sub' }, c.label)));
     return h('div', { class: 'puzzle' }, sign,
       h('p', { class: 'puzzle__q' }, o.question),
       h('div', { class: 'q__choices puzzle__choices' + (o.choices.some(c => c.zh.length > 5) ? ' puzzle__choices--long' : ''), 'data-sfx': 'none' }, buttons), msg);
