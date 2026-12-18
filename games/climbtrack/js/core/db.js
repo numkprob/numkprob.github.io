@@ -85,6 +85,13 @@ function wrap(name, backend) {
   const check = (store) => {
     if (!STORE_NAMES.includes(store)) throw new Error(`保存先「${store}」はありません。`);
   };
+  async function written(result) {
+    const value=await result;
+    if (name===DB_NAME && backend.kind==='indexeddb' && typeof window!=='undefined') {
+      window.dispatchEvent(new Event('portfolio-save'));
+    }
+    return value;
+  }
   return {
     name,
     version: DB_VERSION,
@@ -100,23 +107,23 @@ function wrap(name, backend) {
       if (!record || typeof record !== 'object' || record.id === undefined || record.id === null || record.id === '') {
         throw new Error(`保存先「${store}」に書く記録には id が要ります。`);
       }
-      return backend.put(store, record);
+      return written(backend.put(store, record));
     },
     /** 1件消す */
     /** 投稿と、その投稿だけで使う動画をまとめて削除する。 */
-    async deletePost(id) { return backend.deletePost(id); },
-    async delete(store, id) { check(store); return backend.delete(store, id); },
+    async deletePost(id) { return written(backend.deletePost(id)); },
+    async delete(store, id) { check(store); return written(backend.delete(store, id)); },
     /** 件数 */
     async count(store) { check(store); return backend.count(store); },
     /** 1つの保存先を空にする */
-    async clear(store) { check(store); return backend.clear(store); },
+    async clear(store) { check(store); return written(backend.clear(store)); },
     /** 投稿に必要な行だけを一括更新。 */
     async saveRecords(data) {
       for (const [store, row] of Object.entries(data)) {
         check(store);
         if (!row.id) throw new Error("ID が必要です");
       }
-      return backend.saveRecords(data);
+      return written(backend.saveRecords(data));
     },
     /**
      * いくつかの保存先を、まとめて中身ごと入れ替える（読み込みで使う）。
@@ -133,7 +140,7 @@ function wrap(name, backend) {
           }
         }
       }
-      return backend.replace(data);
+      return written(backend.replace(data));
     },
     /** 各保存先の件数 { posts: 3, ... } */
     async counts() {

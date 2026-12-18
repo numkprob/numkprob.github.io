@@ -2,33 +2,15 @@ import {observeAccount} from '../../../../account.js';
 import {openCloudSave,validate} from '../../../../cloud.js';
 import {readLocal,restore} from '../../../../cloud-local.js';
 import {h,confirmDialog} from '../ui/dom.js';
+import {fingerprint,syncDirection} from '../../../../sync-policy.js';
+
+export {fingerprint,syncDirection};
 
 const id='tongtian';
 const bindingKey='tongtian.cloud-sync.v1';
 
 export function supportsSync(url) {
   return url.origin==='https://numkprob.github.io' && url.pathname.startsWith('/games/tongtian/');
-}
-
-export async function fingerprint(raw) {
-  if (raw===null) return null;
-  const {lastSaved,...save}=JSON.parse(raw);
-  const bytes=new TextEncoder().encode(JSON.stringify(save));
-  const digest=await crypto.subtle.digest('SHA-256',bytes);
-  return [...new Uint8Array(digest)].map(value=>value.toString(16).padStart(2,'0')).join('');
-}
-
-export function syncDirection(base,local,cloud) {
-  if (local===cloud) return 'same';
-  if (base===null) {
-    if (local===null) return 'download';
-    if (cloud===null) return 'upload';
-    return 'conflict';
-  }
-  if (local===null || cloud===null) return 'conflict';
-  if (local===base) return 'download';
-  if (cloud===base) return 'upload';
-  return 'conflict';
 }
 
 export async function reconcile({api,uid,base,active,canRestore,read=()=>readLocal(id),apply=restore}) {

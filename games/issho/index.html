@@ -29,5 +29,9 @@ svg{width:190px;max-width:100%}
 <small>端末1台で遊べます。回答は保存しません。</small>
 </main>
 <style>[hidden]{display:none}</style>
-<script src="game.js"></script>
+<link rel="stylesheet" href="../../css/auto-sync.css">
+<script type="module">
+  import {prepareAppSync} from '../../app-sync.js';
+  if (await prepareAppSync('issho')) await import('./game.js');
+</script>
 </html>

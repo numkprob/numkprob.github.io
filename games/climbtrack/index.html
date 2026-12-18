@@ -38,6 +38,12 @@
     }
   </script>
   <noscript><p class="notice notice--error">このアプリを使うには JavaScript を有効にしてください。</p></noscript>
-  <script type="module" src="js/main.js"></script>
+  <link rel="stylesheet" href="../../css/auto-sync.css">
+  <script type="module">
+    const sync=await import('../../app-sync.js').catch(()=>null);
+    if (location.search==='?demo' || !sync || await sync.prepareAppSync('climbtrack')) {
+      await import('./js/main.js');
+    }
+  </script>
 </body>
 </html>

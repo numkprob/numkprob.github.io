@@ -102,6 +102,7 @@ export function createSaveStore({
     state.lastSaved = Date.now();
     try {
       storage().setItem(key, JSON.stringify(state));
+      if (typeof window!=='undefined') window.dispatchEvent(new Event('portfolio-save'));
       return true;
     } catch (e) {
       console.warn('セーブに失敗しました', e);

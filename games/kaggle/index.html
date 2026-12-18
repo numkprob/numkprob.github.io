@@ -153,7 +153,10 @@ const steps=[
   ]
 ]
 </script>
-<script>
+<link rel="stylesheet" href="../../css/auto-sync.css">
+<script type="module">
+import {prepareAppSync} from '../../app-sync.js';
+if (await prepareAppSync('kaggle')) {
 const $=s=>document.querySelector(s),key='firstvoyage.v1',box=$('dialog'),fields=[...document.querySelectorAll('dialog textarea,dialog input')]
 let data={done:[],notes:[],draft:[]},raw,blocked=false
 function warning(){
@@ -177,6 +180,7 @@ function save(){
  if(blocked||localStorage.getItem(key)!==raw)throw Error()
  const next=JSON.stringify(data)
  localStorage.setItem(key,next)
+ window.dispatchEvent(new Event('portfolio-save'))
  raw=next
  return true
  }catch{warning();return false}
@@ -231,7 +235,7 @@ $('form').onsubmit=e=>{
  if(!save()){data.notes.shift();data.draft=draft;return}
  e.target.reset();logs();$('#msg').textContent='記録しました'
 }
-$('#status').textContent='非公式の学習ガイドです。進捗・下書き・記録はこのブラウザのこの場所にのみ保存します。Kaggle への提出はご自身で行います。'
+$('#status').textContent='非公式の学習ガイドです。'
 function block(el,code){
  const btn=document.createElement('button'),pre=document.createElement('pre')
  pre.textContent=code
@@ -570,4 +574,5 @@ $('#dictBtn').onclick=()=>openUnit(10)
 $('#bookBtn').onclick=()=>openUnit(11)
 if(data.inMap)openUnit(current,false)
 
+}
 </script></html>

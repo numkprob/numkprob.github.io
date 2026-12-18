@@ -110,7 +110,7 @@ function finish() {
   label.textContent = 'FINISH'
   screen(score === rounds ? '全問一致！' : 'チームの結果',
     '<strong>' + score + ' / ' + rounds + ' 点</strong><p>いちばん迷ったお題はどれ？</p>',
-    [['もう一度遊ぶ', home], ['この端末のマイページに回数だけ記録', recordPlay]])
+    [['もう一度遊ぶ', home], ['プレイを1回記録', recordPlay]])
 }
 
 function recordPlay({ currentTarget: button }) {
@@ -121,6 +121,7 @@ function recordPlay({ currentTarget: button }) {
     const next = Number(raw) + 1
     if (!/^(0|[1-9]\d*)$/.test(raw) || !Number.isSafeInteger(next)) throw Error()
     localStorage.setItem(key, String(next))
+    window.dispatchEvent(new Event('portfolio-save'))
     button.textContent = '1回分を記録しました'
   } catch {
     button.textContent = '記録できませんでした'

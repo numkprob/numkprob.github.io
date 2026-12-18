@@ -28,6 +28,10 @@
     }
   </script>
   <noscript><p class="notice notice--error">このアプリを使うには JavaScript を有効にしてください。</p></noscript>
-  <script type="module" src="js/main.js"></script>
+  <link rel="stylesheet" href="../../css/auto-sync.css">
+  <script type="module">
+    import {prepareAppSync} from '../../app-sync.js';
+    if (await prepareAppSync('shutterbiyori')) await import('./js/main.js');
+  </script>
 </body>
 </html>

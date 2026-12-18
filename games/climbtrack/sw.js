@@ -1,6 +1,6 @@
 // 画面とコードを一組で更新する。開いている旧版が閉じるまで待つ。
 // アプリのファイルを変えたら必ず version を上げる。追加・廃止時は files も更新する。
-const version = 'climbtrack-v13';
+const version = 'climbtrack-v14';
 const files = [
   'js/ui/wall.js','js/systems/holds.js',
   'data/planner.json','js/systems/planner.js','js/ui/planner.js',
@@ -9,7 +9,7 @@ const files = [
   'data/gyms.json','js/ui/gyms.js','js/systems/gyms.js',
   'data/parameters.json','data/goals.json','js/ui/abilities.js','js/systems/metrics.js',
   'data/rules.json','data/demo.json','js/ui/today.js','js/systems/readiness.js',
-  './','index.html','manifest.webmanifest','css/app.css','../_shared/save.js',
+  './','index.html','manifest.webmanifest','css/app.css','../_shared/save.js','../../css/auto-sync.css',
   'icons/icon.svg','icons/apple-touch-icon.png','icons/icon-192.png','icons/icon-512.png','icons/icon-maskable-512.png',
   'js/main.js','js/core/backup.js','js/core/catalog.js','js/core/db.js','js/core/state.js','js/core/storage.js',
   'js/systems/posts.js','js/systems/video.js','js/ui/dom.js','js/ui/icons.js','js/ui/settings.js','js/ui/journal.js'

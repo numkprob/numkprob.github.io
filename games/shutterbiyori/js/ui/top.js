@@ -71,7 +71,6 @@ export function topScreen(app) {
     h('footer', { class: 'foot' },
       h('a', { class: 'link-back', href: '../../' }, '← ポートフォリオへ'),
       h('p', { class: 'foot__note' }, 'このアプリはカメラの会社の公式のものではありません。操作の説明は公式の説明書で確かめ、出典を示します。'),
-      h('p', { class: 'foot__note' }, '記録はこのブラウザに自動保存されます。別の端末に移すときは「設定」から「ファイルに保存」を選んでください。'),
     ),
   );
 }

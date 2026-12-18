@@ -1,0 +1,11 @@
+.auto-sync-status:not([hidden]){
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:.5rem;
+  padding:.55rem 1rem;
+  background:#2e3439;
+  color:#fff;
+  font:500 .875rem/1.5 system-ui,sans-serif;
+}
+.auto-sync-status a{color:#c9f1e2}

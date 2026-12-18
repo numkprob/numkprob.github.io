@@ -1,6 +1,7 @@
 import { titles, check, describe, readLocal, restore, undoKey } from './cloud-local.js';
 import { readCount } from './progress.js';
 import { levelProgress } from './games/tongtian/js/systems/level.js';
+import {syncApps,appLock,publicSite,fingerprint} from './sync-policy.js';
 
 export async function accountCount(app,uid,id,connect = remote,sharing = false) {
   const api = await connect(app,uid,id);
@@ -50,6 +51,14 @@ async function remote(app,uid,id) {
 
 export {remote as openCloudSave};
 
+async function withClosedApp(id,task) {
+  if (!syncApps.includes(id) || !publicSite(location) || !navigator.locks) return task();
+  return navigator.locks.request(appLock(id),{ifAvailable:true},lock=>{
+    if (!lock) throw Error('app-open');
+    return task();
+  });
+}
+
 export function mountCloud(root,app,user,active,connect = remote) {
   const account = user.email || user.displayName || user.uid;
   function add(parent,tag,text) {
@@ -81,6 +90,7 @@ export function mountCloud(root,app,user,active,connect = remote) {
     try { await task(); }
     catch (e) {
       const errors = {
+        'app-open':'この作品のタブを閉じてから操作してください。',
         media:'端末の写真・動画と結び付いた記録が復元先にないため中止しました。',
         size:'保存上限（450 KB）を超えています。端末の記録はそのままです。',
         'permission-denied':'保存先にアクセスできません。ログイン状態とサービスの設定を確認してください。'
@@ -101,7 +111,7 @@ export function mountCloud(root,app,user,active,connect = remote) {
     function action(text,warning,task) {
       add(actions,'button',text).onclick = () => {
         if (!active() || !confirm([account,titles[id],note,warning].join('\n'))) return;
-        return run(task);
+        return run(()=>withClosedApp(id,task));
       };
     }
     const undo = localStorage.getItem(undoKey(user.uid,id));
@@ -120,9 +130,10 @@ export function mountCloud(root,app,user,active,connect = remote) {
     validate(id,doc);
     const current = doc?.current ?? null;
     const when = doc ? '（第' + doc.version + '版・' + new Date(doc.updated.toMillis()).toLocaleString('ja-JP') + '）' : '';
+    const same = local === current || (local && current && await fingerprint(local) === await fingerprint(current));
     status.textContent = '端末　' + label + ' ／ クラウド　' + describe(id,current) + when +
-      (local === current ? '　同じ内容です。' : local && current ? '　内容が異なります。残す側を選んでください。' : '');
-    if (local && local !== current) {
+      (same ? '　同じ内容です。' : local && current ? '　内容が異なります。残す側を選んでください。' : '');
+    if (local && !same) {
       action('端末 → クラウド','自分の端末記録であることを確認してください。クラウドに保存しますか？ 前の版は1つだけ残ります。',async () => {
         check(await readLocal(id) === local && active());
         await api.write(doc,local,active);
@@ -139,7 +150,7 @@ export function mountCloud(root,app,user,active,connect = remote) {
         status.textContent = '端末に復元しました。クラウドの内容は変わりません。';
       });
     }
-    download('クラウド → 端末',current);
+    if (!same) download('クラウド → 端末',current);
     download('クラウドの前の版を復元',doc?.previous);
   });
 }

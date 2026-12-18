@@ -71,6 +71,12 @@
 .account-subpage .progress-bar{background:var(--edge)}
 .account-subpage .progress-bar::-webkit-progress-bar{background:var(--edge)}
 .account-subpage.transfer-page #cloud button{margin-block:6px}
+.sync-controls{margin-bottom:18px;padding-bottom:12px;border-bottom:1px solid var(--edge)}
+.sync-controls summary{cursor:pointer;font-weight:650}
+.sync-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin:12px 0}
+.sync-options label{display:flex;align-items:center;gap:8px}
+.sync-controls a{margin-inline-end:12px}
+.sync-controls small{display:block}
 @media(max-width:420px){
   .account-actions img{width:28px;height:28px}
   .account-actions a{gap:4px;padding-inline:7px}
