@@ -41,3 +41,22 @@ test('戦闘：合体技は実際の参加者を表示し、仲間の技・合�
     assert.equal(chooseAction(next, id).question, mixed);
   }
 });
+
+test('戦闘：結界が有効な間だけ対処できる仲間の技を示す', () => {
+  const b = fight();
+  b.enemy.ward = { name: '咆哮', skill: 'qingyin' };
+  b.wardUp = true;
+  assert.equal(actionInfo(b, 'skill:qingyin').hint, '咆哮を解除');
+  assert.equal(actionInfo(b, 'skill:pozi').hint, 'ランダム');
+  b.wardUp = false;
+  assert.equal(actionInfo(b, 'skill:qingyin').hint, 'ランダム');
+});
+
+test('戦闘：熱茶の使用制限と使用後の状態を表示する', () => {
+  const b = fight();
+  b.tea = 2;
+  assert.match(actionInfo(b, 'tea').hint, /1戦1回/);
+  chooseAction(b, 'tea');
+  assert.match(actionInfo(b, 'tea').hint, /使用済み/);
+  assert.equal(b.tea, 1);
+});

@@ -25,14 +25,15 @@ export function actionInfo(b, id) {
       if (!skill) continue;
       const type = skill.effect.type === 'rally' ? 'rally'
         : skill.effect.ignoreDef ? 'pierce' : skill.id === 'qingyin' ? 'sound' : 'spell';
-      return { type, actors: [c.id], skill, hint: 'ランダム' };
+      const breaksWard = b.wardUp && b.enemy.ward?.skill === skill.id;
+      return { type, actors: [c.id], skill, hint: breaksWard ? b.enemy.ward.name + 'を解除' : 'ランダム' };
     }
     throw new Error('未登録の技 ' + id);
   }
   if (id === 'defense') return { type: 'defense', actors: ['enemy'] };
   if (id === 'combo') return { type: 'combo', actors: ['player', b.companions[0].id], hint: '2問連続' };
   if (id === 'attack') return { type: 'physical', actors: ['player'], hint: '問題なし・弱' };
-  if (id === 'tea') return { type: 'heal', actors: ['player'], hint: '最大体力の' + Math.round(TEA_HEAL * 100) + '％' };
+  if (id === 'tea') return { type: 'heal', actors: ['player'], hint: b.teaUsed ? 'この戦闘では使用済み' : b.tea ? Math.round(TEA_HEAL * 100) + '％回復・1戦1回' : '所持なし' };
   if (id === 'reclaim') return { type: 'reclaim', actors: ['player'], hint: b.eaten[0].hanzi };
   return { type: 'spell', actors: ['player'], hint: 'ランダム' };
 }
