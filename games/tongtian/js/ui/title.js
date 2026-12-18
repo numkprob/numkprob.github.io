@@ -10,19 +10,40 @@ export function titleScreen(game) {
   const continueBtn = h('button', {
     class: 'btn btn--primary',
     disabled: !save,
-    onclick: () => enterTower(game),
+    onclick: async () => {
+      if (game.leavingTitle) return;
+      game.leavingTitle = true;
+      try {
+        await game.cloudSync?.beforePlay();
+        if (game.current!=='title' || !game.state || game.startedFromTitle) return;
+        game.startedFromTitle=true;
+        enterTower(game);
+      } finally {
+        game.leavingTitle=false;
+      }
+    },
   }, 'つづきから');
 
   const newBtn = h('button', {
     class: save ? 'btn' : 'btn btn--primary',
     onclick: async () => {
-      if (save || game.loadError) {
+      if (game.leavingTitle || game.startedFromTitle) return;
+      game.leavingTitle=true;
+      try {
+        await game.cloudSync?.beforePlay();
+        if (game.current!=='title') return;
+      } finally {
+        game.leavingTitle=false;
+      }
+      if (game.state || game.loadError) {
         const ok = await confirmDialog(
           'はじめから遊びますか？\n名前を決めて塔に入ると、いまのセーブは上書きされます。\n（残したいときは、先に設定画面で書き出しておけます）',
           { ok: 'はじめから', danger: true },
         );
         if (!ok) return;
       }
+      if (game.current!=='title' || game.leavingTitle || game.startedFromTitle) return;
+      game.startedFromTitle=true;
       game.go('newgame');
     },
   }, 'はじめから');
@@ -49,6 +70,7 @@ export function titleScreen(game) {
 
     save && h('p', { class: 'title__save' },
       `セーブ：${save.player.name || '名前なし'}・第${save.player.floor}層・最終保存 ${formatTime(save.lastSaved)}`),
+    game.cloudSync?.panel,
 
     h('p', { class: 'title__ver' }, '第1層 制作中 / 序章〜第8章・後日談'),
   );

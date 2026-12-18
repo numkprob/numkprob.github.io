@@ -12,6 +12,7 @@ const inventories = new WeakMap();
 // ============================================================
 
 import { loadGame, saveGame } from './core/state.js';
+import { supportsSync, mountSync } from './core/cloud-sync.js';
 import { titleScreen } from './ui/title.js';
 import { newGameScreen } from './ui/newgame.js';
 import { baseScreen } from './ui/base.js';
@@ -94,6 +95,10 @@ const game = {
     if (!render) throw new Error(`画面 ${name} はありません`);
     this.previous = this.current;
     this.current = name;
+    if (name === 'title') {
+      this.startedFromTitle = false;
+      this.cloudSync?.title();
+    }
     if (this.state) {
       if (!levels.has(this.state)) {
         levels.set(this.state, playerLevel(this.state));
@@ -116,7 +121,7 @@ const game = {
 
   /** 今の状態を保存する（行動のたびに呼ぶ）。成功したら true */
   save({ retry = false, affinity } = {}) {
-    if (!this.state || (this.pauseAutosave && !retry)) return false;
+    if (!this.state || this.externalSave || (this.pauseAutosave && !retry)) return false;
     const got = this.data ? checkAchievements(this.state, this.data) : [];
     if (!saveGame(this.state)) {
       this.pauseAutosave = true;
@@ -124,6 +129,7 @@ const game = {
       return false;
     }
     this.pauseAutosave = false;
+    this.cloudSync?.saved();
     const level = playerLevel(this.state);
     const previousLevel = levels.get(this.state);
     const leveledUp = level > previousLevel;
@@ -177,10 +183,33 @@ try {
   }));
   throw e;
 }
-const { state, error, original } = loadGame();
-game.originalSave = original;
-game.state = state;
-game.loadError = error;
+function loadTitleSave() {
+  const {state,error,original}=loadGame();
+  game.originalSave=original;
+  game.state=state;
+  game.loadError=error;
+  game.pauseAutosave=Boolean(error);
+}
+loadTitleSave();
+if (supportsSync(location)) {
+  game.cloudSync=mountSync({
+    canRestore:()=>game.current==='title' && !game.startedFromTitle && !game.loadError && !game.externalSave,
+    reload:()=>{
+      loadTitleSave();
+      game.go('title');
+    },
+    onExternalSave:()=>{
+      if (game.current==='title' && !game.startedFromTitle) {
+        loadTitleSave();
+        game.go('title');
+      } else if (!game.externalSave) {
+        game.externalSave=true;
+        game.cloudSync.external();
+        toast('別のタブでセーブが更新されたため保存を停止しました。');
+      }
+    }
+  });
+}
 game.go('title');
 
 // 開発中に、ブラウザの開発者ツールから中身を確かめられるように

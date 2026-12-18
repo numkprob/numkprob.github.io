@@ -48,6 +48,8 @@ async function remote(app,uid,id) {
   };
 }
 
+export {remote as openCloudSave};
+
 export function mountCloud(root,app,user,active,connect = remote) {
   const account = user.email || user.displayName || user.uid;
   function add(parent,tag,text) {
