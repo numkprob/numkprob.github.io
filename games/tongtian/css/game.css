@@ -1387,11 +1387,27 @@ button.today__btn:hover { border-color: var(--bronze); }
 .bag-tile strong { color: #ffda91; font-size: .88rem; overflow-wrap: anywhere; max-width: 100%; }
 .bag-tile.is-empty .item-art { opacity: .5; filter: grayscale(.7); }
 .bag-tile.is-empty strong { color: var(--bone-dim); }
-.bag-tile.is-worn { border-color: #83c9b3; background: radial-gradient(circle at 50% 30%, #294942, #16231d); }
-.bag-tile.is-worn::after {
-  content: '✓'; position: absolute; top: 3px; right: 3px; color: #15211e;
-  background: #97dfc7; border-radius: 50%; width: 19px; font: bold 14px/19px sans-serif;
+.gear-slots { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.gear-slot { min-width: 0; padding: 6px 1px; }
+.gear-slot[aria-pressed="true"] {
+  border-color: #a3e2c8; background: radial-gradient(circle at 50% 35%, #335646, #16261f);
+  box-shadow: inset 0 -3px #94d8bc;
 }
+.gear-slot[aria-pressed="true"] strong { color: #bcf2d9; }
+.gear-slot small { font-size: clamp(.77rem, 3vw, .9rem); }
+.gear-slot .item-art { width: min(85%, 52px); }
+.gear-choices { display: grid; gap: 6px; }
+.gear-choice {
+  display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 9px;
+  border: 1px solid #574631; border-radius: 10px; padding: 7px 10px; text-align: left;
+  background: var(--ink-2); color: var(--bone); font: inherit; cursor: pointer;
+}
+.gear-choice .item-art { width: 44px; height: 44px; }
+.gear-choice small { display: block; color: var(--bone-dim); font-size: .84rem; }
+.gear-choice > :last-child { font-size: .82rem; color: #ffda91; }
+.gear-choice.is-worn { border-color: #79baa4; background: #16261f; }
+.gear-choice.is-worn > :last-child { color: #bcf2d9; }
+.gear-choice:hover { border-color: #ffd591; }
 .bag-tile:hover, .bag-coins:hover { border-color: #ffd591; }
 .bag-empty, .bag-summary { border: 1px solid #473a27; border-radius: 10px; padding: 12px; margin: 0; }
 .bag-empty { font-size: .92rem; color: var(--bone-dim); }

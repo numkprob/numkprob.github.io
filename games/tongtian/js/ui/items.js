@@ -8,6 +8,7 @@ import { itemIcon } from './itemArt.js';
 import { h, zh, ruby, toast, playButton } from './dom.js';
 import { hasChineseVoice, speak } from '../core/audio.js';
 import { SLOTS, equip, equipStats } from '../systems/equipment.js';
+import { equipmentSource } from '../systems/dex.js';
 import { ELEMENTS } from '../systems/battle.js';
 
 /** 装備の効果を短い日本語にする */
@@ -24,6 +25,25 @@ export function effectText(effect = {}, skills = {}) {
   return parts.join('・') || '効果なし';
 }
 
+/** 交換する枠だけの変化。なくなる効果も表示する。 */
+export function gearChanges(before = {}, after = {}, skills = {}) {
+  const changes = [];
+  function add(label, a, b) {
+    if (a !== b) changes.push(label + ' ' + a + ' → ' + b);
+  }
+  add('攻撃力補正', before.atk ?? 0, after.atk ?? 0);
+  add('守り', before.guard ?? 0, after.guard ?? 0);
+  add('追加時間', (before.timeMs ?? 0) / 1000 + '秒', (after.timeMs ?? 0) / 1000 + '秒');
+  add('属性', ELEMENTS[before.element]?.name ?? 'なし', ELEMENTS[after.element]?.name ?? 'なし');
+  for (const id of new Set([...Object.keys(before.skillMult ?? {}), ...Object.keys(after.skillMult ?? {})])) {
+    add(skills[id]?.name ?? id, '×' + (before.skillMult?.[id] ?? 1), '×' + (after.skillMult?.[id] ?? 1));
+  }
+  add('ヒント', (before.hints ?? 0) + '回', (after.hints ?? 0) + '回');
+  add('初期連撃', before.comboStart ?? 0, after.comboStart ?? 0);
+  add('段階4の会心', before.critStage ? 'あり' : 'なし', after.critStage ? 'あり' : 'なし');
+  return changes;
+}
+
 export function itemsScreen(game) {
   const { state, data } = game;
   const inv = state.inventory;
@@ -35,21 +55,46 @@ export function itemsScreen(game) {
       goods.push({ ...def, id, type, count: inv[group][id] ?? 0 });
     }
   }
-  const gear = [...data.equipment.values()].filter(d => inv.equipment.includes(d.id));
   const isWorn = d => !!d.slot && inv.equipped[d.slot] === d.id;
   const effect = d => effectText(d.effect, data.skills);
   const name = d => d.pinyin ? zh(d.name) : d.name;
   const total = h('p', { class: 'bag-total' });
-  const pieces = new Map();
+  const slots = h('div', { class: 'gear-slots', role: 'group', 'aria-label': '装備の部位' });
+  const choices = h('div', { class: 'gear-choices', 'aria-live': 'polite' });
+  const parts = Object.entries(SLOTS).map(([slot, label]) => {
+    const defs = [...data.equipment.values()].filter(d => d.slot === slot);
+    const owned = defs.filter(d => inv.equipment.includes(d.id));
+    const button = h('button', { class: 'bag-tile gear-slot', type: 'button', onclick: () => {
+      selected = slot;
+      refresh();
+    } });
+    slots.append(button);
+    return { slot, label, defs, owned, button };
+  });
+  let selected = parts.find(p => p.owned.length > 1)?.slot ?? parts.find(p => p.owned.length)?.slot ?? 'brush';
 
   function refresh() {
-    for (const el of root.querySelectorAll('[data-slot-name]')) {
-      el.textContent = data.equipment.get(inv.equipped[el.dataset.slotName])?.name ?? '未装備';
-    }
     total.textContent = effectText(equipStats(state, data.equipment), data.skills);
-    for (const [d, button] of pieces) {
-      button.classList.toggle('is-worn', isWorn(d));
-      button.setAttribute('aria-label', [SLOTS[d.slot], d.name, isWorn(d) ? '装備中' : '未装備'].join('、'));
+    for (const { slot, label, defs, owned, button } of parts) {
+      const worn = data.equipment.get(inv.equipped[slot]);
+      const status = worn ? worn.name : owned.length ? '未装備' : '未入手';
+      button.classList.toggle('is-empty', !worn);
+      button.setAttribute('aria-pressed', String(selected === slot));
+      button.setAttribute('aria-label', [label, status, owned.length + '点所持'].join('、'));
+      button.replaceChildren(h('strong', {}, label), itemIcon(worn?.id ?? defs[0]?.id),
+        h('small', {}, worn ? name(worn) : status));
+      if (slot !== selected) continue;
+      const ordered = [...owned].sort((a, b) => Number(isWorn(b)) - Number(isWorn(a)));
+      const sources = [...new Set(defs.map(d => equipmentSource(data, d)))];
+      choices.replaceChildren(
+        h('div', { class: 'bag-heading' }, h('h2', {}, label + 'の装備'),
+          h('small', {}, owned.length ? '選んで詳細を見る' : '入手先')),
+        ...(owned.length ? ordered.map(d => h('button', {
+          class: 'gear-choice' + (isWorn(d) ? ' is-worn' : ''), type: 'button',
+          'aria-haspopup': 'dialog', onclick: () => inspect(d),
+        }, itemIcon(d.id), h('span', {}, h('strong', {}, name(d)),
+          h('small', {}, effect(d))), h('span', {}, isWorn(d) ? '装備中' : '選ぶ ›')))
+          : [h('p', { class: 'bag-empty' }, sources.join(' ／ '))]));
     }
   }
 
@@ -65,8 +110,9 @@ export function itemsScreen(game) {
         error.textContent = '保存できなかったため、装備を元に戻しました。';
         return;
       }
-      refresh();
       dialog.close();
+      refresh();
+      slots.querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
       toast(d.name + (on ? 'を外した。' : 'を装備した。'));
     };
     const dialog = h('dialog', { class: 'dialog bag-detail', 'aria-labelledby': 'bag-name' },
@@ -78,8 +124,10 @@ export function itemsScreen(game) {
         d.pinyin && hasChineseVoice() && playButton(() => speak(d.name), '中国語で聞く')),
       d.slot && h('p', { class: 'bag-detail__effect' }, effect(d)),
       h('p', { class: 'bag-detail__desc' }, d.desc ?? d.ja),
-      worn && !on && h('div', { class: 'bag-compare' },
-        itemIcon(worn.id), h('div', {}, h('small', {}, '装備中　', name(worn)), h('div', {}, effect(worn)))),
+      d.slot && h('div', { class: 'bag-compare' },
+        worn && itemIcon(worn.id),
+        h('div', {}, h('small', {}, worn ? name(worn) : '未装備', ' → ', on ? '未装備' : name(d)),
+          gearChanges(worn?.effect, on ? undefined : d.effect, data.skills).map(line => h('div', {}, line)))),
       error,
       h('div', { class: 'dialog__actions' },
         h('button', { class: 'btn btn--ghost', autofocus: true, onclick: () => dialog.close() }, '閉じる'),
@@ -96,9 +144,8 @@ export function itemsScreen(game) {
       onclick: () => inspect(d),
     }, itemIcon(d.id),
     h('span', { class: 'bag-tile__name' }, name(d)),
-    d.slot ? h('small', {}, SLOTS[d.slot]) : h('strong', {}, '× ' + d.count.toLocaleString()));
-    if (d.slot) pieces.set(d, button);
-    else if (!d.count) button.classList.add('is-empty');
+    h('strong', {}, '× ' + d.count.toLocaleString()));
+    if (!d.count) button.classList.add('is-empty');
     return button;
   }
 
@@ -109,19 +156,12 @@ export function itemsScreen(game) {
         itemIcon('coins'), zh('铜钱'), h('strong', {}, inv.coins.toLocaleString()))),
     h('h1', { class: 'screen__title', tabindex: '-1' }, zh('行囊'), h('small', {}, '装備・持ち物')),
     h('div', { class: 'bag-heading' },
+      h('h2', {}, '装備'), h('small', {}, '部位を選んで付け替える')),
+    slots, choices,
+    h('details', { class: 'bag-summary' }, h('summary', {}, '装備効果の合計'), total),
+    h('div', { class: 'bag-heading' },
       h('h2', {}, '道具・素材'), h('small', {}, '選んで詳細を見る')),
     h('div', { class: 'bag-grid bag-grid--goods' }, goods.slice(1).map(tile)),
-    h('div', { class: 'bag-heading' },
-      h('h2', {}, '装備'), gear.length > 0 && h('small', {}, '✓ 装備中')),
-    gear.length
-      ? h('div', { class: 'gear-slots' }, Object.entries(SLOTS).map(([slot, label]) => {
-          const owned = gear.filter(d => d.slot === slot);
-          return h('details', { class: 'bag-summary' },
-            h('summary', {}, label + '（' + owned.length + '）　', h('span', { 'data-slot-name': slot })),
-            owned.length ? h('div', { class: 'bag-grid' }, owned.map(tile)) : 'まだ持っていません');
-        }))
-      : h('p', { class: 'bag-empty' }, '装備は市場の屋台や修行場の作业台で入手できます。'),
-    h('details', { class: 'bag-summary' }, h('summary', {}, '装備効果の合計'), total),
   );
   refresh();
   return root;
