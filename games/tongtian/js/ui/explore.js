@@ -50,7 +50,7 @@ const KEYS = {
   W: 'up', S: 'down', A: 'left', D: 'right',
 };
 
-export function exploreScreen(game) {
+export function exploreScreen(game, params = {}) {
   const s = game.state;
   const data = game.data;
   const root = h('section', { class: 'screen explore' });
@@ -617,8 +617,8 @@ export function exploreScreen(game) {
     );
   }
 
-  function showObject(o) {
-    if (needsStory(o)) return;
+  function showObject(o, direct = false) {
+    if (!direct && needsStory(o)) return;
     panelMode = 'object';
     const body = [];
     const head = (name, text) => [
@@ -951,7 +951,8 @@ export function exploreScreen(game) {
   drawHud();
   const under = objectAt(area, ex.pos.x, ex.pos.y, s);
   // 伝音を読んで同じマスに戻ったら、未読の出来事をその場で再開する。
-  if (under && (under.type === 'battle' ||
+  if (game.playtestKey && under?.type === 'event' && under.id === params.playtestEvent) showObject(under, true);
+  else if (under && (under.type === 'battle' ||
       (under.type === 'event' && !ex.seen[under.id] && storyFlags.has(under.flag)
         && !explorationGuide(s, chapter, under.flag)))) showObject(under);
   else showRoom();

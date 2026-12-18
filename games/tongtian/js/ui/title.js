@@ -71,6 +71,7 @@ export function titleScreen(game) {
     save && h('p', { class: 'title__save' },
       `セーブ：${save.player.name || '名前なし'}・第${save.player.floor}層・最終保存 ${formatTime(save.lastSaved)}`),
     game.cloudSync?.panel,
+    game.playtestAccount && h('button', { class: 'btn', onclick: () => game.go('playtest') }, '検証モード'),
 
     h('p', { class: 'title__ver' }, '第1幕（第1層） 序章〜第8章・後日談'),
   );

@@ -25,7 +25,7 @@ export function settingsScreen(game) {
     s ? playSettings(game) : h('p', { class: 'notice' },
       '名前・学習・表示・音声の設定は、ゲームを始めると変えられます。下の「読み込む」で、書き出しておいたセーブを入れることもできます。'),
 
-    saveSettings(game),
+    !game.playtestKey && saveSettings(game),
   );
 }
 

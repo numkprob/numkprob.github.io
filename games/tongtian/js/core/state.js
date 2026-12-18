@@ -139,10 +139,10 @@ export function hasSave() {
  * 戻り値：{ state, error }。セーブがなければ state は null。
  * 読めなかったときは元の文字列を BROKEN_KEY に退避し、error に理由を入れる。
  */
-export function loadGame() {
+export function loadGame(key = SAVE_KEY) {
   let text;
   try {
-    text = localStorage.getItem(SAVE_KEY);
+    text = localStorage.getItem(key);
   } catch {
     return { state: null, error: 'このブラウザでは保存場所（localStorage）が使えません。' };
   }
@@ -150,17 +150,17 @@ export function loadGame() {
   try {
     return { state: normalize(JSON.parse(text)), error: null };
   } catch (e) {
-    try { localStorage.setItem(BROKEN_KEY, text); } catch { /* 退避できなくても続ける */ }
+    try { localStorage.setItem(key === SAVE_KEY ? BROKEN_KEY : key + '.broken', text); } catch { /* 退避できなくても続ける */ }
     const reason = e instanceof SyntaxError ? 'データが壊れているか、途中で切れています。' : e.message;
     return { state: null, original: text, error: `セーブを読めませんでした：${reason}` };
   }
 }
 
 /** セーブする。成功したら true */
-export function saveGame(state) {
+export function saveGame(state, key = SAVE_KEY) {
   try {
     const lastSaved = Date.now();
-    localStorage.setItem(SAVE_KEY, JSON.stringify({ ...state, lastSaved }));
+    localStorage.setItem(key, JSON.stringify({ ...state, lastSaved }));
     state.lastSaved = lastSaved;
     return true;
   } catch (e) {

@@ -12,6 +12,9 @@ const inventories = new WeakMap();
 // ============================================================
 
 import { loadGame, saveGame } from './core/state.js';
+import { preparePlaytest } from './core/playtest.js';
+import { playtestScreen } from './ui/playtest.js';
+import { observeAccount } from '../../../account.js';
 import { supportsSync, mountSync } from './core/cloud-sync.js';
 import { titleScreen } from './ui/title.js';
 import { newGameScreen } from './ui/newgame.js';
@@ -43,6 +46,7 @@ import { reviewLink } from './systems/cihaiLink.js';
 
 const SCREENS = {
   title: titleScreen,
+  playtest: playtestScreen,
   newgame: newGameScreen,
   base: baseScreen,
   settings: settingsScreen,
@@ -88,8 +92,33 @@ const game = {
   current: null,      // 今の画面の名前
   previous: null,     // 一つ前の画面の名前（設定から戻るため）
 
+  startPlaytest(target) {
+    if (!this.playtestAccount || this.current !== 'playtest') return;
+    const { state, screen, params } = preparePlaytest(this.data, target, this.state?.settings);
+    this.enterPlaytest(state, screen, params);
+  },
+
+  resumePlaytest() {
+    if (!this.playtestAccount || this.current !== 'playtest' || !this.playtestSave?.state) return;
+    this.enterPlaytest(this.playtestSave.state, 'base');
+  },
+
+  enterPlaytest(state, screen, params) {
+    this.playtestKey = this.playtestAccount;
+    this.state = state;
+    this.pauseAutosave = false;
+    this.go(screen, params);
+    this.save();
+  },
+
   /** 画面を切り替える */
   go(name, params = {}) {
+    if (name === 'playtest' && !this.playtestAccount) name = 'title';
+    if (name === 'title' && this.playtestKey) {
+      this.playtestKey = null;
+      loadTitleSave();
+    }
+    if (name === 'playtest') this.playtestSave = loadGame(this.playtestAccount);
     if (name === 'cihai' && !canOpenCihai(this.state)) name = this.state ? 'base' : 'title';
     const render = SCREENS[name];
     if (!render) throw new Error(`画面 ${name} はありません`);
@@ -113,6 +142,15 @@ const game = {
     if (BGM_OF[name]) playBgm(BGM_OF[name]);
     const app = document.getElementById('app');
     app.replaceChildren(render(this, params));
+    if (this.playtestKey) {
+      app.prepend(h('div', { class: 'screen__top' },
+        h('span', {}, '検証プレイ'),
+        h('button', { class: 'btn btn--ghost btn--small', onclick: () => {
+          this.save();
+          this.go('title');
+          if (this.playtestAccount) this.go('playtest');
+        } }, '開始地点の選択へ')));
+    }
     app.dataset.screen = name;
     window.scrollTo(0, 0);
     // 画面の見出しに読み上げソフトのフォーカスを移す
@@ -121,15 +159,16 @@ const game = {
 
   /** 今の状態を保存する（行動のたびに呼ぶ）。成功したら true */
   save({ retry = false, affinity } = {}) {
+    if (this.current === 'playtest') return false;
     if (!this.state || this.externalSave || (this.pauseAutosave && !retry)) return false;
     const got = this.data ? checkAchievements(this.state, this.data) : [];
-    if (!saveGame(this.state)) {
+    if (!saveGame(this.state, this.playtestKey ?? undefined)) {
       this.pauseAutosave = true;
-      toast('未保存です。空き容量を確認し、野営地で保存し直すか、設定から書き出してください。');
+      toast('未保存です。空き容量を確認してから保存し直してください。');
       return false;
     }
     this.pauseAutosave = false;
-    this.cloudSync?.saved();
+    if (!this.playtestKey) this.cloudSync?.saved();
     const level = playerLevel(this.state);
     const previousLevel = levels.get(this.state);
     const leveledUp = level > previousLevel;
@@ -211,6 +250,24 @@ if (supportsSync(location)) {
   });
 }
 game.go('title');
+
+if (['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {
+  observeAccount(async (user, app, active) => {
+    game.playtestAccount = null;
+    if (game.playtestKey || game.current === 'playtest' || game.current === 'title') game.go('title');
+    if (!user?.emailVerified) return;
+    try {
+      const sdk = await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-lite.js');
+      if (!active()) return;
+      const record = (await sdk.getDoc(sdk.doc(sdk.getFirestore(app), 'members', user.uid))).data();
+      if (!active() || record?.number !== 99999) return;
+      game.playtestAccount = 'tongtian.playtest.' + user.uid;
+      if (game.current === 'title' && !game.leavingTitle && !game.startedFromTitle) game.go('title');
+    } catch {
+      // 通信に失敗した場合も通常プレイは続けられる。
+    }
+  }).catch(() => {});
+}
 
 // 開発中に、ブラウザの開発者ツールから中身を確かめられるように
 window.tongtian = game;
