@@ -73,6 +73,26 @@ const sound=(()=>{
    amp.gain.exponentialRampToValueAtTime(.0001,at+2.6)
    for(const freq of [85,175,380])noiseSource(freq,.7,amp).stop(at+2.7)
  }
+ // A short sole impact followed by inharmonic steel resonances.
+ function footstep(index){
+   if(!enabled||!ctx||document.hidden)return
+   const at=ctx.currentTime, joint=index%3===0
+   const hit=gain()
+   hit.gain.setValueAtTime(0,at)
+   hit.gain.linearRampToValueAtTime(.34,at+.004)
+   hit.gain.exponentialRampToValueAtTime(.0001,at+.075)
+   noiseSource(joint?1750:920,.82,hit).stop(at+.08)
+   const pitch=index%2?1.015:.987
+   for(const [hz,level,tail] of [[108,.245,.21],[288,.115,.36],[671,.077,.46],
+     [1127,.042,.32],[1847,joint ? .077:.018,joint ? .57:.25]]){
+     const tone=ctx.createOscillator(),amp=gain()
+     tone.frequency.value=hz*pitch
+     amp.gain.setValueAtTime(0,at)
+     amp.gain.linearRampToValueAtTime(level,at+.005)
+     amp.gain.exponentialRampToValueAtTime(.0001,at+tail)
+     tone.connect(amp);tone.start(at);tone.stop(at+tail+.01)
+   }
+ }
  function mix(state,rain,wind,lean,time,drop){
    if(!ctx||!enabled)return
    const now=ctx.currentTime
@@ -94,5 +114,5 @@ const sound=(()=>{
      rain:rain*.077,wind:.036+Math.min(.53,Math.abs(wind)*.045+drop*.14),fall:falling ? .56:0}
    for(const k in values)channel[k].gain.setTargetAtTime(values[k],now,k==='fall'?.012:.09)
  }
- return {unlock,toggle,mix,thunder,get label(){return enabled?'音あり':'消音'}}
+ return {unlock,toggle,mix,footstep,thunder,get label(){return enabled?'音あり':'消音'}}
 })()

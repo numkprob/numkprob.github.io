@@ -99,3 +99,12 @@ window.addEventListener('resize', updateScrollLock);
 window.visualViewport?.addEventListener('resize', updateScrollLock);
 selectFromHash();
 updateScrollLock();
+
+const preview=document.querySelector('canvas.beam')
+const city=new Image()
+city.onload=()=>{
+  const c=preview.getContext('2d')
+  c.translate(preview.width/2,0)
+  createGirder(c)({W:preview.width,H:preview.height,U:900,d:1.35,mode:0,wet:0,city})
+}
+city.src='city.png'
