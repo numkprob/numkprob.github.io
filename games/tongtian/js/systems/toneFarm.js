@@ -13,7 +13,7 @@
 import { newRecord, review, practice, isMastered, isDue, dayKey } from '../core/srs.js';
 import { parseNum, sandhiTones, shuffle, TONE_LABELS } from '../core/pinyin.js';
 import { makeQuestion, CHOICE_COUNT } from './quiz.js';
-import { answerPractice } from './learning.js';
+import { answerPractice, today } from './learning.js';
 import { newIdle } from './idle.js';
 
 export const GROW_STEPS = 3;            // 何回当てると実るか
@@ -312,6 +312,7 @@ export function harvest(state, data, plotIndex, now) {
   state.inventory.materials.yinZhong = (state.inventory.materials.yinZhong ?? 0) + SEED_YIELD;
   f.plots[plotIndex] = { crop: null, growth: 0, at: 0 };
   f.harvests += 1;
+  today(state, now).harvested = true;
   return { ok: true, coins, seeds: SEED_YIELD, weak, crop };
 }
 

@@ -2,6 +2,7 @@ import { h, zh, playButton, confirmDialog, formatTime } from './dom.js';
 import { speak } from '../core/audio.js';
 import { isMastered, SKILLS } from '../core/srs.js';
 import { seaRoute, finishingQueue } from '../systems/seaRoute.js';
+import { today } from '../systems/learning.js';
 import { islands, words, skills, progress, plan, resume, answer, choicesFor, seals } from '../systems/cihai.js';
 
 const button = (text, onclick, cls = '') => h('button', { class: 'btn ' + cls, onclick }, text);
@@ -11,11 +12,17 @@ const findWord = id => words.find(w => w.id === id);
 const count = p => `習熟 ${p.mastered} / ${p.total}語`;
 let refreshTimer;
 
-function commit(game, next) {
-  const before = game.state.cihai;
-  game.state.cihai = next;
+function commit(game, next, answeredAt) {
+  const s = game.state;
+  const before = s.cihai;
+  const daily = { ...s.learning.daily };
+  const achievements = { ...s.achievements };
+  s.cihai = next;
+  if (answeredAt !== undefined) today(s, answeredAt).seaReviewed += 1;
   if (game.save({ retry: true })) return true;
-  game.state.cihai = before;
+  s.cihai = before;
+  s.learning.daily = daily;
+  s.achievements = achievements;
   return false;
 }
 
@@ -28,7 +35,7 @@ export function mapScreen(game, { island, study, focus, reviewDue } = {}) {
   const now = Date.now();
   const all = progress(words, data.records, now);
   if (reviewDue && !session && all.due) {
-    const next = { queue: plan(all.rows, 'review'), mode: 'review', index: 0 };
+    const next = { queue: plan(all.rows, 'review', now), mode: 'review', index: 0 };
     if (commit(game, { ...data, session: next })) return exercise(game, next, go);
   }
   const available = islands.filter(i => words.some(w => w.island === i.id));
@@ -39,7 +46,7 @@ export function mapScreen(game, { island, study, focus, reviewDue } = {}) {
     h('h1', { class: 'screen__title', tabindex: '-1' }, zh('词海'), '　cíhǎi'),
     all.total > 0 && h('p', { class: 'sea-total' }, `学んだ ${all.learned}語　${count(all)}`));
 
-  function launch(rows, mode, label, queue = plan(rows, mode), primary = false) {
+  function launch(rows, mode, label, queue = plan(rows, mode, now), primary = false) {
     if (!queue.length) return null;
     const size = new Set(queue.map(q => q.id)).size;
     return button(`${label}　${size}語・${queue.length}問`, async () => {
@@ -181,8 +188,9 @@ function exercise(game, session, go) {
       if (game.state.cihai !== data) return;
       const correct = label === word[skill];
       const before = seals(data.records);
-      const next = answer(data, session, correct, performance.now() - start, Date.now());
-      if (!commit(game, next)) {
+      const now = Date.now();
+      const next = answer(data, session, correct, performance.now() - start, now);
+      if (!commit(game, next, mode === 'review' ? now : undefined)) {
         status.textContent = '保存できませんでした。空き容量を確認して同じ問題をもう一度お試しください。';
         return;
       }

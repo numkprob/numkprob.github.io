@@ -9,7 +9,7 @@ import { meaningLabel } from '../core/data.js';
 import { SKILLS } from '../core/srs.js';
 import { TONE_LABELS } from '../core/pinyin.js';
 import { makeQuestion } from '../systems/quiz.js';
-import { canLearn, finishLesson, isLessonLearned, newRemaining, learnedItems } from '../systems/learning.js';
+import { canLearn, finishLesson, isLessonLearned, learnedItems } from '../systems/learning.js';
 import { requiredLessons, currentChapter } from '../systems/chat.js';
 import { questionView } from './quizview.js';
 
@@ -28,7 +28,6 @@ function lessonList(game, params) {
   const s = game.state;
   const now = Date.now();
   const required = requiredLessons(s, chapterOf(game));
-  const left = newRemaining(s, now);
   // 今の章までの束だけ出す（先の章の束は、その章になってから）
   const order = game.data.chapterOrder ?? [];
   const cur = order.indexOf(chapterOf(game)?.id);
@@ -37,7 +36,6 @@ function lessonList(game, params) {
   return h('section', { class: 'screen learn' },
     topBar(game, params),
     h('h1', { class: 'screen__title', tabindex: '-1' }, zh('竹简'), ' ', h('small', {}, '新しい語を学ぶ')),
-    h('p', { class: 'lead' }, `今日はあと ${left} 語学べます（1日 ${s.settings.newPerDay} 語。設定で変えられます）。物語に必要な束は、上限を超えても学べます。`),
     h('ul', { class: 'lessons' },
       visible.map((l) => {
         const learned = isLessonLearned(s, l.id);
@@ -69,7 +67,7 @@ const UNIT = { words: '語', chat: '語', tone: '音', sounds: '音', hanzi: '�
 const countLabel = (l) => `${l.items.length}${UNIT[l.kind] ?? '語'}`;
 
 // 竹简から戻る先（物語の途中で学びに来たとき）
-const RETURN_LABEL = { chat: '传音', scene: '物語' };
+const RETURN_LABEL = { chat: '传音', scene: '物語', dex: '図鑑' };
 
 function topBar(game, params) {
   const back = RETURN_LABEL[params.returnTo] ? [params.returnTo, `← ${RETURN_LABEL[params.returnTo]}へ`] : ['base', '← 野営地へ'];

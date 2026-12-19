@@ -82,7 +82,14 @@ export function exploreScreen(game, params = {}) {
 
   // ---------------- 部品 ----------------
   const canvas = h('canvas', { class: 'tmap__canvas', role: 'img', 'aria-label': `${area.name}の地図` });
-  const mapBox = h('div', { class: 'tmap' }, canvas);
+  const rematch = h('button', {
+    class: 'btn tmap__rematch', hidden: true,
+    onclick: () => {
+      const foe = clearedHere();
+      if (foe && canMove() && anim.t === 1) showObject(foe);
+    },
+  });
+  const mapBox = h('div', { class: 'tmap' }, canvas, rematch);
   const hud = h('div', { class: 'xhud' });
   const panel = h('div', { class: 'room card-panel', 'aria-live': 'polite' });
   const { pad, resetStick } = dpad();
@@ -402,6 +409,7 @@ export function exploreScreen(game, params = {}) {
     if (r.result === 'encounter') { encounter(r.obj); return; }
     if (r.result === 'bump') { bump(); queued.length = 0; showObject(r.obj); game.save(); return; }
     // 歩いた
+    rematch.hidden = true;
     anim.trailFrom = { ...anim.trail };
     anim.trail = before;
     anim.from = before;
@@ -423,8 +431,9 @@ export function exploreScreen(game, params = {}) {
     if (r) {
       updateLocation();
       game.save();
-      if (r.obj && (r.obj.type === 'event' || r.obj.type === 'exit' || r.obj.type === 'battle')) showObject(r.obj);
+      if (r.obj && (r.obj.type === 'event' || r.obj.type === 'exit')) showObject(r.obj);
       else if (r.newRoom || !r.room || panelMode !== 'room') showRoom();
+      else updateRematch();
     }
     const nextDir = queued.shift() ?? held;
     if (nextDir && !busy) tryMove(nextDir);
@@ -472,7 +481,7 @@ export function exploreScreen(game, params = {}) {
     // Enter・スペース：向いている先のもの・足もとのものを調べる（ボタンの上では押したボタンが優先）
     if ((e.key === 'Enter' || e.key === ' ') && !target.closest('button')) {
       const f = facing(s);
-      const o = objectAt(area, f.x, f.y, s) ?? objectAt(area, ex.pos.x, ex.pos.y, s);
+      const o = clearedHere() ?? objectAt(area, f.x, f.y, s) ?? objectAt(area, ex.pos.x, ex.pos.y, s);
       if (o) { e.preventDefault(); showObject(o); }
     }
   };
@@ -599,13 +608,25 @@ export function exploreScreen(game, params = {}) {
   }
   function inspectRoom() {
     stopMoving();
+    rematch.hidden = true;
     panel.classList.add('room--open');
     panel.scrollTop = 0;
     panel.append(h('button', { class: 'btn room-close', onclick: () => { held = null; showRoom(); } }, '地図に戻る'));
     notifyChat();
   }
+  // 撃破後は通過を止めない。セーブから戻ったときも足元の敵だけを選べる。
+  function clearedHere() {
+    const o = objectAt(area, ex.pos.x, ex.pos.y, s);
+    return o?.type === 'battle' && ex.cleared[o.id] ? o : null;
+  }
+  function updateRematch() {
+    const foe = clearedHere();
+    rematch.hidden = !foe;
+    if (foe) rematch.textContent = foe.enemy === RINNE_BOSS && isUnlocked(s) ? '再戦・輪回 ›' : '再戦 ›';
+  }
   function showRoom() {
     panel.classList.remove('room--open');
+    updateRematch();
     notifyChat();
     panelMode = 'room';
     const room = roomAt(area, ex.pos.x, ex.pos.y);
@@ -952,9 +973,8 @@ export function exploreScreen(game, params = {}) {
   const under = objectAt(area, ex.pos.x, ex.pos.y, s);
   // 伝音を読んで同じマスに戻ったら、未読の出来事をその場で再開する。
   if (game.playtestKey && under?.type === 'event' && under.id === params.playtestEvent) showObject(under, true);
-  else if (under && (under.type === 'battle' ||
-      (under.type === 'event' && !ex.seen[under.id] && storyFlags.has(under.flag)
-        && !explorationGuide(s, chapter, under.flag)))) showObject(under);
+  else if (under?.type === 'event' && !ex.seen[under.id] && storyFlags.has(under.flag)
+      && !explorationGuide(s, chapter, under.flag)) showObject(under);
   else showRoom();
   queueMicrotask(() => { resize(); requestAnimationFrame(loop); });
   return root;

@@ -26,6 +26,10 @@ test('8島300語を5語ずつ学び、全600問の選択肢・例文・保存復
   for (let i = 0; i < 60; i++) {
     const queue = plan(progress(words, s.cihai.records, 0).rows, 'new');
     assert.equal(queue.length, 10);
+    assert.ok(queue.slice(0, 5).every(q => q.skill === 'meaning'));
+    assert.ok(queue.slice(5).every(q => q.skill === 'reading'));
+    assert.deepEqual(queue.slice(0, 5).map(q => q.id).sort(), queue.slice(5).map(q => q.id).sort());
+    assert.ok(queue.every((q, index) => q.id !== queue[index - 1]?.id));
     s.cihai.session = { queue, mode: 'new', index: 0 };
     for (const q of queue) {
       const w = words.find(v => v.id === q.id);
@@ -93,7 +97,7 @@ test('空・残り1語・6語から最大5語。途中保存と片方の未回�
   s.cihai = next;
   assert.deepEqual(importSave(exportSave(s)).cihai, next);
   assert.equal(next.session.index, 1);
-  assert.deepEqual(plan(progress(sample, next.records, 1).rows, 'review'), [{ id: first, skill: 'reading' }]);
+  assert.deepEqual(plan(progress(sample, next.records, 1).rows, 'review', 1), [{ id: first, skill: 'reading' }]);
   const resumed = resume(next.session, sample.slice(1));
   assert.equal(resumed.queue[resumed.index].id, sample[1].id);
   assert.equal(resume(next.session, []), null);
@@ -104,39 +108,41 @@ test('期限前、期限到達、両方習熟、読みだけ誤答。語数は�
   let data = emptyCihai();
   const list = [sample[0]];
   const stats = now => progress(list, data.records, now);
-  function round(now, mode, correct) {
-    const session = { queue: plan(stats(now).rows, mode), index: 0, mode };
-    data = answer(data, session, true, 3000, now);
-    data = answer(data, data.session, correct, 3000, now);
+  function round(now, mode, correct, random = () => .99) {
+    const session = { queue: plan(stats(now).rows, mode, now, random), index: 0, mode };
+    data = answer(data, session, correct, 3000, now);
+    while (data.session) data = answer(data, data.session, correct, 3000, now);
     assert.equal(data.session, null);
   }
   round(0, 'new', true);
   assert.equal(stats(599999).due, 0);
   assert.equal(stats(600000).due, 1);
-  for (let i = 0; i < 3; i++) round(stats(0).next, 'review', true);
+  for (let i = 0; i < 6; i++) round(stats(0).next, 'review', true);
   assert.equal(stats(0).mastered, 1);
-  round(stats(0).next, 'review', false);
+  round(stats(0).next, 'review', false, () => 0);
   assert.equal(stats(0).mastered, 0);
   assert.equal(stats(0).learned, 1);
   assert.equal(data.records[first].reading.stage, 2);
   assert.equal(data.records[first].reading.correct, 4);
-  assert.equal(data.records[first].meaning.stage, 5);
+  assert.equal(data.records[first].meaning.stage, 4);
 });
 
 test('直近の誤答を優先し、同じ語の期限が来た種類のみ出す', () => {
   const records = Object.fromEntries(sample.map(({ id }, i) => [id, {
     meaning: { due: i, hist: [i === 5 ? 0 : 1] }, reading: { due: 100 },
   }]));
-  const queue = plan(progress(sample, records, 10).rows, 'review');
+  const queue = plan(progress(sample, records, 10).rows, 'review', 10);
   assert.equal(queue.length, 5);
   assert.equal(queue[0].id, sample[5].id);
   assert.ok(queue.every(q => q.skill === 'meaning'));
+  const both = plan(progress(sample, records, 100).rows, 'review', 100);
+  assert.equal(new Set(both.map(q => q.id)).size, 5);
 });
 
 test('v4の不正な記録や位置は補完せず元の文字列を保護', () => {
   for (const cihai of [undefined, null, { records: {}, session: { queue: [], index: 0, mode: 'new' } },
     { records: { [first]: { reading: { stage: 9 } } }, session: null }]) {
-    const raw = JSON.stringify({ ...createNewSave(), cihai });
+    const raw = JSON.stringify({ ...createNewSave(), version: 4, cihai });
     store.set(SAVE_KEY, raw);
     assert.ok(loadGame().error);
     assert.equal(store.get(SAVE_KEY), raw);

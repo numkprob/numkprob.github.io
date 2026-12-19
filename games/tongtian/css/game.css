@@ -720,6 +720,33 @@ button.today__btn:hover { border-color: var(--bronze); }
   text-shadow: 0 2px 8px rgba(0, 0, 0, .7);
 }
 .camp__title:focus { outline: none; }
+.camp__lantern {
+  position: absolute; right: 24px; top: 68px; width: 38px; height: 56px;
+  display: grid; align-items: end; justify-items: center; padding-bottom: 9px;
+  pointer-events: none;
+}
+.camp__lantern[hidden], .task-dot[hidden] { display: none; }
+.camp__lantern::before, .camp__lantern::after {
+  content: ''; position: absolute; left: 50%; transform: translateX(-50%);
+  background: #efb666; width: 2px; height: 9px;
+}
+.camp__lantern::before { top: 0; }
+.camp__lantern::after { bottom: 0; background: #d65539; }
+.camp__lantern-body {
+  position: relative; width: 34px; height: 38px; border: 2px solid #edb46e;
+  border-block: 4px solid #a33827; border-radius: 42%;
+  background: radial-gradient(ellipse, #fff7bb, #ffce79 55%, #da7d43);
+  box-shadow: 0 0 18px #ffb95f88, inset 5px 0 #c8783b65, inset -5px 0 #c8783b65;
+}
+.camp__lantern-body::before {
+  content: ''; position: absolute; inset: 4px 5px;
+  background: #4c603c;
+  clip-path: polygon(16% 93%, 43% 52%, 17% 55%, 2% 39%, 29% 38%, 46% 48%,
+    57% 33%, 35% 29%, 27% 9%, 49% 17%, 60% 28%, 78% 4%, 85% 7%,
+    67% 34%, 84% 25%, 100% 30%, 84% 43%, 62% 42%, 48% 64%, 66% 55%,
+    91% 60%, 71% 73%, 44% 72%, 24% 97%);
+}
+.today__done { color: #b4db9f; }
 .camp__friends { position: absolute; right: 16px; bottom: 12px; display: flex; gap: 6px; }
 .camp__friend { width: 44px; height: 44px; box-shadow: 0 0 0 2px rgba(255, 200, 120, .55), 0 4px 10px rgba(0, 0, 0, .5); }
 @media (max-width: 480px) {
@@ -855,8 +882,13 @@ button.today__btn:hover { border-color: var(--bronze); }
 .xhud { flex-wrap: wrap; }
 .tmap__col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .tmap {
+  position: relative;
   border: 1px solid var(--ink-3); border-radius: var(--radius); overflow: hidden;
   background: #0c0a09; display: flex; justify-content: center;
+}
+.tmap__rematch {
+  position: absolute; right: 10px; bottom: 10px; min-height: 44px;
+  background: var(--ink-2); border-color: var(--bronze);
 }
 .tmap__canvas { display: block; image-rendering: auto; touch-action: none; }
 .tmap__under { display: flex; align-items: center; gap: 16px; }

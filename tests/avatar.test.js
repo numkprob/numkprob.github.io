@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createNewSave, importSave, exportSave, loadGame, saveGame, SAVE_KEY } from '../games/tongtian/js/core/state.js';
+import { createNewSave, importSave, exportSave, loadGame, saveGame, SAVE_KEY, SAVE_VERSION } from '../games/tongtian/js/core/state.js';
 
 test('v1 の進捗・復習・装備・実績を維持してアイコンを選択、保存・復元', () => {
   const old = createNewSave();
@@ -17,7 +17,7 @@ test('v1 の進捗・復習・装備・実績を維持してアイコンを選�
   data.getItem = data.get;
   data.setItem = data.set;
   const { state } = loadGame();
-  assert.deepEqual(state, { ...old, version: 4, player: { ...old.player, avatar: 'sora' } });
+  assert.deepEqual(state, { ...old, version: SAVE_VERSION, player: { ...old.player, avatar: 'sora' } });
   assert.equal(data.get(SAVE_KEY), JSON.stringify(old));
   state.player.avatar = 'rin';
   assert.ok(saveGame(state));

@@ -1,5 +1,7 @@
 import { creditSkill } from '../systems/level.js';
 import { checkBossRecord, checkCihai, emptyCihai } from '../systems/cihai.js';
+import { validReviewSession } from '../systems/learning.js';
+import { dailyTaskRecords, DEFAULT_REVIEW_GOAL, validReviewGoal } from '../systems/dailyTasks.js';
 // ============================================================
 // 状態とセーブ（設計書 4.11・6.3）
 // - ブラウザの localStorage（ブラウザの中にある小さな保存場所）に保存する
@@ -9,7 +11,7 @@ import { checkBossRecord, checkCihai, emptyCihai } from '../systems/cihai.js';
 
 export const SAVE_KEY = 'tongtian.save';
 export const BROKEN_KEY = 'tongtian.save.broken'; // 読めなかったセーブの退避先
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 6;
 const EXPORT_PREFIX = 'TONGTIAN-SAVE.'; // 書き出した文字列の目印
 
 /** 新しいゲームのセーブデータ（設計書 6.3 の形） */
@@ -33,12 +35,14 @@ export function createNewSave() {
     // 輪回（systems/rinne.js）：越えた輪の数・悟り・輪ごとの最速・縛りで勝った回数
     rinne: { round: 0, wu: 0, best: {}, wins: { listen: 0, half: 0, type: 0 } },
     // 竹简で学んだ束（束ID → 学んだ時刻）と、その日の数（新しい語・復習）
-    learning: { lessons: {}, daily: { day: '', newLearned: 0, reviewed: 0 } },
+    learning: { lessons: {}, reviewSession: null,
+      daily: { day: '', newLearned: 0, reviewed: 0, practiced: 0, seaReviewed: 0, harvested: false } },
+    dailyTasks: {},
     // 传音：スレッドごとの進み具合（log：表示済みのノード、at：次に進むノード、awaiting：選択肢待ち）
     chat: { threads: {} },
     // sound：音量（0〜1）。autoVoice：場面のせりふを自動で読む。jaVoice：日本語のせりふも読む
     settings: {
-      newPerDay: 15, voice: null, rate: 1.0, showPinyin: true, showJa: true,
+      newPerDay: 15, reviewGoal: DEFAULT_REVIEW_GOAL, voice: null, rate: 1.0, showPinyin: true, showJa: true,
       sound: { bgm: 0.4, se: 0.6, voice: 1.0 }, autoVoice: true, jaVoice: true,
       castVoice: {}, // 人物ごとに選んだ声 { xiaoyang: { zh: voiceURI, ja: voiceURI } }。なければ自動
     },
@@ -53,6 +57,12 @@ export function createNewSave() {
 // 例：MIGRATIONS[1] = (d) => { d.player.title = ''; d.version = 2; return d; };
 // ------------------------------------------------------------
 const MIGRATIONS = {
+  5(data) {
+    return { ...data, version: 6 };
+  },
+  4(data) {
+    return { ...data, version: 5 };
+  },
   3(data) {
     return { cihai: emptyCihai(), ...data, version: 4 };
   },
@@ -117,6 +127,16 @@ function normalize(raw) {
   const data = migrate(raw);
   checkCihai(data.cihai);
   const state = fillDefaults(data, createNewSave());
+  if (!validReviewGoal(state.settings.reviewGoal)) state.settings.reviewGoal = DEFAULT_REVIEW_GOAL;
+  if (!isPlainObject(state.dailyTasks) || Object.entries(state.dailyTasks).some(([day, entry]) =>
+    !/^\d{4}-\d{2}-\d{2}$/.test(day) || !validReviewGoal(entry?.target)
+    || typeof entry.review !== 'boolean' || typeof entry.harvest !== 'boolean')) {
+    throw new Error('デイリータスクの記録を確認できません。');
+  }
+  state.learning.daily.harvested = state.learning.daily.harvested === true;
+  if (!validReviewSession(state.learning.reviewSession, state.srs)) {
+    throw new Error('途中の復習記録を確認できません。');
+  }
   checkBossRecord(state);
   return state;
 }
@@ -157,11 +177,12 @@ export function loadGame(key = SAVE_KEY) {
 }
 
 /** セーブする。成功したら true */
-export function saveGame(state, key = SAVE_KEY) {
+export function saveGame(state, key = SAVE_KEY, now = Date.now()) {
   try {
-    const lastSaved = Date.now();
-    localStorage.setItem(key, JSON.stringify({ ...state, lastSaved }));
-    state.lastSaved = lastSaved;
+    const dailyTasks = dailyTaskRecords(state, now);
+    localStorage.setItem(key, JSON.stringify({ ...state, dailyTasks, lastSaved: now }));
+    state.dailyTasks = dailyTasks;
+    state.lastSaved = now;
     return true;
   } catch (e) {
     console.warn('セーブに失敗しました', e);

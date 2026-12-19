@@ -96,11 +96,29 @@ export function farmScreen(game, { guided = false, returnTo } = {}) {
     );
   };
 
-  const doHarvest = (i) => {
-    const r = harvest(s, data, i, Date.now());
-    if (!r.ok) return;
-    game.save(); // 入手通知は保存時にまとめて出る。
+  const harvestPlots = (indices) => {
+    const now = Date.now();
+    const farm = f();
+    const inventory = { ...s.inventory, materials: { ...s.inventory.materials } };
+    const daily = { ...s.learning.daily };
+    const achievements = { ...s.achievements };
+    const before = { plots: [...farm.plots], harvests: farm.harvests };
+    const collected = indices.map(i => harvest(s, data, i, now));
+    if (!collected.some(r => r.ok)) return false;
+    if (!game.save({ retry: true })) {
+      Object.assign(farm, before);
+      s.inventory = inventory;
+      s.learning.daily = daily;
+      s.achievements = achievements;
+      return false;
+    }
     sfx('coin');
+    return true;
+  };
+
+  const doHarvest = (i, fromGuide = false) => {
+    if (!harvestPlots([i])) return;
+    if (fromGuide) guided = false;
     draw();
   };
 
@@ -116,7 +134,7 @@ export function farmScreen(game, { guided = false, returnTo } = {}) {
       const ready = crops.get(plots[ripe].crop);
       text = '実ったよ！ 収穫すると銅銭と次の種が手に入るよ。次の目標は四声の試練だね。';
       label = ready.hanzi + 'を収穫する';
-      run = () => { guided = false; doHarvest(ripe); };
+      run = () => doHarvest(ripe, true);
     } else if (growing >= 0) {
       const p = plots[growing];
       text = (audio ? '音を聞いてみよう。' : '字の読みを選ぼう。') + 'あと' + (GROW_STEPS - p.growth) + '回正解で収穫だよ。間違えても育った分は残るよ。';
@@ -181,12 +199,7 @@ export function farmScreen(game, { guided = false, returnTo } = {}) {
   };
 
   const harvestAll = () => {
-    const now = Date.now();
-    const collected = f().plots.map((p, i) => harvest(s, data, i, now));
-    if (!collected.some(r => r.ok)) return;
-    game.save();
-    sfx('coin');
-    draw();
+    if (harvestPlots(f().plots.map((_, i) => i))) draw();
   };
 
   // ---------------- 段階 ----------------

@@ -97,8 +97,9 @@ export function makeOrder(state, data, rand = Math.random) {
  */
 export function answerOrder(state, order, { correct, ms, audio = true, streak = 0, now }) {
   const skill = audio ? 'listening' : 'meaning';
+  const counted = state.srs[order.good.word]?.[skill]?.due <= now;
   answerPractice(state, order.good.word, skill, correct, ms, now);
-  answerPractice(state, order.num.id, skill, correct, ms, now);
+  answerPractice(state, order.num.id, skill, correct, ms, now, { countReview: !counted });
   if (!correct) return { coins: 0, streak: 0 };
   const next = streak + 1;
   const coins = COINS_PER + Math.min(STREAK_MAX, next - 1);

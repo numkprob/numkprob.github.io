@@ -10,6 +10,7 @@ import { exportSave, importSave, deleteSave } from '../core/state.js';
 import { speak, useSettings, pickVoice, onVoicesChanged, voicesFor, genderOf } from '../core/audio.js';
 import { setVolumes, sfx, unlock } from '../core/sound.js';
 import { CHARACTERS } from '../systems/companions.js';
+import { dailyTaskRecords, dailyTaskStatus, validReviewGoal } from '../systems/dailyTasks.js';
 
 export function settingsScreen(game) {
   const backTo = game.previous === 'base' && game.state ? 'base' : 'title';
@@ -57,6 +58,37 @@ function playSettings(game) {
   newRange.addEventListener('input', () => { newOut.textContent = newRange.value; });
   newRange.addEventListener('change', () => { st.newPerDay = Number(newRange.value); changed(); });
 
+  const s = game.state;
+  const reviewGoal = h('input', {
+    id: 'set-review-goal', class: 'field__input', type: 'number', min: 1, step: 1,
+    required: true, value: st.reviewGoal, 'aria-describedby': 'set-review-hint',
+  });
+  const goalHint = h('p', { id: 'set-review-hint', class: 'field__hint' });
+  const updateGoalHint = () => {
+    goalHint.textContent = `今日の目標は ${dailyTaskStatus(s, Date.now()).target} 問。変更は翌日から反映されます。`;
+  };
+  updateGoalHint();
+  reviewGoal.addEventListener('change', () => {
+    const value = reviewGoal.valueAsNumber;
+    if (!validReviewGoal(value)) {
+      reviewGoal.value = st.reviewGoal;
+      toast('1以上の整数を入力してください');
+      return;
+    }
+    if (value === st.reviewGoal) return;
+    const previous = st.reviewGoal;
+    const records = s.dailyTasks;
+    s.dailyTasks = dailyTaskRecords(s, Date.now());
+    st.reviewGoal = value;
+    if (game.save({ retry: true })) toast('翌日からの復習目標を保存しました');
+    else {
+      s.dailyTasks = records;
+      st.reviewGoal = previous;
+      reviewGoal.value = previous;
+    }
+    updateGoalHint();
+  });
+
   return h('div', { class: 'settings__groups' },
     group('プレイヤー',
       h('label', { class: 'field__label', for: 'set-name' }, '名前'),
@@ -73,6 +105,8 @@ function playSettings(game) {
     ),
 
     group('学習',
+      h('label', { class: 'field__label', for: 'set-review-goal' }, 'デイリータスクの復習目標（問）'),
+      reviewGoal, goalHint,
       h('label', { class: 'field__label', for: 'set-new' }, '1日に新しく覚える語の数'),
       h('div', { class: 'range' }, newRange, newOut),
       h('p', { class: 'field__hint' }, '初めは15がおすすめ。休んでも罰はありません。'),

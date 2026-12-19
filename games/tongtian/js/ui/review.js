@@ -1,31 +1,63 @@
 // ============================================================
 // 复习（今日の復習。設計書 4.2）
-// 期限が来たスキルから弱点・期限順に最大20問選び、出題順を毎回変える
+// 期限が来た項目から1語1問。期限分を終えたら追加練習。
 // ============================================================
 
-import { h, zh, formatTime } from './dom.js';
+import { h, zh } from './dom.js';
 import { hasChineseVoice } from '../core/audio.js';
-import { nextDue, SKILLS } from '../core/srs.js';
+import { meaningLabel } from '../core/data.js';
+import { SKILLS } from '../core/srs.js';
 import { makeQuestion } from '../systems/quiz.js';
-import { orderReview, reviewQueue, answerReview, learnedItems, today, REVIEW_DAILY_CAP, withoutAudioSkills } from '../systems/learning.js';
+import { AUDIO_SKILLS, createReviewSession, answerReviewSession, learnedItems } from '../systems/learning.js';
 import { quickReadings } from '../systems/quick.js';
 import { unitQueue } from '../systems/archive.js';
 import { questionView } from './quizview.js';
 
-export function reviewScreen(game, { unitId, quick = false } = {}) {
+export function reviewScreen(game, { unitId, quick = false, continueReview = false } = {}) {
   const s = game.state;
   const audio = hasChineseVoice();
   const unit = game.data.lessonById.get(unitId);
   const back = () => unitId ? game.go('archive', { tab: 'units', resume: unitId }) : game.go('base');
-  const queue = quick ? quickReadings(s, game.data.items) : unitId ? unitQueue(s, game.data, unitId, audio) : orderReview(reviewQueue(s, Date.now(), { audio }));
+  const standalone = quick || !!unitId;
+  const previous = s.learning.reviewSession;
+  let session = standalone ? null : previous;
+  const notice = h('p', { class: 'field__hint', role: 'status', hidden: true });
+  const showNotice = message => {
+    notice.textContent = message;
+    notice.hidden = !message;
+  };
+  const canShow = q => game.data.items.has(q.itemId) && (audio || !AUDIO_SKILLS.has(q.skill));
+  const unfinished = session?.queue.some((q, i) => canShow(q) && !Object.hasOwn(session.answers, i));
+  if (!standalone && (!unfinished || continueReview)) {
+    const next = createReviewSession(s, Date.now(), { audio, items: game.data.items });
+    if (next !== previous) {
+      const achievements = { ...s.achievements };
+      s.learning.reviewSession = next;
+      if (game.save({ retry: true })) session = next;
+      else {
+        s.learning.reviewSession = previous;
+        s.achievements = achievements;
+        showNotice('保存できませんでした。空き容量を確認して再試行してください。');
+        if (!unfinished) session = null;
+      }
+    }
+  }
+  const queue = quick ? quickReadings(s, game.data.items) : unitId ? unitQueue(s, game.data, unitId, audio)
+    : (session?.queue ?? []).map((q, position) => ({ ...q, position }))
+      .filter(q => canShow(q) || (game.data.items.has(q.itemId) && Object.hasOwn(session.answers, q.position)));
   const root = h('section', { class: 'screen review' });
-  const results = [];
+  const recovered = queue.filter(q => session && Object.hasOwn(session.answers, q.position));
+  const results = recovered.map(q => ({ item: game.data.items.get(q.itemId),
+    skill: q.skill, correct: session.answers[q.position] }));
+  const remaining = standalone ? queue : queue.filter(q => !Object.hasOwn(session.answers, q.position));
   let index = 0;
+  const nextSet = () => game.go('review', { continueReview: true });
 
   const header = () => [
     h('div', { class: 'screen__top' },
       h('button', { class: 'btn btn--ghost btn--small', onclick: back }, unitId ? '← 単元一覧へ' : '← 野営地へ')),
-    h('h1', { class: 'screen__title', tabindex: '-1' }, zh('复习'), ' ', h('small', {}, quick ? 'ピンインの自主練習' : unitId ? '自主練習・' + (unit?.title ?? '') : '今日の復習')),
+    h('h1', { class: 'screen__title', tabindex: '-1' }, zh('复习'), ' ', h('small', {}, quick ? 'ピンインの自主練習'
+      : unitId ? '自主練習・' + (unit?.title ?? '') : session?.mode === 'practice' ? '追加練習' : '今日の復習')),
   ];
 
   const noAudioNote = () => !audio && h('p', { class: 'notice' },
@@ -41,18 +73,14 @@ export function reviewScreen(game, { unitId, quick = false } = {}) {
       root.append(...header(), h('p', { class: 'notice' }, 'この単元には今出せる問題がありません。'));
       return root;
     }
-    const daily = today(s, Date.now());
-    const capped = daily.reviewed >= REVIEW_DAILY_CAP;
-    const nd = nextDue(audio ? s.srs : withoutAudioSkills(s.srs));
+    const learned = learnedItems(s, game.data.items).length > 0;
     root.append(...header(),
       h('div', { class: 'card-panel empty' },
-        h('p', { class: 'empty__big' }, capped ? '今日の復習はここまで' : '今は復習はありません'),
-        h('p', {}, capped
-          ? `1日の上限（${REVIEW_DAILY_CAP}問）に届きました。残りは明日に回します。休んでも罰はありません。`
-          : nd ? `次の復習は ${formatTime(nd)} ごろです。` : 'まずは竹简で新しい語を学びましょう。'),
+        h('p', { class: 'empty__big' }, learned ? '今は出せる問題がありません' : 'まずは竹简で新しい語を学びましょう。'),
         h('div', { class: 'form__actions' },
+          (session || notice.textContent) && h('button', { class: 'btn', onclick: nextSet }, '続ける'),
           h('button', { class: 'btn btn--primary', onclick: () => game.go('learn') }, '竹简へ')),
-      ),
+      ), notice,
       noAudioNote(),
     );
     return root;
@@ -61,33 +89,42 @@ export function reviewScreen(game, { unitId, quick = false } = {}) {
   const pool = () => ({ learned: learnedItems(s, game.data.items), all: [...game.data.items.values()] });
 
   const render = () => {
-    root.replaceChildren(...header(), progress(), index < queue.length ? question() : summary());
+    root.replaceChildren(...header(), notice, progress(), index < remaining.length ? question() : summary());
     root.querySelector('.q__choices button, .result button')?.focus({ preventScroll: true });
   };
 
-  const progress = () => h('div', { class: 'progress', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(queue.length), 'aria-valuenow': String(index) },
-    h('span', { style: `width:${(index / queue.length) * 100}%` }));
+  const completed = () => recovered.length + index;
+  const progress = () => h('div', { class: 'progress', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(queue.length), 'aria-valuenow': String(completed()) },
+    h('span', { style: `width:${(completed() / queue.length) * 100}%` }));
 
   const question = () => {
-    const { itemId, skill } = queue[index];
+    const { itemId, skill, position } = remaining[index];
     const item = game.data.items.get(itemId);
     const q = makeQuestion(item, skill, pool());
     return h('div', {},
-      h('p', { class: 'learn__step' }, `${index + 1} / ${queue.length}`),
+      h('p', { class: 'learn__step' }, `${completed() + 1} / ${queue.length}`),
       !quick && index === 0 ? noAudioNote() : null,
       questionView(q, item, {
         showPinyin: s.settings.showPinyin,
-        onAnswer: (correct, ms) => {
-          if (quick || unitId) {
-            results.push({ item, skill, correct });
-            return;
+        acceptAnswer: standalone ? undefined : (correct, ms) => {
+          const before = { record: s.srs[itemId][skill], daily: { ...s.learning.daily },
+            stats: { ...s.stats }, achievements: { ...s.achievements } };
+          if (!answerReviewSession(s, session, position, correct, ms, Date.now())) return false;
+          if (game.save({ retry: true })) {
+            showNotice('');
+            return true;
           }
-          const r = answerReview(s, itemId, skill, correct, ms, Date.now());
-          results.push({ item, skill, correct, ...r });
-          game.save();
+          s.srs[itemId][skill] = before.record;
+          s.learning.daily = before.daily;
+          s.stats = before.stats;
+          s.achievements = before.achievements;
+          delete session.answers[position];
+          showNotice('保存できませんでした。同じ問題で再試行してください。');
+          return false;
         },
+        onAnswer: correct => { results.push({ item, skill, correct }); },
         onNext: () => { index++; render(); },
-        nextLabel: index + 1 < queue.length ? '次へ' : '結果を見る',
+        nextLabel: index + 1 < remaining.length ? '次へ' : '結果を見る',
       }),
     );
   };
@@ -97,16 +134,17 @@ export function reviewScreen(game, { unitId, quick = false } = {}) {
     const wrong = results.filter((r) => !r.correct);
     return h('div', { class: 'card-panel result' },
       h('p', { class: 'result__big' }, `${ok} / ${results.length} 正解`),
-      h('p', {}, quick || unitId ? '自主練習のため、復習予定と学習記録は変わりません。' : '正解した語は、次に出るまでの間隔が延びます。間違えた語は少し後にもう一度出ます。'),
+      h('p', {}, standalone || session?.mode === 'practice' ? '復習予定と習熟度はそのままです。'
+        : '期限の来ていた問題は、正誤に応じて次の復習予定を更新しました。'),
       wrong.length > 0 && h('div', {},
         h('p', { class: 'field__label' }, 'もう一度見ておきたい語'),
         h('ul', { class: 'wronglist' }, wrong.map((r) => h('li', {},
           zh(r.item.hanzi), h('span', { lang: 'zh-Latn' }, r.item.pinyin),
-          h('span', {}, r.item.meaning[0]), h('span', { class: 'wronglist__skill' }, SKILLS[r.skill].name)))),
+          h('span', {}, meaningLabel(r.item)), h('span', { class: 'wronglist__skill' }, SKILLS[r.skill].name)))),
       ),
       h('div', { class: 'form__actions' },
         h('button', { class: 'btn btn--ghost', onclick: back }, unitId ? '単元一覧へ' : '野営地へ'),
-        h('button', { class: 'btn btn--primary', onclick: () => game.go('review', { unitId, quick }) }, quick || unitId ? 'もう一度' : '続けて復習'),
+        h('button', { class: 'btn btn--primary', onclick: standalone ? () => game.go('review', { unitId, quick }) : nextSet }, standalone ? 'もう一度' : '続ける'),
       ),
     );
   };

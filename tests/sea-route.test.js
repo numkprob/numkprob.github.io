@@ -69,15 +69,18 @@ test('復習期限前も不足分だけ。未着手を混ぜず、途中再開�
   const due = s.cihai.records[b.id].meaning.due;
   assert.ok(due > 1001);
   const queue = finishingQueue(s.cihai.records, 'garden');
-  assert.deepEqual(queue, [{ id: b.id, skill: 'meaning' }, { id: a.id, skill: 'meaning' }, { id: a.id, skill: 'reading' }]);
-  s.cihai.session = { queue, mode: 'review', index: 0 };
+  assert.deepEqual(queue, [{ id: b.id, skill: 'meaning' }, { id: a.id, skill: 'meaning' }]);
+  const legacyQueue = [...queue, { id: a.id, skill: 'reading' }];
+  s.version = 4;
+  s.cihai.session = { queue: legacyQueue, mode: 'review', index: 0 };
   checkCihai(s.cihai);
   const restored = importSave(exportSave(s));
+  assert.deepEqual(restored.cihai.session.queue, legacyQueue);
   assert.deepEqual(seaRoute(restored).params, { study: true });
   const next = answer(s.cihai, s.cihai.session, true, 2000, 1001);
   assert.equal(next.records[b.id].meaning.due, due);
   assert.equal(next.session.index, 1);
-  assert.equal(finishingQueue(next.records, 'garden').length, 2);
+  assert.equal(finishingQueue(next.records, 'garden').length, 1);
   assert.equal(finishingQueue(next.records, 'market').length, 0);
 });
 

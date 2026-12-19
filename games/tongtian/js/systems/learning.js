@@ -4,11 +4,12 @@ import { creditSkill } from './level.js';
 // 画面を持たない部品（セーブデータ state を書き換える）
 // ============================================================
 
-import { newRecord, review, practice, dayKey, buildQueue, isWeak } from '../core/srs.js';
+import { newRecord, review, practice, dayKey, isDue, isWeak, SKILLS } from '../core/srs.js';
+import { shuffle } from '../core/pinyin.js';
+import { selectReview } from '../core/reviewQueue.js';
 import { addStat } from './achievements.js';
 import { skillsOf } from '../core/data.js';
 
-export const REVIEW_DAILY_CAP = 150; // 1日の復習の上限（設計書 4.2）
 export const REVIEW_SESSION = 20;    // 1回の復习で出す数
 export const AUDIO_SKILLS = new Set(['listening', 'tone', 'hear']);
 
@@ -20,6 +21,9 @@ export function today(state, now) {
     d.day = key;
     d.newLearned = 0;
     d.reviewed = 0;
+    d.practiced = 0;
+    d.seaReviewed = 0;
+    d.harvested = false;
   }
   return d;
 }
@@ -70,6 +74,7 @@ export function answerReview(state, itemId, skill, correct, ms, now) {
   if (!rec) return null;
   const before = rec.stage;
   state.srs[itemId][skill] = creditSkill(rec, review(rec, { correct, ms, now }));
+  state.srs[itemId][skill].reviewedAt = now;
   today(state, now).reviewed += 1;
   if (correct) addStat(state, 'correct');
   return { before, after: state.srs[itemId][skill].stage };
@@ -79,10 +84,10 @@ export function answerReview(state, itemId, skill, correct, ms, now) {
  * 戦闘・封印の練習で答えたときの記録（srs.js の practice）。
  * 期限が来ていた問題は復習として数える。戻り値：答える前の段階
  */
-export function answerPractice(state, itemId, skill, correct, ms, now) {
+export function answerPractice(state, itemId, skill, correct, ms, now, { countReview = true } = {}) {
   const rec = state.srs[itemId]?.[skill];
   if (!rec) return 0;
-  if (rec.due <= now) today(state, now).reviewed += 1;
+  if (countReview && rec.due <= now) today(state, now).reviewed += 1;
   state.srs[itemId][skill] = creditSkill(rec, practice(rec, { correct, ms, now }));
   if (correct) addStat(state, 'correct');
   return rec.stage;
@@ -90,13 +95,62 @@ export function answerPractice(state, itemId, skill, correct, ms, now) {
 
 /**
  * 今回の复习で出す列。
- * 1日の上限から今日の分を引いた数と、1回の数の小さいほうまで。
- * 音声がない環境では、聞き取り・声調の問題を外す。
+ * 期限が来た技能を項目ごとにまとめてから、最大20項目を選ぶ。
  */
-export function reviewQueue(state, now, { audio = true } = {}) {
-  const left = Math.max(0, REVIEW_DAILY_CAP - today(state, now).reviewed);
-  const srs = audio ? state.srs : withoutAudioSkills(state.srs);
-  return buildQueue(srs, now, Math.min(REVIEW_SESSION, left));
+export function reviewQueue(state, now, { audio = true, items, random = Math.random } = {}) {
+  return selectReview(reviewGroups(state, audio, items, rec => isDue(rec, now)),
+    now, REVIEW_SESSION, random);
+}
+
+function reviewGroups(state, audio, items, include) {
+  return Object.entries(state.srs).filter(([id]) => !items || items.has(id))
+    .map(([itemId, skills]) => Object.entries(skills)
+      .filter(([skill, rec]) => Object.hasOwn(SKILLS, skill) && (audio || !AUDIO_SKILLS.has(skill)) && include(rec))
+      .map(([skill, rec]) => ({ itemId, skill, rec })))
+    .filter(group => group.length);
+}
+
+export function canReview(state, items, audio) {
+  return reviewGroups(state, audio, items, Boolean).length > 0;
+}
+
+export function createReviewSession(state, now, options = {}) {
+  const { audio = true, items, random = Math.random } = options;
+  const due = orderReview(reviewQueue(state, now, options), random);
+  const groups = due.length ? [] : reviewGroups(state, audio, items, Boolean);
+  const queue = due.length ? due : shuffle(groups, random).slice(0, REVIEW_SESSION)
+    .map(group => group[Math.floor(random() * group.length)]);
+  if (!queue.length) return null;
+  return { mode: due.length ? 'review' : 'practice',
+    queue: queue.map(({ itemId, skill }) => ({ itemId, skill })), answers: {} };
+}
+
+/** 同じ問題への再送は無視し、追加練習では間隔反復と正解実績を動かさない。 */
+export function answerReviewSession(state, session, index, correct, ms, now) {
+  if (state.learning.reviewSession !== session || Object.hasOwn(session.answers, index)) return false;
+  const entry = session.queue[index];
+  const rec = entry && state.srs[entry.itemId]?.[entry.skill];
+  if (!rec) return false;
+  if (session.mode === 'review' && isDue(rec, now)) {
+    answerReview(state, entry.itemId, entry.skill, correct, ms, now);
+  } else {
+    today(state, now).practiced += 1;
+  }
+  session.answers[index] = correct;
+  return true;
+}
+
+export function validReviewSession(session, srs) {
+  if (session === null) return true;
+  if (!session || !['review', 'practice'].includes(session.mode)) return false;
+  const { queue, answers } = session;
+  return Array.isArray(queue) && queue.length > 0 && queue.length <= REVIEW_SESSION
+    && queue.every(q => q && typeof q.itemId === 'string' && Object.hasOwn(SKILLS, q.skill)
+      && Object.hasOwn(srs, q.itemId) && !!srs[q.itemId]?.[q.skill])
+    && new Set(queue.map(q => q.itemId)).size === queue.length
+    && answers && typeof answers === 'object' && !Array.isArray(answers)
+    && Object.entries(answers).every(([i, correct]) => /^(0|[1-9]\d*)$/.test(i)
+      && Number(i) < queue.length && typeof correct === 'boolean');
 }
 
 /**

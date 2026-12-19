@@ -124,6 +124,7 @@ export function dexScreen(game, params = {}) {
         h('button', { class: 'btn btn--ghost btn--small', onclick: () => game.go('base') }, '← 野営地へ'),
         h('button', { class: 'btn btn--small guide-open', 'aria-haspopup': 'dialog', onclick: () => showFloorGuide(game) }, '各層の目標・HSK')),
       h('h1', { class: 'screen__title', tabindex: '-1' }, zh('图鉴'), ' ', h('small', {}, '図鑑')),
+      h('button', { class: 'btn btn--small', onclick: () => game.go('learn', { returnTo: 'dex' }) }, '竹简一覧　›'),
       h('div', { class: 'dex__tabs', role: 'tablist' }, TABS.map((t) => h('button', {
         class: `dex__tab${t.id === tab ? ' is-on' : ''}`, role: 'tab', 'aria-selected': String(t.id === tab),
         onclick: () => { tab = t.id; draw(); root.querySelector('.dex__tab.is-on')?.focus(); },

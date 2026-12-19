@@ -1,5 +1,6 @@
-import { isMastered, isWeak, isDue, newRecord, practice, review, MAX_STAGE } from '../core/srs.js';
+import { isMastered, isDue, newRecord, practice, review, MAX_STAGE } from '../core/srs.js';
 import { shuffle } from '../core/pinyin.js';
+import { selectReview } from '../core/reviewQueue.js';
 import { moreWords } from './cihaiWords.js';
 
 // 後日談・輪回・習熟度には依存しない。解放状態は保存しない。
@@ -115,9 +116,7 @@ export function progress(list, records, now) {
     const pair = records[word.id];
     const mastered = skills.every(k => isMastered(pair?.[k]));
     const due = pair ? skills.filter(k => !pair[k] || isDue(pair[k], now)) : [];
-    const urgent = due.some(k => !pair[k] || isWeak(pair[k]));
-    const time = Math.min(...due.map(k => pair[k]?.due ?? 0));
-    return { word, pair, mastered, due, urgent, time };
+    return { word, pair, mastered, due };
   });
   const learned = rows.filter(r => r.pair).length;
   const mastered = rows.filter(r => r.mastered).length;
@@ -125,12 +124,20 @@ export function progress(list, records, now) {
   return { rows, learned, mastered, next, due: rows.filter(r => r.due.length).length, total: rows.length };
 }
 
-export function plan(rows, mode) {
-  const fresh = mode === 'new';
-  const selected = fresh ? rows.filter(r => !r.pair) : rows.filter(r => r.due.length)
-    .sort((a, b) => b.urgent - a.urgent || a.time - b.time || a.word.id.localeCompare(b.word.id));
-  return selected.slice(0, 5).flatMap(r =>
-    (fresh ? skills : r.due).map(skill => ({ id: r.word.id, skill })));
+export function plan(rows, mode, now, random = Math.random) {
+  if (mode === 'new') {
+    const ids = rows.filter(r => !r.pair).slice(0, 5).map(r => r.word.id);
+    const readings = shuffle(ids, random);
+    if (ids.length > 1 && readings[0] === ids.at(-1)) readings.push(readings.shift());
+    if (ids.length > 2 && readings.every((id, i) => id === ids[i])) {
+      [readings[0], readings[1]] = [readings[1], readings[0]];
+    }
+    return [...ids.map(id => ({ id, skill: 'meaning' })),
+      ...readings.map(id => ({ id, skill: 'reading' }))];
+  }
+  const groups = rows.filter(r => r.due.length).map(r => r.due.map(skill =>
+    ({ id: r.word.id, skill, rec: r.pair[skill] ?? { due: 0, hist: [0] } })));
+  return selectReview(groups, now, 5, random).map(({ id, skill }) => ({ id, skill }));
 }
 
 export function resume(session, list) {
@@ -148,6 +155,8 @@ export function answer(data, session, correct, ms, now) {
   const old = pair[skill];
   const opts = { correct, ms, now };
   const rec = old ? practice(old, opts) : review(newRecord(now), opts);
+  const reviewedAt = session.mode === 'review' ? now : old?.reviewedAt;
+  if (reviewedAt !== undefined) rec.reviewedAt = reviewedAt;
   rec.total = (old?.total ?? 0) + 1;
   rec.correct = (old?.correct ?? 0) + Number(correct);
   return {

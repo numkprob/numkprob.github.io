@@ -1,4 +1,5 @@
 import {towerProgress} from './tower-progress.js';
+import {SAVE_VERSION} from './games/tongtian/js/core/state.js';
 
 function check(ok) {
   if (!ok) throw Error('Invalid progress');
@@ -22,7 +23,7 @@ export function readCount(id, storage, detailed = false) {
     return new Set(data.done).size;
   }
   if (id === 'tongtian') {
-    check([1,2,3,4].includes(data.version));
+    check(Number.isInteger(data.version) && data.version >= 1 && data.version <= SAVE_VERSION);
     records(data.srs);
     const result = towerProgress(data);
     return detailed ? result : result.count;

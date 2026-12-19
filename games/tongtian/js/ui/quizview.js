@@ -28,7 +28,7 @@ const EXTRA_SKILLS = { sandhi: { name: '変調' }, parts: { name: '部品' } };
  * 1問を描く。
  * @param {object} q quiz.js の makeQuestion の結果
  * @param {object} item 出題した項目（答えのあとに字・読み・意味を見せる）
- * @param {object} opts { showPinyin, onAnswer(correct, ms, timedOut), onNext(), nextLabel,
+ * @param {object} opts { showPinyin, acceptAnswer(correct, ms), onAnswer(correct, ms, timedOut), onNext(), nextLabel,
  *                        timeLimit（ミリ秒。戦闘用。過ぎると不正解）, header（問題の上に出す要素）,
  *                        replays（「もう一度聞く」の回数。省略＝何度でも）, slow（ゆっくり聞けるか。省略＝聞ける）,
  *                        ask（問いの文を差しかえる）,
@@ -94,14 +94,15 @@ export function questionView(q, item, opts) {
 
   function answer(i) {
     if (answered) return;
-    answered = true;
-    clearTimeout(timer);
-    timerBar?.classList.add('q__timer--stopped');
     const timedOut = i === -1;
     // 音の問題は、読み上げの時間（約1秒）を引いて速さを測る
     let ms = performance.now() - startedAt;
     if (q.prompt.kind === 'audio') ms = Math.max(0, ms - 1000);
     const correct = i === q.answer;
+    if (opts.acceptAnswer?.(correct, ms) === false) return;
+    answered = true;
+    clearTimeout(timer);
+    timerBar?.classList.add('q__timer--stopped');
     if (hintBtn) hintBtn.disabled = true;
     buttons.forEach((b, j) => {
       b.disabled = true;

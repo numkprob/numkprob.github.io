@@ -1,10 +1,36 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createNewSave } from '../games/tongtian/js/core/state.js';
+import { createNewSave, migrate } from '../games/tongtian/js/core/state.js';
 import { ensureExplore, isWall, reachable, roomAt, step, tileAt } from '../games/tongtian/js/systems/explore.js';
 
 const { areas } = JSON.parse(readFileSync(new URL('../games/tongtian/data/floor1/map.json', import.meta.url)));
+
+test('細い通路の初戦は必須で、撃破済みなら往復も足元からの再開もできる', () => {
+  const area = areas.find(a => a.id === 'a1');
+  const s = createNewSave();
+  ensureExplore(s, area);
+  s.explore.pos = { x: 10, y: 21 };
+  const first = step(s, area, 'up');
+  assert.equal(first.result, 'encounter');
+  assert.equal(first.obj.id, 'r02');
+  assert.equal(s.explore.pos.y, 21);
+  s.explore.cleared.r02 = true;
+  const crossing = step(s, area, 'up');
+  assert.equal(crossing.result, 'moved');
+  assert.equal(crossing.obj.id, 'r02');
+  // 词海導入前のセーブにも撃破済みの位置と敵が残っている。
+  const legacy = structuredClone(s);
+  legacy.version = 3;
+  delete legacy.cihai;
+  const resumed = migrate(legacy);
+  ensureExplore(resumed, area);
+  assert.deepEqual(resumed.explore.pos, { x: 10, y: 20 });
+  for (const dir of ['up', 'down', 'down']) assert.equal(step(resumed, area, dir).result, 'moved');
+  assert.deepEqual(resumed.explore.pos, { x: 10, y: 21 });
+  assert.deepEqual(resumed.inventory, s.inventory);
+  assert.deepEqual(resumed.stats, s.stats);
+});
 
 test('第1層の追加経路は両端から歩けて、移動後も現在地と探索済みの範囲を保つ', () => {
   const routes = [

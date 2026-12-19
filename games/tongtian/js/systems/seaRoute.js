@@ -11,11 +11,12 @@ const missing = (records, word) => skills.filter(key => !records[word.id]?.[key]
 // 期限によらず未正解の技能だけ。新しい語は通常の「新しく学ぶ」に回す。
 export function finishingQueue(records, island, limit = 5) {
   return words.filter(w => w.island === island && records[w.id])
-    .map(w => ({ id: w.id, left: missing(records, w) }))
+    .map(w => ({ id: w.id, left: missing(records, w).sort((a, b) =>
+      (records[w.id][a]?.reviewedAt ?? -1) - (records[w.id][b]?.reviewedAt ?? -1)) }))
     .filter(row => row.left.length)
     .sort((a, b) => a.left.length - b.left.length)
     .slice(0, Math.min(5, limit))
-    .flatMap(row => row.left.map(skill => ({ id: row.id, skill })));
+    .map(row => ({ id: row.id, skill: row.left[0] }));
 }
 
 export function seaRoute(state) {

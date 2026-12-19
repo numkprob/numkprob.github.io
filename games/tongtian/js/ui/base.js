@@ -1,13 +1,13 @@
 import { FLOOR_GOALS } from '../systems/floorGuide.js';
 import { seaRoute } from '../systems/seaRoute.js';
-import { campInvites } from './invitations.js';
+import { campInvites, enterPlace } from './invitations.js';
 import { showFloorGuide } from './floorGuide.js';
 import { noticeDot, noticePreview, NOTICE_TEXT } from './chat.js';
 import { itemIcon } from './itemArt.js';
 import { playerIcon } from './avatar.js';
 // ============================================================
 // 拠点（その層の野営地）
-// 今日やること（復習・新しい語・未読・修行場の収穫）とメニュー。
+// デイリータスクと野営地のメニュー。
 // ============================================================
 
 import { h, zh, toast, formatTime } from './dom.js';
@@ -15,20 +15,23 @@ import { hasChineseVoice } from '../core/audio.js';
 import { levelProgress } from '../systems/level.js';
 import { levelRing } from './level.js';
 import { readingIds } from '../systems/quick.js';
-import { today, newRemaining, reviewQueue, REVIEW_DAILY_CAP } from '../systems/learning.js';
+import { canReview } from '../systems/learning.js';
+import { dayKey } from '../core/srs.js';
+import { dailyTaskStatus, DECORATION_COST } from '../systems/dailyTasks.js';
 import { ensureThreads, chatNotices, explorationGuide, nodeOf, missingLessons, currentChapter, pendingGoals } from '../systems/chat.js';
 import { backdrop } from './backdrops.js';
 import { faceIcon } from './portraits.js';
 import { CHARACTERS, joinedCompanions } from '../systems/companions.js';
-import { anyOpen, tickIdle, totalStashCoins } from '../systems/training.js';
+import { anyOpen, isOpen, tickIdle } from '../systems/training.js';
+import { availableCrops } from '../systems/toneFarm.js';
 
 // 拠点のメニュー（設計書 4.1）。ready: true のものだけ押せる
 const MENU = [
   { id: 'chat', zh: '传音', ja: 'チャット', ready: true },
   { id: 'explore', zh: '探索', ja: 'マップと戦闘', ready: true },
   { id: 'training', zh: '修行场', ja: '修行場', ready: (s) => anyOpen(s) },
-  { id: 'learn', zh: '竹简', ja: '新しい語', ready: true },
-  { id: 'review', zh: '复习', ja: '今日の復習', ready: true },
+  { id: 'review', zh: '复习', ja: '復習', ready: true },
+  { id: 'craft', zh: '作业台', ja: '装備を作る', ready: (s) => anyOpen(s) },
   { id: 'items', zh: '行囊', ja: '装備・持ち物', ready: true },
   { id: 'dex', zh: '图鉴', ja: '図鑑', ready: true },
   { id: 'settings', zh: '设置', ja: '設定', ready: true },
@@ -82,8 +85,6 @@ export function baseScreen(game, params = {}) {
   const now = Date.now();
   const chapter = currentChapter(s, game.data);
   if (chapter) ensureThreads(s, chapter);
-  const dueNow = reviewQueue(s, now, { audio: hasChineseVoice() }).length;
-  const daily = today(s, now);
   const notices = chatNotices(s, chapter);
   const first = notices[0];
   const openChat = id => game.go('chat', { thread: id });
@@ -97,8 +98,6 @@ export function baseScreen(game, params = {}) {
   };
   tickIdle(s, game.data, now);
   const sea = seaRoute(s);
-  const stashCoins = totalStashCoins(s);
-  const badges = { review: dueNow, learn: newRemaining(s, now) > 0 && daily.newLearned === 0 ? 1 : 0 };
 
   const savedLabel = h('span', {}, game.pauseAutosave ? '未保存・保存を再試行してください' : `最終保存 ${formatTime(s.lastSaved)}`);
   const action = campAction(s, game.data, chapter);
@@ -106,8 +105,19 @@ export function baseScreen(game, params = {}) {
   const friends = joinedCompanions(s);
   const progress = levelProgress(s);
   const quickCount = Math.min(3, readingIds(s, game.data.items).length);
+  const farmOpen = isOpen(s, 'toneFarm');
+  const farm = s.minigames.toneFarm;
+  const farmReady = farmOpen && (farm?.plots?.some(p => p.crop) ||
+    ((!farm?.openedAt || s.inventory.materials.yinZhong > 0) && availableCrops(s, game.data).length > 0));
+  const reviewReady = canReview(s, game.data.items, hasChineseVoice()) ||
+    (sea && Object.keys(s.cihai.records).length > 0);
+  const reviewDot = taskDot();
+  const farmDot = taskDot();
+  const lantern = h('span', { class: 'camp__lantern', role: 'img', 'aria-label': '竹葉の灯籠' },
+    h('span', { class: 'camp__lantern-body', 'aria-hidden': 'true' }));
+  const tasks = h('div', { class: 'today card-panel' });
 
-  return h('section', { class: 'screen base' },
+  const root = h('section', { class: 'screen base' },
     h('header', { class: 'camp' },
       backdrop('camp', 'camp__bg'),
       h('div', { class: 'hud' },
@@ -126,6 +136,7 @@ export function baseScreen(game, params = {}) {
       ),
       h('div', { class: 'camp__friends' }, friends.map(campFriend)),
       h('h1', { class: 'camp__title', tabindex: '-1' }, '野営地'),
+      lantern,
     ),
     h('section', { class: 'camp-next', 'aria-label': '次の目標' },
       h('div', { class: 'camp-next__head' },
@@ -150,9 +161,7 @@ export function baseScreen(game, params = {}) {
 
     // メニュー
     h('nav', { class: 'menu', 'aria-label': '拠点のメニュー' },
-      MENU.map(entry => {
-        const m = entry.id === 'review' && anyOpen(s)
-          ? { id: 'craft', zh: '作业台', ja: '装備を作る', ready: true } : entry;
+      MENU.map(m => {
         const ready = typeof m.ready === 'function' ? m.ready(s) : m.ready;
         return h('button', {
         class: 'menu__item',
@@ -163,32 +172,19 @@ export function baseScreen(game, params = {}) {
         h('span', { class: 'menu__ja' }, m.ja),
         !ready && h('span', { class: 'menu__soon' }, typeof m.ready === 'function' ? 'まだ' : '準備中'),
         m.id === 'chat' && first && noticeDot(first.kind),
-        badges[m.id] > 0 && h('span', { class: 'menu__badge', 'aria-label': `${badges[m.id]}件` }, m.id === 'learn' ? '新' : String(badges[m.id])),
+        m.id === 'review' && reviewDot,
+        m.id === 'training' && farmDot,
       );
       }),
     ),
 
-    // 今日やること（設計書 4.1）
-    h('div', { class: 'today card-panel' },
-      h('h2', { class: 'today__title' }, '今日の学習'),
-      h('p', { class: 'today__note' }, dueNow
-        ? '苦手な語を優先して、今復習できる問題を' + dueNow + '問出します。'
-        : daily.reviewed >= REVIEW_DAILY_CAP ? '今日の復習は上限に達しました。続きは明日。'
-        : '竹简で学んだ語は、忘れやすい頃に復習に出ます。今は復習しなくて大丈夫です。'),
-      h('ul', { class: 'today__list' },
-        todayItem('復習', `${dueNow}問`, () => game.go('review')),
-        todayItem('新しい語', `${daily.newLearned} / ${s.settings.newPerDay}`, () => game.go('learn')),
-        todayItem('ピンイン', quickCount ? quickCount + '問練習' : '未習得', quickCount ? () => game.go('review', { quick: true }) : null),
-        anyOpen(s)
-          ? todayItem('修行場の収穫', stashCoins === null ? '未訪問' : `铜钱 ${stashCoins}`, () => game.go('training'))
-          : todayItem('修行場の収穫', '—'),
-      ),
-      h('p', { class: 'today__note' }, `今日の復習 ${daily.reviewed}問。${anyOpen(s) ? '' : '修行場は、仲間が加わると開きます。'}`),
-    ),
+    tasks,
 
     h('div', { class: 'base-extras' },
       h('button', { class: 'btn archive-link', onclick: () => game.go('archive') },
         zh('回忆录'), '　回想・単元復習　›'),
+      quickCount > 0 && h('button', { class: 'btn', onclick: () => game.go('review', { quick: true }) },
+        'ピンイン練習　›'),
     ),
 
     h('footer', { class: 'base__foot' },
@@ -199,6 +195,7 @@ export function baseScreen(game, params = {}) {
         onclick: () => {
           if (game.save({ retry: true })) {
             savedLabel.textContent = `最終保存 ${formatTime(s.lastSaved)}`;
+            renderTasks(Date.now());
             toast('保存しました');
           } else {
             toast('保存できませんでした');
@@ -207,9 +204,48 @@ export function baseScreen(game, params = {}) {
       }, '保存'),
     ),
   );
+
+  function renderTasks(at) {
+    const d = dailyTaskStatus(s, at);
+    reviewDot.hidden = !reviewReady || d.review;
+    farmDot.hidden = !farmReady || d.harvest;
+    lantern.hidden = !d.decorated;
+    tasks.replaceChildren(
+      h('h2', { class: 'today__title' }, 'デイリータスク'),
+      h('ul', { class: 'today__list' },
+        todayItem('復習', `${d.answered} / ${d.target}問`, d.review, () => game.go('review')),
+        todayItem('畑の収穫', farmOpen ? (d.harvest ? '1 / 1回' : '0 / 1回') : '未解放', d.harvest,
+          farmOpen ? () => enterPlace(game, 'toneFarm') : null)),
+      h('p', { class: 'today__note', role: 'status' },
+        `印 累計 ${d.marks}個 · ${d.decorated ? '竹葉の灯籠を飾りました' : `累計${DECORATION_COST}個で竹葉の灯籠が解放`}`),
+    );
+  }
+  renderTasks(now);
+  refreshTasksAtMidnight(root, now, () => {
+    game.save();
+    renderTasks(Date.now());
+  });
+  return root;
 }
 
-function todayItem(label, value, onClick) {
-  const inner = [h('span', {}, label), h('strong', {}, value)];
+function todayItem(label, value, done, onClick) {
+  const inner = [h('span', {}, label),
+    h('strong', { class: done ? 'today__done' : '' }, done && h('span', { 'aria-label': '達成済み' }, '✓ '), value)];
   return h('li', {}, onClick ? h('button', { class: 'today__btn', onclick: onClick }, ...inner) : h('div', { class: 'today__btn' }, ...inner));
+}
+
+const taskDot = () => h('span', { class: 'chat-dot task-dot', 'aria-label': '今日のタスクが未達成' });
+
+let dailyRefreshTimer;
+function refreshTasksAtMidnight(root, now, refresh) {
+  clearTimeout(dailyRefreshTimer);
+  const midnight = new Date(now);
+  midnight.setHours(24, 0, 0, 0);
+  dailyRefreshTimer = setTimeout(() => {
+    if (!root.isConnected) return;
+    const at = Date.now();
+    if (dayKey(at) !== dayKey(now)) refresh();
+    refreshTasksAtMidnight(root, at, refresh);
+  }, midnight.getTime() - now);
+  dailyRefreshTimer.unref?.();
 }

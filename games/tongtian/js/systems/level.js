@@ -2,6 +2,7 @@ import { isMastered } from '../core/srs.js';
 
 // 復習段階と独立した到達記録。期限前に同じ問題を繰り返しても加算しない。
 export function creditSkill(previous, next) {
+  if (previous?.reviewedAt !== undefined) next.reviewedAt = previous.reviewedAt;
   if (previous?.everCorrect || next.hist?.includes(1) || next.stage >= 2) next.everCorrect = true;
   if (previous?.everMastered || isMastered(next)) next.everMastered = true;
   return next;

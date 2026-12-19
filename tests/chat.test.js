@@ -151,7 +151,7 @@ test('竹简で学ぶと全スキルの記録ができ、今日の数が増え�
   assert.equal(state.srs['f1-w-0003'].meaning.stage, 1);
   assert.equal(reviewQueue(state, NOW).length, 0, '直後はまだ出ない');
   const later = NOW + 10 * 60 * 1000;
-  assert.equal(reviewQueue(state, later).length, 20, '1回は20問まで');
+  assert.equal(reviewQueue(state, later).length, lesson.items.length, '同じ項目の別技能は次のセットへ回す');
   assert.equal(reviewQueue(state, later, { audio: false }).every((q) => q.skill !== 'listening'), true);
 });
 
