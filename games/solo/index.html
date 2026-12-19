@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>ひとり遊び｜鉄骨渡り</title>
+<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>ぼっちっち｜鉄骨渡り</title>
 <style>
 *{box-sizing:border-box;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 body{background:#081019;color:#fff;margin:0;font:16px system-ui;user-select:none;overflow:hidden}
@@ -16,6 +16,19 @@ small{font:600 13px system-ui;letter-spacing:.13em}
 [hidden]{display:none}p{line-height:1.85}ol{font:18px/1.6 monospace;text-align:right}
 main.dim{background:#050f1ece}main.live{pointer-events:none;background:none}
 @media(max-height:520px){main{padding:6px 6vw}h1{font-size:28px;margin:6px 0}section button{min-height:40px}ol{columns:2}}
+main.home{background:linear-gradient(#d8efff,#f5fbff);color:#163d60;justify-content:flex-start;gap:4vh}
+.home a{color:inherit;text-decoration:none}
+.home section{background:white;border-radius:23px;overflow:hidden;box-shadow:0 15px 40px #3778ab20;flex:none}
+.home header{flex:none}
+.home button{color:#163d60;padding:0 22px;font-size:20px}
+.home small{color:#3174a6}
+.home img{width:100%;display:block}
+.home .scene{height:clamp(130px,29vh,300px);object-fit:cover;object-position:50% 37%}
+main.rank{justify-content:flex-start;gap:5vh}
+.rank header,.rank section{flex:none}
+.record{display:grid;grid-template-columns:18% 52% 30%;padding:15px 0;border-bottom:1px solid #fff3;font-variant-numeric:tabular-nums}
+.record span:last-child{text-align:right}
+.mine{color:#a5dcff;font-weight:bold}
 </style>
 <canvas></canvas><main><header></header><section></section></main><button id="pause" aria-label="一時停止" hidden>Ⅱ</button>
 <script>
@@ -30,9 +43,60 @@ function resize(){
  canvas.width=W*r;canvas.height=H*r;c.setTransform(r,0,0,r,0,0)
 }
 resize();onresize=()=>{resize();render()}
-const modes=['イージー','ノーマル','ハード','エンドレス'], weather=['快晴','雨','台風','台風'], key='solo.beam.v1'
-let scores=[],saved=true
-try{scores=JSON.parse(localStorage.getItem(key)||'[]').filter(Number.isFinite)}catch{saved=false}
+const modes=['イージー','ノーマル','ハード','エンドレス'], weather=['快晴','雨','台風','台風']
+let account,player,pending,status='',generation=0
+function session(a){
+ account=a
+ if(player===undefined&&['ready','play'].includes(page))player=a
+ if(['select','rank','result'].includes(page))show(page)
+}
+import('./rank.js').then(m=>m.watch(session)).catch(()=>session(false))
+function saveBest(dm){
+ const owner=player
+ if(!owner?.active())return
+ status='保存中…'
+ pending=owner.submit(dm).then(best=>{
+   if(owner===player)status='BEST '+(best/10).toFixed(1)+' m'
+ }).catch(()=>{if(owner===player)status='保存失敗'}).finally(()=>{
+   if(page==='result'&&owner===player)show('result')
+ })
+}
+async function standings(body){
+ const id=generation,owner=account
+ const note=document.createElement('p')
+ body.append(note)
+ if(!owner){
+   note.textContent=owner===null?'ログインすると順位を確認できます。':owner===false?'接続できません':'読み込み中…'
+   if(owner===null)body.append(button('ログイン',()=>location.href='../../account.html','↗'))
+   return
+ }
+ let count=0,last,place,cursor
+ const more=button('もっと見る',load,'↓')
+ body.append(more)
+ async function load(){
+   more.hidden=true;note.textContent='読み込み中…'
+   try{
+     await pending
+     const data=await owner.list(cursor)
+     if(id!==generation)return
+     for(const {dm,number} of data.rows){
+       count++
+       if(last!==dm)place=count
+       last=dm
+       const line=document.createElement('div')
+       line.className='record'+(number===owner.number?' mine':'')
+       for(const value of [place+'位',owner.serial(number)+(number===owner.number?'　自分':''),(dm/10).toFixed(1)+' m']){
+         const cell=document.createElement('span');cell.textContent=value;line.append(cell)
+       }
+       body.insertBefore(line,note)
+     }
+     cursor=data.cursor;more.hidden=!cursor
+     note.textContent=count?'':'記録なし'
+   }catch{note.textContent='読み込み失敗';more.textContent='再試行';more.hidden=false}
+ }
+ await load()
+}
+
 let page,mode=0,x,v,d,t,wind,target,next,flash,fall,side,press,age,clock=0
 const {sin,cos,abs,random}=Math
 function reset(){
@@ -43,16 +107,23 @@ function button(label,fn,tag=''){
  const el=document.createElement('button');el.innerHTML=label+(tag?'<small>'+tag+'</small>':'');el.onclick=fn;return el
 }
 function show(p){
- page=p;age=0
+ generation++;page=p;age=0;menu.scrollTop=0
  const head=$('header'),body=$('section'),live=['play','fall','ready'].includes(p)
  menu.className=live?'live':['help','rank','pause','result'].includes(p)?'dim':''
  pause.hidden=p!=='play';head.replaceChildren();body.replaceChildren()
  if(live)return
+ menu.classList.add(p)
  const row=(...args)=>body.append(button(...args))
  const title=(a,b)=>body.innerHTML='<small>'+a+'</small><h1>'+b+'</h1>'
  if(p==='home'){
- mode=0;reset();head.innerHTML='<strong>ひとり遊び</strong>'
- title('01　／　バランス','鉄骨渡り');row('プレイ',()=>show('select'),'→')
+ mode=0;reset()
+ head.innerHTML='<a href="../../#works">← 作品一覧</a><a href="../../account.html">アカウント</a>'
+ body.innerHTML='<img src="cover.svg" alt="ぼっちっち">'
+ const play=button('<img class="scene" src="city.png" alt=""><span>鉄骨渡り</span><small>プレイ　→</small>',()=>show('select'))
+ play.style.cssText='display:grid;grid-template-columns:1fr auto;padding:0;text-align:left'
+ play.firstChild.style.gridColumn='1/-1'
+ for(const el of [play.children[1],play.children[2]])el.style.padding='20px'
+ body.append(play)
  return
  }
  head.append(button(p==='select'?'← 一覧':'← 難易度',()=>{reset();show(p==='select'?'home':'select')}))
@@ -60,23 +131,25 @@ function show(p){
  head.append(button('遊び方',()=>show('help')))
  title('','鉄骨渡り')
  modes.forEach((m,i)=>row(m,()=>start(i),weather[i]+'　'+(i===3?'∞':'30 m')))
- row('端末ランキング',()=>show('rank'),'↗')
+ row('ランキング',()=>show('rank'),account?'会員番号で参加':account===null?'ログイン':account===false?'オフライン':'接続中…')
  }else if(p==='help'){
  title('','遊び方')
  body.innerHTML+='<p>自動で前進します。右に傾いたら左半分、左に傾いたら右半分をタップ。連打すると勢いがつきます。</p><p>上の点は重心。両端に達すると落下します。台風では雨の流れに注意。</p><p>PC　←　→</p>'
  }else if(p==='rank'){
- title('エンドレス','端末記録')
- body.innerHTML+=scores.length?'<ol>'+scores.map(n=>'<li>'+n.toFixed(1)+' m</li>').join('')+'</ol>':'<p>記録なし</p>'
+ title('エンドレス','ランキング');standings(body)
  }else if(p==='pause'){
  title(modes[mode],'一時停止');row('再開',()=>show('ready'),'→');row('やり直す',()=>start(mode))
  }else{
  title(modes[mode]+'　'+(d===30&&mode!==3?'踏破':'落下'),meters()+' m')
- if(mode===3)row(saved?'端末ランキング':'一時記録',()=>show('rank'),'BEST '+scores[0].toFixed(1)+' m')
+ if(mode===3){
+   row('ランキング',()=>show('rank'),player?.active()?status:'ゲスト')
+   if(status==='保存失敗'&&player?.active())row('再送',()=>{saveBest(Math.floor(d*10));show('result')})
+ }
  row('もう一度',()=>start(mode),'↻')
  }
 }
 function meters(){return (Math.floor(d*10)/10).toFixed(1)}
-function start(i){mode=i;reset();show('ready')}
+function start(i){player=account;status='';mode=i;reset();show('ready')}
 pause.onclick=()=>show('pause')
 document.onvisibilitychange=()=>{if(document.hidden&&['play','ready'].includes(page))show('pause')}
 function tap(s){
@@ -105,10 +178,7 @@ function step(dt){
  v+=dt*([1.65,3.15,5.8][k]*x-[2.25,1.22,.76][k]*v+sway+wind)
  x+=v*dt;d+=dt*1.22
  if(abs(x)>=1){
- if(mode===3){
- scores=[...scores,Number(meters())].sort((a,b)=>b-a).slice(0,10)
- try{localStorage.setItem(key,JSON.stringify(scores))}catch{saved=false}
- }
+ if(mode===3)saveBest(Math.floor(d*10))
  show('fall')
  }else if(mode!==3&&d>=30){d=30;show('result')}
 }
@@ -228,12 +298,10 @@ function frame(now){
  let dt=Math.min(.075,(now-last)/1000);last=now
  if(!['pause','result'].includes(page))clock+=dt
  while(dt>0){let n=Math.min(dt,1/120);step(n);dt-=n}
- render()
+ if(page!=='home')render()
  if(['play','ready','fall'].includes(page))requestAnimationFrame(frame)
  else setTimeout(()=>requestAnimationFrame(frame),85)
 }
 requestAnimationFrame(frame)
 </script>
 </html>
-
-

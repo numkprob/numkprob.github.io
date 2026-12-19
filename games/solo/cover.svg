@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="480" viewBox="0 0 960 480">
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#b8e2fc"/><stop offset="1" stop-color="#edfaff"/></linearGradient>
+<g id="cloud" fill="#fff"><rect width="230" height="55" rx="28"/><circle cx="80" r="47"/><circle cx="145" r="69"/></g>
+</defs>
+<path fill="url(#sky)" d="M0 0h960v480H0z"/>
+<use href="#cloud" transform="translate(-70 148) scale(.94)"/>
+<use href="#cloud" transform="translate(753 88) scale(.56)"/>
+<path fill="#92c9ed" d="M0 390Q210 300 500 404T960 330V480H0"/>
+<path fill="#69addd" d="M0 450Q300 475 635 380T960 364V480H0"/>
+<path fill="#eaf8ff" d="M0 405Q260 330 524 423T960 413V480H0"/>
+<g fill="#23557d"><text x="476" y="268" text-anchor="middle" font-family="Yu Gothic, sans-serif" font-size="102" font-weight="900" letter-spacing="8">ぼっちっち</text>
+<path d="M420 383q-1-65 48-65t49 65q-45 9-97 0"/><circle fill="#fff" cx="486" cy="341" r="5"/><circle fill="#fff" cx="502" cy="341" r="5"/>
+<path d="m524 327 40-23-17 26-5-10z"/></g>
+</svg>
