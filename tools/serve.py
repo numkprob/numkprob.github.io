@@ -6,6 +6,7 @@ python -m http.server と同じだが、ブラウザにファイルを覚えさ�
 使い方（このフォルダの一つ上＝リポジトリの一番上で）：
     python tools/serve.py          → http://localhost:8000/
     python tools/serve.py 8080     → ポート番号を変える
+    python tools/serve.py 8000 --yoriai-lan PRIVATE_IP → YORIAI 検証ルームを同じWi-Fiで試す
 
 制作室は http://localhost:8000/studio/ 。games 内の作品を自動で列挙する。
 公開トップは index.html で別に管理する。私的な資料はリポジトリ外に置く。
@@ -13,9 +14,14 @@ python -m http.server と同じだが、ブラウザにファイルを覚えさ�
 履歴と差分も別途確認する。制作室の有無でファイルへのアクセスは制限できない。
 """
 
+import argparse
 import http.server
+from ipaddress import IPv4Address, IPv4Network
+from threading import Thread
+
+from yoriai_playtest import API, LAN_FILES, Rooms, respond
 import os
-import sys
+
 import re
 from html import escape, unescape
 from pathlib import Path
@@ -53,7 +59,17 @@ a:after{{content:" →"}}details{{margin-top:2rem}}summary{{cursor:pointer;paddi
 
 
 class NoCacheHandler(http.server.SimpleHTTPRequestHandler):
+    def do_POST(self):
+        path = urlsplit(self.path).path
+        if not path.startswith(API):
+            self.send_error(404)
+            return
+        respond(self, path.removeprefix(API))
+
     def send_head(self):
+        if not self.server.playtest_host and urlsplit(self.path).path not in LAN_FILES:
+            self.send_error(404)
+            return None
         if urlsplit(self.path).path != "/studio/":
             return super().send_head()
         data = workspace(Path(self.directory))
@@ -65,6 +81,7 @@ class NoCacheHandler(http.server.SimpleHTTPRequestHandler):
 
     def end_headers(self):
         self.send_header("Cache-Control", "no-store")
+        self.send_header("Referrer-Policy", "no-referrer")
         super().end_headers()
 
 
@@ -78,11 +95,37 @@ NoCacheHandler.extensions_map = {
 
 
 def main():
-    port = int(sys.argv[1]) if len(sys.argv) > 1 else 8000
+    parser = argparse.ArgumentParser()
+    parser.add_argument("port", type=int, nargs="?", default=8000)
+    parser.add_argument("--yoriai-lan", type=IPv4Address, metavar="PRIVATE_IP",
+                        help="検証ルームを同じWi-Fiの端末に出すPCのプライベートIPv4")
+    args = parser.parse_args()
+    if args.yoriai_lan and not any(args.yoriai_lan in IPv4Network(net)
+                                  for net in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")):
+        parser.error("--yoriai-lan にはPCのプライベートIPv4を指定してください")
+    host_origin = f"http://localhost:{args.port}"
+    guest_origin = f"http://{args.yoriai_lan}:{args.port}" if args.yoriai_lan else None
+    rooms = Rooms(guest_origin)
     handler = partial(NoCacheHandler, directory=ROOT)
-    with http.server.ThreadingHTTPServer(("127.0.0.1", port), handler) as httpd:
-        print(f"http://localhost:{port}/ で公開中（止めるには Ctrl+C）")
-        httpd.serve_forever()
+    with http.server.ThreadingHTTPServer(("127.0.0.1", args.port), handler) as httpd:
+        httpd.playtest_rooms = rooms
+        httpd.playtest_host = True
+        httpd.playtest_origin = {host_origin, f"http://127.0.0.1:{args.port}"}
+        print(f"{host_origin}/ で動作中（止めるには Ctrl+C）")
+        if not args.yoriai_lan:
+            httpd.serve_forever()
+            return
+        with http.server.ThreadingHTTPServer((str(args.yoriai_lan), args.port), handler) as lan:
+            lan.playtest_rooms = rooms
+            lan.playtest_host = False
+            lan.playtest_origin = {guest_origin}
+            thread = Thread(target=lan.serve_forever, daemon=True)
+            thread.start()
+            try:
+                httpd.serve_forever()
+            finally:
+                lan.shutdown()
+                thread.join()
 
 
 if __name__ == "__main__":

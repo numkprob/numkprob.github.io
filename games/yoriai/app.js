@@ -1,3 +1,9 @@
+import { observePlaytestAccount } from '../_shared/playtest-account.js'
+
+observePlaytestAccount(uid=>{
+  document.querySelector('#playtest-link').hidden = !uid
+})
+
 const games = [
   {
     id: 'issho', name: 'せーので、どっち？', art: 'choices',

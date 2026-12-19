@@ -10,7 +10,7 @@ export function observePlaytestAccount(onChange) {
       const sdk = await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-lite.js');
       if (!active()) return;
       const record = (await sdk.getDoc(sdk.doc(sdk.getFirestore(app), 'members', user.uid))).data();
-      if (active() && record?.number === 99999) onChange(user.uid);
+      if (active() && record?.number === 99999) onChange(user.uid, () => user.getIdToken());
     } catch {
       // The regular game remains available when the account cannot be verified.
     }

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>検証ルーム | YORIAI</title>
+<link rel="stylesheet" href="style.css">
+<style>
+body { touch-action: auto; }
+#card { overflow-wrap: anywhere; }
+#card button, #card select, #card input {
+  font: inherit; color: inherit; background: var(--surface);
+  border: 1px solid var(--line); border-radius: 12px;
+  min-height: 44px; padding: 8px 12px; margin: 6px;
+}
+#card button { cursor: pointer; }
+#card button:disabled { opacity: .55; cursor: default; }
+#card .b { background: #d3e6d6; }
+#card .a { background: #f5e0c5; }
+#card input { width: min(420px, 94%); }
+#card .result, #card .album-story { background: #eef3ea; border-radius: 12px; margin: 8px 0; padding: 8px; }
+#detail { color: var(--muted); }
+</style>
+<main>
+  <header><a href="./" id="back" hidden>← YORIAI</a><h1>YORIAI</h1></header>
+  <section class="selector">
+    <h2 id="heading">検証ルーム</h2>
+    <p id="detail" hidden></p>
+    <div id="card"></div>
+    <p id="status" role="status"></p>
+  </section>
+</main>
+<script type="module" src="playtest.js"></script>
+</html>
