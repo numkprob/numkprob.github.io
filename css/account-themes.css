@@ -79,6 +79,11 @@
 .account-home #local-transfer:not([hidden]){display:inline-block;margin-top:16px;color:var(--brand)}
 .transfer-page #cloud>div>a{display:block;margin-bottom:12px;color:var(--brand)}
 .sync-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin:12px 0}
+.member-directory{margin-top:16px}
+.member-directory summary{cursor:pointer;font-weight:700}
+.member-directory ul{display:grid;gap:8px;list-style:none;padding:0}
+.member-directory li{display:flex;align-items:center;gap:10px;min-width:0;overflow-wrap:anywhere}
+.member-directory img{flex:none;object-fit:cover;border-radius:50%;background:var(--tint)}
 .sync-options label{display:flex;align-items:center;gap:8px}
 @media(max-width:420px){
   .account-actions img{width:28px;height:28px}

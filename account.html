@@ -53,6 +53,12 @@
     <dt>一般会員数（No.00001・No.99999 を除く）</dt><dd data-general></dd>
   </dl>
   <small role="status"></small>
+  <details class="member-directory" hidden>
+    <summary>会員一覧</summary>
+    <ul aria-label="会員一覧"></ul>
+    <small role="status"></small>
+    <button type="button" hidden>さらに表示</button>
+  </details>
 </section>
 <section id="playtest-links" class="account-sync" aria-labelledby="playtest-title" hidden>
   <h2 id="playtest-title">検証モード</h2>
@@ -99,6 +105,7 @@
 import {connect} from './account.js';
 import {member,showProfile,showIssuedMemberCounts} from './membership.js';
 import {editProfile} from './profiles.js';
+import {mountMemberDirectory} from './member-directory.js';
 import {editTheme} from './theme.js';
 import {editSyncPreferences} from './sync-controls.js';
 import {publicSite} from './sync-policy.js';
@@ -117,6 +124,7 @@ if (publicVersion) {
 }
 connect(document.querySelector('#account-profile'),undefined,undefined,(...session) => {
   playtestLinks.hidden=memberCounts.hidden=true;
+  mountMemberDirectory(memberCounts,null);
   memberCounts.querySelector('dl').hidden=true;
   for (const value of memberCounts.querySelectorAll('dd,[role=status]')) value.textContent='';
   showProfile(document,...session,async (user,app,active)=>{
@@ -124,6 +132,7 @@ connect(document.querySelector('#account-profile'),undefined,undefined,(...sessi
     if (active() && localPlaytest && record?.number===99999) {
       playtestLinks.hidden=false;
       void showIssuedMemberCounts(memberCounts,app,active);
+    mountMemberDirectory(memberCounts,user,active);
     }
     return record;
   });

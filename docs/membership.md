@@ -15,3 +15,20 @@
 3. members/{uid} の number・registered とカウンターの更新を一括確定する。番号は発行後に利用者から変更・削除できない。アカウント削除や再作成時の予約枠の再利用は自動では行わない。
 
 [フレンドの検証手順](friends.md)のローカル専用エミュレーターで、環境変数 FRIENDS_EMULATOR を 1 にして `node --test tests/membership.test.js tests/friends.test.js` を実行する。テストは検証用カウンターを作り直すので専用の空環境を使う。
+
+## 作業版の会員一覧
+
+作業PCの localhost で開いたマイページから、No.99999 の本人確認後に一覧を取得する。
+一覧は30人ずつ読み、会員番号・サイト内のニックネーム・サイト内のアイコンを返す。
+
+ローカルサーバーの起動時に、Firestore の読み取り権限を持つ Google Cloud OAuth アクセストークンを環境変数
+PORTFOLIO_MEMBER_DIRECTORY_TOKEN に設定する。既存の Google Cloud CLI と Application Default Credentials
+が利用できる場合は、PowerShell で次のように起動できる。
+
+```powershell
+$env:PORTFOLIO_MEMBER_DIRECTORY_TOKEN = gcloud auth application-default print-access-token
+python -B tools/serve.py 8000
+```
+
+トークンはローカルサーバーのプロセス内で使用する。失効した場合は新しいトークンで起動し直す。
+Firebase Authentication のログインと Firestore Security Rules は既存の構成を使う。

@@ -20,6 +20,7 @@ from ipaddress import IPv4Address, IPv4Network
 from threading import Thread
 
 from yoriai_playtest import API, LAN_FILES, Rooms, respond
+from member_directory import PATH as DIRECTORY_PATH, respond as directory_response
 import os
 
 import re
@@ -61,6 +62,9 @@ a:after{{content:" →"}}details{{margin-top:2rem}}summary{{cursor:pointer;paddi
 class NoCacheHandler(http.server.SimpleHTTPRequestHandler):
     def do_POST(self):
         path = urlsplit(self.path).path
+        if path == DIRECTORY_PATH and self.server.playtest_host:
+            directory_response(self)
+            return
         if not path.startswith(API):
             self.send_error(404)
             return
