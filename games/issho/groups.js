@@ -2,6 +2,7 @@ import {observeAccount} from '../../account.js'
 import {groupStore} from './group-store.js'
 import {topics,kinds,tally,sameMembers,participants} from './topics.js'
 import {predict,phones} from './together.js'
+import {drawQr} from './qr.js'
 import {mountAlbum} from './album.js'
 
 const date = stamp=>stamp.toDate().toLocaleString('ja-JP')
@@ -22,6 +23,9 @@ export async function start(card) {
   document.querySelector('nav a').textContent = '← 通常モード'
   document.querySelector('nav a').href = './'
   let version = 0
+  window.addEventListener('hashchange',()=>{
+    if (location.hash.startsWith('#join=')) location.reload()
+  })
   window.addEventListener('pagehide',()=>{ version++; card.replaceChildren() })
   window.addEventListener('pageshow',event=>{ if (event.persisted) location.reload() })
   await observeAccount(async (user,app,active)=>{
@@ -29,6 +33,18 @@ export async function start(card) {
     const live = ()=>current===version && active()
     card.replaceChildren()
     if (!user) {
+      if (location.hash.startsWith('#join=')) {
+        add(card,'h1','グループへの招待')
+        const login = add(card,'button','Googleでログインして参加へ')
+        const note = add(card,'p','')
+        const sdk = await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js')
+        login.onclick = async()=>{
+          login.disabled = true
+          try { await sdk.signInWithPopup(sdk.getAuth(app),new sdk.GoogleAuthProvider()) }
+          catch { login.disabled = false; note.textContent = 'ブラウザで開いてもう一度試してね。' }
+        }
+        return
+      }
       add(card,'h1','いつものメンバーで')
       add(card,'p','共通アカウントでログインすると、グループを作ったり、届いた招待を確認できます。')
       link(card,'登録・ログインへ','../../account.html')
@@ -37,14 +53,14 @@ export async function start(card) {
     add(card,'p','グループを確認中…')
     try {
       const store = await groupStore(user,app,live)
-      if (live()) await mountGroups(card,store,live)
+      if (live()) await mountGroups(card,store,live,location.hash)
     } catch {
       if (live()) card.textContent = 'アカウントを確認できません。再読み込みしてください。'
     }
   })
 }
 
-export function mountGroups(card,store,live) {
+export function mountGroups(card,store,live,hash='') {
   const {uid} = store
   const nicknames = new Map()
   async function loadNames(ids) {
@@ -145,7 +161,7 @@ export function mountGroups(card,store,live) {
         await home(accept?'参加しました':'辞退しました')
       },accept?'b':'secondary',box)
     }
-    if (!groups.length) add(card,'p','グループを作ってフレンドを招待しよう。')
+    if (!groups.length) add(card,'p','グループを作って仲間を招待しよう。')
     button('＋ グループを作る',create)
     link(card,'フレンドを管理','../../friends.html')
   }
@@ -166,6 +182,7 @@ export function mountGroups(card,store,live) {
   }
   async function room(g,message='') {
     await loadNames(Object.keys(g.people))
+    for (const id of Object.keys(g.people)) if (g.aliases?.[id]) nicknames.set(id,g.aliases[id])
     const size = Object.keys(g.people).length
     show(g.name,kinds[g.kind]+' ｜ '+size+'人',async()=>room(await store.read(g.ref)),'メンバーを更新')
     const members = add(card,'details','','group-members')
@@ -196,17 +213,88 @@ export function mountGroups(card,store,live) {
       button('あの人ならどっち？',()=>predict(ui,g),'predict-game')
     }
     button('価値観アルバム',()=>album(g),'open-album')
-    if (size<8) button('フレンドを招待',()=>invite(g),'secondary')
+    if (size<8) button('フレンドを招待・QRコード',()=>invite(g),'secondary')
     button('退出する',()=>home())
   }
   function album(group) {
     return mountAlbum({card,store,name,lineup,group,show,add,button,date,detail,back:room})
   }
+  function nicknameInput(value) {
+    const input = add(add(card,'label','このグループでの名前'),'input','')
+    input.maxLength = 32
+    input.value = value || ''
+    input.placeholder = 'ニックネーム'
+    return input
+  }
+  function prepareQr(g) {
+    show('QRコードで招待',g.name)
+    const input = nicknameInput(nicknames.get(uid))
+    add(card,'p','先着1人・5分間有効。招待する相手だけに見せてね。')
+    if (g.qr) add(card,'p','新しく作ると前のコードは使えません。')
+    button('QRコードを作る',async()=>{
+      if (!input.value.trim()) return input.focus()
+      const code = await store.issueQr(g,input.value.trim())
+      show('QRコードで招待',g.name)
+      const url = new URL('?groups#join='+code,location.href).href
+      const canvas = add(card,'canvas','','invite-qr')
+      canvas.setAttribute('aria-label','グループ招待用QRコード')
+      drawQr(canvas,url)
+      const note = add(card,'p','1人用・5分間有効')
+      const stamp = page
+      setTimeout(()=>{
+        if (!live() || page!==stamp) return
+        canvas.hidden = true
+        copy.hidden = true
+        note.textContent = '招待の時間が終了しました'
+      },300000)
+      const copy = button('招待リンクをコピー',async()=>{
+        try { await navigator.clipboard.writeText(url); note.textContent = 'コピーしました' }
+        catch { note.textContent = url }
+      },'secondary')
+      button('招待を終了して戻る',async()=>room(await store.closeQr(g,code)),'b')
+    },'b')
+    button('戻る',()=>invite(g),'secondary')
+  }
+  async function openQr() {
+    const clear = ()=>history.replaceState(null,'',location.pathname+'?groups')
+    function unavailable() {
+      clear()
+      show('この招待は使えません','新しいQRコードを読み取ってね。')
+      back()
+    }
+    if (!/^#join=[a-zA-Z0-9]{20}$/.test(hash)) return unavailable()
+    try {
+      const invitation = await store.previewQr(hash.slice(6))
+      const existing = (await store.mine()).find(g=>g.id===invitation.group)
+      if (existing) { clear(); return room(existing) }
+      await loadNames([uid])
+      show('グループへの招待',invitation.name)
+      const input = nicknameInput(nicknames.get(uid))
+      add(card,'p','参加後の回答はグループの価値観アルバムに残ります。')
+      button('参加する',async()=>{
+        if (!input.value.trim()) return input.focus()
+        try {
+          const group = await store.joinQr(invitation,input.value.trim())
+          clear()
+          return room(group,'参加しました')
+        } catch (error) {
+          if (error.code==='permission-denied') return unavailable()
+          throw error
+        }
+      },'b')
+      button('参加しない',()=>{clear(); return home()},'secondary')
+    } catch (error) {
+      if (error.code==='permission-denied') return unavailable()
+      throw error
+    }
+  }
   async function invite(g) {
     g = await store.read(g.ref)
     if (Object.keys(g.people).length>=8) return room(g)
     const friends = (await store.friends()).filter(f=>!(f.peer in g.people))
-    show('フレンドを招待',g.name+' に招待する人を選んでね。')
+    show('メンバーを招待',g.name)
+    button('QRコードで招待',()=>prepareQr(g),'b')
+    add(card,'p','フレンドから選ぶ')
     for (const [index,{peer,profile}] of friends.entries()) {
       const nickname = profile?.nickname
       const duplicates = friends.filter(f=>f.profile?.nickname===nickname)
@@ -300,5 +388,5 @@ export function mountGroups(card,store,live) {
     button('価値観アルバムへ',()=>album(g),'secondary')
     button('グループへ戻る',()=>room(g),'secondary')
   }
-  return run(()=>home())
+  return run(()=>hash.startsWith('#join=') ? openQr() : home())
 }

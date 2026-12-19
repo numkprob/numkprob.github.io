@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {mountGroups} from '../games/issho/groups.js'
+import {qrMatrix} from '../games/issho/qr.js'
+import {createHash} from 'node:crypto'
 import {sameMembers,topicCategories,topics,questions,drawQuestion} from '../games/issho/topics.js'
 
 const time = {toDate:()=>new Date(2026,11,19),isEqual:other=>other===time}
@@ -67,6 +69,82 @@ function screen(t) {
   }
   return {root,texts,click,select}
 }
+
+test('招待URLのQRは独立した実装の同じ形式・マスクと一致する',()=>{
+  const url = 'https://numkprob.github.io/games/issho/?groups#join=abcdefghijklmnopqrst'
+  // Reference generated with npm's qrcode-terminal, version 4-L, mask 0.
+  assert.equal(createHash('sha256').update(JSON.stringify(qrMatrix(url))).digest('hex'),
+    '2572ce4fbdde5a5cb7828c85e5b143fcf4000bf6a2a192c83bdacee3845c681f')
+  assert.throws(()=>qrMatrix('a'.repeat(79)))
+})
+
+test('招待者がQRと同じリンクをコピーでき、終了すると最新のメンバーが表示される',async t=>{
+  const {root,texts,click} = screen(t)
+  const token = 'abcdefghijklmnopqrst'
+  const url = 'https://numkprob.github.io/games/issho/?groups#join='+token
+  const rects = []
+  const original = document.createElement
+  document.createElement = tag=>tag==='canvas'
+    ? {...original(tag),getContext:()=>({fillRect:(...v)=>rects.push(v)})} : original(tag)
+  globalThis.location = {href:'https://numkprob.github.io/games/issho/?groups'}
+  let copied, closed
+  Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:s=>{copied=s}}})
+  t.mock.method(globalThis,'setTimeout',()=>0)
+  t.after(()=>{delete navigator.clipboard; delete globalThis.location})
+  const store = {uid:'me',nickname,mine:()=>[group],inbox:()=>[],read:()=>group,friends:()=>[],
+    issueQr:(_,alias)=>alias==='ソラ'?token:null,
+    closeQr:(_,key)=>{closed=key;return {...group,people:{...group.people,other:4},aliases:{other:'リン'}}}}
+  await mountGroups(root,store,()=>true)
+  await click(group.name)
+  await click('フレンドを招待')
+  await click('QRコードで招待')
+  await click('QRコードを作る')
+  await click('招待リンクをコピー')
+  assert.equal(copied,url)
+  assert.deepEqual(rects.slice(1),qrMatrix(url).flatMap((row,y)=>
+    row.flatMap((dark,x)=>dark?[[40+x*10,40+y*10,10,10]]:[])))
+  await click('招待を終了')
+  assert.equal(closed,token)
+  assert.match(texts(),/リン/)
+})
+
+test('QR参加は名前とグループ確認後のみ。辞退・失効・参加後に招待URLを外す',async t=>{
+  const {root,texts,click} = screen(t)
+  let cleared = 0, joins = 0, expired = false
+  globalThis.history = {replaceState:(_,__,url)=>{assert.equal(url,'/games/issho/?groups'); cleared++}}
+  globalThis.location = {pathname:'/games/issho/'}
+  t.after(()=>{delete globalThis.history; delete globalThis.location})
+  const token = 'abcdefghijklmnopqrst'
+  const store = {uid:'me',nickname:()=>null,mine:()=>[],inbox:()=>[],
+    previewQr:key=>{
+      assert.equal(key,token)
+      if (expired) throw Object.assign(Error(),{code:'permission-denied'})
+      return {name:group.name,group:'g',id:key}
+    },
+    joinQr:(i,alias)=>{
+      assert.equal(i.id,token)
+      assert.equal(alias,'リン')
+      joins++
+      return {...group,aliases:{me:alias,you:'ソラ'}}
+    }}
+  const open = ()=>mountGroups(root,store,()=>true,'#join='+token)
+  await open()
+  assert.match(texts(),/夜ふかし組/)
+  await click('参加しない')
+  assert.equal(joins,0)
+  await open()
+  await click('参加する')
+  assert.equal(joins,0)
+  root.all().find(el=>el.tag==='input').value=' リン '
+  await click('参加する')
+  assert.equal(joins,1)
+  assert.match(texts(),/リン ・ ソラ/)
+  expired = true
+  await open()
+  assert.match(texts(),/招待は使えません/)
+  assert.doesNotMatch(texts(),/参加する/)
+  assert.equal(cleared,3)
+})
 
 test('1台の匿名投票とパスは送信せず、お題公開後に本人が確認した回答のみ保存・再読込・削除',async t=>{
   const {root,texts,click} = screen(t)

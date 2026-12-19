@@ -57,6 +57,46 @@ test('蓄積モードの招待・参加期間・本人回答を実ルールで�
   const send = u=>put(invite(u),{group:str(id),name,kind,sender:str(a),receiver:str(u),number:num(2),since})
   const join = (u,n)=>[put(group,{people:map({[u]:num(n)})},['joined.'+u],['people.'+u]),del(invite(u))]
   const leave = u=>put(group,{},[],['people.'+u,'joined.'+u])
+  // d is not a friend. A QR must be fresh, single use and bound to this group.
+  const qr = key=>'/isshoQr/'+key
+  const alias = (u,n)=>map({[u]:str(n)})
+  const issue = key=>[
+    put(qr(key),{group:str(id),name,sender:str(a),since},['created']),
+    put(group,{qr:str(key),aliases:alias(a,'ソラ')},[],['qr','aliases.'+a])
+  ]
+  const scan = (key,u=d,n=5)=>put(group,{
+    people:map({[u]:num(n)}),aliases:alias(u,'リン'),lastQr:str(key)
+  },['joined.'+u],['people.'+u,'aliases.'+u,'lastQr','qr'])
+  const first = 'q'+suffix, cancelledCode = 'r'+suffix, third = 's'+suffix
+  await commit(d,issue(first),403)
+  await commit(a,issue(first)[0],403)
+  await commit(a,issue(first))
+  await get(null,qr(first),403)
+  await get(d,qr(first))
+  await get(d,group,403)
+  await query(d,'','isshoQr','group',str(id),'EQUAL',403)
+  await commit(a,issue(cancelledCode))
+  await get(d,qr(first),403)
+  await commit(d,scan(first),403)
+  await commit(a,put(group,{},[],['qr']))
+  await commit(d,scan(cancelledCode),403)
+  await commit(a,issue(third))
+  await commit(d,scan(third,d,4),403)
+  await commit(d,scan(third,c,4),403)
+  const past = group+'/rounds/beforeQr'
+  await commit(a,put(past,{name,kind},['created']),403)
+  await commit('owner',put(past,{question:num(0)},['created']))
+  await commit(d,scan(third))
+  await get(d,past,403)
+  await get(c,qr(third),403)
+  await commit(c,scan(third,c,4),403)
+  await commit(d,put(group,{},[],['people.'+d,'joined.'+d,'aliases.'+d]))
+  await commit(d,scan(third),403)
+  const expired = 't'+suffix
+  await commit(a,issue(expired))
+  await commit('owner',put(qr(expired),{created:{timestampValue:'2020-01-01T00:00:00Z'}},[],['created']))
+  await get(d,qr(expired),403)
+  await commit(d,scan(expired),403)
   await commit(a,send(d),403)
   await commit(b,join(b,3),403)
   await commit(a,send(b))

@@ -153,6 +153,23 @@ service cloud.firestore {
       allow create: if googleUser() && validInvite(request.resource.data,request.auth.uid);
       allow read, delete: if googleUser() && resource.data.receiver == request.auth.uid;
     }
+    function activeQr(g,code,d) {
+      return g.get('qr','') == code && g.people.size() < 8
+        && d.since == g.joined[d.sender]
+        && request.time < d.created + duration.value(5,'m');
+    }
+    match /isshoQr/{code} {
+      function issued(d) {
+        let g = circle(d.group);
+        return code.matches('[a-zA-Z0-9]{20}') && d.group.matches('[a-zA-Z0-9]{20}')
+          && d.keys().hasOnly(['group','name','sender','since','created'])
+          && d.sender == request.auth.uid && d.created == request.time
+          && d.name == g.name && d.since == g.joined[d.sender] && g.people.size() < 8
+          && getAfter(/databases/$(database)/documents/isshoGroups/$(d.group)).data.qr == code;
+      }
+      allow create: if googleUser() && issued(request.resource.data);
+      allow get: if googleUser() && activeQr(circle(resource.data.group),code,resource.data);
+    }
     match /isshoGroups/{id} {
       function self(g,uid) {
         return g.people[uid] == myNumber() && g.joined[uid] == request.time;
@@ -165,7 +182,10 @@ service cloud.firestore {
           && g.joined[i.sender] == i.since && friends(i.sender,uid);
       }
       function membership(old,g,uid) {
-        return g.diff(old).affectedKeys().hasOnly(['people','joined'])
+        return g.diff(old).affectedKeys().hasOnly(['people','joined','aliases'])
+          && (g.get('aliases',{}) == old.get('aliases',{})
+            || uid in old.people && !(uid in g.aliases)
+              && g.aliases.diff(old.get('aliases',{})).affectedKeys().hasOnly([uid]))
           && g.people.diff(old.people).affectedKeys().hasOnly([uid])
           && g.joined.diff(old.joined).affectedKeys().hasOnly([uid])
           && (uid in old.people
@@ -179,7 +199,36 @@ service cloud.firestore {
         && request.resource.data.kind in ['friends','pair']
         && request.resource.data.people.size() == 1 && request.resource.data.joined.size() == 1
         && self(request.resource.data,request.auth.uid);
-      allow update: if googleUser() && membership(resource.data,request.resource.data,request.auth.uid);
+      function aliasOnly(old,g,uid) {
+        let names = g.get('aliases',{});
+        return names is map && names.diff(old.get('aliases',{})).affectedKeys().hasOnly([uid])
+          && names[uid] is string && names[uid].size() > 0 && names[uid].size() <= 32;
+      }
+      function manageQr(old,g,uid) {
+        let key = g.get('qr','');
+        let path = /databases/$(database)/documents/isshoQr/$(key);
+        return uid in old.joined && g.diff(old).affectedKeys().hasOnly(['qr','aliases'])
+          && (!('qr' in g) && g.diff(old).affectedKeys().hasOnly(['qr'])
+            || key.matches('[a-zA-Z0-9]{20}') && !exists(path)
+              && getAfter(path).data.group == id && getAfter(path).data.sender == uid
+              && aliasOnly(old,g,uid));
+      }
+      function joinQr(old,g,uid) {
+        // The joining client must supply the code, never infer it from the group.
+        let code = g.lastQr;
+        let d = get(/databases/$(database)/documents/isshoQr/$(code)).data;
+        return !(uid in old.people) && !('qr' in g) && d.group == id
+          && activeQr(old,code,d) && self(g,uid) && aliasOnly(old,g,uid)
+          && g.diff(old).affectedKeys().hasOnly(['people','joined','aliases','qr','lastQr'])
+          && g.people.diff(old.people).affectedKeys().hasOnly([uid])
+          && g.joined.diff(old.joined).affectedKeys().hasOnly([uid]);
+      }
+      allow update: if googleUser() && (
+        (request.resource.data.diff(resource.data).affectedKeys().hasAny(['lastQr'])
+          ? joinQr(resource.data,request.resource.data,request.auth.uid)
+          : request.resource.data.diff(resource.data).affectedKeys().hasAny(['qr'])
+            ? manageQr(resource.data,request.resource.data,request.auth.uid)
+            : membership(resource.data,request.resource.data,request.auth.uid)));
 
       // One live slot per group. A server timestamp identifies the generation.
       function playing(d) {

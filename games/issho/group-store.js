@@ -9,6 +9,7 @@ export async function groupStore(user,app,active) {
   const db = sdk.getFirestore(app)
   const groups = sdk.collection(db,'isshoGroups')
   const invites = sdk.collection(db,'isshoInvites')
+  const codes = sdk.collection(db,'isshoQr')
   const rounds = g=>sdk.collection(g.ref,'rounds')
   const answers = r=>sdk.collection(r.ref,'answers')
   const now = sdk.serverTimestamp
@@ -121,6 +122,34 @@ export async function groupStore(user,app,active) {
       guard()
       return row(snap)
     },
+    async issueQr(g,alias) {
+      guard()
+      const ref = sdk.doc(codes)
+      const batch = sdk.writeBatch(db)
+      batch.set(ref,{group:g.id,name:g.name,sender:uid,since:g.joined[uid],created:now()})
+      batch.update(g.ref,'qr',ref.id,field('aliases'),alias)
+      await batch.commit()
+      return ref.id
+    },
+    async closeQr(g,code) {
+      guard()
+      await sdk.runTransaction(db,async tx=>{
+        const current = (await tx.get(g.ref)).data()
+        guard()
+        if (current.qr===code) tx.update(g.ref,{qr:sdk.deleteField()})
+      })
+      return this.read(g.ref)
+    },
+    previewQr(code) {
+      return this.read(sdk.doc(codes,code))
+    },
+    async joinQr(invitation,alias) {
+      guard()
+      const ref = sdk.doc(groups,invitation.group)
+      await sdk.updateDoc(ref,field('people'),number,field('joined'),now(),
+        field('aliases'),alias,'lastQr',invitation.id,'qr',sdk.deleteField())
+      return this.read(ref)
+    },
     invite(g,receiver) {
       guard()
       return sdk.setDoc(sdk.doc(invites,g.id+'_'+receiver),{
@@ -139,7 +168,8 @@ export async function groupStore(user,app,active) {
     },
     leave(g) {
       guard()
-      return sdk.updateDoc(g.ref,field('people'),sdk.deleteField(),field('joined'),sdk.deleteField())
+      const alias = g.aliases?.[uid] ? [field('aliases'),sdk.deleteField()] : []
+      return sdk.updateDoc(g.ref,field('people'),sdk.deleteField(),field('joined'),sdk.deleteField(),...alias)
     },
     history(g,last) {
       const filters = [sdk.where('created','>',g.joined[uid]),sdk.orderBy('created','desc'),sdk.limit(10)]
