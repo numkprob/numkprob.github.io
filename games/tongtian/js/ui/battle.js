@@ -1,4 +1,5 @@
 import { actionInfo, actionFaces, actionMark } from './battleIcons.js';
+import { affinity, warning, guideContent, comboContent } from './battleGuide.js';
 import { playerIcon } from './avatar.js';
 import { itemIcon } from './itemArt.js';
 // ============================================================
@@ -7,7 +8,7 @@ import { itemIcon } from './itemArt.js';
 // params：{ roomId }（探索の地図の上の敵の ID）、輪回のときは rinne: { round, mods }（systems/rinne.js）
 // ============================================================
 
-import { h, zh, toast, reducedMotion } from './dom.js';
+import { h, zh, reducedMotion } from './dom.js';
 import { hasChineseVoice } from '../core/audio.js';
 import { sfx } from '../core/sound.js';
 import { faceIcon } from './portraits.js';
@@ -19,9 +20,9 @@ import { sealSlots } from './sealSlots.js';
 import { battlePick, battleQuestion, battleAnswer } from '../systems/cihaiLink.js';
 import { answerPractice, learnedItems } from '../systems/learning.js';
 import {
-  ELEMENTS, COMBO_MAX, TIME_LIMIT_MS, partyMaxHp, EATEN_MAX,
+  ELEMENTS, COMBO_MAX, partyMaxHp, EATEN_MAX,
   createBattle, actions, chooseAction, resolveAnswer, enemyTurn, resolveDefense, pickBattleItem, rewardOf,
-  answerLimit, wantsWord, pickDevourWord, currentStage, useHint,
+  answerLimit, wantsWord, pickDevourWord, currentStage, useHint, inkElement, charged, needsGuard,
 } from '../systems/battle.js';
 import { objectOf, winBattle, defeat } from '../systems/explore.js';
 import { CHARACTERS, ELEMENT_OF, joinedCompanions } from '../systems/companions.js';
@@ -67,6 +68,39 @@ export function battleScreen(game, params = {}) {
   });
 
   const root = h('section', { class: 'screen battle' });
+  // 判定では乱数を進めない。守りに使える代替問題もない場合だけ、手番や茶を消費せずに戻す。
+  const canAsk = (exclude = [], itemId) => !!pickBattleItem(s.srs, data.items, { ...b.enemy.question, itemId },
+    { now: Date.now(), audio, exclude, rand: () => 0 });
+  const noQuestions = () => h('div', { class: 'card-panel result' },
+    h('h1', { class: 'screen__title', tabindex: '-1' }, '答えられる問題がありません'),
+    h('p', {}, '竹简で学んでから、もう一度挑戦しよう。敗北にはなりません。'),
+    h('button', { class: 'btn btn--primary', onclick: () => game.go('learn') }, '竹简を開く'),
+    h('button', { class: 'btn', onclick: () => game.go('base') }, '野営地に戻る'));
+  if (!canAsk()) return noQuestions();
+  const element = (id) => id && h('span', { class: 'elem', style: `--elem:${ELEMENTS[id].color}`, title: `属性：${ELEMENTS[id].name}` }, zh(ELEMENTS[id].zh));
+  let clock = null;
+  const dialog = h('dialog', { class: 'dialog five', 'aria-labelledby': 'five-title' });
+  dialog.addEventListener('close', () => {
+    if (!dialog.open) clock?.resume();
+  });
+  function openGuide(combo = false) {
+    if (dialog.open) return;
+    clock?.pause();
+    const select = id => {
+      if (!dialog.open) return;
+      dialog.close();
+      act('combo', null, id);
+    };
+    const content = combo ? comboContent(b, s.player, select) : guideContent(b, s.player);
+    content[0].id = 'five-title';
+    const close = h('button', { class: 'btn five-close', autofocus: true, onclick: () => dialog.close() },
+      combo ? '戻る' : clock ? '問題に戻る' : '閉じる');
+    dialog.replaceChildren(...content.filter(Boolean), close);
+    dialog.showModal();
+    dialog.scrollTop = 0;
+  }
+  const guide = h('button', { class: 'guide-open', 'aria-haspopup': 'dialog', onclick: () => openGuide() },
+    element(b.enemy.element), '相性');
   const pool = () => ({ learned: learnedItems(s, data.items), all: [...data.items.values()] });
 
   // ---------------- 表示の部品 ----------------
@@ -87,8 +121,6 @@ export function battleScreen(game, params = {}) {
     el.querySelector('.hpbar__ghost').style.width = pct;
   };
 
-  const element = (id) => id && h('span', { class: 'elem', style: `--elem:${ELEMENTS[id].color}`, title: `属性：${ELEMENTS[id].name}` }, zh(ELEMENTS[id].zh));
-
   // 敵：名前・体力の帯と、姿の舞台（数字や斬撃はその上の fx に出す）
   const foeBar = bar('hpbar--foe');
   const foeMeta = h('p', { class: 'foe__meta' });
@@ -105,7 +137,7 @@ export function battleScreen(game, params = {}) {
   const partyFx = h('div', { class: 'fx fx--party', 'aria-hidden': 'true' });
   const party = h('div', { class: 'party bhud bhud--party' },
     h('div', { class: 'party__row' },
-      h('span', { class: 'party__name' }, playerIcon(s.player.avatar), h('span', { class: 'party__player' }, s.player.name), companions.map((c) => faceIcon(c.id, { fallback: CHARACTERS[c.id], cls: 'avatar--small' })), gear.element ? element(gear.element) : ''),
+      h('span', { class: 'party__name' }, playerIcon(s.player.avatar), h('span', { class: 'party__player' }, s.player.name), companions.map((c) => faceIcon(c.id, { fallback: CHARACTERS[c.id], cls: 'avatar--small' })), element(inkElement(b))),
       partyHp),
     partyBar, partyStatus);
 
@@ -117,7 +149,7 @@ export function battleScreen(game, params = {}) {
       h('div', { class: 'foe__head' },
         h('ruby', { class: 'foe__name', lang: 'zh-CN' }, b.enemy.name, h('rt', { lang: 'zh-Latn' }, b.enemy.pinyin)),
         h('span', { class: 'foe__ja' }, b.enemy.ja),
-        element(b.enemy.element)),
+        guide),
       foeBar, foeMeta, belly),
     party, partyFx, turnTag, banner, cutIn,
   );
@@ -128,7 +160,10 @@ export function battleScreen(game, params = {}) {
 
   const refresh = () => {
     setBar(foeBar, b.enemy.hp, b.enemy.maxHp);
-    foeMeta.textContent = `体力 ${b.enemy.hp} / ${b.enemy.maxHp}・防御：${b.enemy.question.label}`;
+    const topic = b.enemy.question;
+    const label = !audio && topic.skills.every(k => ['tone', 'listening'].includes(k))
+      ? topic.skills.includes('tone') ? '読み' : '意味' : topic.label;
+    foeMeta.textContent = `体力 ${b.enemy.hp} / ${b.enemy.maxHp}・守り：${label}`;
     if (b.enemy.ward && b.wardUp) foeMeta.append(h('span', { class: 'ward', title: b.enemy.ward.hint }, `⚡ ${b.enemy.ward.name}`));
     stage.classList.toggle('bstage--warded', !!(b.enemy.ward && b.wardUp));
     // 饕餮：今の段階と、腹の中の語
@@ -148,12 +183,13 @@ export function battleScreen(game, params = {}) {
     logBox.replaceChildren(...b.log.slice(-3).map((line) => h('li', {}, line)));
   };
 
-  root.append(h('h1', { class: 'sr-only', tabindex: '-1' }, `戦闘：${b.enemy.name}`), stage, logBox, body, flash);
+  root.append(h('h1', { class: 'sr-only', tabindex: '-1' }, `戦闘：${b.enemy.name}`), stage, logBox, body, flash, dialog);
   refresh();
 
   const frame = (...children) => {
     refresh();
     body.replaceChildren(...children);
+    if (root.isConnected && root.getBoundingClientRect().top < 0) root.scrollIntoView({ block: 'start' });
   };
 
   // ---------------- 動きと数字 ----------------
@@ -199,7 +235,7 @@ export function battleScreen(game, params = {}) {
         if (lastCrit) pop(foeFx, '会心！', 'crit-label');
       }, motion ? 160 : 0);
     } else if (kind !== 'heal') {
-      pop(foeFx, 'ミス', 'miss');
+      pop(foeFx, needsGuard(b) && before === 1 ? '守りが必要' : 'ミス', 'miss');
     }
   };
   /** 味方が受けた変化を見せる */
@@ -238,7 +274,7 @@ export function battleScreen(game, params = {}) {
     const mine = side === 'player';
     const label = mine ? 'あなたの番' : '敵の番';
     stage.dataset.turn = side;
-    turnTag.textContent = label;
+    turnTag.textContent = b.turn + '・' + label;
     cutIn.replaceChildren();
     if (!motion) return;
     const face = mine ? playerIcon(s.player.avatar) : monster(enemyData.id, { name: enemyData.name });
@@ -253,6 +289,7 @@ export function battleScreen(game, params = {}) {
   function endTurns() {
     cutIn.replaceChildren();
     turnTag.hidden = true;
+    guide.hidden = true;
     delete stage.dataset.turn;
   }
 
@@ -266,35 +303,43 @@ export function battleScreen(game, params = {}) {
   // プレイヤーの番：行動を選ぶ
   const playerTurn = () => {
     showTurn('player');
-    const sea = battlePick(s, ropts, previous, Date.now());
+    const sea = battlePick(s, ropts, history.at(-1)?.id, Date.now(), history);
     const menu = actions(b);
     if (sea) menu.push({ id: 'cihai', label: '词海', zh: true, sub: '词海の既習語で言灵を使う' });
-    frame(h('div', { class: 'acts' }, menu.map(a => {
+    frame(h('div', {}, warning(b), h('div', { class: 'acts' }, menu.map(a => {
       if (a.id === 'cihai') return h('button', {
-        class: 'act act--special', title: a.sub, onclick: () => act('word', sea),
-      }, h('span', { class: 'act__label' }, zh(a.label)),
+        class: 'act act--special', 'data-action': 'cihai', title: a.sub, onclick: () => act('word', sea),
+      }, actionFaces(actionInfo(b, 'word'), s.player, enemyData),
+      h('span', { class: 'act__label' }, zh(a.label)), affinity(b, inkElement(b)),
       h('span', { class: 'act__sub' }, sea.due ? '復習で攻撃' : '練習で攻撃'));
       const info = actionInfo(b, a.id);
       const actor = info.skill ? CHARACTERS[info.actors[0]].name : '';
-      const hint = a.disabled && a.reason ? a.reason : info.hint;
+      const effect = info.skill?.effect;
+      const support = effect?.type === 'rally';
+      const hints = { word: '答えて攻撃', combo: '相手を選ぶ・2問', 'skill:dagi': '30%回復',
+        'skill:qingyin': '守り＋2秒', 'skill:pozi': '防御無視' };
+      const hint = a.reason || (b.wardUp && info.skill?.id === b.enemy.ward.skill ? info.hint : hints[a.id] ?? info.hint);
+      const attr = info.skill ? companions.find(c => c.id === info.actors[0]).element : a.id === 'attack' ? null : inkElement(b);
+      const combo = a.id === 'combo';
       return h('button', {
         class: 'act' + (a.special ? ' act--special' : ''), disabled: a.disabled,
-        title: info.skill?.desc ?? a.sub, onclick: () => act(a.id),
+        'data-action': a.id, title: info.skill?.desc ?? a.sub, onclick: () => combo ? openGuide(true) : act(a.id),
       },
-        actionFaces(info, s.player, enemyData),
+        combo ? actionMark('combo') : actionFaces(info, s.player, enemyData),
         h('span', { class: 'act__label', lang: a.zh ? 'zh-CN' : null },
           a.id === 'tea' && itemIcon('tea'), a.label),
-        actionMark(info.type),
+        combo ? '連撃満タン' : support || a.id === 'tea' ? actionMark(info.type) : affinity(b, attr),
         h('span', { class: 'act__sub' }, actor && zh(actor), actor && ' ・ ', hint));
-    })));
+    }))));
     root.querySelector('.act:not(:disabled)')?.focus({ preventScroll: true });
   };
 
-  const act = async (id, sea = null) => {
+  const act = async (id, sea = null, partnerId) => {
+    if (dialog.open || b.phase !== 'player') return;
     const foeBefore = b.enemy.hp;
     const partyBefore = b.party.hp;
     cutIn.replaceChildren(); // 演出中でもすぐ行動できる
-    const r = chooseAction(b, id);
+    const r = chooseAction(b, id, partnerId);
     if (r.question) return ask(r.question, r.kind, sea);
     if (r.ignored) return;
     body.querySelectorAll('button').forEach((x) => { x.disabled = true; });
@@ -313,7 +358,7 @@ export function battleScreen(game, params = {}) {
     const info = actionInfo(b, kind === 'skill' ? 'skill:' + b.pending.skill.id : kind);
     const label = {
       word: '言灵', skill: info.skill?.name, combo: '合体技',
-      defense: '敵の攻撃！ 正解で守る', reclaim: '取り返す',
+      defense: charged(b) ? b.enemy.guardTest + '！ 正解で解除' : '敵の攻撃！ 正解で守る', reclaim: '取り返す',
     }[kind];
     return h('p', { class: 'bq__label bq__label--' + kind },
       actionFaces(info, s.player, enemyData),
@@ -321,18 +366,16 @@ export function battleScreen(game, params = {}) {
       kind === 'skill' || kind === 'word' ? zh(label) : label,
       actionMark(info.type), step);
   };
-  let previous = null;
+  const history = [];
   const ask = (spec, kind, sea = null) => {
     // 食べられた語は、取り返すまで出ない
     const pick = sea ? { item: sea.word, skill: sea.skill } :
-      pickBattleItem(s.srs, data.items, spec, { now: Date.now(), audio, previous, exclude: b.eaten.map((w) => w.id) });
+      pickBattleItem(s.srs, data.items, spec, { now: Date.now(), audio, history, defense: kind === 'defense', exclude: b.eaten.map((w) => w.id) });
     if (!pick) {
-      // 学んだ語がひとつもないとき（ふつうは起きない）
-      toast('まだ学んだ語がありません。竹简で学びましょう。');
-      return kind === 'defense' ? after(resolveDefense(b, { correct: false })) : after(resolveAnswer(b, { correct: false, ms: TIME_LIMIT_MS }));
+      endTurns();
+      return frame(noQuestions());
     }
     const { item, skill } = pick;
-    previous = item.id;
     const q = sea ? battleQuestion(sea, s.cihai.records, data.items) : makeQuestion(item, skill, pool());
     let result = null;
     const step = kind === 'combo' ? `（${b.pending.step} / 2）` : kind === 'defense' && b.volleyLeft > 1 ? `（あと${b.volleyLeft}回）` : '';
@@ -343,13 +386,18 @@ export function battleScreen(game, params = {}) {
     // ピンイン入力（輪回の縛り）：読みのある項目は、打って答える。記録は「読み」に入れる
     const typed = !!(ropts?.typing && item.pinyinNum && item.kind !== 'grammar');
     const recSkill = typed && s.srs[item.id]?.reading ? 'reading' : skill;
+    history.push({ id: item.id, hanzi: item.hanzi, skill: recSkill, defense: kind === 'defense' });
+    if (history.length > 3) history.shift();
     const view = typed ? (o) => typedQuestionView(item, o) : (o) => questionView(q, item, o);
+    let advanced = false;
     frame(view({
+      onClock: current => { clock = current; if (dialog.open) clock.pause(); },
       header: questionHeader(kind, sea ? '・词海' : step),
       timeLimit: answerLimit(b, kind === 'defense' ? 'defense' : 'attack'),
       hint: b.hints > 0 ? { left: () => b.hints, use: () => useHint(b) } : null,
       showPinyin: s.settings.showPinyin,
       onAnswer: (correct, ms) => {
+        clock = null;
         const rank = () => seals(s.cihai.records).stamps.find(a => a.id === sea.word.island);
         const before = sea && rank();
         const stage = sea ? battleAnswer(s, sea, correct, ms, Date.now()) :
@@ -371,32 +419,42 @@ export function battleScreen(game, params = {}) {
         lastCrit = (result.crit ?? 1) > 1;
         refresh();
         if (kind === 'defense') {
+          if (result.special && correct) pop(partyFx, '完全防御！', 'guard-label');
           foeArt.classList.remove('is-windup');
           play(foeArt, 'is-lunge', 520);
           setTimeout(() => showPartyChange(partyBefore, { guarded: correct }), motion ? 220 : 0);
         } else if (result.next !== 'question') {
-          if (b.enemy.hp < foeBefore || !result.heal) showFoeChange(foeBefore, kind === 'skill' ? 'skill' : kind === 'combo' ? 'combo' : 'word');
+          if (!result.rally) showFoeChange(foeBefore, kind === 'skill' ? 'skill' : kind === 'combo' ? 'combo' : 'word');
           if (result.reclaimed) pop(foeFx, `「${result.reclaimed.hanzi}」を取り返した！`, 'crit-label');
           showPartyChange(partyBefore);
         }
         // 正解・不正解の音のあとに、攻撃・守りの音
         setTimeout(() => {
           if (kind === 'defense') sfx(correct ? 'guard' : 'hurt');
-          else if (result.heal && !result.damage) sfx('buff');
+          else if (result.rally) sfx('buff');
           else if (result.damage) sfx(result.crit > 1 ? 'crit' : kind === 'combo' ? 'combo' : 'hit');
         }, 220);
       },
       extra: () => result && h('p', { class: 'bq__effect' }, effectText(result, kind)),
-      onNext: () => after(result),
+      onNext: () => {
+        if (!result || advanced || dialog.open) return;
+        advanced = true;
+        after(result);
+      },
       tapAnywhere: true, nextLabel: 'タップで続ける',
     }));
   };
 
   const effectText = (r, kind) => {
+    if (r.special && b.guardCleared) return '完全防御！ 大技を封じた' + (r.next === 'won' ? '・反撃で撃破' : '');
+    if (r.special) return `被害 ${r.damage}` + (r.next === 'lost' ? '' : '・次の守りで再挑戦');
     if (kind === 'defense') return `受けたダメージ ${r.damage}${r.next === 'defense' ? '・まだ来る！' : ''}`;
     if (r.next === 'question') return '2問目へ！';
     const parts = [];
     if (r.damage) parts.push(`${r.damage} のダメージ`);
+    if (needsGuard(b) && b.enemy.hp === 1) parts.push('守りに正解で撃破');
+    if (r.defenseMs) parts.push('次の守りの基本時間＋2秒');
+    if (r.rally) parts.push(`主人公の攻撃力×1.3（${r.rally}ターン）`);
     if (r.speed > 1.01) parts.push(`速さ ×${r.speed.toFixed(2)}`);
     if (r.crit > 1) parts.push('会心（覚えかけの語に正解）');
     if (r.reclaimed) parts.push(`「${r.reclaimed.hanzi}」を取り返した`);
@@ -419,7 +477,10 @@ export function battleScreen(game, params = {}) {
         if (!root.isConnected) return;
       }
       // 饕餮の第1段階：覚えた語を食べる
-      const word = wantsWord(b) ? pickDevourWord(s.srs, data.items, b.eaten.map((w) => w.id)) : null;
+      const eaten = b.eaten.map(w => w.id);
+      const candidate = wantsWord(b) ? pickDevourWord(s.srs, data.items, eaten) : null;
+      // 食べた語を取り返せて、ほかにも守りの問題が残る場合だけ。
+      const word = candidate && canAsk([], candidate.id) && canAsk([...eaten, candidate.id]) ? candidate : null;
       const e = enemyTurn(b, { word });
       if (e.ate) { pop(foeFx, `「${e.ate.hanzi}」を食べた！`, 'crit-label'); play(foeArt, 'is-lunge', 520); }
       return ask(e.question, 'defense');

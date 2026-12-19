@@ -148,6 +148,7 @@
   },
   {
     "id": "xuangui",
+    "guardTest": "甲羅の一撃",
     "name": "玄龟",
     "pinyin": "xuánguī",
     "ja": "玄亀（中ボス）",
@@ -345,6 +346,7 @@
   },
   {
     "id": "suanchoujing",
+    "immune": "water",
     "name": "算筹精",
     "pinyin": "suànchóu jīng",
     "ja": "算筹の精",
@@ -415,6 +417,7 @@
   },
   {
     "id": "taotiejuanshu",
+    "immune": "fire",
     "name": "饕餮眷属",
     "pinyin": "tāotiè juànshǔ",
     "ja": "饕餮の眷属",
@@ -446,6 +449,7 @@
   },
   {
     "id": "taotiewending",
+    "guardTest": "鼎の震撃",
     "name": "饕餮纹鼎",
     "pinyin": "tāotiè wén dǐng",
     "ja": "饕餮文の鼎",

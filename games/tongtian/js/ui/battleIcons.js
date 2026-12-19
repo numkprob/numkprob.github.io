@@ -1,4 +1,4 @@
-import { TEA_HEAL } from '../systems/battle.js';
+import { TEA_HEAL, comboPartner } from '../systems/battle.js';
 import { h } from './dom.js';
 import { playerIcon } from './avatar.js';
 import { faceIcon } from './portraits.js';
@@ -31,7 +31,7 @@ export function actionInfo(b, id) {
     throw new Error('未登録の技 ' + id);
   }
   if (id === 'defense') return { type: 'defense', actors: ['enemy'] };
-  if (id === 'combo') return { type: 'combo', actors: ['player', b.companions[0].id], hint: '2問連続' };
+  if (id === 'combo') return { type: 'combo', actors: ['player', comboPartner(b).id], hint: '2問連続' };
   if (id === 'attack') return { type: 'physical', actors: ['player'], hint: '問題なし・弱' };
   if (id === 'tea') return { type: 'heal', actors: ['player'], hint: b.teaUsed ? 'この戦闘では使用済み' : b.tea ? Math.round(TEA_HEAL * 100) + '％回復・1戦1回' : '所持なし' };
   if (id === 'reclaim') return { type: 'reclaim', actors: ['player'], hint: b.eaten[0].hanzi };

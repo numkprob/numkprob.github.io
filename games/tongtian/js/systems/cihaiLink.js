@@ -12,7 +12,7 @@ export function reviewLink(state, now) {
 }
 
 // 言灵の任意の別枠。未回答の種類や、中断中の問題の先取りを防ぐ。
-export function battlePick(state, opts, previous, now) {
+export function battlePick(state, opts, previous, now, history = []) {
   if (!canOpenCihai(state) || opts?.typing || opts?.question) return null;
   const { records, session } = state.cihai;
   const reserved = session?.queue.slice(session.index) ?? [];
@@ -23,9 +23,13 @@ export function battlePick(state, opts, previous, now) {
     const due = isDue(rec, now);
     candidates.push({ word, skill, due, weak: isWeak(rec), time: rec.due });
   }
+  // 期限の来た語の中で、直近の表記と問題形式を避ける。1語しかなければ再出題できる。
+  const recent = c => history.findLastIndex(h => h.hanzi === c.word.hanzi);
+  const repeat = c => Number(c.skill === history.at(-1)?.skill);
   return candidates.sort((a, b) => b.due - a.due ||
+    recent(a) - recent(b) ||
     Number(a.word.id === previous) - Number(b.word.id === previous) ||
-    b.weak - a.weak || a.time - b.time)[0] ?? null;
+    b.weak - a.weak || repeat(a) - repeat(b) || a.time - b.time)[0] ?? null;
 }
 
 export function battleQuestion(pick, records, items) {

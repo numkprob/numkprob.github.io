@@ -24,6 +24,44 @@ const ASK = {
 // 修行場だけのスキル（間隔反復の SKILLS にはない）
 const EXTRA_SKILLS = { sandhi: { name: '変調' }, parts: { name: '部品' } };
 
+// 4択と入力で同じ時計を使う。相性表の閲覧中は速さ補正も残り時間も進めない。
+function questionClock(limit, expire, onClock) {
+  const bar = limit ? h('div', { class: 'q__timer', role: 'timer', 'aria-label': `制限時間 ${Math.round(limit / 1000)}秒` },
+    h('span', { style: `animation-duration:${limit}ms` })) : null;
+  let start = performance.now(), used = 0, paused = false, done = false, timer;
+  const elapsed = () => used + (paused || done ? 0 : performance.now() - start);
+  const schedule = () => {
+    if (bar) timer = setTimeout(() => { if (bar.isConnected && !paused && !done) expire(); }, limit - used);
+  };
+  const clock = {
+    bar, elapsed,
+    get paused() { return paused; },
+    pause() {
+      if (paused || done) return;
+      used = elapsed();
+      paused = true;
+      clearTimeout(timer);
+      bar?.classList.add('q__timer--stopped');
+    },
+    resume() {
+      if (!paused || done) return;
+      paused = false;
+      start = performance.now();
+      bar?.classList.remove('q__timer--stopped');
+      schedule();
+    },
+    stop() {
+      used = elapsed();
+      done = true;
+      clearTimeout(timer);
+      bar?.classList.add('q__timer--stopped');
+    },
+  };
+  schedule();
+  onClock?.(clock);
+  return clock;
+}
+
 /**
  * 1問を描く。
  * @param {object} q quiz.js の makeQuestion の結果
@@ -35,7 +73,6 @@ const EXTRA_SKILLS = { sandhi: { name: '変調' }, parts: { name: '部品' } };
  *                        hint（紙のヒント：{ left: () => 残りの回数, use: () => 使えたら true }。選択肢をひとつ消す）}
  */
 export function questionView(q, item, opts) {
-  const startedAt = performance.now();
   let answered = false;
 
   // 問題文
@@ -75,14 +112,8 @@ export function questionView(q, item, opts) {
   const feedback = h('div', { class: 'q__feedback', 'aria-live': 'polite' });
 
   // 制限時間（戦闘）：音の問題は読み上げの分だけ長くする
-  let timer = null;
-  let timerBar = null;
-  if (opts.timeLimit) {
-    const limit = opts.timeLimit + (q.prompt.kind === 'audio' ? 1000 : 0);
-    timerBar = h('div', { class: 'q__timer', role: 'timer', 'aria-label': `制限時間 ${Math.round(limit / 1000)}秒` },
-      h('span', { style: `animation-duration:${limit}ms` }));
-    timer = setTimeout(() => { if (root.isConnected) answer(-1); }, limit);
-  }
+  const limit = opts.timeLimit && opts.timeLimit + (q.prompt.kind === 'audio' ? 1000 : 0);
+  const clock = questionClock(limit, () => answer(-1), opts.onClock);
   const buttons = q.choices.map((c, i) => h('button', {
     class: `choice choice--${c.kind}`,
     lang: c.kind === 'zh' || c.kind === 'sentence' ? 'zh-CN' : (c.kind === 'pinyin' ? 'zh-Latn' : null),
@@ -93,16 +124,15 @@ export function questionView(q, item, opts) {
   ));
 
   function answer(i) {
-    if (answered) return;
+    if (answered || clock.paused) return;
     const timedOut = i === -1;
     // 音の問題は、読み上げの時間（約1秒）を引いて速さを測る
-    let ms = performance.now() - startedAt;
+    let ms = clock.elapsed();
     if (q.prompt.kind === 'audio') ms = Math.max(0, ms - 1000);
     const correct = i === q.answer;
     if (opts.acceptAnswer?.(correct, ms) === false) return;
     answered = true;
-    clearTimeout(timer);
-    timerBar?.classList.add('q__timer--stopped');
+    clock.stop();
     if (hintBtn) hintBtn.disabled = true;
     buttons.forEach((b, j) => {
       b.disabled = true;
@@ -135,7 +165,7 @@ export function questionView(q, item, opts) {
   if (opts.hint && opts.hint.left() > 0 && q.choices.length > 2) {
     const label = () => `ヒント：選択肢をひとつ消す（紙 あと${opts.hint.left()}回）`;
     hintBtn = h('button', { class: 'btn btn--small q__hint', onclick: () => {
-      if (answered) return;
+      if (answered || clock.paused) return;
       const wrong = buttons.filter((b, j) => j !== q.answer && !b.disabled);
       if (wrong.length <= 1 || !opts.hint.use()) return;
       const b = wrong[Math.floor(Math.random() * wrong.length)];
@@ -148,7 +178,7 @@ export function questionView(q, item, opts) {
 
   const root = h('div', { class: 'q' },
     opts.header,
-    timerBar,
+    clock.bar,
     hintBtn,
     h('p', { class: 'q__ask' }, h('span', { class: 'q__skill' }, (SKILLS[q.skill] ?? EXTRA_SKILLS[q.skill]).name), opts.ask ?? ASK[q.skill]),
     h('div', { class: 'q__prompt' }, promptEl),
@@ -163,27 +193,19 @@ export function questionView(q, item, opts) {
  * 字を見せ、読みを ni3 hao3 のように打つ。opts は questionView と同じ（showPinyin・hint・replays は使わない）。
  */
 export function typedQuestionView(item, opts) {
-  const startedAt = performance.now();
   let answered = false;
   const input = h('input', {
     class: 'q__type', type: 'text', lang: 'zh-Latn', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false',
     placeholder: '例：ni3 hao3', 'aria-label': 'ピンインを数字の声調つきで打つ',
   });
   const feedback = h('div', { class: 'q__feedback', 'aria-live': 'polite' });
-  let timer = null;
-  let timerBar = null;
-  if (opts.timeLimit) {
-    timerBar = h('div', { class: 'q__timer', role: 'timer', 'aria-label': `制限時間 ${Math.round(opts.timeLimit / 1000)}秒` },
-      h('span', { style: `animation-duration:${opts.timeLimit}ms` }));
-    timer = setTimeout(() => { if (root.isConnected) answer(true); }, opts.timeLimit);
-  }
+  const clock = questionClock(opts.timeLimit, () => answer(true), opts.onClock);
   const submit = h('button', { class: 'btn btn--primary', type: 'submit' }, '答える');
   function answer(timedOut = false) {
-    if (answered) return;
+    if (answered || clock.paused) return;
     answered = true;
-    clearTimeout(timer);
-    timerBar?.classList.add('q__timer--stopped');
-    const ms = performance.now() - startedAt;
+    clock.stop();
+    const ms = clock.elapsed();
     const correct = !timedOut && checkTyped(input.value, item.pinyinNum);
     input.disabled = true;
     submit.disabled = true;
@@ -206,7 +228,7 @@ export function typedQuestionView(item, opts) {
   const form = h('form', { class: 'q__typeform', onsubmit: (e) => { e.preventDefault(); answer(); } }, input, submit);
   const root = h('div', { class: 'q' },
     opts.header,
-    timerBar,
+    clock.bar,
     h('p', { class: 'q__ask' }, h('span', { class: 'q__skill' }, '入力'), 'この中国語の読みを打とう（声調は数字。軽声は数字なしでよい）'),
     h('div', { class: 'q__prompt' }, zh(item.hanzi, 'q__hanzi')),
     form,

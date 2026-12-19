@@ -1,9 +1,9 @@
-// 第1層の比較用。node tools/balance-sim.mjs [正答率] [Lv] [standard|none|strong] [初期茶] [通常|技多用|回復技なし|単独] [習熟済み出題率]
+// 第1層の比較用。node tools/balance-sim.mjs [正答率] [Lv] [standard|none|strong] [初期茶] [通常|技多用|回復技なし|単独|相性|晓阳抜き|苏云抜き|顾墨抜き] [習熟済み出題率]
 // 正答率はヒント込み・時間切れ判定前。回答時間は攻守とも一様に2.5〜7.5秒。
 // 竹简・封印・試練は通過済みとし、Lvと習熟済み出題率は独立に固定。個別の語の復習期限は追わない。
 import { readFileSync } from 'node:fs';
 import {
-  createBattle, actions, chooseAction, resolveAnswer, enemyTurn, resolveDefense, partyMaxHp, wantsWord, answerLimit,
+  createBattle, actions, chooseAction, resolveAnswer, enemyTurn, resolveDefense, partyMaxHp, wantsWord, answerLimit, matchup, companionAtk,
 } from '../games/tongtian/js/systems/battle.js';
 import { rinneEnemy, rinneBattleOpts } from '../games/tongtian/js/systems/rinne.js';
 
@@ -27,7 +27,8 @@ const mode = process.argv[4] ?? 'standard';
 const TEA = Number(process.argv[5] ?? createNewSave().inventory.items.tea);
 const policy = process.argv[6] ?? '通常';
 const mastered = Number(process.argv[7] ?? 0);
-if (!['通常', '技多用', '回復技なし', '単独'].includes(policy) || !(mastered >= 0 && mastered <= 1))
+const omit = { '晓阳抜き': 'xiaoyang', '苏云抜き': 'suyun', '顾墨抜き': 'gumo' };
+if (!['通常', '技多用', '回復技なし', '単独', '相性', ...Object.keys(omit)].includes(policy) || !(mastered >= 0 && mastered <= 1))
   throw Error('戦い方・習熟済み出題率の指定を確認してください');
 if (!(ACC >= 0 && ACC <= 1 && Number.isInteger(LV) && LV > 0 && Number.isInteger(TEA) && TEA >= 0)
     || !['standard', 'none', 'strong'].includes(mode)) throw Error('正答率・Lv・装備・熱茶の指定を確認してください');
@@ -67,7 +68,7 @@ function party(setup) {
   for (const id of gear) equipped[equipment.get(id).slot] = id;
   const state = { inventory: { equipped }, minigames: { glyphForge: {} } };
   const stats = equipStats(state, equipment);
-  const companions = Object.entries(policy === '単独' ? {} : setup.aff).map(([id, level]) => ({
+  const companions = Object.entries(policy === '単独' ? {} : setup.aff).filter(([id]) => id !== omit[policy]).map(([id, level]) => ({
     id, name: id, level, element: ELEMENT_OF[id], skills: companionSkills(state, { skills, equipment }, id),
   }));
   return { lv: LV, maxHp: partyMaxHp(LV), companions, ...stats, atkBonus: stats.atk };
@@ -99,7 +100,12 @@ function fight(enemy, p, hp, tea, rand, extra = {}) {
     else if (policy !== '回復技なし' && has('skill:dagi') && b.party.hp < b.party.maxHp * 0.7) act = 'skill:dagi';
     else if (policy === '技多用' && has('skill:pozi')) act = 'skill:pozi';
     else if (policy === '技多用' && has('skill:qingyin')) act = 'skill:qingyin';
-    let r = chooseAction(b, act);
+    // 通常は従来通り先頭。相性・仲間抜きでは属性優先、等倍なら親密度の高い順。
+    const partner = act === 'combo' && (policy === '相性' || omit[policy])
+      ? [...b.companions].sort((a, c) => matchup(b.enemy, c.element) - matchup(b.enemy, a.element)
+        || companionAtk(c.level) - companionAtk(a.level))[0] : null;
+    let r = chooseAction(b, act, partner?.id);
+    if (r.ignored) throw new Error('選択できない行動 ' + act);
     while (r.question) r = resolveAnswer(b, answer());
     if (r.next === 'won' || b.phase === 'won') continue;
     // 饕餮の第1段階：語を食べる（語は数だけ数えればよいので、仮の ID）

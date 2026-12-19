@@ -22,7 +22,21 @@ export const ELEMENTS = {
   metal: { zh: '金', name: '金', color: '#c9c9c9' },
   water: { zh: '水', name: '水', color: '#5f9cc9' },
 };
-const OVERCOMES = { wood: 'earth', earth: 'water', water: 'fire', fire: 'metal', metal: 'wood' };
+export const OVERCOMES = { wood: 'earth', earth: 'water', water: 'fire', fire: 'metal', metal: 'wood' };
+
+/** 表示と実際の攻撃で共用。無効な墨だけを外して撃つ場合は無属性。 */
+export function matchup(enemy, element) {
+  return element && element === enemy.immune ? 0 : elementMult(element, enemy.element);
+}
+
+export function inkElement(b) {
+  return matchup(b.enemy, b.party.element) ? b.party.element : null;
+}
+
+export function comboPartner(b) {
+  return b.pending?.kind === 'combo' ? b.pending.companion
+    : b.companions.find(c => matchup(b.enemy, c.element) > 0);
+}
 
 /** 属性補正：有利 1.5倍、不利 0.75倍、それ以外 1倍 */
 export function elementMult(attack, defend) {
@@ -78,35 +92,43 @@ const NO_AUDIO = { tone: 'reading', listening: 'meaning', hear: 'reading' };
  * spec：{ skills: ['meaning'], categories?: [...], kinds?: [...] }
  * 戻り値：{ item, skill } または null
  */
-export function pickBattleItem(srs, items, spec, { now, rand = Math.random, audio = true, exclude = [], previous = null }) {
-  // itemId：その項目だけから出す（饕餮に食べられた語を取り返す問題）
-  if (spec.itemId) {
-    const item = items.get(spec.itemId);
-    const recs = srs[spec.itemId];
-    if (!item || !recs) return null;
-    const want = [...new Set(spec.skills.map((s) => (audio ? s : NO_AUDIO[s] ?? s)))].filter((s) => recs[s]);
-    const skill = shuffle(want.length ? want : Object.keys(recs), rand)[0];
-    return skill ? { item, skill } : null;
-  }
-  const skills = [...new Set(spec.skills.map((s) => (audio ? s : NO_AUDIO[s] ?? s)))];
+export function pickBattleItem(srs, items, spec, {
+  now, rand = Math.random, audio = true, exclude = [], previous = null, history = [], defense = false,
+}) {
+  const skills = [...new Set(spec.skills.map(s => audio ? s : NO_AUDIO[s] ?? s))];
   const candidates = [];
   const skip = new Set(exclude);
+  const eaten = new Set(exclude.map(id => items.get(id)?.hanzi).filter(Boolean));
   for (const [id, recs] of Object.entries(srs)) {
     const item = items.get(id);
-    if (!item || skip.has(id)) continue;
+    if (!item || (spec.itemId ? id !== spec.itemId : skip.has(id) || eaten.has(item.hanzi))) continue;
     if (spec.kinds && !spec.kinds.includes(item.kind)) continue;
     if (spec.categories && !spec.categories.includes(item.category)) continue;
     for (const skill of skills) if (recs[skill]) candidates.push({ item, skill, rec: recs[skill] });
   }
-  if (candidates.length === 0) {
-    // 条件に合う項目がなければ、学んだ項目の「意味」か「読み」
+  if (!candidates.length) {
     if (spec.fallback === false) return null;
-    return pickBattleItem(srs, items, { skills: ['meaning', 'reading'], fallback: false }, { now, rand, audio, exclude });
+    // 候補がないときだけ範囲を広げる。取り返す対象と、音声なしの条件は維持。
+    const options = { now, rand, audio, exclude, previous, history, defense };
+    const fallback = { itemId: spec.itemId, fallback: false };
+    return pickBattleItem(srs, items, { ...fallback, skills: ['meaning', 'reading'] }, options)
+      ?? pickBattleItem(srs, items, { ...fallback, skills: MIXED.skills }, options);
   }
+  // 語と漢字でIDが違っても同じ表記は避ける。少数なら古い候補から戻す。
+  let pool = candidates;
+  function prefer(test) {
+    const filtered = pool.filter(test);
+    if (filtered.length) pool = filtered;
+  }
+  for (const h of history.slice(-3).reverse()) {
+    prefer(c => c.item.id !== h.id && (!h.hanzi || c.item.hanzi !== h.hanzi));
+  }
+  if (!history.length && previous) prefer(c => c.item.id !== previous);
+  const last = history.at(-1);
+  if (last) prefer(c => c.skill !== last.skill);
+  const own = [...history].reverse().find(h => h.defense === defense);
+  if (own && own !== last) prefer(c => c.skill !== own.skill);
   if (spec.mixed) {
-    // 同じ項目の別形式でも直前の答えがヒントになるため、項目ごと避ける。
-    const fresh = candidates.filter(c => c.item.id !== previous);
-    const pool = fresh.length ? fresh : candidates;
     const roll = rand();
     if (roll < 0.5) {
       // 直近の誤答ほど重く、正解を重ねるほど軽くする。
@@ -126,8 +148,8 @@ export function pickBattleItem(srs, items, spec, { now, rand = Math.random, audi
       return { item, skill };
     }
   }
-  const urgent = candidates.filter((c) => isDue(c.rec, now) || isWeak(c.rec));
-  const list = urgent.length && rand() < 0.7 ? urgent : candidates;
+  const urgent = pool.filter((c) => isDue(c.rec, now) || isWeak(c.rec));
+  const list = urgent.length && rand() < 0.7 ? urgent : pool;
   const pick = shuffle(list, rand)[0];
   return { item: pick.item, skill: pick.skill };
 }
@@ -172,7 +194,7 @@ export function createBattle(enemy, p) {
     companions: p.companions,
     tea: p.tea ?? 0, teaUsed: false,
     combo: Math.min(COMBO_MAX, p.comboStart ?? 0), // 印章（连珠印）で始めからたまっている
-    atkUpTurns: 0,
+    atkUpTurns: 0, defenseMs: 0, guardCleared: false, guardMisses: 0,
     cooldowns: {},
     turn: 1,
     phase: 'player', // player → (question) → enemy → (defense) → player … / won / lost
@@ -217,7 +239,8 @@ function enterStage(b, i) {
 /** 答える時間（装備の硯で延び、ボスの段階で縮む）。kind：'attack' | 'defense' */
 export function answerLimit(b, kind = 'attack') {
   const base = kind === 'defense' ? DEFENSE_LIMIT_MS : TIME_LIMIT_MS;
-  return Math.round((base + (b.party.timeMs ?? 0)) * (b.timeMult ?? 1) * (b.timeScale ?? 1));
+  const extra = kind === 'defense' ? b.defenseMs : 0;
+  return Math.round((base + (b.party.timeMs ?? 0) + (extra ?? 0)) * (b.timeMult ?? 1) * (b.timeScale ?? 1));
 }
 
 /** 敵の攻撃力（段階の上乗せと、腹の中の語の数） */
@@ -244,13 +267,14 @@ export function actions(b) {
   for (const c of b.companions) {
     for (const sk of c.skills) {
       const cd = b.cooldowns[sk.id] ?? 0;
+      const blocked = sk.effect.type === 'attack' && !matchup(b.enemy, c.element);
       list.push({
         id: `skill:${sk.id}`, label: sk.name, sub: `${c.name}の技（ランダム出題）`,
-        question: true, disabled: cd > 0, reason: cd > 0 ? `あと${cd}ターン` : '', zh: true,
+        question: true, disabled: blocked || cd > 0, reason: blocked ? '属性無効' : cd > 0 ? `あと${cd}ターン` : '', zh: true,
       });
     }
   }
-  if (b.combo >= COMBO_MAX && b.companions.length > 0) {
+  if (b.combo >= COMBO_MAX && comboPartner(b)) {
     list.push({ id: 'combo', label: '合体技', sub: '2問続けて答える大技', question: true, special: true });
   }
   list.push({ id: 'attack', label: '攻撃', sub: '問題なし（弱い）', question: false });
@@ -263,20 +287,22 @@ export function actions(b) {
  * 問題が要る行動なら b.pending に出題の条件を入れて { question: spec } を返す（画面が出題し、resolveAnswer を呼ぶ）。
  * 問題が要らない行動はすぐに効果を出し、敵の番に移る。
  */
-export function chooseAction(b, actionId) {
+export function chooseAction(b, actionId, partnerId) {
   if (b.phase !== 'player') throw new Error('プレイヤーの番ではない');
   if (actionId === 'word') {
-    b.pending = { kind: 'word', spec: MIXED };
+    b.pending = { kind: 'word', spec: b.questionOverride ?? MIXED };
   } else if (actionId === 'reclaim') {
     if (!b.eaten?.length) return { ignored: true };
     const word = b.eaten[0];
-    b.pending = { kind: 'reclaim', word, spec: { label: `取り返す：${word.hanzi}`, skills: ['meaning', 'listening'], itemId: word.id } };
+    b.pending = { kind: 'reclaim', word, spec: { label: `取り返す：${word.hanzi}`, skills: b.questionOverride?.skills ?? ['meaning', 'listening'], itemId: word.id } };
   } else if (actionId.startsWith('skill:')) {
     const { companion, skill } = findSkill(b, actionId.slice(6));
-    b.pending = { kind: 'skill', companion, skill, spec: MIXED };
+    if (b.cooldowns[skill.id] > 0 || (skill.effect.type === 'attack' && !matchup(b.enemy, companion.element))) return { ignored: true };
+    b.pending = { kind: 'skill', companion, skill, spec: b.questionOverride ?? MIXED };
   } else if (actionId === 'combo') {
-    const companion = b.companions[0];
-    b.pending = { kind: 'combo', companion, step: 1, correct: 0, speeds: [], spec: MIXED };
+    const companion = partnerId ? b.companions.find(c => c.id === partnerId) : comboPartner(b);
+    if (b.combo < COMBO_MAX || !companion || !matchup(b.enemy, companion.element)) return { ignored: true };
+    b.pending = { kind: 'combo', companion, step: 1, correct: 0, speeds: [], spec: b.questionOverride ?? MIXED };
   } else if (actionId === 'attack') {
     hitEnemy(b, calcDamage({ atk: currentAtk(b), mult: ATTACK_MULT, def: b.enemy.def }), '攻撃');
     return afterPlayer(b);
@@ -284,7 +310,7 @@ export function chooseAction(b, actionId) {
     if (b.teaUsed || b.tea <= 0) return { ignored: true };
     b.teaUsed = true;
     b.tea -= 1;
-    const heal = Math.round(b.party.maxHp * TEA_HEAL);
+    const heal = Math.min(b.party.maxHp - b.party.hp, Math.round(b.party.maxHp * TEA_HEAL));
     b.party.hp = Math.min(b.party.maxHp, b.party.hp + heal);
     b.log.push(`热茶を飲んだ。体力が ${heal} 回復した。`);
     return afterPlayer(b);
@@ -303,7 +329,12 @@ function findSkill(b, skillId) {
 
 const currentAtk = (b) => Math.round((playerAtk(b.party.lv) + (b.party.atkBonus ?? 0)) * (b.atkUpTurns > 0 ? 1.3 : 1));
 
+// 予告した敵は第2ターンから一度守りに成功するまで踏みとどまる。
+export const needsGuard = b => !!b.enemy.guardTest && !b.guardCleared;
+export const charged = b => needsGuard(b) && b.turn >= 2;
+
 function hitEnemy(b, dmg, label, skillId = null) {
+  if (needsGuard(b)) dmg = Math.min(dmg, b.enemy.hp - 1);
   const ward = b.enemy.ward;
   if (ward && b.wardUp) {
     if (skillId === ward.skill) {
@@ -344,14 +375,14 @@ export function resolveAnswer(b, { correct, ms, stage = 0 }) {
     if (!correct) { b.log.push(`「${p.word.hanzi}」は取り返せなかった……`); return afterPlayer(b); }
     b.eaten = b.eaten.filter((w) => w.id !== p.word.id);
     b.log.push(`「${p.word.hanzi}」を取り返した！`);
-    const dmg = calcDamage({ atk: currentAtk(b), mult: RECLAIM_MULT, speed, element: elementMult(b.party.element, b.enemy.element), crit, def: b.enemy.def });
+    const dmg = calcDamage({ atk: currentAtk(b), mult: RECLAIM_MULT, speed, element: matchup(b.enemy, inkElement(b)), crit, def: b.enemy.def });
     const dealt = hitEnemy(b, dmg, '取り返して反撃');
     return { ...afterPlayer(b), damage: dealt, speed, crit, reclaimed: p.word };
   }
 
   if (p.kind === 'word') {
     if (!correct) { b.log.push('言灵は届かなかった……'); return afterPlayer(b); }
-    const dmg = calcDamage({ atk: currentAtk(b), mult: WORD_MULT, speed, element: elementMult(b.party.element, b.enemy.element), crit, def: b.enemy.def });
+    const dmg = calcDamage({ atk: currentAtk(b), mult: WORD_MULT, speed, element: matchup(b.enemy, inkElement(b)), crit, def: b.enemy.def });
     const dealt = hitEnemy(b, dmg, crit > 1 ? '言灵・会心' : '言灵');
     return { ...afterPlayer(b), damage: dealt, speed, crit };
   }
@@ -373,7 +404,7 @@ export function resolveAnswer(b, { correct, ms, stage = 0 }) {
     if (p.correct === 0) { b.log.push('合体技は失敗した……'); return afterPlayer(b); }
     const avg = p.speeds.reduce((a, s) => a + s, 0) / p.speeds.length;
     const atk = currentAtk(b) + companionAtk(p.companion.level);
-    const dmg = calcDamage({ atk, mult: COMBO_MULT * p.correct, speed: avg, element: elementMult(p.companion.element, b.enemy.element), def: b.enemy.def });
+    const dmg = calcDamage({ atk, mult: COMBO_MULT * p.correct, speed: avg, element: matchup(b.enemy, p.companion.element), def: b.enemy.def });
     const dealt = hitEnemy(b, dmg, `合体技（${p.correct}/2）`);
     return { ...afterPlayer(b), damage: dealt };
   }
@@ -385,20 +416,21 @@ function applySkill(b, skill, companion, speed, crit) {
   const e = skill.effect;
   if (e.type === 'rally') {
     // 回復＋数ターン攻撃力アップ（晓阳の「打气」）
-    const heal = Math.round(b.party.maxHp * e.heal);
+    const heal = Math.min(b.party.maxHp - b.party.hp, Math.round(b.party.maxHp * e.heal));
     b.party.hp = Math.min(b.party.maxHp, b.party.hp + heal);
     b.atkUpTurns = e.turns;
     b.buffFresh = true; // かけたターンの終わりには減らさない
     b.log.push(`${companion.name}の${skill.name}！ 体力が ${heal} 回復し、${e.turns}ターン攻撃力が上がった。`);
-    return { heal };
+    return { heal, rally: e.turns };
   }
   // 攻撃の技（顾墨の「破字」など）
   const dmg = calcDamage({
     atk: companionAtk(companion.level), mult: e.mult ?? 1.5, speed, crit,
-    element: elementMult(companion.element, b.enemy.element), def: e.ignoreDef ? 0 : b.enemy.def,
+    element: matchup(b.enemy, companion.element), def: e.ignoreDef ? 0 : b.enemy.def,
   });
   const dealt = hitEnemy(b, dmg, `${companion.name}の${skill.name}`, skill.id);
-  return { damage: dealt };
+  b.defenseMs = e.defenseMs ?? 0;
+  return { damage: dealt, defenseMs: b.defenseMs };
 }
 
 /** プレイヤーの行動のあと：勝ったか、敵の番か */
@@ -438,7 +470,17 @@ export function resolveDefense(b, { correct }) {
   if (b.phase !== 'defense') throw new Error('守りの番ではない');
   countCombo(b, correct);
   const raw = Math.max(1, enemyAtk(b) - (b.party.guard ?? 0));
-  const dmg = correct ? Math.max(1, Math.round(raw * GUARD_RATE)) : raw;
+  b.defenseMs = 0;
+  const special = charged(b);
+  let dmg = correct ? Math.max(1, Math.round(raw * GUARD_RATE)) : raw;
+  if (special && correct) {
+    b.guardCleared = true;
+    dmg = 0;
+    if (b.enemy.hp === 1) hitEnemy(b, 1, '守って反撃');
+  } else if (special) {
+    dmg = raw + 6;
+    if (++b.guardMisses === 1) dmg = Math.min(dmg, b.party.hp - 1);
+  }
   b.party.hp = Math.max(0, b.party.hp - dmg);
   b.log.push(correct ? `守った！ ダメージは ${dmg} だけ。` : `守れなかった。${dmg} のダメージ。`);
   b.volleyLeft = Math.max(0, (b.volleyLeft ?? 1) - 1);
@@ -448,6 +490,11 @@ export function resolveDefense(b, { correct }) {
     return { damage: dmg, next: 'defense', question: b.enemy.question };
   }
   b.pending = null;
+  if (b.enemy.hp === 0) {
+    b.phase = 'won';
+    b.log.push(`${b.enemy.name}を倒した！`);
+    return { damage: dmg, special, next: 'won' };
+  }
   // ターンの終わり：待ち時間と効果を1減らす
   for (const id of Object.keys(b.cooldowns)) b.cooldowns[id] = Math.max(0, b.cooldowns[id] - 1);
   if (b.buffFresh) b.buffFresh = false;
@@ -456,10 +503,10 @@ export function resolveDefense(b, { correct }) {
   if (b.party.hp <= 0) {
     b.phase = 'lost';
     b.log.push('力尽きてしまった……');
-    return { damage: dmg, next: 'lost' };
+    return { damage: dmg, special, next: 'lost' };
   }
   b.phase = 'player';
-  return { damage: dmg, next: 'player' };
+  return { damage: dmg, special, next: 'player' };
 }
 
 /** 勝ったときの報酬（銅銭と素材） */
