@@ -70,6 +70,15 @@ export function imgSrc(p, size, base = '') {
   return `${base}img/${p.id}-${size}.webp`;
 }
 
+export function isRecipeStep(step) {
+  return Array.isArray(step) && step.length === 2
+    && step.every((value) => typeof value === 'string' && value.trim());
+}
+
+export function hasBeforeImage(before) {
+  return [before?.w, before?.h].every((n) => Number.isInteger(n) && n > 0 && n <= 2000);
+}
+
 /** 読み上げ用の説明 */
 export function altText(p) {
   const when = formatMonth(p.month);

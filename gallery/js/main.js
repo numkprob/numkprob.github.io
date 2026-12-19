@@ -8,7 +8,7 @@
 import { h, loadPhotos } from './dom.js';
 import {
   sortPhotos, allTags, filterByTag, neighbors, formatMonth, settingsRows,
-  themeHref, imgSrc, altText, parseHash,
+  themeHref, imgSrc, altText, parseHash, isRecipeStep, hasBeforeImage,
 } from './photos.js';
 
 const root = document.getElementById('app');
@@ -51,7 +51,7 @@ function listView(tag) {
       href: `#tag/${encodeURIComponent(t)}`, class: 'g-chip', 'aria-current': t === tag ? 'true' : null,
     }, t, h('span', {}, n)))) : null;
 
-  const grid = h('ul', { class: 'g-grid' }, shown.map((p) => h('li', {},
+  const grid = h('ul', { class: 'g-grid', tabindex: '0', 'aria-label': '写真一覧' }, shown.map((p) => h('li', {},
     h('a', { class: 'g-tile', href: `#photo/${encodeURIComponent(p.id)}`, 'data-id': p.id },
       h('img', {
         src: imgSrc(p, 's'), alt: altText(p), loading: 'lazy', decoding: 'async',
@@ -113,7 +113,32 @@ function photoView(id) {
           p.tags.map((t) => h('li', {}, h('a', { href: `#tag/${encodeURIComponent(t)}` }, t)))) : null),
       h('dl', { class: 'g-settings', 'aria-label': '撮影の設定' },
         settingsRows(p).map(([k, v]) => [h('dt', {}, k), h('dd', {}, v)]))),
+    processingView(p),
     h('p', { class: 'g-hint' }, '← → キーかスワイプで前後の写真へ'));
+}
+
+function processingView(photo) {
+  const recipe = photo.recipe;
+  const steps = Array.isArray(recipe?.steps) ? recipe.steps.filter(isRecipeStep) : [];
+  const before = recipe?.before;
+  const comparison = hasBeforeImage(before);
+  if (!steps.length && !comparison) return null;
+
+  const panel = (label, size, image) => h('figure', {},
+    h('img', {
+      src: imgSrc(photo, size), alt: label + 'の写真', width: image.w, height: image.h,
+      loading: 'lazy', decoding: 'async',
+    }),
+    h('figcaption', {}, label));
+
+  return h('div', { class: 'g-processing' },
+    comparison ? h('section', { 'aria-labelledby': 'g-comparison-title' },
+      h('h2', { id: 'g-comparison-title' }, '加工前後の比較'),
+      h('div', { class: 'g-comparison' }, panel('加工前', 'before', before), panel('加工後', 'l', photo))) : null,
+    steps.length ? h('section', { 'aria-labelledby': 'g-recipe-title' },
+      h('h2', { id: 'g-recipe-title' }, '加工レシピ'),
+      h('dl', { class: 'g-settings g-recipe' },
+        steps.map(([name, value]) => [h('dt', {}, name), h('dd', {}, value)]))) : null);
 }
 
 /** お題の題名（シャッター日和のデータから。読めなければ ID のまま） */

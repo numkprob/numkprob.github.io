@@ -3,7 +3,7 @@
 // photos.json に位置・時刻・製造番号・作者名の項目がないことを、機械的に確かめる。
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { FIELDS } from '../../gallery/js/photos.js';
+import { FIELDS, hasBeforeImage, isRecipeStep } from '../../gallery/js/photos.js';
 
 /** WebP の中で、画像のほかにあってはいけない部分 */
 export const META_CHUNKS = ['EXIF', 'XMP ', 'ICCP'];
@@ -65,6 +65,7 @@ export function checkGallery(dir, { themeIds = null } = {}) {
   for (const k of allKeys(doc)) if (FORBIDDEN_KEY.test(k)) problems.push(`photos.json に位置・時刻などの項目「${k}」があります`);
 
   const ids = new Set();
+  const beforeIds = new Set();
   for (const p of photos) {
     const at = `写真 ${p.id}`;
     for (const k of Object.keys(p)) if (!FIELDS.includes(k)) problems.push(`${at}：決めていない項目「${k}」があります`);
@@ -80,7 +81,26 @@ export function checkGallery(dir, { themeIds = null } = {}) {
     }
     if (!Array.isArray(p.tags) || p.tags.some((t) => typeof t !== 'string' || !t)) problems.push(`${at}：tags は文字の並び`);
     if (p.theme !== null && themeIds && !themeIds.has(p.theme)) problems.push(`${at}：お題 ${p.theme} がシャッター日和にありません`);
-    for (const [size, max] of [['l', 2000], ['s', 600]]) {
+    const recipe = p.recipe;
+    const images = [['l', 2000, p], ['s', 600]];
+    if (recipe !== undefined && recipe !== null) {
+      if (typeof recipe !== 'object' || Array.isArray(recipe) || Object.keys(recipe).some((key) => !['before', 'steps'].includes(key))) {
+        problems.push(`${at}：recipe は steps と before を登録できます`);
+      } else {
+        if (recipe.steps !== undefined && (!Array.isArray(recipe.steps) || !recipe.steps.every(isRecipeStep))) {
+          problems.push(`${at}：加工レシピの各行は項目名と値の組にしてください`);
+        }
+        if (recipe.before !== undefined) {
+          if (!hasBeforeImage(recipe.before) || Object.keys(recipe.before).some((key) => !['w', 'h'].includes(key))) {
+            problems.push(`${at}：加工前画像の w・h が正しくありません`);
+          } else {
+            images.push(['before', 2000, recipe.before]);
+            beforeIds.add(p.id);
+          }
+        }
+      }
+    }
+    for (const [size, max, dimensions] of images) {
       const file = join(dir, 'img', `${p.id}-${size}.webp`);
       if (!existsSync(file)) { problems.push(`${at}：${p.id}-${size}.webp がありません`); continue; }
       const info = inspectWebp(readFileSync(file));
@@ -88,7 +108,9 @@ export function checkGallery(dir, { themeIds = null } = {}) {
       if (left.length) problems.push(`${p.id}-${size}.webp に撮影情報などが残っています（${left.join(', ')}）`);
       if (info.hasExifMarker || info.hasXmp) problems.push(`${p.id}-${size}.webp の中に EXIF か XMP の印があります`);
       if (Math.max(info.width, info.height) > max) problems.push(`${p.id}-${size}.webp が大きすぎます（長い辺 ${max}px まで）`);
-      if (size === 'l' && (info.width !== p.w || info.height !== p.h)) problems.push(`${at}：w・h が大きい画像と合いません`);
+      if (dimensions && (info.width !== dimensions.w || info.height !== dimensions.h)) {
+        problems.push(`${at}：w・h が ${size} の画像と合いません`);
+      }
     }
   }
 
@@ -97,9 +119,9 @@ export function checkGallery(dir, { themeIds = null } = {}) {
   if (existsSync(imgDir)) {
     for (const name of readdirSync(imgDir)) {
       if (name.startsWith('.')) continue;
-      const m = /^(.+)-(l|s)\.webp$/.exec(name);
+      const m = /^(.+)-(l|s|before)\.webp$/.exec(name);
       if (!m) problems.push(`img/${name}：WebP の写真のほかは置かない`);
-      else if (!ids.has(m[1])) problems.push(`img/${name}：photos.json にない写真です`);
+      else if (!(m[2] === 'before' ? beforeIds : ids).has(m[1])) problems.push(`img/${name}：photos.json にない写真です`);
     }
   }
   return problems;

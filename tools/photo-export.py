@@ -242,6 +242,7 @@ def main(argv=None):
     ap.add_argument("inputs", nargs="+", help="JPEG のファイルかフォルダ")
     ap.add_argument("--out", default=str(ROOT / "gallery"), help="ギャラリーのフォルダ（ふつうは gallery/）")
     ap.add_argument("--dry-run", action="store_true", help="書き出さずに、何を入れるかだけ見せる")
+    ap.add_argument("--before", type=Path, help="比較用の加工前 JPEG（仕上げた JPEG 1枚と指定）")
     ap.add_argument("--replace", action="store_true", help="もう入っている写真の画像を作り直す")
     ap.add_argument("--quality", type=int, default=82, help="WebP の画質（0〜100）")
     args = ap.parse_args(argv)
@@ -259,6 +260,17 @@ def main(argv=None):
     if not files:
         print("書き出す JPEG がありませんでした。")
         return 1
+
+    before = None
+    if args.before:
+        if len(files) != 1 or not args.before.is_file() or args.before.suffix.lower() not in JPEG_EXT:
+            ap.error("--before は加工前の JPEG と仕上げた JPEG 1枚を指定してください")
+        if args.before.samefile(files[0]):
+            ap.error("加工前と加工後には別のファイルを指定してください")
+        with Image.open(args.before) as im:
+            if im.format != "JPEG":
+                ap.error("--before は JPEG を指定してください")
+            before = resized(clean_pixels(im), SIZES["l"])
 
     added, replaced, skipped = [], 0, 0
     seen = set()
@@ -300,6 +312,10 @@ def main(argv=None):
                      "w": large.width, "h": large.height}
             added.append(entry)
             mark = "+"
+        if before is not None:
+            save_webp(before, img_dir / f"{pid}-before.webp", args.quality)
+            recipe = entry.get("recipe") or {}
+            entry["recipe"] = {**recipe, "before": {"w": before.width, "h": before.height}}
         # 決めた項目だけを、決めた順で残す（ほかの項目が紛れ込まないように）
         clean = {k: entry.get(k) for k in FIELDS}
         entry.clear()

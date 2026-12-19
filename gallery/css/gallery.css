@@ -36,14 +36,18 @@
   letter-spacing: .1em; text-transform: uppercase; color: var(--gray-2);
 }
 
-/* 大きさのそろったグリッド：スマホ2列、PC 3〜4列 */
+/* 左から、1列に2枚ずつ並べる。 */
 .g-grid {
-  list-style: none; margin: 0; padding: 0;
-  display: grid; gap: clamp(6px, 1.2vw, 14px);
-  grid-template-columns: repeat(2, 1fr);
+  list-style: none; margin: 0; padding: 4px 4px 12px;
+  display: grid; gap: clamp(8px, 1.2vw, 16px);
+  grid-template-rows: repeat(2, auto);
+  grid-auto-flow: column;
+  grid-auto-columns: clamp(128px, 39%, 460px);
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: 4px;
 }
-@media (min-width: 760px) { .g-grid { grid-template-columns: repeat(3, 1fr); } }
-@media (min-width: 1180px) { .g-grid { grid-template-columns: repeat(4, 1fr); } }
+.g-grid > li { scroll-snap-align: start; }
 
 .g-tile {
   position: relative; display: block; aspect-ratio: 1 / 1; overflow: hidden;
@@ -153,6 +157,20 @@
 .g-settings dd { font-family: var(--font-en); font-size: .95rem; }
 .g-hint { margin: 22px var(--pad) 0; color: var(--gray-2); font-size: .8rem; }
 @media (hover: none) { .g-hint { display: none; } }
+
+.g-processing {
+  display: grid; gap: 24px;
+  padding: clamp(24px, 5vw, 48px) var(--pad) 0;
+}
+.g-processing h2 { margin: 0 0 12px; font-size: clamp(1.1rem, 2.6vw, 1.45rem); }
+.g-comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(8px, 2vw, 24px); }
+.g-comparison figure { margin: 0; }
+.g-comparison img {
+  display: block; width: 100%; height: auto; aspect-ratio: 4 / 3;
+  object-fit: contain; background: var(--black);
+}
+.g-comparison figcaption { margin-top: 6px; font-size: .85rem; }
+.g-recipe { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); max-width: 44em; overflow-wrap: anywhere; }
 
 /* ---------- スマホ幅 ---------- */
 @media (max-width: 560px) {

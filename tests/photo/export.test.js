@@ -101,6 +101,33 @@ test('同じ写真を2回入れない。作り直しても作者が書いた題�
   assert.deepEqual(checkGallery(out), []);
 });
 
+test('加工前は比較用の画像として登録し、調整値と原本を残す', { skip }, () => {
+  const clean = join(src, 'DSC_0002.JPG');
+  const before = join(src, 'DSC_0001.JPG');
+  const originalHash = sha(before);
+  const file = join(out, 'data', 'photos.json');
+  const doc = JSON.parse(readFileSync(file, 'utf8'));
+  const photo = doc.photos.find((p) => p.w === 2000);
+  photo.recipe = { steps: [['露出補正', '+0.3 EV']] };
+  writeFileSync(file, JSON.stringify(doc));
+
+  const result = py([TOOL, clean, '--before', before, '--replace', '--out', out]);
+  assert.equal(result.status, 0, result.stderr);
+  const registered = photosOf().find((p) => p.id === photo.id);
+  assert.deepEqual(registered.recipe, { steps: photo.recipe.steps, before: { w: 200, h: 300 } });
+  assert.equal(photosOf().length, 2);
+  assert.equal(sha(before), originalHash);
+  assert.deepEqual(checkGallery(out), []);
+
+  const path = join(out, 'img', photo.id + '-before.webp');
+  rmSync(path);
+  assert.ok(checkGallery(out).some((problem) => problem.includes(photo.id + '-before.webp')));
+  const repeat = py([TOOL, clean, '--before', before, '--replace', '--out', out]);
+  assert.equal(repeat.status, 0, repeat.stderr);
+  assert.deepEqual(checkGallery(out), []);
+});
+
+
 test('点検は、撮影情報が残った WebP と位置の項目を見つけられる（点検そのものの確認）', { skip }, () => {
   // Pillow でわざと EXIF 付きの WebP を作り、photos.json に GPS の項目を足す
   const doc = JSON.parse(readFileSync(join(out, 'data', 'photos.json'), 'utf8'));
