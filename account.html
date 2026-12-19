@@ -46,6 +46,14 @@
   <p role="status"></p>
 </form>
 </aside>
+<section id="member-counts" class="account-sync" aria-labelledby="member-counts-title" hidden>
+  <h2 id="member-counts-title">会員登録者数</h2>
+  <dl hidden>
+    <dt>登録者数（番号発行ベース）</dt><dd data-total></dd>
+    <dt>一般会員数（No.00001・No.99999 を除く）</dt><dd data-general></dd>
+  </dl>
+  <small role="status"></small>
+</section>
 <section id="playtest-links" class="account-sync" aria-labelledby="playtest-title" hidden>
   <h2 id="playtest-title">検証モード</h2>
   <nav class="account-actions" aria-labelledby="playtest-title">
@@ -89,7 +97,7 @@
 </main>
 <script type="module">
 import {connect} from './account.js';
-import {member,showProfile} from './membership.js';
+import {member,showProfile,showIssuedMemberCounts} from './membership.js';
 import {editProfile} from './profiles.js';
 import {editTheme} from './theme.js';
 import {editSyncPreferences} from './sync-controls.js';
@@ -99,6 +107,7 @@ const syncForm=document.querySelector('#sync-form');
 const syncLogin=document.querySelector('#sync-login');
 const publicVersion=publicSite(location);
 const playtestLinks=document.querySelector('#playtest-links');
+const memberCounts=document.querySelector('#member-counts');
 const localPlaytest=['localhost','127.0.0.1','[::1]'].includes(location.hostname);
 if (publicVersion) {
   syncSection.hidden=false;
@@ -107,10 +116,15 @@ if (publicVersion) {
   document.querySelector('#local-transfer').hidden=false;
 }
 connect(document.querySelector('#account-profile'),undefined,undefined,(...session) => {
-  playtestLinks.hidden=true;
+  playtestLinks.hidden=memberCounts.hidden=true;
+  memberCounts.querySelector('dl').hidden=true;
+  for (const value of memberCounts.querySelectorAll('dd,[role=status]')) value.textContent='';
   showProfile(document,...session,async (user,app,active)=>{
     const record=await member(user,app,active);
-    if (active() && localPlaytest && record?.number===99999) playtestLinks.hidden=false;
+    if (active() && localPlaytest && record?.number===99999) {
+      playtestLinks.hidden=false;
+      void showIssuedMemberCounts(memberCounts,app,active);
+    }
     return record;
   });
   editProfile(document.querySelector('#friend-profile'),...session);

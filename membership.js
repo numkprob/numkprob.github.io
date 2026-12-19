@@ -16,6 +16,40 @@ export function allocate(counter,reserved) {
   return {number, update:{last:number}};
 }
 
+export function issuedMemberCounts(counter) {
+  if (!Number.isInteger(counter?.last) || counter.last < 1 || counter.last > 99998) {
+    throw Error('Invalid membership counter');
+  }
+  const general = counter.last - 1;
+  const reserved = Number(counter.personal === true) + Number(counter.admin === true);
+  return { total: general + reserved, general };
+}
+
+async function readIssuedMemberCounts(app) {
+  const sdk = await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-lite.js');
+  const snapshot = await sdk.getDoc(sdk.doc(sdk.getFirestore(app),'registry','counter'));
+  return issuedMemberCounts(snapshot.data());
+}
+
+export async function showIssuedMemberCounts(section,app,active,read=readIssuedMemberCounts) {
+  if (!active()) return;
+  const status = section.querySelector('[role=status]');
+  section.hidden = false;
+  status.textContent = '登録者数を確認中…';
+  try {
+    const { total, general } = await read(app);
+    if (!active()) return;
+    const format = number => number.toLocaleString('ja-JP') + '人';
+    const counts = section.querySelector('dl');
+    counts.querySelector('[data-total]').textContent = format(total);
+    counts.querySelector('[data-general]').textContent = format(general);
+    counts.hidden = false;
+    status.textContent = '';
+  } catch {
+    if (active()) status.textContent = '登録者数を読み込めません。再読み込みしてください。';
+  }
+}
+
 export async function member(user,app,active) {
   const sdk = await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-lite.js');
   const db = sdk.getFirestore(app);
