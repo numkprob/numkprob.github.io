@@ -1,0 +1,10 @@
+:root {
+  --ink:#1d3954; --muted:#496680; --surface:#f7fbff; --line:#b5d1e6;
+  background:#deeffc;
+}
+body { background:radial-gradient(ellipse at top,#f5fbff,transparent 72%); }
+h1 { letter-spacing:.07em; font-size:clamp(1.28rem,5.6vw,2.6rem); }
+.selector { --accent:#addbff; --angle:0deg; box-shadow:0 12px 32px #244a7012; }
+.art,.wheel button { background:#e0f0fe; border-color:#829fbb; }
+.needle { box-shadow:0 0 0 1px #527897; }
+:focus-visible { outline-color:#31608c; }

@@ -10,9 +10,24 @@ export function watch(update){
      if(!active())return
      const db=sdk.getFirestore(app), board=sdk.collection(db,'beamBests')
      const ref=sdk.doc(board,String(number))
+     const face=sdk.doc(db,'beamFaces',String(number))
      const check=()=>{if(!active())throw Error('session changed')}
      update({
        number,serial,active,
+       async sharing(){
+         check()
+         const snap=await sdk.getDoc(face)
+         check()
+         return snap.exists()
+       },
+       share:enabled=>sdk.runTransaction(db,async tx=>{
+         check()
+         if(!enabled){tx.delete(face);return}
+         const profile=(await tx.get(sdk.doc(db,'profiles',user.uid))).data()
+         check()
+         if(!profile?.nickname)throw Error('missing-profile')
+         tx.set(face,{nickname:profile.nickname,avatar:profile.avatar})
+       }),
        submit:dm=>sdk.runTransaction(db,async tx=>{
          check()
          const best=(await tx.get(ref)).data()?.dm||0

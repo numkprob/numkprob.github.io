@@ -6,16 +6,14 @@ export async function profileStore(app) {
   const ref = uid => sdk.doc(db,'profiles',uid);
   const face = number => sdk.doc(db,'beamFaces',String(number));
   return {
-    async sharing(number) { return (await sdk.getDoc(face(number))).exists(); },
     async read(uid) { return (await sdk.getDoc(ref(uid))).data(); },
-    save(uid,data,requireEmpty,share=false,previous=false) {
+    save(uid,data,requireEmpty) {
       return sdk.runTransaction(db,async tx => {
         if (requireEmpty && (await tx.get(ref(uid))).exists()) throw Error('existing-profile');
         const target = face(data.number);
-        if ((await tx.get(target)).exists() !== previous) throw Error('sharing-changed');
+        const share = (await tx.get(target)).exists();
         tx.set(ref(uid),data);
         if (share) tx.set(target,{nickname:data.nickname,avatar:data.avatar});
-        else if (previous) tx.delete(target);
       });
     },
     remove(uid) {
@@ -53,8 +51,6 @@ async function resizeAvatar(file) {
 export async function editProfile(root,user,app,active,open=profileStore,getMember=member) {
   const controls = root.querySelector('fieldset');
   const nickname = root.querySelector('[name=nickname]');
-  const sharing = root.querySelector('[name=beamFace]');
-  let shared = false;
   const bio = root.querySelector('[name=bio]');
   const file = root.querySelector('[name=avatar]');
   const preview = root.querySelector('img');
@@ -98,13 +94,11 @@ export async function editProfile(root,user,app,active,open=profileStore,getMemb
   try {
     api = await open(app);
     saved = await api.read(user.uid);
-    if (saved && api.sharing) shared = await api.sharing(saved.number);
     loaded = true;
   } catch {
     // Keep the editor usable even if the backend cannot read the profile.
   }
   if (!active()) return;
-  if (sharing) sharing.checked = shared;
   let avatar = saved?.avatar ?? '';
   nickname.value = saved?.nickname ?? '';
   bio.value = saved?.bio ?? '';
@@ -152,9 +146,7 @@ export async function editProfile(root,user,app,active,open=profileStore,getMemb
         if (!active()) return;
         serial(record.number);
         const next={number:record.number,nickname:name,bio:bio.value.trim(),avatar};
-        const publish = sharing?.checked === true;
-        await api.save(user.uid,next,!loaded,publish,shared);
-        shared = publish;
+        await api.save(user.uid,next,!loaded);
         if (active()) {
           saved = next;
           loaded = true;
@@ -163,7 +155,6 @@ export async function editProfile(root,user,app,active,open=profileStore,getMemb
           unpublish.hidden = false;
         }
       } catch (error) {
-        if (active() && error.message === "sharing-changed") { status.textContent = "公開設定が変わりました。再読み込みしてください。"; return; }
         if (!active()) return;
         status.textContent = error.message === 'existing-profile'
           ? '保存済みのプロフィールがあります。入力を控えてから、再読み込みして編集してください。'
@@ -178,7 +169,6 @@ export async function editProfile(root,user,app,active,open=profileStore,getMemb
     try {
       await api.remove(user.uid);
       if (active()) {
-        shared = false;
         root.reset();
         avatar = '';
         showAvatar(preview,avatar);

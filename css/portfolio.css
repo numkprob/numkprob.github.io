@@ -204,6 +204,8 @@ a { color: inherit; }
 #works:not([data-work-cover="color"]) .image-only-cover .work-cover {
   filter: grayscale(1);
 }
+#works:not([data-work-cover="color"]) .solo-mono { display: block; }
+#works[data-work-cover="color"] .solo-mono { display: none; }
 .card__media.yoriai-cover {
   background: repeating-radial-gradient(circle at 50% 115%, #144942 0 18px, #1b5c52 19px 20px, #144942 21px 34px);
   color: #fbe7a2;
