@@ -65,7 +65,7 @@ async function refresh() {
   const fragment = document.createDocumentFragment();
   await Promise.all(works.map(async ([id,name,unit,...goals]) => {
     const card = add(fragment,'article','');
-    add(add(card,'h2',''),'a',name + ' ↗').href = 'games/' + id + '/';
+    add(add(card,'h2',''),'a',name).href = 'games/' + id + '/';
     let count;
     try {
       if (cloud) {

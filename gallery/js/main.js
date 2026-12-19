@@ -92,7 +92,7 @@ function photoView(id) {
 
   const theme = p.theme ? h('p', { class: 'g-theme' },
     h('span', { class: 'g-label' }, 'お題'),
-    h('a', { href: themeHref(p.theme) }, themeTitle(p.theme), h('span', { 'aria-hidden': 'true' }, ' ↗'))) : null;
+    h('a', { href: themeHref(p.theme) }, themeTitle(p.theme))) : null;
 
   const frame = h('figure', { class: 'g-frame' },
     h('img', { src: imgSrc(p, 'l'), alt: altText(p), width: p.w, height: p.h, decoding: 'async' }),
