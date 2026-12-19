@@ -5,7 +5,18 @@
 *{box-sizing:border-box}body{margin:auto;max-width:1090px;padding:24px;background:#f4f6f5;color:#183347;font:16px/1.8 system-ui,sans-serif}header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{margin-bottom:20px}strong{font: bold 23px Georgia}button,a,input,textarea{font:inherit}button,a{cursor:pointer;color:#096965}button,.link{background:white;border:1px solid #ccdcd9;border-radius:10px;padding:9px 15px;font-weight:600;text-decoration:none}button:hover,.link:hover{border-color:#108579;background:#edfaf5}.primary{background:#076c63;color:white}.primary:hover{background:#09534e}.hero{position:relative;overflow:hidden;background:#112f46;color:white;padding:28px 34px;border-radius:20px}.hero svg{position:absolute;right:0;bottom:0;width:42%;height:auto}.hero div{position:relative;width:55%}small,b{color:#087568;font-weight:700;letter-spacing:.06em}.hero small{color:#91e4cf}h1,h2,h3,p{margin:0 0 14px}h1{font-size:clamp(23px,3vw,34px)}progress{width:100%;height:12px;accent-color:#43c9af}main{display:grid;grid-template-columns:290px minmax(0,1fr);gap:20px;margin:20px 0;align-items:start}article,aside,dialog{background:white;border:1px solid #dce5e4;border-radius:18px;padding:28px;color:inherit}aside{padding:16px}nav button{display:block;width:100%;text-align:left;border:0;color:#42596b;padding:11px;font-size:15px}nav button[aria-current=true],.tip{background:#e4f5ee;color:#075f51}.tip{padding:14px;border-radius:10px;margin:18px 0}summary{cursor:pointer;font-weight:bold}details{padding:12px 0;border-top:1px solid #dde6e5}pre{background:#112f46;color:#ecfffa;padding:16px;overflow:auto;border-radius:10px;font:14px/1.7 monospace}footer{margin-top:18px}dialog{width:min(620px,96%)}dialog::backdrop{background:#102c42aa}textarea,input{display:block;width:100%;padding:8px;border:1px solid #aac2bf;border-radius:8px;margin-bottom:10px}#logs p{white-space:pre-wrap;overflow-wrap:anywhere}#warn{color:#983100}#status{font-size:14px}
 @media(max-width:760px){main{display:flex;flex-direction:column-reverse}article,aside{width:100%;padding:18px}body{padding:12px}.hero{padding:19px}.hero div{width:100%}.hero svg{opacity:.15;width:65%}strong{font-size:19px}h2{font-size:21px}}
 details p{margin:10px 0} #guide{margin-top:14px;padding:14px 18px;background:white;border-radius:14px}#guide a{display:inline-block;margin-right:14px}pre{white-space:pre-wrap;overflow-wrap:anywhere}button{max-width:100%} .route{padding:12px;background:#eff5f7;border-radius:10px;margin-bottom:12px} @media(max-width:760px){main{display:grid;grid-template-columns:100%}aside{order:2}} </style>
-<header><strong>⚓ First Voyage</strong><button id="advance" class="primary">第2章以降・航海マップ</button><button id="note">実験ノート <span id="count"></span></button></header>
+<section id="playtest-access" class="tip" hidden>
+<p>作業版で No.99999 にログインすると使えます。</p>
+<a class="link" href="./">← 通常の First Voyage へ</a>
+</section>
+<div id="voyage">
+<header><strong>⚓ First Voyage</strong><a id="enter-playtest" class="link" href="?playtest" hidden>検証モード</a><button id="advance" class="primary">第2章以降・航海マップ</button><button id="note">実験ノート <span id="count"></span></button></header>
+<section id="playtest-controls" class="tip" hidden>
+<div class="row"><strong>検証モード</strong><a class="link" href="./">検証を終了</a></div>
+<label for="playtest-target">開始地点</label>
+<select id="playtest-target"></select>
+<button id="playtest-start" type="button" class="primary">ここから試す</button>
+</section>
 <section class="hero">
 <svg viewBox="0 0 425 190" aria-hidden="true">
 <circle cx="302" cy="100" r="74" fill="#ffca83"/>
@@ -72,6 +83,7 @@ details p{margin:10px 0} #guide{margin-top:14px;padding:14px 18px;background:whi
 <label>結果と評価方法<input placeholder="手元の検証と提出スコアは分けて記録"></label>
 <label>考察・次に試すこと<textarea></textarea></label>
 <button class="primary">記録を追加</button></form><p id="msg" role="status"></p><div id="logs"></div></dialog>
+</div>
 <script>
 const steps=[
   [
@@ -156,8 +168,34 @@ const steps=[
 <link rel="stylesheet" href="../../css/auto-sync.css">
 <script type="module">
 import {prepareAppSync} from '../../app-sync.js';
-if (await prepareAppSync('kaggle')) {
-const $=s=>document.querySelector(s),key='firstvoyage.v1',box=$('dialog'),fields=[...document.querySelectorAll('dialog textarea,dialog input')]
+import {observePlaytestAccount} from '../_shared/playtest-account.js';
+
+const $=selector=>document.querySelector(selector)
+const testing=location.search==='?playtest'
+if (testing) {
+ const lock=()=>{
+   $('dialog').close()
+   $('#voyage').hidden=true
+   $('#playtest-access').hidden=false
+ }
+ lock()
+ let account, initialized=false
+ observePlaytestAccount(uid=>{
+   if (!uid) { account=null;lock();return }
+   if (initialized) { location.reload();return }
+   account=uid
+   initialized=true
+   $('#playtest-access').hidden=true
+   $('#voyage').hidden=false
+   bootVoyage('firstvoyage.playtest.'+uid,()=>account===uid)
+ })
+} else if (await prepareAppSync('kaggle')) {
+ bootVoyage('firstvoyage.v1',()=>true)
+ observePlaytestAccount(uid=>{ $('#enter-playtest').hidden=!uid })
+}
+
+function bootVoyage(key, active) {
+const box=$('dialog'),fields=[...document.querySelectorAll('dialog textarea,dialog input')]
 let data={done:[],notes:[],draft:[]},raw,blocked=false
 function warning(){
  $('#warn').textContent=$('#msg').textContent='保存できません。別タブの変更や保存設定を確認し、必要な内容を控えてください。'
@@ -177,16 +215,16 @@ try{
 }catch{blocked=true;warning()}
 function save(){
  try{
- if(blocked||localStorage.getItem(key)!==raw)throw Error()
+ if(!active()||blocked||localStorage.getItem(key)!==raw)throw Error()
  const next=JSON.stringify(data)
  localStorage.setItem(key,next)
- window.dispatchEvent(new Event('portfolio-save'))
+ if(!testing)window.dispatchEvent(new Event('portfolio-save'))
  raw=next
  return true
  }catch{warning();return false}
 }
 const first=()=>steps.findIndex((_,j)=>!data.done.includes(j))
-let i=first()
+let i=testing && Number.isInteger(data.testStep) && data.testStep>=-1 && data.testStep<steps.length ? data.testStep : first()
 function render(){
  const total=steps.length,n=data.done.length
  $('#meter').textContent=n+' / '+total+' 完了　・　'+(first()<0?'初提出達成！':'残り約 '+steps.reduce((s,t,j)=>s+(data.done.includes(j)?0:t[1]),0)+' 分')
@@ -213,7 +251,10 @@ function render(){
  save();go(done?i:first())
  }
 }
-function go(j){$('#guide').open=j===0;i=j;render();$('#lesson').focus()}
+function go(j){
+ if(testing){data.testStep=j;save()}
+ $('#guide').open=j===0;i=j;render();$('#lesson').focus()
+}
 function logs(){
  $('#count').textContent=data.notes.length+'件'
  $('#logs').replaceChildren()
@@ -565,7 +606,7 @@ function back(j){
  map.hidden=true;$('main').hidden=false
  $('.hero h1').textContent='初回はコピーで提出まで'
  $('.hero p').textContent='今日はサイトの操作だけ。コードの自作・精度改善・実験記録は次回から。'
- data.inMap=false;save();go(j)
+ data.inMap=false;if(!testing)save();go(j)
 }
 $('#home1').onclick=()=>back(0)
 $('#advance').onclick=()=>{openUnit(current);map.scrollIntoView()}
@@ -573,6 +614,34 @@ $('#scoresBtn').onclick=()=>openUnit(9)
 $('#dictBtn').onclick=()=>openUnit(10)
 $('#bookBtn').onclick=()=>openUnit(11)
 if(data.inMap)openUnit(current,false)
+if(testing){
+ $('#playtest-controls').hidden=false
+ const selector=$('#playtest-target')
+ const groups=[
+   ['第1章 · 初提出',steps.map(([title],index)=>['step',index,(index+1)+'．'+title])],
+   ['航海マップ',courses.map(([chapter,title],index)=>['course',index,chapter+'　'+title])],
+   ['補足練習',[
+     ['practice',0,'2回目　数字を1つ変更'],
+     ['practice',1,'3回目　使う列を増やす'],
+     ['practice',2,'4回目以降　自分で選ぶ'],
+   ]],
+ ]
+ for(const [label,entries] of groups){
+   const options=add('optgroup','',selector)
+   options.label=label
+   for(const [type,index,text] of entries) add('option',text,options).value=type+':'+index
+ }
+ $('#playtest-start').onclick=()=>{
+   const [type,value]=selector.value.split(':')
+   const index=Number(value)
+   if(type==='course'){openUnit(index);return}
+   if(type==='step'){back(index);return}
+   back(-1)
+   const exercise=$('#rounds').children[index]
+   exercise.open=true
+   exercise.querySelector('summary').focus()
+ }
+}
 
 }
 </script></html>
