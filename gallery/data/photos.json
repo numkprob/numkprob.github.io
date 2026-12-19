@@ -1,4 +1,123 @@
 {
   "_note": "ギャラリーの写真（設計書 4.2）。tools/photo-export.py が足す。title・note・theme・tags は作者が書き足す。GPS・撮影時刻・製造番号・作者名は書かない（npm test で確かめる）。",
-  "photos": []
+  "photos": [
+    {
+      "id": "2025-02-9faa30",
+      "title": "川を渡る赤い電車",
+      "note": "",
+      "month": "2025-02",
+      "camera": "Z fc",
+      "lens": "NIKKOR Z DX 16-50mm f/3.5-6.3 VR",
+      "f": 5.3,
+      "shutter": "1/80",
+      "iso": 125,
+      "focal": 36,
+      "theme": null,
+      "tags": [
+        "鉄道",
+        "街"
+      ],
+      "recipe": null,
+      "w": 2000,
+      "h": 1333
+    },
+    {
+      "id": "2025-02-ee8a54",
+      "title": "見上げた八角形",
+      "note": "",
+      "month": "2025-02",
+      "camera": "Z fc",
+      "lens": "NIKKOR Z DX 16-50mm f/3.5-6.3 VR",
+      "f": 4.5,
+      "shutter": "1/2",
+      "iso": 125,
+      "focal": 16,
+      "theme": null,
+      "tags": [
+        "建築"
+      ],
+      "recipe": null,
+      "w": 1333,
+      "h": 2000
+    },
+    {
+      "id": "2025-02-b3621c",
+      "title": "光の中のハイビスカス",
+      "note": "",
+      "month": "2025-02",
+      "camera": "Z fc",
+      "lens": "NIKKOR Z DX 16-50mm f/3.5-6.3 VR",
+      "f": 4.8,
+      "shutter": "1/100",
+      "iso": 125,
+      "focal": 30,
+      "theme": null,
+      "tags": [
+        "花"
+      ],
+      "recipe": null,
+      "w": 1333,
+      "h": 2000
+    },
+    {
+      "id": "2025-02-22c8ae",
+      "title": "青空と雪の富士山",
+      "note": "",
+      "month": "2025-02",
+      "camera": "Z fc",
+      "lens": "NIKKOR Z DX 16-50mm f/3.5-6.3 VR",
+      "f": 6.3,
+      "shutter": "1/800",
+      "iso": 125,
+      "focal": 50,
+      "theme": null,
+      "tags": [
+        "風景",
+        "山"
+      ],
+      "recipe": null,
+      "w": 2000,
+      "h": 1333
+    },
+    {
+      "id": "2025-02-6785fb",
+      "title": "山にかかる雲",
+      "note": "",
+      "month": "2025-02",
+      "camera": "Z fc",
+      "lens": "NIKKOR Z DX 16-50mm f/3.5-6.3 VR",
+      "f": 6.3,
+      "shutter": "1/800",
+      "iso": 125,
+      "focal": 50,
+      "theme": null,
+      "tags": [
+        "風景",
+        "空"
+      ],
+      "recipe": null,
+      "w": 2000,
+      "h": 1333
+    },
+    {
+      "id": "2025-01-44fccd",
+      "title": "雪に包まれた家並み",
+      "note": "",
+      "month": "2025-01",
+      "camera": "Z fc",
+      "lens": "NIKKOR Z DX 16-50mm f/3.5-6.3 VR",
+      "f": 7.1,
+      "shutter": "1/400",
+      "iso": 100,
+      "focal": 29,
+      "theme": null,
+      "tags": [
+        "風景",
+        "雪"
+      ],
+      "recipe": null,
+      "w": 2000,
+      "h": 1333
+    }
+  ]
 }
