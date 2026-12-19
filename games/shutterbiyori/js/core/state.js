@@ -50,15 +50,20 @@ const MIGRATIONS = {
   },
 };
 
-export const store = createSaveStore({
-  key: SAVE_KEY,
-  version: SAVE_VERSION,
-  game: 'shutterbiyori',
-  gameName: 'シャッター日和',
-  exportPrefix: 'SHUTTERBIYORI-SAVE.',
-  createNew: () => createNewSave(),
-  migrations: MIGRATIONS,
-});
+export const store = makeStore(SAVE_KEY);
+export const playtestStore = uid => makeStore('shutterbiyori.playtest.' + uid);
+
+function makeStore(key) {
+  return createSaveStore({
+    key,
+    version: SAVE_VERSION,
+    game: 'shutterbiyori',
+    gameName: 'シャッター日和',
+    exportPrefix: 'SHUTTERBIYORI-SAVE.',
+    createNew: () => createNewSave(),
+    migrations: MIGRATIONS,
+  });
+}
 
 /** 開いた記録を付ける（回数と日時） */
 export function recordVisit(state, now = Date.now()) {

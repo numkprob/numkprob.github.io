@@ -12,8 +12,9 @@ import { ensureToday, nextToday } from '../systems/pick.js';
 import { doneCount } from '../systems/records.js';
 
 export function topScreen(app) {
+  const before = app.state.today;
   const id = ensureToday(app.state, data);
-  app.save();
+  if (app.state.today !== before) app.save();
   const theme = data.themeById.get(id);
 
   const another = () => {
@@ -70,6 +71,8 @@ export function topScreen(app) {
 
     h('footer', { class: 'foot' },
       h('a', { class: 'link-back', href: '../../' }, '← ポートフォリオへ'),
+      app.testStore && h('button', { type: 'button', class: 'btn btn--ghost btn--small',
+        onclick: () => app.go('playtest') }, '検証モード'),
       h('p', { class: 'foot__note' }, 'このアプリはカメラの会社の公式のものではありません。操作の説明は公式の説明書で確かめ、出典を示します。'),
     ),
   );

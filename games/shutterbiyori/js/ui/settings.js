@@ -17,7 +17,7 @@ export function settingsScreen(app) {
     h('h1', { class: 'screen__title', tabindex: '-1' }, '設定'),
     gearSettings(app),
     viewSettings(app),
-    saveSettings(app),
+    !app.testing && saveSettings(app),
   );
 }
 

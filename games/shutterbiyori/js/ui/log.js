@@ -37,6 +37,9 @@ export async function readPhotos(id, files) {
 
 export function photoCheck(app, t) {
   const previous = recordOf(app.state, t.id).photos;
+  if (app.testing) return h('section', { class: 'photo-check group' },
+    h('h2', { class: 'sub' }, '架空の撮影設定'),
+    previous?.length ? result(t.id, previous) : null);
   const output = h('div', {}, previous?.length ? result(t.id, previous) : null);
   const message = h('p', { role: 'status' }, previous?.length ? '前回の記録（' + previous.length + '枚）' : '');
   const input = h('input', { type: 'file', multiple: true, accept: '.jpg,.jpeg,image/jpeg', 'aria-label': '撮影したJPEGを選ぶ（複数可）',

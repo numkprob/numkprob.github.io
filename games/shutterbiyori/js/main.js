@@ -6,7 +6,10 @@
 // （例：#settings、#theme/t01、#feature/aperture）。
 // ============================================================
 
-import { store, loadOrCreate, recordVisit } from './core/state.js';
+import { store, playtestStore, createNewSave, loadOrCreate, recordVisit } from './core/state.js';
+import { observePlaytestAccount } from '../../_shared/playtest-account.js';
+import { playtestScreen } from './ui/playtest.js';
+import { seedTheme } from './systems/playtest.js';
 import { topScreen } from './ui/top.js';
 import { soonScreen } from './ui/soon.js';
 import { settingsScreen } from './ui/settings.js';
@@ -23,6 +26,7 @@ import { unlockCards } from './systems/cards.js';
 
 
 const SCREENS = {
+  playtest: { render: playtestScreen, label: '検証モード' },
   log: { render: logScreen, label: '撮影の記録' },
   glossary: { render: glossaryScreen, label: '用語カード' },
   lessons: { render: lessonsScreen, label: '加工の講座' },
@@ -45,20 +49,35 @@ const app = {
 
   /** 画面を切り替える（URL の # も変える） */
   go(name, params = {}) {
-    const hash = toHash(name, params);
+    const testing = name === 'playtest' || Boolean(this.testing);
+    const route = testing && ['top', 'themes'].includes(name) ? 'playtest' : name;
+    const hash = toHash(route, params, testing);
     if (location.hash !== hash) {
       history.pushState(null, '', hash || location.pathname);
     }
-    this.render(name, params);
+    showRoute();
   },
 
   /** 画面を描く（URL は変えない） */
   render(name, params = {}) {
+    if (this.testing && app.testSession !== this) return;
     const screen = SCREENS[name] ? name : 'top';
     this.current = screen;
     const def = SCREENS[screen];
     root.dataset.screen = screen;
+    if (this.testing && screen === 'theme' && data.themeById.has(params.id)) {
+      if (seedTheme(this.state, params.id)) this.save();
+    }
     root.replaceChildren(def.render(this, params));
+    if (this.testing) {
+      const control = (label, onclick) => h('button', {
+        type: 'button', class: 'btn btn--ghost btn--small', onclick,
+      }, label);
+      root.prepend(h('div', { class: 'screen__top' },
+        screen !== 'playtest' && control('検証のお題を選ぶ', () => this.go('playtest')),
+        screen !== 'log' && control('検証の撮影記録', () => this.go('log')),
+        control('検証を終了', () => app.go('top'))));
+    }
     document.title = def.label ? `${def.label} — シャッター日和` : TITLE;
     window.scrollTo(0, 0);
     root.querySelector('[tabindex="-1"]')?.focus({ preventScroll: true });
@@ -66,7 +85,8 @@ const app = {
 
   /** セーブする（失敗したら知らせる） */
   save() {
-    const ok = store.save(this.state);
+    if (this.testing && app.testSession !== this) return false;
+    const ok = (this.testSaveStore ?? store).save(this.state);
     if (!ok) toast('保存できませんでした（ブラウザの保存場所がいっぱいか、使えない設定です）', 'error');
     return ok;
   },
@@ -79,19 +99,51 @@ const app = {
   },
 };
 
-/** 画面の名前と引数を # の形にする */
-function toHash(name, params) {
+/** 検証画面の履歴を通常画面の履歴と区別する。 */
+function toHash(name, params, testing) {
   if (name === 'top') return '';
-  return params.id ? `#${name}/${params.id}` : `#${name}`;
+  if (name === 'playtest') return '#playtest';
+  return '#' + (testing ? 'playtest/' : '') + name + (params.id ? '/' + encodeURIComponent(params.id) : '');
 }
 
-/** # の形から画面の名前と引数を読む */
-function fromHash(hash) {
-  const [name, id] = hash.replace(/^#/, '').split('/');
-  if (!name) return { name: 'top', params: {} };
-  return { name, params: id ? { id: decodeURIComponent(id) } : {} };
-}
+function showRoute() {
+  const [first, second, third] = location.hash.slice(1).split('/');
+  const testing = first === 'playtest';
+  const name = testing ? second || 'playtest' : first || 'top';
+  const id = testing ? third : second;
+  let params = {};
+  try { if (id) params = { id: decodeURIComponent(id) }; } catch { /* Invalid URL. */ }
 
+  if (!testing) {
+    app.testSession = null;
+    app.applySettings();
+    app.render(name, params);
+    return;
+  }
+  if (!app.testStore) {
+    root.replaceChildren(h('section', { class: 'screen' },
+      h('h1', { class: 'screen__title' }, '検証モード'),
+      h('p', { class: 'notice' }, '作業版で No.99999 にログインすると使えます。'),
+      h('button', { type: 'button', class: 'btn btn--ghost', onclick: () => app.go('top') }, '← トップへ')));
+    return;
+  }
+  if (!app.testSession) {
+    const { state, error } = app.testStore.load();
+    if (error) {
+      root.replaceChildren(h('section', { class: 'screen' },
+        h('p', { class: 'notice notice--error' }, error),
+        h('button', { type: 'button', class: 'btn btn--ghost', onclick: () => app.go('top') }, '← トップへ')));
+      return;
+    }
+    const testState = state ?? createNewSave();
+    if (!state) testState.settings = structuredClone(app.state.settings);
+    app.testSession = Object.assign(Object.create(app), {
+      state: testState, testing: true, testSaveStore: app.testStore, current: null,
+    });
+    app.testSession.applySettings();
+  }
+  app.testSession.render(name === 'top' ? 'playtest' : name, params);
+}
 // ------------------------------------------------------------
 // 起動
 // ------------------------------------------------------------
@@ -109,18 +161,19 @@ async function boot() {
     return;
   }
   app.state = state;
-  unlockCards(state, data.cards);
-  recordVisit(app.state);
-  app.save();
-  app.applySettings();
+  if (!/^#playtest(?:\/|$)/.test(location.hash)) {
+    unlockCards(state, data.cards);
+    recordVisit(app.state);
+    app.save();
+  }
 
-  window.addEventListener('popstate', () => {
-    const { name, params } = fromHash(location.hash);
-    app.render(name, params);
+  window.addEventListener('popstate', showRoute);
+  showRoute();
+  observePlaytestAccount(uid => {
+    app.testSession = null;
+    app.testStore = uid ? playtestStore(uid) : null;
+    if (app.current === 'top' || /^#playtest(?:\/|$)/.test(location.hash)) showRoute();
   });
-
-  const { name, params } = fromHash(location.hash);
-  app.render(name, params);
 
 }
 
