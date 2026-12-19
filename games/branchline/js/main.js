@@ -164,10 +164,14 @@ async function boot() {
   });
 
   game.go('title');
+  let openPlaytest = location.search === '?playtest';
   observePlaytestAccount(uid => {
     game.testStore = uid ? playtestStore(uid) : null;
     if (!uid && (game.testSession || game.current === 'playtest')) game.leavePlaytest('title');
-    else if (game.current === 'title' && !game.testSession) game.go('title');
+    else if (game.current === 'title' && !game.testSession) {
+      game.go(uid && openPlaytest ? 'playtest' : 'title');
+      if (uid) openPlaytest = false;
+    }
   });
 }
 

@@ -14,7 +14,7 @@ const inventories = new WeakMap();
 import { loadGame, saveGame } from './core/state.js';
 import { preparePlaytest } from './core/playtest.js';
 import { playtestScreen } from './ui/playtest.js';
-import { observeAccount } from '../../../account.js';
+import { observePlaytestAccount } from '../../_shared/playtest-account.js';
 import { supportsSync, mountSync } from './core/cloud-sync.js';
 import { titleScreen } from './ui/title.js';
 import { newGameScreen } from './ui/newgame.js';
@@ -251,23 +251,15 @@ if (supportsSync(location)) {
 }
 game.go('title');
 
-if (['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {
-  observeAccount(async (user, app, active) => {
-    game.playtestAccount = null;
-    if (game.playtestKey || game.current === 'playtest' || game.current === 'title') game.go('title');
-    if (!user?.emailVerified) return;
-    try {
-      const sdk = await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-lite.js');
-      if (!active()) return;
-      const record = (await sdk.getDoc(sdk.doc(sdk.getFirestore(app), 'members', user.uid))).data();
-      if (!active() || record?.number !== 99999) return;
-      game.playtestAccount = 'tongtian.playtest.' + user.uid;
-      if (game.current === 'title' && !game.leavingTitle && !game.startedFromTitle) game.go('title');
-    } catch {
-      // 通信に失敗した場合も通常プレイは続けられる。
-    }
-  }).catch(() => {});
-}
+let openPlaytest = location.search === '?playtest';
+observePlaytestAccount(uid => {
+  game.playtestAccount = uid ? 'tongtian.playtest.' + uid : null;
+  if (!uid && (game.playtestKey || game.current === 'playtest')) game.go('title');
+  else if (game.current === 'title' && !game.leavingTitle && !game.startedFromTitle) {
+    game.go(uid && openPlaytest ? 'playtest' : 'title');
+    if (uid) openPlaytest = false;
+  }
+});
 
 // 開発中に、ブラウザの開発者ツールから中身を確かめられるように
 window.tongtian = game;
