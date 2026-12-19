@@ -25,10 +25,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+SC:wght@700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/portfolio.css?v=work-covers">
+  <link rel="stylesheet" href="css/portfolio.css?v=top-gallery">
   <script type="module" src="work-covers.js"></script>
-  <!-- Gallery の区切りに最新の写真を並べる（写真の一覧は gallery/data/photos.json） -->
-  <script type="module" src="gallery/js/latest.js"></script>
+  <!-- Gallery の区切りに全写真を並べる（写真の一覧は gallery/data/photos.json） -->
+  <script type="module" src="gallery/js/latest.js?v=top-gallery"></script>
 </head>
 <body>
   <a class="skip" href="#works">作品一覧へ移動</a>
@@ -383,7 +383,7 @@
       </ul>
     </section>
 
-    <!-- 3. GALLERY：最新の写真を数枚（gallery/js/latest.js が並べる） -->
+    <!-- 3. GALLERY：全写真を縦2段で並べる（gallery/js/latest.js が並べる） -->
     <section id="gallery" class="section" aria-labelledby="gallery-title">
       <header class="section__head">
         <span class="section__num">02</span>
@@ -391,7 +391,7 @@
       </header>
       <p class="gallery__lead">Nikon Z fc で撮って、自分で仕上げた写真。</p>
       <div id="gallery-latest" class="gallery__latest"></div>
-      <a class="gallery__all" href="gallery/">すべて見る <span aria-hidden="true">→</span></a>
+      <a class="gallery__all" href="gallery/">Galleryを開く <span aria-hidden="true">→</span></a>
     </section>
 
     <!-- 4. ABOUT -->

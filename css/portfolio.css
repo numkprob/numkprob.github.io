@@ -343,14 +343,19 @@ a { color: inherit; }
 .card:hover .card__cta span { transform: translateX(6px); }
 .card__link:focus-visible { outline-color: var(--white); outline-offset: -6px; }
 
-/* ---------- GALLERY：最新の写真（写真だけ色を出す） ---------- */
+/* ---------- GALLERY：全写真を縦2段で並べる（写真だけ色を出す） ---------- */
 .gallery__lead { margin: -12px 0 20px; color: var(--gray-2); }
 .latest {
-  list-style: none; margin: 0; padding: 0;
-  display: grid; gap: clamp(6px, 1.2vw, 14px);
-  grid-template-columns: repeat(2, 1fr);
+  list-style: none; margin: 0; padding: 4px 4px 12px;
+  display: grid; gap: clamp(8px, 1.2vw, 16px);
+  grid-template-rows: repeat(2, auto);
+  grid-auto-flow: column;
+  grid-auto-columns: clamp(128px, 39%, 460px);
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: 4px;
 }
-@media (min-width: 760px) { .latest { grid-template-columns: repeat(4, 1fr); } }
+.latest > li { scroll-snap-align: start; }
 .latest__item { position: relative; display: block; aspect-ratio: 1 / 1; overflow: hidden; background: #e4e4e4; text-decoration: none; }
 .latest__item img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .6s var(--ease); }
 .latest__item:hover img { transform: scale(1.04); }
