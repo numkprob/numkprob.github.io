@@ -21,6 +21,7 @@ export const STORE_LABELS = { sessions: 'セッション', problems: '課題', p
 export function settingsScreen(app) {
   return h('section', { class: 'screen settings' },
     h('h1', { class: 'screen__title', tabindex: '-1' }, '設定'),
+    app.canPlaytest && h('a',{class:'btn btn--ghost',href:'?playtest'},'検証モード'),
     !app.demo && h('a',{class:'btn btn--ghost',href:'?demo'},'架空のデータで試す'),
     viewGroup(app),
     !app.demo && storageGroup(app),

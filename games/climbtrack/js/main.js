@@ -1,6 +1,7 @@
 import {daysAgo} from './systems/readiness.js';
 import {localDate} from './ui/today.js';
 import {createNewSettings} from './core/state.js';
+import {observePlaytestAccount} from '../../_shared/playtest-account.js';
 // ============================================================
 // climbtrack の入口：画面の切り替え・設定・記録の保存場所（設計書 docs/climbtrack-design.md 3.1・5.1）
 //
@@ -20,6 +21,10 @@ import { h, toast } from './ui/dom.js';
 const TITLE = 'climbtrack — クライミングの記録';
 const root = document.getElementById('app');
 const tabsNav = document.getElementById('tabs');
+const playtest = location.search === '?playtest';
+let playtestAccount = null;
+let playtestGeneration = 0;
+let demoBanner;
 
 const app = {
   demo: location.search === "?demo",
@@ -37,6 +42,7 @@ const app = {
 
   /** 画面を描く（URL は変えない） */
   render(name) {
+    if (playtest && !playtestAccount) return;
     const tab = findTab(name.split('/')[0]) ?? findTab('timeline');
     this.current = tab.id;
     root.dataset.screen = tab.id;
@@ -72,7 +78,7 @@ const app = {
 function buildTabs() {
   tabsNav.replaceChildren(...TABS.map((t) => {
     const a = h('a', {
-      href: t.id === 'timeline' ? './' : `#${t.id}`,
+      href: t.id === 'timeline' ? location.pathname + location.search : `#${t.id}`,
       class: `tab${t.primary ? ' tab--primary' : ''}`,
       'data-tab': t.id,
     }, h('span', { class: 'tab__icon' }, tabIcon(t.icon)), h('span', { class: 'tab__label' }, t.label));
@@ -103,7 +109,7 @@ function registerServiceWorker() {
 // ------------------------------------------------------------
 // 起動
 // ------------------------------------------------------------
-async function boot() {
+async function boot(current = () => true) {
   const { state, error, blocked } = app.demo ? {state:createNewSettings()} : loadOrCreate();
   app.settingsError = blocked;
   app.state = state;
@@ -112,19 +118,28 @@ async function boot() {
   app.applySettings();
 
   try {
-    app.db = await openDB({memory:app.demo});
+    const db = await openDB({memory:app.demo});
+    if (!current()) { db.close(); return; }
+    app.db = db;
     if(app.demo) {
-      const data=await (await fetch('data/demo.json')).json();
+      const response = await fetch('data/demo.json');
+      if (!response.ok) throw new Error('架空データを読み込めませんでした。');
+      const data = await response.json();
+      if (!current()) { db.close(); return; }
       for(const session of data.sessions) session.date=daysAgo(localDate(),session.offset);
       for(const p of data.posts) {
         const session=data.sessions.find(s=>s.id===p.sessionId);
         Object.assign(p,data.problems.find(x=>x.id===p.problemId),{id:p.id,createdAt:session.date+'T12:00:00Z'});
       }
       data.wellness[0].id=localDate();
-      await app.db.replace(data);
-      document.body.prepend(h('aside',{class:'demo'},'架空のデータ · 再読込でリセット ',h('a',{href:'./#settings'},'終了')));
+      await db.replace(data);
+      if (!current()) { db.close(); return; }
+      const label = playtest ? '検証モード · 架空の記録 · 再読み込みでリセット ' : '架空のデータ · 再読込でリセット ';
+      demoBanner = h('aside',{class:'demo'},label,h('a',{href:'./#settings'},'終了'));
+      document.body.prepend(demoBanner);
     }
   } catch (e) {
+    if (!current()) return;
     tabsNav.hidden = true;
     root.replaceChildren(h('p', { class: 'notice notice--error', role: 'alert' },
       `記録の保存場所（IndexedDB）を開けませんでした。${e.message}`, h('br'),
@@ -132,8 +147,9 @@ async function boot() {
     return;
   }
 
+  tabsNav.hidden = false;
   buildTabs();
-  window.addEventListener('popstate', () => app.render(fromHash(location.hash)));
+
   app.render(fromHash(location.hash));
 
   if (error) {
@@ -146,7 +162,40 @@ async function boot() {
   registerServiceWorker();
 }
 
-boot();
+window.addEventListener('popstate', () => {
+  if (app.db) app.render(fromHash(location.hash));
+});
+
+if (playtest) {
+  const locked = () => {
+    tabsNav.hidden = true;
+    root.replaceChildren(h('section', { class:'screen' },
+      h('h1', { class:'screen__title' }, '検証モード'),
+      h('p', { class:'notice' }, '作業版のマイページで No.99999 にログインすると使えます。'),
+      h('a', { class:'btn btn--ghost', href:'./#settings' }, '← 設定へ')));
+  };
+  locked();
+  observePlaytestAccount(uid => {
+    const generation = ++playtestGeneration;
+    playtestAccount = uid;
+    if (!uid) {
+      app.db?.close();
+      app.db = null;
+      demoBanner?.remove();
+      locked();
+      return;
+    }
+    app.demo = true;
+    void boot(() => generation === playtestGeneration);
+  });
+} else {
+  const ready = boot();
+  if (!app.demo) observePlaytestAccount(async uid => {
+    app.canPlaytest = Boolean(uid);
+    await ready;
+    if (app.current === 'settings') app.render('settings');
+  });
+}
 
 // 開発中に調べやすいように（本番の動きには使わない）
 window.climbtrack = app;
