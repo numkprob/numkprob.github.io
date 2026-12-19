@@ -75,7 +75,7 @@ export function dexEnemies(state, data) {
 
 /** 装備の入手先：作业台（craft あり）か屋台（地図の上の屋台が売っているもの） */
 export function equipmentSource(data, def) {
-  if (def.craft) return '作业台（修行場）';
+  if (def.craft) return '作业台（野営地）';
   for (const area of data.areas.values()) {
     const shop = area.objects.find((o) => o.type === 'shop' && o.goods?.includes(def.id));
     if (shop) return `${area.name}の${shop.name}`;

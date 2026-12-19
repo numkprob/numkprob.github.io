@@ -12,6 +12,31 @@ import { sfx } from '../core/sound.js';
 import { faceIcon } from './portraits.js';
 import { questionView } from './quizview.js';
 import { learnedItems } from '../systems/learning.js';
+import { trainingArt } from './trainingArt.js';
+
+export function trialCard(id, trial, status, index, start) {
+  const { ok, passed, reason } = status;
+  const showLock = () => {
+    const dialog = h('dialog', { class: 'dialog trial-lock', 'aria-labelledby': 'trial-lock-title' },
+      h('h2', { id: 'trial-lock-title' }, trial.name),
+      h('p', { class: 'dialog__msg' }, reason),
+      h('div', { class: 'dialog__actions' },
+        h('button', { class: 'btn', autofocus: true, onclick: () => dialog.close() }, '閉じる')));
+    dialog.addEventListener('close', () => dialog.remove(), { once: true });
+    document.body.append(dialog);
+    dialog.showModal();
+  };
+  return h('li', {},
+    h('button', {
+      class: 'trial-fort' + (ok ? '' : ' is-locked'),
+      'data-trial': id,
+      'aria-haspopup': !ok ? 'dialog' : null,
+      onclick: ok ? start : showLock,
+    },
+    h('span', { class: 'trial-fort__picture trial-fort__picture--' + index }, trainingArt('fort')),
+    h('strong', {}, trial.name.split(/(?=の試練$)/).map(part => h('span', {}, part))),
+    !ok ? h('small', {}, '🔒 解放条件') : passed ? h('small', { class: 'trial-fort__passed' }, '✓ 合格') : null));
+}
 
 /**
  * run がなければ試練の一覧（受けるボタンで onStart(id)）。run があれば、その試練を1問ずつ出す（終わったら onDone）。
@@ -20,21 +45,10 @@ export function trialPanel(game, { adapter, run = null, onStart, onReward, onDon
   const s = game.state;
   const data = game.data;
   if (!run) {
-    return h('div', { class: 'card-panel trials' },
+    return h('section', { class: 'trials' },
       h('h2', { class: 'farm__h2' }, '試練'),
-      h('ul', { class: 'trials__list' }, Object.entries(adapter.trials).map(([id, t], index) => {
-        const st = adapter.status(s, data, id);
-        return h('li', { class: `trial${st.passed ? ' trial--passed' : ''}` },
-          h('div', { class: 'trial__head' },
-            h('strong', {}, adapter.compact ? (index + 1) + '　' + t.name : t.name),
-            st.passed && h('span', { class: 'trial__badge' }, '越えた')),
-          !adapter.compact && h('p', { class: 'trial__desc' }, t.desc),
-          h('div', { class: 'trial__foot' },
-            (!adapter.compact || st.ok && !st.passed) && h('span', { class: 'trial__reward' }, st.passed ? 'もう一度受けて腕試しできる' : `初めて越えると：${adapter.rewardText(t.reward)}`),
-            st.ok
-              ? h('button', { class: 'btn btn--small btn--primary', onclick: () => onStart(id) }, st.passed ? 'もう一度' : '受ける')
-              : h('span', { class: 'trial__lock' }, adapter.compact ? h('details', {}, h('summary', {}, '🔒 解放条件'), st.reason) : st.reason)));
-      })));
+      h('ul', { class: 'trial-forts' }, Object.entries(adapter.trials).map(([id, t], index) =>
+        trialCard(id, t, adapter.status(s, data, id), index, () => onStart(id)))));
   }
 
   // 試練の本番
@@ -56,6 +70,8 @@ export function trialPanel(game, { adapter, run = null, onStart, onReward, onDon
       h('div', { class: 'trial-run__bar' },
         h('strong', {}, t.name),
         h('span', {}, `${index + 1} / ${qs.length}問・正解 ${correct}・${allow >= 0 ? `あと${allow}問まではまちがえてよい` : '今回は届かない（最後まで練習できる）'}`)),
+      index === 0 && h('details', {}, h('summary', {}, '試練の内容'),
+        h('p', {}, t.desc), h('p', {}, '初回の褒美　' + adapter.rewardText(t.reward))),
       h('div', { class: 'progress' }, h('span', { style: `width:${(index / qs.length) * 100}%` })),
       questionView(q, item, {
         onAnswer: (ok, ms) => {

@@ -24,7 +24,7 @@ export function pendingInvites(s) {
     (id === 'market' ? isMarketOpen(s) : isOpen(s, id)));
 }
 
-export function enterPlace(game, id, { guided, returnTo } = {}) {
+export function enterPlace(game, id, { guided, returnTo, initialTrial } = {}) {
   const s = game.state;
   if (!PLACES[id] || !isOpen(s, id)) return;
   const previous = s.minigames[id];
@@ -45,7 +45,7 @@ export function enterPlace(game, id, { guided, returnTo } = {}) {
     return;
   }
   if (starter?.yinZhong) toast('苏云から音の種 ×' + starter.yinZhong);
-  game.go(guides[id].screen, { guided: guided ?? (starter !== null), returnTo });
+  game.go(guides[id].screen, { guided: guided ?? (starter !== null), returnTo, initialTrial });
 }
 
 export function invite(game, id, returnTo = 'base') {

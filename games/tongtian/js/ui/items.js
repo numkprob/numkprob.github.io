@@ -2,7 +2,7 @@ import { itemIcon } from './itemArt.js';
 // ============================================================
 // 行囊（装備・持ち物。設計書 4.1・4.7）
 // 枠ごと（筆・硯・墨・紙・印章）に、持っている装備から付けかえる。道具と素材の数も見る。
-// 装備は殷墟の市場の屋台と、修行場の作业台で手に入る。
+// 装備は殷墟の市場の屋台と、野営地の作业台で手に入る。
 // ============================================================
 
 import { h, zh, ruby, toast, playButton } from './dom.js';
@@ -49,7 +49,7 @@ export function itemsScreen(game) {
   const inv = state.inventory;
   const root = h('section', { class: 'screen items' });
   const goods = [{ id: 'coins', name: '铜钱', pinyin: 'tóng qián', type: '貨幣',
-    count: inv.coins, ja: '銅銭。市場の屋台での買い物や、修行場での装備作りに使う。' }];
+    count: inv.coins, ja: '銅銭。市場の屋台での買い物や、野営地の作业台で使う。' }];
   for (const [group, type] of [['items', '道具'], ['materials', '素材']]) {
     for (const [id, def] of Object.entries(data.itemDefs[group])) {
       goods.push({ ...def, id, type, count: inv[group][id] ?? 0 });

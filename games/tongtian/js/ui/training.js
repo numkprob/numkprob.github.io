@@ -1,124 +1,153 @@
-// ============================================================
-// 修行場（拠点から入る。設計書 4.1・4.9・5.7）
-// 声調ファーム（苏云）・漢字錬成工房（顾墨）への入口と、放置収益の収穫箱
-// ============================================================
-
-import { enterPlace, invite, newPlaceBadge, pendingInvites } from './invitations.js';
-import { h, zh, toast } from './dom.js';
+import { enterPlace, newPlaceBadge, pendingInvites } from './invitations.js';
+import { h, zh } from './dom.js';
 import { sfx } from '../core/sound.js';
 import { faceIcon } from './portraits.js';
 import { CHARACTERS } from '../systems/companions.js';
-import {
-  PLACES, PLACE_IDS, IDLE_MAX_COUNT, isOpen, placeState, tickIdle, ratesOf, stash, collectStash,
-} from '../systems/training.js';
+import { PLACES, PLACE_IDS, isOpen, placeState, tickIdle, stash, collectStash } from '../systems/training.js';
 import { IDLE_CAP_HOURS } from '../systems/idle.js';
 import { isMarketOpen } from '../systems/market.js';
+import { TRIALS as FARM_TRIALS, trialStatus as farmStatus } from '../systems/toneFarm.js';
+import { TRIALS as FORGE_TRIALS, trialStatus as forgeStatus } from '../systems/glyphForge.js';
+import { trialCard } from './trial.js';
+import { trainingArt, resource, wallet } from './trainingArt.js';
 
-const SCREEN_OF = { toneFarm: 'farm', glyphForge: 'forge' };
+const REQUIRED = [
+  { place: 'toneFarm', id: 'fourTones', trials: FARM_TRIALS, status: farmStatus },
+  { place: 'toneFarm', id: 'pairs', trials: FARM_TRIALS, status: farmStatus },
+  { place: 'glyphForge', id: 'parts', trials: FORGE_TRIALS, status: forgeStatus },
+];
+
+const market = { ja: '市場の店番', owner: 'xiaoyang' };
+const joinHint = id => CHARACTERS[PLACES[id].owner].name + 'が仲間になると開きます。';
+const available = box => box.coins > 0 || Object.keys(box.materials).length > 0;
 
 export function trainingScreen(game) {
-  const s = game.state;
-  const data = game.data;
-  const now = Date.now();
-  tickIdle(s, data, now);
+  const { state: s, data } = game;
+  tickIdle(s, data, Date.now());
   game.save();
 
-  const matName = (id) => data.itemDefs.materials[id]?.name ?? id;
-  const gotText = (got) => [got.coins ? `铜钱 ${got.coins}` : '', ...Object.entries(got.materials ?? got).filter(([, n]) => n > 0).map(([m, n]) => `${matName(m)} ${n}`)]
-    .filter(Boolean).join('・');
-
   const root = h('section', { class: 'screen training' });
-  const coins = h('strong', {}, s.inventory.coins.toLocaleString());
+  const pending = pendingInvites(s);
+  const openPlaces = PLACE_IDS.filter(id => isOpen(s, id));
+  const guideOwner = openPlaces.length ? PLACES[openPlaces[0]].owner : null;
+  const flags = s.story.flags;
+  let showGuide = !flags.harvestBoxGuideSeen;
 
-  const card = (id, fresh) => {
-    const p = PLACES[id];
-    const owner = CHARACTERS[p.owner];
-    const open = isOpen(s, id);
-    const head = h('div', { class: 'place__head' },
-      faceIcon(p.owner, { face: open ? 'smile' : 'normal', cls: 'avatar--small' }),
-      h('div', {},
-        h('h2', { class: 'place__name' }, zh(p.zh), ' ', h('small', {}, p.ja), fresh && newPlaceBadge()),
-        !fresh && h('p', { class: 'place__desc' }, p.desc)));
-    if (!open) {
-      return h('article', { class: 'place card-panel place--locked' }, head,
-        h('p', { class: 'place__lock' }, `${owner.name}が仲間になると開く。`));
-    }
-    const m = placeState(s, id);
-    const rates = ratesOf(s, data, id);
+  function placeCard(id, place, open, reason) {
+    const fresh = pending.includes(id);
+    const go = () => id === 'market'
+      ? game.go('market', { guided: fresh, showIntro: true })
+      : enterPlace(game, id, { guided: fresh || !placeState(s, id).openedAt });
+    return h('li', { class: 'training-place' },
+      h('button', {
+        class: 'training-place__tile',
+        disabled: !open,
+        'aria-describedby': open ? null : 'place-lock-' + id,
+        onclick: go,
+      },
+      trainingArt(id),
+      fresh && newPlaceBadge(),
+      h('span', { class: 'training-place__name' }, place.ja)),
+      open
+        ? !fresh && id !== 'market' && h('button', {
+          class: 'btn btn--ghost btn--small training-place__guide',
+          onclick: () => enterPlace(game, id, { guided: true }),
+        }, CHARACTERS[place.owner].name + 'の案内')
+        : h('small', { id: 'place-lock-' + id }, reason));
+  }
+
+  function boxCard(id) {
+    const place = PLACES[id];
+    const workshop = placeState(s, id);
     const box = stash(s, id);
-    const production = rates.count >= IDLE_MAX_COUNT ? '基本生産量は最大' : IDLE_MAX_COUNT + '件で基本生産量が最大';
-    const stashLine = m.openedAt
-      ? h('div', { class: 'place__stash' },
-        h('p', {},
-          h('strong', {}, '収穫箱　'),
-          box.coins || Object.keys(box.materials).length ? gotText({ coins: box.coins, materials: box.materials }) : 'まだ空',
-          h('span', { class: 'place__hours' }, `（${box.hours.toFixed(1)} / ${IDLE_CAP_HOURS}時間ぶん${box.full ? '・満杯' : ''}）`)),
-        h('p', { class: 'place__rate' },
-          rates.count > 0
-            ? `習熟 ${rates.count}件・${production}　毎時 铜钱 ${fmt(rates.coins)}${Object.entries(rates.materials).map(([mm, v]) => `・${matName(mm)} ${fmt(v)}`).join('')}`
-            : `習熟した${p.unit}がまだない。復習を重ねて習熟する（段階4）と、遊んでいない間も生産する。`),
-        h('button', {
-          class: 'btn btn--small', disabled: !box.coins && !Object.keys(box.materials).length,
-          onclick: () => {
-            tickIdle(s, data, Date.now());
-            const got = collectStash(s, id);
-            game.save();
-            sfx('coin');
-            toast(`受け取った：${gotText(got)}`);
-            draw();
-          },
-        }, '受け取る'))
-      : null;
-    return h('article', { class: 'place card-panel' }, head, stashLine, fresh ? invite(game, id, 'training') :
-      h('div', { class: 'form__actions' },
-        h('button', { class: 'btn btn--primary', onclick: () => enterPlace(game, id) }, `${p.ja}へ`),
-        m.openedAt && h('button', { class: 'btn btn--ghost btn--small', onclick: () => game.go(SCREEN_OF[id], { guided: true }) }, `${owner.name}の案内をもう一度`)));
-  };
+    const ready = !!workshop.openedAt && available(box);
+    const materialIds = Object.keys(place.rate.materials);
+    const label = !workshop.openedAt ? '入場後に解放' : box.full ? '満杯' : ready ? '受け取り可' : '受取分なし';
+    const error = h('p', { class: 'field__error', role: 'alert' });
+    const claim = h('button', {
+      class: 'btn btn--small btn--primary',
+      disabled: !ready,
+      'aria-label': place.ja + 'の収穫を受け取る',
+      onclick: () => {
+        if (claim.disabled) return;
+        tickIdle(s, data, Date.now());
+        if (!available(stash(s, id))) return;
+        claim.disabled = true;
+        const idle = structuredClone(workshop.idle);
+        const { coins, materials } = s.inventory;
+        const oldMaterials = { ...materials };
+        collectStash(s, id);
+        if (!game.save({ retry: true })) {
+          workshop.idle = idle;
+          s.inventory.coins = coins;
+          s.inventory.materials = oldMaterials;
+          claim.disabled = false;
+          error.textContent = '保存できませんでした。もう一度お試しください。';
+          return;
+        }
+        sfx('coin');
+        document.getElementById('harvest-' + id).replaceWith(boxCard(id));
+        root.querySelector('.resource-wallet').replaceWith(wallet(s, data));
+        document.getElementById('harvest-' + id).focus({ preventScroll: true });
+      },
+    }, '受け取る');
+    return h('article', { id: 'harvest-' + id, class: 'harvest-box', tabindex: '-1' },
+      h('div', { class: 'harvest-box__top' },
+        trainingArt(ready ? 'chestOpen' : 'chestClosed'),
+        h('div', {}, h('h3', {}, place.ja), h('small', {}, label))),
+      h('progress', { max: IDLE_CAP_HOURS, value: box.hours, 'aria-label': place.ja + 'の収穫箱の蓄積' }),
+      h('div', { class: 'resource-row' }, resource(data, 'coins', box.coins),
+        ...materialIds.map(m => resource(data, m, box.materials[m] ?? 0))),
+      claim, error);
+  }
 
-  const draw = () => {
-    const pending = pendingInvites(s);
-    const marketOpen = isMarketOpen(s);
-    const marketNew = pending.includes('market');
-    const required = [
-      { name: '声調ファーム・四声', passed: s.minigames.toneFarm?.trials?.fourTones },
-      { name: '声調ファーム・組み合わせ', passed: s.minigames.toneFarm?.trials?.pairs },
-      { name: '漢字錬成工房・部品', passed: s.minigames.glyphForge?.trials?.parts },
-    ];
-    coins.textContent = s.inventory.coins.toLocaleString();
-    root.replaceChildren(
-      h('div', { class: 'screen__top' },
-        h('button', { class: 'btn btn--ghost btn--small', onclick: () => game.go('base') }, '← 野営地へ')),
-      h('h1', { class: 'screen__title', tabindex: '-1' }, zh('修行场'), ' ', h('small', {}, '修行場')),
-      h('p', { class: 'lead' }, '仲間が作った修行場。習熟した項目が多いほど、遊んでいない間にも収穫がたまる（8時間ぶんまで）。'),
-      h('p', { class: 'training__coins' }, zh('铜钱'), ' ', coins),
-      h('details', { class: 'card-panel' },
-        h('summary', {}, '饕餮に挑むための試練　' + required.filter(t => t.passed).length + ' / ' + required.length),
-        required.map(t => h('p', {}, t.passed ? '✓ ' : '○ ', t.name))),
-      ...PLACE_IDS.map(id => card(id, pending.includes(id))),
-      h('button', { class: 'btn', onclick: () => game.go('review') }, '復習　忘れそうな語を練習する'),
-      // 作业台：修行場の素材で装備を作る
-      h('article', { class: 'place card-panel' },
-        h('div', { class: 'place__head' },
-          h('span', { class: 'place__icon', 'aria-hidden': 'true' }, '⚒'),
-          h('div', {},
-            h('h2', { class: 'place__name' }, zh('作业台'), ' ', h('small', {}, '装備を作る')),
-            h('p', { class: 'place__desc' }, '修行場の素材と铜钱で、青铜笔や清音の墨などの装備を作る。'))),
-        h('div', { class: 'form__actions' },
-          h('button', { class: 'btn btn--primary', onclick: () => game.go('craft') }, '作业台へ'))),
-      // 市場の店番（殷墟の市場に着くと開く）
-      h('article', { class: `place card-panel${marketOpen ? '' : ' place--locked'}` },
-        h('div', { class: 'place__head' },
-          faceIcon('xiaoyang', { face: marketOpen ? 'smile' : 'normal', cls: 'avatar--small' }),
-          h('div', {},
-            h('h2', { class: 'place__name' }, zh('小摊'), ' ', h('small', {}, '市場の店番'), marketNew && newPlaceBadge()),
-            !marketNew && h('p', { class: 'place__desc' }, '晓阳の屋台を手伝う。客の注文を聞いて、品物と数を当てる。'))),
-        marketNew ? invite(game, 'market', 'training') : marketOpen
-          ? h('div', { class: 'form__actions' }, h('button', { class: 'btn btn--primary', onclick: () => game.go('market') }, '店番へ'))
-          : h('p', { class: 'place__lock' }, '殷墟の市場（区域4）に着くと開く。')),
-    );
-  };
-  draw();
+  function toggleGuide() {
+    showGuide = !showGuide;
+    guide.hidden = !showGuide;
+    guideToggle.setAttribute('aria-expanded', String(showGuide));
+    if (!showGuide && !flags.harvestBoxGuideSeen) {
+      flags.harvestBoxGuideSeen = true;
+      if (!game.save({ retry: true })) delete flags.harvestBoxGuideSeen;
+    }
+  }
+  const guideToggle = h('button', {
+    class: 'btn btn--ghost btn--small', 'aria-controls': 'harvest-guide',
+    'aria-expanded': String(showGuide), onclick: toggleGuide,
+  }, '収穫箱の案内');
+  const guide = guideOwner && h('div', { id: 'harvest-guide', class: 'harvest-guide card-panel', hidden: !showGuide },
+    faceIcon(guideOwner, { face: 'smile', cls: 'avatar--small' }),
+    h('div', {},
+      h('strong', {}, CHARACTERS[guideOwner].name),
+      h('p', {}, 'ここは、留守の間にも貯まる収穫箱。畑で作物を選んで収穫するのとは別だよ。'),
+      h('p', {}, 'ファームや工房に入ったあと、復習で作物や字が「習熟（段階4）」になると、そこの箱に銅銭や素材が貯まるよ。'),
+      h('p', {}, '箱が開いたら「受け取る」を押してね。貯まるのは最大8時間ぶんだよ。'),
+      h('button', { class: 'btn btn--small', onclick: () => {
+        toggleGuide();
+        guideToggle.focus();
+      } }, 'わかった')));
+
+  const passed = REQUIRED.filter(({ place, id }) => s.minigames[place]?.trials?.[id]).length;
+  root.append(
+    h('div', { class: 'screen__top' },
+      h('button', { class: 'btn btn--ghost btn--small', onclick: () => game.go('base') }, '← 野営地へ')),
+    h('h1', { class: 'screen__title', tabindex: '-1' }, zh('修行场'), ' ', h('small', {}, '修行場')),
+    wallet(s, data),
+    h('ul', { class: 'training-places', 'aria-label': '修行施設' },
+      ...PLACE_IDS.map(id => placeCard(id, PLACES[id], isOpen(s, id), joinHint(id))),
+      placeCard('market', market, isMarketOpen(s), '殷墟の市場（区域4）で開きます。')));
+
+  if (openPlaces.length) root.append(h('section', { class: 'harvest-area' },
+    h('div', { class: 'training-section-head' }, h('h2', {}, '収穫箱'), guideToggle),
+    guide,
+    h('div', { class: 'harvest-grid' }, openPlaces.map(boxCard))));
+
+  root.append(h('section', {},
+    h('div', { class: 'training-section-head' },
+      h('h2', {}, '饕餮への試練'), h('span', { 'aria-label': passed + '件合格、全3件' }, passed + ' / 3')),
+    h('ul', { class: 'trial-forts' }, REQUIRED.map(({ place, id, trials, status }, index) => {
+      const st = isOpen(s, place) ? status(s, data, id) : { ok: false, reason: joinHint(place) };
+      return trialCard(id, trials[id], st, index,
+        () => enterPlace(game, place, { guided: false, initialTrial: id }));
+    }))));
   return root;
 }
-
-const fmt = (v) => (Number.isInteger(v) ? String(v) : String(+v.toFixed(3)));

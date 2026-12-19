@@ -55,7 +55,7 @@ test('図鑑：敵は倒すと載り、回数を数える。古いセーブは�
 
 test('図鑑：装備の入手先と、仲間は仲間になると載る', () => {
   const s = createNewSave();
-  assert.equal(equipmentSource(data, data.equipment.get('qingtongbi')), '作业台（修行場）');
+  assert.equal(equipmentSource(data, data.equipment.get('qingtongbi')), '作业台（野営地）');
   assert.match(equipmentSource(data, data.equipment.get('zhubi')), /屋台|市/);
   assert.equal(dexProgress(s, data).companions.have, 0);
   s.story.flags.chapter0Done = true;

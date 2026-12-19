@@ -11,7 +11,7 @@ import { faceIcon } from './portraits.js';
 import { questionView } from './quizview.js';
 import { SESSION, COINS_PER, STREAK_MAX, canPlay, makeOrder, answerOrder, finishSession, marketOf } from '../systems/market.js';
 
-export function marketScreen(game, { guided = false, returnTo = 'training' } = {}) {
+export function marketScreen(game, { guided = false, showIntro = false, returnTo = 'training' } = {}) {
   const s = game.state;
   const data = game.data;
   const audio = hasChineseVoice();
@@ -37,16 +37,16 @@ export function marketScreen(game, { guided = false, returnTo = 'training' } = {
     const can = canPlay(s, data);
     const m = marketOf(s);
     return h('div', { class: 'card-panel market__intro' },
-      h('div', { class: 'farm__host' },
+      guided && h('div', { class: 'farm__host' },
         faceIcon('xiaoyang', { face: 'smile', cls: 'avatar--small' }),
-        h('p', {}, '屋台を手伝ってよ！ お客さんの注文を聞いて、品物と数を当ててね。続けて当てると、お駄賃が増えるよ〜')),
-      h('p', { class: 'farm__note' }, `1回の店番は${SESSION}人。1人 ${COINS_PER}铜钱、続けて当てると1人ごとに +1（+${STREAK_MAX}まで）。これまで：店番 ${m.played}回・売った ${m.served}人・最高 ${m.best}人連続。`),
-      !audio && h('p', { class: 'notice' }, '中国語の音声がないため、注文は字で出します（Edge などで開くと、聞いて当てる遊びになります）。'),
+        h('p', {}, audio ? 'お客さんの注文を聞いて、品物と数を当ててね。' : 'お客さんの注文を読んで、品物と数を当ててね。')),
       h('div', { class: 'form__actions form__actions--start' },
         can.ok
           ? h('button', { class: 'btn btn--primary', onclick: () => { index = 0; next(); } }, '店番を始める')
           : h('div', {}, h('p', { class: 'trial__lock' }, can.reason),
-            h('button', { class: 'btn', onclick: () => game.go('learn') }, '竹简で学ぶ'))));
+            h('button', { class: 'btn', onclick: () => game.go('learn') }, '竹简で学ぶ'))),
+      h('details', {}, h('summary', {}, '店番の案内'),
+        h('p', { class: 'farm__note' }, `1回の店番は${SESSION}人。1人 ${COINS_PER}铜钱、続けて当てると1人ごとに +1（+${STREAK_MAX}まで）。これまで：店番 ${m.played}回・売った ${m.served}人・最高 ${m.best}人連続。`)));
   };
 
   const next = () => {
@@ -107,7 +107,7 @@ export function marketScreen(game, { guided = false, returnTo = 'training' } = {
     root.replaceChildren(...header(), ...body);
     root.querySelector('.q__choices button, .trial-run__result .btn--primary')?.focus({ preventScroll: true });
   };
-  if (guided && canPlay(s, data).ok) { index = 0; next(); }
+  if (guided && !showIntro && canPlay(s, data).ok) { index = 0; next(); }
   else draw();
   return root;
 }

@@ -19,6 +19,7 @@ import {
   TRIALS, trialStatus, trialQuestions, recordAnswer, finishTrial,
 } from '../systems/toneFarm.js';
 import { trialPanel } from './trial.js';
+import { wallet } from './trainingArt.js';
 
 const toneSeq = (ts) => ts.map((t) => TONE_LABELS[t].name).join('＋');
 
@@ -28,7 +29,6 @@ const seedArt = tier => h('span', { class: 'seed-art seed-art--' + tier, 'aria-h
 
 const tierLabel = { tones: '四声', sounds: '聞き分け', pairs: '組み合わせ', sandhi: '声調の変化' };
 const FARM_TRIALS = {
-  compact: true,
   trials: TRIALS,
   host: 'suyun',
   status: trialStatus,
@@ -38,12 +38,12 @@ const FARM_TRIALS = {
   rewardText: (r) => [r.coins && `铜钱 ${r.coins}`, r.idleMult && `ファームの放置収益 ×${r.idleMult}`].filter(Boolean).join('・'),
 };
 
-export function farmScreen(game, { guided = false, returnTo } = {}) {
+export function farmScreen(game, { guided = false, returnTo, initialTrial } = {}) {
   const s = game.state;
   const data = game.data;
   const audio = hasChineseVoice();
   const root = h('section', { class: 'screen farm' });
-  let view = 'field'; // field（畑）・pick（種一覧）・seed（種の詳細）・grow（育てる）・trial（試練）
+  let view = initialTrial ? 'trial' : 'field'; // field（畑）・pick（種一覧）・seed（種の詳細）・grow（育てる）・trial（試練）
   let pickPlot = null;
   let pickTier = null;
   let selectedSeed = null;
@@ -56,7 +56,7 @@ export function farmScreen(game, { guided = false, returnTo } = {}) {
   const seedBlock = crop => isPlanted(crop) ? '植え付け済み' : seeds() < SEED_COST ? '音の種が不足' : '';
 
   const back = () => {
-    if (view === 'field') return game.go('training');
+    if (view === 'field' || initialTrial) return game.go('training');
     view = view === 'seed' ? 'pick' : 'field';
     draw();
   };
@@ -67,11 +67,10 @@ export function farmScreen(game, { guided = false, returnTo } = {}) {
         onclick: () => game.go(returnTo, returnTo === 'craft' ? { door: true } : {}) },
         returnTo === 'craft' ? '← 作业台へ' : '← 冒険へ戻る'),
       h('button', { class: 'btn btn--ghost btn--small', onclick: back },
-        view === 'field' ? '← 修行場へ' : view === 'seed' ? '← 種一覧へ' : '← 畑へ')),
+        view === 'field' || initialTrial ? '← 修行場へ' : view === 'seed' ? '← 種一覧へ' : '← 畑へ')),
     h('h1', { class: 'screen__title', tabindex: '-1' }, zh('声调农场'), ' ', h('small', {}, '声調ファーム')),
     h('div', { class: 'farm__bar' },
-      h('span', {}, zh('铜钱'), ' ', h('strong', { class: 'farm__coins' }, s.inventory.coins.toLocaleString())),
-      h('span', {}, '音の種 ', h('strong', {}, String(seeds()))),
+      wallet(s, data, ['yinZhong']),
       isFertilized(s, Date.now()) && h('span', { class: 'farm__fert' }, `肥料：今日の収穫 ×${FERTILIZER_MULT}`)),
   ];
 
@@ -164,22 +163,15 @@ export function farmScreen(game, { guided = false, returnTo } = {}) {
     const growing = f().plots.filter((p) => p.crop && p.growth < GROW_STEPS).length;
     const empty = f().plots.filter((p) => !p.crop).length;
     const ripe = f().plots.filter((p) => p.crop && p.growth >= GROW_STEPS).length;
-    let hint = '空いた畑に、音の種をまこう。苦手な音ほど高く売れるよ〜。';
-    if (ripe) hint = '実った作物を収穫しよう！ 光っている畑を押してね。';
-    else if (growing) hint = audio
-      ? '音を聞いて答えてみよう。ひとつの畑で3回正解すると実るよ。'
-      : '畑を選んで問題に答えよう。ひとつの畑で3回正解すると実るよ。';
     return [
-      h('div', { class: 'farm__host card-panel' },
-        faceIcon('suyun', { face: 'smile', cls: 'avatar--small' }),
-        h('p', {}, hint)),
-      !audio && h('p', { class: 'notice' }, '中国語の音声がないため、声調・聞き分けの代わりに読み（字→ピンイン）で育てます。Edge などで開くと、音で育てられます。'),
       h('div', { class: 'farm__field' }, f().plots.map(plotView)),
       h('div', { class: 'form__actions form__actions--start' },
         h('button', { class: 'btn btn--primary', disabled: !growing, onclick: () => startGrow(null) }, `育てる（${growing}）`),
         h('button', { class: 'btn', disabled: !empty || !seeds(), onclick: plantAll }, `おまかせでまく（${Math.min(empty, seeds())}）`),
         h('button', { class: 'btn', disabled: !ripe, onclick: harvestAll }, `まとめて収穫（${ripe}）`)),
-      h('details', {}, h('summary', {}, '畑の段階と育て方'), tiersView()),
+      h('details', {}, h('summary', {}, '畑の段階と育て方'),
+        !audio && h('p', { class: 'notice' }, '中国語の音声がないため、声調と聞き分けは字から読みを選ぶ問題になります。'),
+        tiersView()),
       upgradesView(),
       trialPanel(game, { adapter: FARM_TRIALS, onStart: (id) => { view = 'trial'; trialId = id; draw(); } }),
     ];
@@ -379,7 +371,7 @@ export function farmScreen(game, { guided = false, returnTo } = {}) {
   };
 
   // ---------------- 試練 ----------------
-  let trialId = null;
+  let trialId = initialTrial ?? null;
 
   const draw = () => {
     let body;
@@ -388,7 +380,7 @@ export function farmScreen(game, { guided = false, returnTo } = {}) {
     else if (view === 'grow') body = growView();
     else if (view === 'trial') body = trialPanel(game, {
       adapter: FARM_TRIALS, run: trialId,
-      onReward: () => { root.querySelector('.farm__coins').textContent = s.inventory.coins.toLocaleString(); },
+      onReward: () => root.querySelector('.resource-wallet')?.replaceWith(wallet(s, data, ['yinZhong'])),
       onDone: () => { view = 'field'; draw(); },
     });
     else body = fieldView();

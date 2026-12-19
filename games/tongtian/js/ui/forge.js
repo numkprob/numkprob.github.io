@@ -15,6 +15,7 @@ import {
   TRIALS, trialStatus, trialQuestions, recordTrialAnswer, finishTrial, trialSize,
 } from '../systems/glyphForge.js';
 import { trialPanel } from './trial.js';
+import { wallet } from './trainingArt.js';
 
 const REFINE_BATCH = 5; // おまかせで続けて錬成する数
 const lastPresentedBatch = new WeakMap(); // セーブごとに、このプレイ中に表示した直近の組
@@ -31,12 +32,12 @@ const FORGE_TRIALS = {
   rewardText: (r) => [r.coins && `铜钱 ${r.coins}`, r.pozi && `破字の威力 +${r.pozi}`].filter(Boolean).join('・'),
 };
 
-export function forgeScreen(game, { guided = false, returnTo } = {}) {
+export function forgeScreen(game, { guided = false, returnTo, initialTrial } = {}) {
   const s = game.state;
   const data = game.data;
   const root = h('section', { class: 'screen forge' });
-  let view = 'shop';
-  let trialId = null;
+  let view = initialTrial ? 'trial' : 'shop';
+  let trialId = initialTrial ?? null;
   const trials = { ...FORGE_TRIALS, finish: (st, id, c, now) => finishTrial(st, data, id, c, now) };
   let queue = [];
   let shownInBatch = null;
@@ -48,13 +49,14 @@ export function forgeScreen(game, { guided = false, returnTo } = {}) {
   const matName = (id) => data.itemDefs.materials[id]?.name ?? id;
   const rewardText = (r) => [r.coins ? `铜钱 ${r.coins}` : '', ...Object.entries(r.materials ?? {}).map(([m, n]) => `${matName(m)} ${n}`)].filter(Boolean).join('・');
   const pool = () => ({ learned: learnedItems(s, data.items), all: [...data.items.values()] });
-  const back = () => { view = 'shop'; draw(); };
+  const back = () => {
+    if (initialTrial) return game.go('training');
+    view = 'shop';
+    draw();
+  };
 
-  const inventoryBar = () => h('div', { class: 'farm__bar' },
-    h('span', {}, zh('铜钱'), ' ', h('strong', {}, s.inventory.coins.toLocaleString())),
-    h('span', {}, '墨锭 ', h('strong', {}, String(s.inventory.materials.moDing ?? 0))),
-    h('span', {}, '甲骨片 ', h('strong', {}, String(s.inventory.materials.jiaguPian ?? 0))));
-  const refreshInventory = () => root.querySelector('.farm__bar')?.replaceWith(inventoryBar());
+  const inventoryBar = () => wallet(s, data, ['moDing', 'jiaguPian']);
+  const refreshInventory = () => root.querySelector('.resource-wallet')?.replaceWith(inventoryBar());
 
   const header = () => [
     h('div', { class: 'screen__top' },
@@ -62,7 +64,7 @@ export function forgeScreen(game, { guided = false, returnTo } = {}) {
         onclick: () => game.go(returnTo, returnTo === 'craft' ? { door: true } : {}) },
         returnTo === 'craft' ? '← 作业台へ' : '← 冒険へ戻る'),
       h('button', { class: 'btn btn--ghost btn--small', onclick: () => (view === 'shop' ? game.go('training') : back()) },
-        view === 'shop' ? '← 修行場へ' : '← 工房へ')),
+        view === 'shop' || initialTrial ? '← 修行場へ' : '← 工房へ')),
     h('h1', { class: 'screen__title', tabindex: '-1' }, zh('炼字工坊'), ' ', h('small', {}, '漢字錬成工房')),
     inventoryBar(),
   ];
@@ -91,11 +93,6 @@ export function forgeScreen(game, { guided = false, returnTo } = {}) {
     const total = allGlyphs(data).length;
     const done = glyphs.filter((g) => formOf(s, g.id) === LAST_FORM).length;
     return [
-      h('div', { class: 'farm__host card-panel' },
-        faceIcon('gumo', { face: 'normal', cls: 'avatar--small' }),
-        h('p', {}, glyphs.length
-          ? '……字に問いかけて、正しく答えると一段進む。甲骨文から簡体字まで錬成すれば、墨锭と甲骨片が取れる。'
-          : '……まだ錬成できる字がない。竹简で字を学んでこい。')),
       h('p', { class: 'forge__forms' }, FORMS.map((f, i) => h('span', { class: 'forge__form' }, zh(f.zh), i < LAST_FORM ? ' → ' : ''))),
       h('div', { class: 'form__actions form__actions--start' },
         h('button', { class: 'btn btn--primary', disabled: done === glyphs.length, onclick: () => startRefine(null) },
@@ -117,7 +114,7 @@ export function forgeScreen(game, { guided = false, returnTo } = {}) {
               h('span', { class: 'glyph-card__bar' }, h('span', { style: `width:${(form / LAST_FORM) * 100}%` }))));
           }))
           : h('p', { class: 'notice' }, '第1幕 第4章で字を学ぶと、ここに並ぶ。'),
-        h('p', { class: 'farm__note' }, `簡体字まで錬成すると：${rewardText(COMPLETE_REWARD)}。意味を習熟（段階4）した字は、遊んでいない間も工房で生産される。`)),
+        h('details', {}, h('summary', {}, '錬成の褒美'), rewardText(COMPLETE_REWARD))),
       h('button', { class: 'btn', disabled: partShelf(s, data).length < 2, onclick: () => { view = 'compose'; picked = []; composeMsg = null; draw(); } }, '部品を組む'),
       radicalsView(),
       upgradesView(),
@@ -317,7 +314,7 @@ export function forgeScreen(game, { guided = false, returnTo } = {}) {
     else if (view === 'compose') body = composeView();
     else if (view === 'trial') body = trialPanel(game, {
       adapter: trials, run: trialId, onDone: back,
-      onReward: () => { const el = root.querySelector('.farm__bar strong'); if (el) el.textContent = s.inventory.coins.toLocaleString(); },
+      onReward: refreshInventory,
     });
     else body = shopView();
     root.replaceChildren(...header(), ...[body].flat().filter(Boolean));

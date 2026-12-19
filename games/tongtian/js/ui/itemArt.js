@@ -83,6 +83,19 @@ const art = {
   trainingTarget: path('M27 42H36L40 60H23Z', '#a06943') +
     disk(31, 27, 23, '#efb05f') + disk(31, 27, 16, '#b74835') +
     disk(31, 27, 8, ivory) + line('M31 27L56 9M46 10L56 9L55 18', '#275957', 3),
+  chestClosed: path('M7 29L12 15Q32 7 52 15L57 29V50L32 60L7 50Z', '#a0613e') +
+    path('M7 29L31 36L57 29L52 15Q32 7 12 15Z', '#d09454') +
+    path('M10 29L17 30V51L10 48ZM48 30L55 28V49L48 52Z', gold) +
+    path('M26 31H38V44H26Z', gold) + disk(32, 37, 2, dark) +
+    line('M31 45V57M13 20Q32 12 50 20', '#72442b'),
+  chestOpen: path('M8 29L12 8L49 7L57 28L32 42Z', '#a0613e') +
+    path('M12 27L17 13H45L51 26L32 36Z', '#59342d') +
+    path('M8 30L32 22L57 30L32 43Z', '#864528') +
+    disk(22, 28, 7, gold) + disk(33, 26, 7, '#efb74d') + disk(43, 30, 7, gold) +
+    path('M7 30L32 39L57 30V50L32 60L7 50Z', '#a0613e') +
+    path('M8 31L32 39L56 31V36L32 44L8 36Z', gold) +
+    path('M27 40H37V49H27Z', gold) + disk(32, 44, 2, dark) +
+    line('M32 51V57M5 19L2 15M58 17L62 12', '#f9d37f', 2),
   hammer: tilt(35, path('M28 24H36L38 57H26Z', '#cd8d51') +
     path('M12 8H48L52 25H12Z', '#5a9f9e') +
     path('M12 8H21V25H12Z M44 8H49L53 25H44Z', gold) + line('M23 13H41', ivory)),

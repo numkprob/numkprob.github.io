@@ -1084,23 +1084,6 @@ button.today__btn:hover { border-color: var(--bronze); }
 .shop__price { font-size: .82rem; color: var(--bronze); }
 .shop__worn { font-size: .78rem; color: var(--patina); }
 
-/* ---------- 修行場（段階4） ---------- */
-.training__coins { margin: 0; text-align: right; color: var(--bronze); }
-.training__coins strong { font-size: 1.2rem; margin-left: 4px; font-variant-numeric: tabular-nums; }
-.place { display: flex; flex-direction: column; gap: 10px; }
-.place--locked { opacity: .65; }
-.place__head { display: flex; gap: 12px; align-items: flex-start; }
-.place__head .avatar--small { width: 44px; height: 44px; }
-.place__name { margin: 0; font-size: 1.15rem; }
-.place__name small { font-size: .8rem; color: var(--bone-dim); font-weight: 400; }
-.place__desc, .place__lock { margin: 2px 0 0; font-size: .85rem; color: var(--bone-dim); }
-.place__stash { padding: 10px 12px; border: 1px dashed var(--ink-3); border-radius: var(--radius); display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
-.place__stash p { margin: 0; font-size: .88rem; }
-.place__hours { margin-left: 6px; font-size: .78rem; color: var(--bone-dim); }
-.place__rate { color: var(--bone-dim); font-size: .8rem !important; }
-.place__soon { font-size: .82rem; color: var(--bone-dim); }
-.place .form__actions { margin-top: 0; }
-
 /* 声調ファーム */
 .farm__bar { display: flex; gap: 16px; flex-wrap: wrap; align-items: baseline; font-size: .9rem; color: var(--bone-dim); }
 .farm__bar strong { color: var(--bone); font-variant-numeric: tabular-nums; }
@@ -1171,14 +1154,6 @@ button.today__btn:hover { border-color: var(--bronze); }
 .q__note { margin: 4px 0; font-size: .85rem; color: var(--bone-dim); }
 
 /* 試練 */
-.trials__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.trial { padding: 8px 10px; border: 1px solid var(--ink-3); border-radius: 8px; }
-.trial--passed { border-color: var(--patina); }
-.trial__head { display: flex; gap: 8px; align-items: baseline; }
-.trial__badge { font-size: .72rem; padding: 0 6px; border-radius: 4px; background: rgba(95, 156, 138, .2); color: var(--patina); }
-.trial__desc { margin: 4px 0; font-size: .8rem; color: var(--bone-dim); }
-.trial__foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
-.trial__reward { font-size: .78rem; color: var(--bronze); }
 .trial__lock { font-size: .78rem; color: var(--bone-dim); }
 .trial-run { display: flex; flex-direction: column; gap: 12px; }
 .trial-run__bar { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: .85rem; color: var(--bone-dim); }
@@ -1250,7 +1225,6 @@ button.today__btn:hover { border-color: var(--bronze); }
 .shelf__part:disabled { opacity: .4; cursor: default; }
 
 /* 作业台 */
-.place__icon { width: 44px; height: 44px; display: grid; place-items: center; font-size: 1.5rem; border-radius: 50%; background: var(--ink-3); color: var(--bronze); flex: none; }
 .craft__needs { list-style: none; margin: 4px 0 6px; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: .78rem; color: var(--bone-dim); }
 .craft__need--ok { color: var(--patina); }
 
@@ -1994,4 +1968,94 @@ button.hud__who {
   0%,40% { opacity: 0; }
   43% { opacity: 1; box-shadow: 0 0 0 6px #ffc864; }
   100% { box-shadow: 0 0 0 20px transparent; }
+}
+
+/* 修行施設・収穫箱・試練の入口と作業台 */
+.training-places, .trial-forts, .craft-recipes {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px; list-style: none; padding: 0; margin: 0;
+}
+.training-place, .trial-forts > li, .craft-recipes > li { min-width: 0; }
+.training-place { display: flex; flex-direction: column; align-items: stretch; text-align: center; }
+.training-place > small { margin: 4px 2px; color: var(--bone-dim); font-size: .73rem; }
+.training-place__tile, .trial-fort {
+  width: 100%; position: relative; display: flex; flex-direction: column; align-items: center;
+  gap: 5px; overflow: hidden; padding: 0 0 8px; min-height: 44px;
+  background: #25201a; border: 1px solid #695234; border-radius: 10px;
+  color: #f9dfaa; font: inherit; font-size: .87rem; line-height: 1.35; cursor: pointer;
+}
+.training-place__tile:hover:not(:disabled), .trial-fort:hover { border-color: #ffd591; }
+.training-place__tile:disabled { cursor: default; color: var(--bone-dim); }
+.training-place__tile:disabled .training-art, .trial-fort.is-locked .training-art { filter: saturate(.35) brightness(.68); }
+.training-place__tile .place-new { position: absolute; top: 5px; right: 5px; margin: 0; }
+.training-place__name, .trial-fort strong { padding: 0 4px; text-wrap: balance; }
+.trial-fort strong span { white-space: nowrap; display: inline-block; }
+.training-place__name { font-weight: 700; }
+.training-place__guide { min-height: 44px; font-size: .76rem; padding-inline: 2px; }
+.training-art { display: block; width: 100%; aspect-ratio: 3 / 2; background: #473727 center / cover no-repeat; }
+.training-art--toneFarm { background-image: url('../assets/training-farm.webp'); }
+.training-art--glyphForge { background-image: url('../assets/training-forge.webp'); }
+.training-art--market { background-image: url('../assets/training-market.webp'); }
+.training-art--fort { background-image: url('../assets/training-fort.webp'); }
+.trial-fort { height: 100%; }
+.trial-fort__picture { display: block; width: 100%; }
+.trial-fort__picture--1 .training-art { filter: hue-rotate(-22deg) saturate(.82); }
+.trial-fort__picture--2 .training-art { filter: hue-rotate(20deg) saturate(.88); }
+.trial-fort small { margin-top: auto; color: var(--bone-dim); }
+.trial-fort .trial-fort__passed { color: #a9e4cd; }
+
+.training-section-head { display: flex; justify-content: space-between; gap: 8px; align-items: center; margin: 0 0 8px; }
+.training-section-head h2 { margin: 0; font-size: 1.03rem; color: #f0ce89; }
+.training .btn, .craft .btn, .trial-lock .btn { min-height: 44px; }
+.harvest-guide { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 8px; }
+.harvest-guide[hidden] { display: none; }
+.harvest-guide p { font-size: .83rem; margin: 4px 0; color: var(--bone-dim); }
+.harvest-guide .avatar--small { width: 38px; height: 38px; flex: none; }
+.harvest-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.harvest-box {
+  display: flex; flex-direction: column; gap: 5px; min-width: 0; padding: 8px;
+  background: linear-gradient(145deg, #34291b, #201c16); border: 1px solid #695234; border-radius: 10px;
+}
+.harvest-box__top { display: flex; align-items: center; gap: 5px; }
+.harvest-box__top .item-art { width: 37px; height: 37px; flex: none; }
+.harvest-box h3 { margin: 0; font-size: .82rem; line-height: 1.35; text-wrap: balance; }
+.harvest-box small { display: block; color: var(--bone-dim); font-size: .72rem; }
+.harvest-box progress { width: 100%; height: 7px; accent-color: var(--patina); }
+.harvest-box .btn { margin-top: auto; }
+.harvest-box .field__error:empty { display: none; }
+
+.resource-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 0; }
+.resource-count {
+  display: inline-flex; position: relative; align-items: center; gap: 3px;
+  padding: 2px 5px; border: 1px solid #54462f; border-radius: 7px; background: #211d16;
+  color: #f5ddaa; font-size: .86rem; font-variant-numeric: tabular-nums;
+}
+.resource-count .item-art { width: 22px; height: 22px; flex: none; }
+.resource-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.harvest-box .resource-count { padding-inline: 3px; font-size: .78rem; }
+.harvest-box .resource-count .item-art { width: 16px; height: 16px; }
+
+.craft-recipes { grid-template-columns: repeat(auto-fill, minmax(82px, 1fr)); }
+.craft-recipe { width: 100%; height: 100%; min-height: 94px; justify-content: center; }
+.craft-detail { width: min(100%, 400px); max-width: none; max-height: none; align-self: center; }
+.craft-detail h2 { margin: 0; font-size: 1.5rem; }
+.craft-detail h3 { font-size: .95rem; text-align: left; }
+.craft-detail .craft__needs { text-align: left; }
+.craft-detail .craft__need { display: flex; align-items: baseline; gap: 8px; margin: 4px 0; }
+.craft-detail .resource-name {
+  position: static; width: auto; height: auto; clip-path: none;
+  color: var(--bone); font-size: .77rem;
+}
+.recipe-status { flex: none; color: #ffcd84; }
+.craft__need--ok .recipe-status { color: #a9e4cd; }
+.craft-detail .resource-count { white-space: nowrap; }
+.recipe-amount .btn { display: block; margin-top: 4px; }
+@media (max-width: 360px) {
+  .training-place__name, .harvest-box h3 { font-size: .76rem; }
+}
+@media (min-width: 640px) {
+  .training-places, .trial-forts { gap: 12px; }
+  .training-place__tile, .trial-fort { font-size: .98rem; }
+  .training-art--fort { aspect-ratio: 2 / 1; }
+  .craft-recipes { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); }
 }
