@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>実績 | numkprob</title>
+<link rel="stylesheet" href="./css/progress.css">
+<style>
+*{box-sizing:border-box}
+body{background:#0a0a0a;color:#fafafa;font:16px/1.7 system-ui,sans-serif;margin:auto;padding:32px 5vw 72px;max-width:1180px}
+a{color:inherit;text-underline-offset:5px}
+h1{font-size:clamp(32px,6vw,64px);margin:48px 0 0}
+p,small{color:#bbb}
+#total{color:#bbf58b;font-weight:bold;font-size:20px}
+section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:16px}
+article{border:1px solid #383838;background:#151515;padding:22px;border-radius:16px}
+h2{font-size:20px;margin:0}
+strong{display:block;font-size:26px;margin:18px 0 4px}
+ul{padding:0;list-style:none;color:#bbb;font-size:14px}
+li{padding:8px 0;border-bottom:1px solid #333}
+.done{color:#bbf58b}
+nav{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+select{background:#191919;color:inherit;font:inherit;padding:10px;border:1px solid #666;border-radius:10px}
+article details{margin-top:12px}
+article summary{cursor:pointer;width:fit-content}
+</style>
+<link rel="stylesheet" href="./css/account-themes.css">
+<body class="account-home account-subpage" data-theme="paper">
+<nav><a href="account.html">← マイページ</a></nav>
+<main>
+<h1>実績</h1>
+<select id="scope" aria-label="実績の表示元" hidden>
+  <option value="account">クラウド</option>
+  <option value="device">この端末</option>
+</select>
+<p id="total" role="status"></p>
+<p>通天塔の実績と、ほかの作品の節目を集計しています。</p>
+<section aria-label="作品ごとの進捗"></section>
+</main>
+<script type="module">
+import { readCount, sessionCount } from './progress.js';
+import { observeAccount } from './account.js';
+import {applyTheme} from './theme.js';
+
+import {works,achievementTotal,progressBar,progressLimit} from './achievements.js';
+function add(parent, tag, text) {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  parent.append(node);
+  return node;
+}
+const grid = document.querySelector('section');
+const total = document.querySelector('#total');
+let revision = 0;
+const scope = document.querySelector('#scope');
+const expanded = new Set();
+let session;
+async function refresh() {
+  if (!session) return;
+  const current = ++revision;
+  const {user,app,active} = session;
+  const cloud = user && scope.value === 'account';
+  grid.replaceChildren();
+  total.textContent = '実績を確認中…';
+  let earned = 0, missing = 0;
+  const fragment = document.createDocumentFragment();
+  await Promise.all(works.map(async ([id,name,unit,...goals]) => {
+    const card = add(fragment,'article','');
+    add(add(card,'h2',''),'a',name + ' ↗').href = 'games/' + id + '/';
+    let count;
+    try {
+      if (cloud) {
+        const {accountProgress} = await import('./cloud.js');
+        if (!active() || current !== revision) return;
+        count = await accountProgress(app,user.uid,id);
+      } else {
+        count = id === 'climbtrack' ? await sessionCount(indexedDB) : readCount(id,localStorage,true);
+      }
+    } catch {
+      missing++;
+      add(card,'p','記録を読み取れません。実績の判定を保留しています。');
+      return;
+    }
+    if (id === 'tongtian') {
+      earned += count.count;
+      add(card,'strong','実績 ' + count.count + ' / ' + progressLimit[id]);
+      progressBar(card,id,count.count);
+      for (const [group,rows] of count.groups) {
+        const key = id + group;
+        const details = add(card,'details','');
+        details.open = expanded.has(key);
+        details.ontoggle = () => details.open ? expanded.add(key) : expanded.delete(key);
+        add(details,'summary',group+'　'+rows.filter(r=>r.done).length+' / '+rows.length);
+        if (group === '词海の印章') add(details,'small','同じ島で意味と読みの両方に正解した語を数えます。');
+        const list = add(details,'ul','');
+        for (const row of rows) {
+          const item = add(list,'li',(row.done ? '✓ 達成　' : '○ ') + row.label);
+          if (row.done) item.className = 'done';
+        }
+      }
+      return;
+    }
+    const format = n => n + unit;
+    add(card,'small','作品の進捗');
+    add(card,'strong',count ? format(count) : '記録なし');
+    progressBar(card,id,count);
+    const details = add(card,'details','');
+    details.open=expanded.has(id);
+    details.ontoggle=()=>{ if(details.open) expanded.add(id); else expanded.delete(id); };
+    const summary = add(details,'summary','');
+    let achieved = 0;
+    const list = add(details,'ul','');
+    for (const [goal,label] of goals) {
+      const done = count >= goal;
+      if (done) achieved++;
+      const item = add(list,'li',(done ? '✓ 達成　' : '○ ') + label + ' · ' + format(goal));
+      if (done) item.className = 'done';
+    }
+    earned += achieved;
+    summary.textContent = '実績　' + achieved + ' / ' + goals.length;
+  }));
+  if (current !== revision || !active()) return;
+  grid.replaceChildren(fragment);
+  total.textContent = 'ポートフォリオ実績　' + earned + ' / ' + achievementTotal + (missing ? '（' + missing + '作品は判定保留）' : '');
+}
+function display(user,app,active = () => true) {
+  applyTheme(document.body,user,app,active);
+  session = {user,app,active};
+  scope.hidden = !user;
+  scope.value = user ? 'account' : 'device';
+  refresh();
+}
+scope.onchange = refresh;
+const localRefresh = () => { if (scope.value === 'device') refresh(); };
+window.addEventListener('focus',localRefresh);
+window.addEventListener('storage',localRefresh);
+window.addEventListener('pageshow',event => { if (event.persisted) refresh(); });
+observeAccount(display).catch(() => display(null));
+</script>
+</body>
+</html>
