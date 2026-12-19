@@ -14,6 +14,8 @@ import { faceIcon } from './portraits.js';
 import { monster } from './monsters.js';
 import { equipStats } from '../systems/equipment.js';
 import { makeQuestion } from '../systems/quiz.js';
+import { seals } from '../systems/cihai.js';
+import { sealSlots } from './sealSlots.js';
 import { battlePick, battleQuestion, battleAnswer } from '../systems/cihaiLink.js';
 import { answerPractice, learnedItems } from '../systems/learning.js';
 import {
@@ -258,7 +260,7 @@ export function battleScreen(game, params = {}) {
   const save = () => {
     s.explore.hp = b.party.hp;
     s.inventory.items.tea = b.tea;
-    game.save();
+    return game.save();
   };
 
   // プレイヤーの番：行動を選ぶ
@@ -348,13 +350,23 @@ export function battleScreen(game, params = {}) {
       hint: b.hints > 0 ? { left: () => b.hints, use: () => useHint(b) } : null,
       showPinyin: s.settings.showPinyin,
       onAnswer: (correct, ms) => {
+        const rank = () => seals(s.cihai.records).stamps.find(a => a.id === sea.word.island);
+        const before = sea && rank();
         const stage = sea ? battleAnswer(s, sea, correct, ms, Date.now()) :
           answerPractice(s, item.id, recSkill, correct, ms, Date.now());
         result = kind === 'defense' ? resolveDefense(b, { correct }) : resolveAnswer(b, { correct, ms, stage });
         // 実績の記録：連撃ゲージの最高と、決めた合体技
         maxStat(s, 'bestCombo', b.combo);
         if (kind === 'combo' && result.next !== 'question' && result.damage) addStat(s, 'combos');
-        save();
+        if (save() && sea) {
+          const earned = rank();
+          if (earned.rank > before.rank) {
+            const toast = h('div', { class: 'battle-seal', role: 'status' },
+              earned.name + 'の' + earned.medal + '印を獲得！', sealSlots(earned, true));
+            root.append(toast);
+            setTimeout(() => toast.remove(), 2500);
+          }
+        }
         // 答え合わせの間に、体力の変化と動きを先に見せる
         lastCrit = (result.crit ?? 1) > 1;
         refresh();

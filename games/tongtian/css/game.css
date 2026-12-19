@@ -1731,7 +1731,7 @@ button.hud__who {
 
 /* 回忆录 */
 .archive-link { width: 100%; }
-.base-extras, .cihai-grid {
+.base-extras {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
   gap: 12px;
@@ -1753,62 +1753,14 @@ button.hud__who {
 .travel-call .btn, .cihai .btn { white-space: normal; min-width: 0; }
 .travel-call + .travel-call { margin-top: 8px; }
 .sea-total { color: var(--bronze); text-align: center; font-weight: 700; }
-.sea-grid { align-items: start; }
-.sea-chart {
-  display: grid; gap: 18px 12px; padding: 30px 14px;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.4rem), 1fr));
-  min-height: 310px; align-content: center;
-  border: 1px solid #45645d; border-radius: 22px;
-  background:
-    radial-gradient(ellipse 23px 10px at 50% 0, transparent 87%, #82b5a521 92%, transparent 100%) 0 0 / 46px 22px,
-    radial-gradient(ellipse at 45% 46%, #285250, #10272c 82%);
-}
-.sea-island {
-  display: grid; justify-items: center; align-content: center; gap: 3px;
-  padding: 18px 8px; min-height: 155px; letter-spacing: normal;
-  border-radius: 42% 54% 39% 48% / 36% 44% 43% 51%;
-  background: radial-gradient(ellipse at 50% 30%, #42462a, #262718);
-  border: 2px solid #887956;
-  box-shadow: 0 5px 0 #52452e, 0 0 0 6px #73998c40, 0 0 0 10px #73998c19;
-}
-.sea-island:only-child { justify-self: center; width: min(100%, 15rem); min-height: 220px; }
-.sea-island[aria-pressed="true"] { border-color: #e1bf78; }
-.sea-island span { font: 700 1.6rem var(--font-zh-title); color: #f3d9a0; }
-.sea-island:only-child span { font-size: 2rem; }
-.sea-food::before {
-  content: ""; width: 98px; height: 48px;
-  background: url("../assets/food-island.svg") center / contain no-repeat;
-}
-.sea-island:focus-visible { outline: 3px solid var(--bone); outline-offset: 6px; }
-.sea-island progress { width: 72%; min-width: 0; height: 10px; accent-color: #86cbb0; }
 .sea-list { padding: 0; margin: 8px 0 0; list-style: none; }
 .sea-list li { border-top: 1px solid var(--ink-3); padding: 10px 0; }
 .sea-list span { font-size: 1.2rem; color: var(--bronze); }
 .sea-list summary { cursor: pointer; min-height: 44px; padding-block: 5px; }
-.sea-back { display: none; }
 .sea-book { border-block: 1px solid #574731; padding: 6px 0; }
 .sea-book summary { padding: 10px; cursor: pointer; color: #f3d9a0; }
-.sea-stamps { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px; margin: 12px 0; }
-.sea-stamps div { display: flex; align-items: center; gap: 5px; }
-.sea-stamps span:not(:first-child) { padding: 2px 5px; border: 1px dashed #665842; border-radius: 5px; color: var(--bone-dim); }
-.cihai .earned, .sea-stamps span.earned:not(:first-child) { color: #ffe1a2; background: #773526; border: 1px solid #e9b774; padding: 2px 6px; border-radius: 5px; }
-.sea-island { min-width: 0; align-self: stretch; }
-.sea-island::before { font-size: 1.45rem; line-height: 1.3; }
-.sea-market::before { content: "🏮"; }
-.sea-home::before { content: "🏠"; }
-.sea-school::before { content: "📚"; }
-.sea-station::before { content: "🚆"; }
-.sea-garden::before { content: "🌸"; }
-.sea-clothes::before { content: "👘"; }
-.sea-square::before { content: "🪁"; }
+.cihai .earned { color: #ffe1a2; background: #773526; padding: 2px 6px; }
 .sea-list { max-height: 52vh; overflow-y: auto; }
-.sea-chart { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); }
-@media (max-width: 39rem) {
-  .sea-island::after { content: "島へ進む　›"; color: #f3d9a0; font-size: .85rem; }
-  .sea-grid { grid-template-columns: minmax(0, 1fr); }
-  .sea-grid:not(.sea-open) .sea-detail, .sea-open .sea-chart { display: none; }
-  .sea-back { display: block; }
-}
 .archive .dex__tab { flex: 1; min-height: 44px; justify-content: center; padding-inline: 4px; }
 .archive-list { display: grid; gap: 8px; }
 .archive-chapter { font-size: 1rem; color: var(--bronze); margin: 12px 0 0; }
@@ -1951,4 +1903,67 @@ button.hud__who {
 @media (max-width: 639px) {
   .explore .room--open:has(.encounter-art) { max-height: 87dvh; gap: 7px; }
   .room--open .encounter-art { max-height: 21dvh; }
+}
+
+/* 図鑑と群島 */
+.screen.dex, .screen.cihai { gap: 10px; }
+.dex .dex__tabs { margin: 0; }
+.dex .dex__tab { flex: 1; min-width: 65px; padding: 5px 2px; font-size: .89rem; }
+.lex-filter + p { margin-block: 6px; }
+.cihai .field__hint:empty { display: none; }
+.lex-filter, .lex-skill { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+.lex-filter select { width: auto; min-width: 7em; min-height: 44px; }
+.lex { grid-template-columns: repeat(auto-fill,minmax(132px,1fr)); align-items: start; overflow-wrap: anywhere; }
+.lex summary { cursor: pointer; display: grid; grid-template-columns: 1fr auto; align-items: center; min-height: 48px; }
+.lex summary small, .lex-skill b { color: #bde7c7; }
+.lex details { font-size: .88rem; }
+.lex .dex__card:has(details[open]) { grid-column: span 2; border-color: var(--bronze); background: #28252a; }
+@media (max-width: 315px) { .lex .dex__card:has(details[open]) { grid-column: 1/-1; } }
+.lex-meter { position: relative; grid-column: 1/-1; height: 7px; border-radius: 5px; background: #48454a; margin: 6px 0; }
+.lex-meter i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg,#49c5e4,#bbf58b); }
+.lex-meter::after { content: ""; position: absolute; inset: -3px auto -3px 66.667%; width: 2px; background: #fff4cc; box-shadow: 0 0 2px #222; }
+.lex-skill { border-top: 1px solid #ffffff22; padding: 4px; }
+.grade-銅 { --metal: #ea9764; }
+.grade-銀 { --metal: #d5e5fa; }
+.grade-金 { --metal: #ffce52; }
+.ribbon { position: relative; display: grid; place-items: center; width: 34px; height: 34px; border: 3px double #66431d; border-radius: 50%; margin-top: 14px; color: #442817; font-weight: bold; background: linear-gradient(140deg,white,var(--metal) 50%,#0004),var(--metal); }
+.ribbon::before { content: ""; position: absolute; bottom: 94%; height: 16px; width: 30px; background: linear-gradient(90deg,#ed7854 45%,#ffc564 45% 55%,#51aaa6 55%); clip-path: polygon(0 0,35% 0,50% 60%,65% 0,100% 0,74% 100%,26% 100%); }
+.badge:not(.is-got) .ribbon { opacity: .65; }
+.toast .ribbon { display: inline-grid; vertical-align: middle; }
+.isles { display: grid; gap: 10px; text-align: center; border: 1px solid #ab916356; padding-bottom: 12px; border-radius: 18px; background: linear-gradient(#152238,#214850 40%,#14252c 75%); overflow: hidden; }
+.isle-view { display: flex; align-items: center; justify-content: center; touch-action: pan-y pinch-zoom; user-select: none; cursor: pointer; background: radial-gradient(ellipse at 50% 72%,#69cfbf66,transparent 65%); }
+.isle-view svg { flex: 0 0 69%; width: 69%; max-height: 320px; pointer-events: none; }
+.isle-view svg:not(:nth-child(2)) { opacity: .7; transform: translate(10%,6%) scale(.84); }
+.isle-view svg:last-child { transform: translate(-10%,6%) scale(.84); }
+.isle-row { display: grid; align-items: center; grid-template-columns: 44px 1fr 44px; padding-inline: 4px; }
+.isle-arrow { cursor: pointer; border: 1px solid #ecd19a77; color: #ffe3a6; background: #132331; font: 2rem/1 serif; border-radius: 50%; }
+.isles .btn { margin-inline: 14px; }
+.isle-caption { display: grid; gap: 3px; }
+.isle-caption h2 span { color: #ffdf99; font: 700 1.55rem var(--font-zh-title); }
+.isle-caption small { color: #c9e7dd; }
+.seal-book { display: grid; grid-template-columns: repeat(auto-fit,minmax(210px,1fr)); gap: 8px; }
+.seal-book > div { display: flex; align-items: center; justify-content: space-around; }
+.imprints { display: flex; justify-content: center; gap: 10px; padding: 6px 0; }
+.imprint { position: relative; width: 43px; height: 43px; border-radius: 9px; background: #100e1299; box-shadow: inset 0 3px 5px #0009, 0 1px #fff3; }
+.imprint b { display: flex; align-items: center; justify-content: center; height: 100%; color: #ccc2b1; border: 1px dashed #ccb68d66; border-radius: inherit; font: bold 16px serif; }
+.imprint.filled b { color: var(--metal); border: 2px solid; background: #932e20; transform: rotate(-6deg); }
+.imprint.filled small { color: inherit; font-size: 10px; }
+.imprint.grade-銀.filled b, .imprint.grade-金.filled b { border: 4px double; }
+.imprint.grade-金.filled b { outline: 1px solid; outline-offset: 2px; }
+.battle-seal { position: fixed; top: 18%; left: 50%; transform: translateX(-50%); background: #241e1a; padding: 12px; z-index: 100; pointer-events: none; text-align: center; }
+@media (prefers-reduced-motion: no-preference) {
+  .stamping i { position: absolute; inset: -12px -4px 0; border-radius: 8px; background: linear-gradient(90deg,#511818,#da6943,#691c16); border-bottom: 6px solid #ffc760; animation: press-seal .95s both; }
+  .stamping i::before { content: ""; position: absolute; inset: -22px 12px 90%; border-radius: 50%; background: #e9a350; }
+  .stamping b { animation: leave-seal .95s both; }
+}
+@keyframes press-seal {
+  0% { transform: translateY(-85px) rotate(12deg); opacity: 0; }
+  25% { opacity: 1; }
+  42%,55% { transform: translateY(4px) scaleY(.87); opacity: 1; }
+  100% { transform: translateY(-48px); opacity: 0; }
+}
+@keyframes leave-seal {
+  0%,40% { opacity: 0; }
+  43% { opacity: 1; box-shadow: 0 0 0 6px #ffc864; }
+  100% { box-shadow: 0 0 0 20px transparent; }
 }

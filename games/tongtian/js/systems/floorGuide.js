@@ -1,4 +1,4 @@
-import { itemStatus } from './dex.js';
+import { dexItems, summarize } from './dex.js';
 
 // 設計書 §3 の学習目標。HSKの公式語数や収録済み語数とは別に管理する。
 export const FLOOR_GOALS = [
@@ -18,13 +18,8 @@ export const FLOOR_GOALS = [
 export const HSK_WORDS = [300, 500, 1000, 2000, 3600, 5400];
 
 export function floorStats(state, data) {
-  const stats = { word: 0, hanzi: 0, syllable: 0, grammar: 0, learned: 0, mastered: 0 };
-  for (const item of data.items.values()) {
-    stats[item.kind]++;
-    if (item.kind !== 'word') continue;
-    const status = itemStatus(state, item);
-    if (status.learned) stats.learned++;
-    if (status.mastered) stats.mastered++;
-  }
+  const { total: word, have: learned, mastered } = summarize(dexItems(state, data, ['word']));
+  const stats = { word, hanzi: 0, syllable: 0, grammar: 0, learned, mastered };
+  for (const item of data.items.values()) if (item.kind !== 'word') stats[item.kind]++;
   return stats;
 }

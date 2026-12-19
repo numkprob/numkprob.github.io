@@ -39,7 +39,7 @@ import { forgeScreen } from './ui/forge.js';
 import { craftScreen } from './ui/craft.js';
 import { marketScreen } from './ui/market.js';
 import { itemsScreen } from './ui/items.js';
-import { dexScreen } from './ui/dex.js';
+import { dexScreen, ribbon } from './ui/dex.js';
 import { checkAchievements } from './systems/achievements.js';
 import { h, toast } from './ui/dom.js';
 import { reviewLink } from './systems/cihaiLink.js';
@@ -189,8 +189,8 @@ const game = {
         sfx('win');
         showJoining(id, this.state.settings);
       }
-      if (got.length === 1) toast('🏅 実績「' + got[0].name + '」を取った！');
-      if (got.length > 1) toast('🏅 実績を ' + got.length + ' 個取った！（図鑑の「実績」で見られる）');
+      if (got.length === 1) toast([ribbon(got[0].id), ' 実績「' + got[0].name + '」を取った！']);
+      if (got.length > 1) toast('実績を ' + got.length + ' 個取った！ 図鑑の「実績」でメダルを確認できます。');
     };
     if (dialog) dialog.addEventListener('close', announce, { once: true });
     else announce();

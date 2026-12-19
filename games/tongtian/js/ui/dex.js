@@ -7,10 +7,11 @@ import { showFloorGuide } from './floorGuide.js';
 
 import { itemIcon } from './itemArt.js';
 import { h, zh, ruby, playButton } from './dom.js';
-import { speak } from '../core/audio.js';
+import { islands } from '../systems/cihai.js';
+import { speak, NO_VOICE_MESSAGE } from '../core/audio.js';
 import { SKILLS, MASTERED_STAGE } from '../core/srs.js';
 import { meaningLabel } from '../core/data.js';
-import { DEX_TABS, dexItems, dexEnemies, dexProgress, equipmentSource } from '../systems/dex.js';
+import { summarize, DEX_TABS, dexItems, dexEnemies, dexProgress, equipmentSource } from '../systems/dex.js';
 import { ELEMENTS } from '../systems/battle.js';
 import { SLOTS } from '../systems/equipment.js';
 import { CHARACTERS, ELEMENT_OF, isJoined, toNextLevel } from '../systems/companions.js';
@@ -24,9 +25,19 @@ import { formatTime } from './dom.js';
 const TABS = [...DEX_TABS, { id: 'badges', label: '実績' }];
 const GROUPS = { story: '物語', learn: '学び', battle: '戦い', explore: '探索', friends: '仲間', training: '修行場', gear: '装備・お金', rinne: '輪回' };
 
+// 初回・反復・制覇の目安。獲得条件やセーブには含めない。
+const bronze = new Set('story-0 story-1 lesson-1 word-10 level-2 win-1 combo-full combo-skill defeat-1 puzzle-1 forge-1 gear-1 gear-craft'.split(' '));
+const gold = new Set('story-7 story-taotie story-end lesson-all word-all hanzi-all master-100 level-10 correct-1000 win-200 foes-all chest-all aff-all-5 aff-all-10 harvest-100 trial-allGlyphs forge-20 market-8 rinne-3 rinne-5 rinne-listen rinne-half rinne-type rinne-wu-10'.split(' '));
+export const medal = id => gold.has(id) ? '金' : bronze.has(id) ? '銅' : '銀';
+export function ribbon(id) {
+  const grade = medal(id);
+  return h('span', { class: 'ribbon grade-' + grade, role: 'img', 'aria-label': grade + 'メダル' }, grade);
+}
+
 export function dexScreen(game, params = {}) {
   const s = game.state;
   const data = game.data;
+  let filter = 'all';
   let tab = params.tab ?? 'words';
   const root = h('section', { class: 'screen dex' });
 
@@ -38,8 +49,40 @@ export function dexScreen(game, params = {}) {
     Array.from({ length: 6 }, (_, i) => h('i', { class: i < st.stage ? 'on' : '' })),
     st.mastered && h('span', { class: 'dex__mastered' }, '習熟'));
 
+  const wordsView = list => {
+    const options = [['all', 'すべて'], ['story', '本編'], ['sea', '词海'], ...islands.map(i => [i.id, i.name])];
+    const select = h('select', { class: 'field__input', 'aria-label': '語の出典', onchange: () => {
+      filter = select.value;
+      draw();
+      root.querySelector('select').focus({ preventScroll: true });
+    } }, options.map(([value, label]) => h('option', { value, selected: value === filter }, label)));
+    const rows = list.filter(({ item: i }) => filter === 'all' || (filter === 'story' ? !i.island :
+      filter === 'sea' ? i.island : i.island === filter));
+    rows.sort((a, b) => Number(b.learned) - Number(a.learned));
+    const p = summarize(rows);
+    const story = list.filter(x => !x.item.island).length;
+    const source = item => item.island ? '词海・' + islands.find(i => i.id === item.island).name : '本編・第1層';
+    return h('div', {},
+      h('div', { class: 'lex-filter' }, select, h('small', {}, '既習 ' + p.have + ' / ' + p.total + '　習熟 ' + p.mastered)),
+      h('p', { class: 'dex__hint' }, '本編 ' + story + '語 ＋ 词海 ' + (list.length - story) + '語 ｜ 目盛りは習熟の4'),
+      h('ul', { class: 'dex__grid lex' }, rows.map(({ item, learned, mastered, skills, stage }) => {
+        if (!learned) return unknown(source(item));
+        const message = h('small', { role: 'status' });
+        const audio = text => playButton(async () => {
+          message.textContent = await speak(text) ? '' : NO_VOICE_MESSAGE;
+        }, text + 'を読み上げる');
+        return h('li', { class: 'dex__card' }, h('details', { name: 'word' },
+          h('summary', {}, zh(item.hanzi, 'dex__zh'), h('small', {}, mastered ? '習熟 ' + stage : '段階 ' + stage),
+            h('span', { class: 'lex-meter' }, h('i', { style: 'width:' + stage / 6 * 100 + '%' }))),
+          h('small', {}, source(item)), h('div', {}, item.pinyin, audio(item.hanzi)), item.meaning.join('、'),
+          item.examples.map(ex => h('p', {}, zh(ex.zh), audio(ex.zh), h('br'), ex.ja)), message,
+          skills.map(x => h('div', { class: 'lex-skill' }, SKILLS[x.skill].name, h('b', {}, x.stage + ' / 6')))));
+      })));
+  };
+
   const itemsView = (kinds) => {
     const list = dexItems(s, data, kinds);
+    if (tab === 'words') return wordsView(list);
     return h('ul', { class: 'dex__grid' }, list.map((x) => {
       if (!x.learned) return unknown('竹简で学ぶと載る');
       const it = x.item;
@@ -102,8 +145,8 @@ export function dexScreen(game, params = {}) {
         if (!at && a.hidden) return h('li', { class: 'dex__card dex__card--unknown' }, h('span', { class: 'dex__q' }, '？'), h('span', { class: 'dex__hint' }, '隠し実績。条件はひみつ'));
         const p = progressOf(s, data, a);
         return h('li', { class: `dex__card badge${at ? ' is-got' : ''}` },
-          h('div', { class: 'dex__head' }, h('span', { class: 'badge__mark', 'aria-hidden': 'true' }, at ? '🏅' : '・'), h('strong', {}, a.name)),
-          h('p', { class: 'dex__desc' }, a.desc),
+          h('div', { class: 'dex__head' }, ribbon(a.id), h('strong', {}, a.name)),
+          h('p', { class: 'dex__desc' }, a.id === 'word-all' ? '第1層の本編の語をすべて学ぶ' : a.desc),
           at ? h('p', { class: 'dex__meta' }, `取った日 ${formatTime(at)}`)
             : h('div', { class: 'badge__bar', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(p.need), 'aria-valuenow': String(p.have) },
               h('span', { style: `width:${p.progress * 100}%` }), h('small', {}, `${p.have} / ${p.need}`)));
@@ -129,6 +172,7 @@ export function dexScreen(game, params = {}) {
         class: `dex__tab${t.id === tab ? ' is-on' : ''}`, role: 'tab', 'aria-selected': String(t.id === tab),
         onclick: () => { tab = t.id; draw(); root.querySelector('.dex__tab.is-on')?.focus(); },
       }, t.label, h('small', {}, `${prog[t.id].have}/${prog[t.id].total}`)))),
+      tab === 'words' ? h('small', {}, '一番低い段階を表示。全技能が4以上で習熟。') :
       h('p', { class: 'dex__sum' }, `${tab === 'badges' ? '取った' : '載った'} ${p.have} / ${p.total}`,
         p.mastered !== undefined ? `・習熟（すべての力が段階${MASTERED_STAGE}以上） ${p.mastered}` : ''),
       body,
