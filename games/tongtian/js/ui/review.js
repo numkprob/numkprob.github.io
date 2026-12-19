@@ -8,16 +8,23 @@ import { hasChineseVoice } from '../core/audio.js';
 import { meaningLabel } from '../core/data.js';
 import { SKILLS } from '../core/srs.js';
 import { makeQuestion } from '../systems/quiz.js';
-import { AUDIO_SKILLS, createReviewSession, answerReviewSession, learnedItems } from '../systems/learning.js';
+import { AUDIO_SKILLS, createReviewSession, answerReviewSession, isLessonLearned, learnedItems } from '../systems/learning.js';
 import { quickReadings } from '../systems/quick.js';
 import { unitQueue } from '../systems/archive.js';
 import { questionView } from './quizview.js';
+import { archiveRow, focusArchiveRow } from './archive.js';
 
-export function reviewScreen(game, { unitId, quick = false, continueReview = false } = {}) {
+export function reviewScreen(game, { unitId, units, resumeUnit, quick = false, continueReview = false, resumeReview = false } = {}) {
+  if (units) return unitList(game, resumeUnit);
   const s = game.state;
   const audio = hasChineseVoice();
   const unit = game.data.lessonById.get(unitId);
-  const back = () => unitId ? game.go('archive', { tab: 'units', resume: unitId }) : game.go('base');
+  const backLabel = unitId ? '単元一覧へ' : quick ? '通常復習へ' : '野営地へ';
+  const back = () => {
+    if (unitId) game.go('review', { units: true, resumeUnit: unitId });
+    else if (quick) game.go('review', { resumeReview: true });
+    else game.go('base');
+  };
   const standalone = quick || !!unitId;
   const previous = s.learning.reviewSession;
   let session = standalone ? null : previous;
@@ -28,7 +35,8 @@ export function reviewScreen(game, { unitId, quick = false, continueReview = fal
   };
   const canShow = q => game.data.items.has(q.itemId) && (audio || !AUDIO_SKILLS.has(q.skill));
   const unfinished = session?.queue.some((q, i) => canShow(q) && !Object.hasOwn(session.answers, i));
-  if (!standalone && (!unfinished || continueReview)) {
+  // 自主練習から戻ったときは、全問回答済みのセットもその結果を開き直す。
+  if (!standalone && (continueReview || (!resumeReview && !unfinished))) {
     const next = createReviewSession(s, Date.now(), { audio, items: game.data.items });
     if (next !== previous) {
       const achievements = { ...s.achievements };
@@ -55,10 +63,15 @@ export function reviewScreen(game, { unitId, quick = false, continueReview = fal
 
   const header = () => [
     h('div', { class: 'screen__top' },
-      h('button', { class: 'btn btn--ghost btn--small', onclick: back }, unitId ? '← 単元一覧へ' : '← 野営地へ')),
+      h('button', { class: 'btn btn--ghost btn--small', onclick: back }, '← ' + backLabel)),
     h('h1', { class: 'screen__title', tabindex: '-1' }, zh('复习'), ' ', h('small', {}, quick ? 'ピンインの自主練習'
       : unitId ? '自主練習・' + (unit?.title ?? '') : session?.mode === 'practice' ? '追加練習' : '今日の復習')),
-  ];
+    !standalone && h('details', { class: 'review-practice' },
+      h('summary', {}, '自主練習'),
+      h('div', { class: 'form__actions' },
+        h('button', { class: 'btn btn--small', onclick: () => game.go('review', { units: true }) }, '単元別練習'),
+        h('button', { class: 'btn btn--small', onclick: () => game.go('review', { quick: true }) }, 'ピンイン練習'))),
+  ].filter(Boolean);
 
   const noAudioNote = () => !audio && h('p', { class: 'notice' },
     '中国語の音声がないため、聞き取り・声調の問題は出していません（Edge などで開くと出ます）。');
@@ -81,8 +94,8 @@ export function reviewScreen(game, { unitId, quick = false, continueReview = fal
           (session || notice.textContent) && h('button', { class: 'btn', onclick: nextSet }, '続ける'),
           h('button', { class: 'btn btn--primary', onclick: () => game.go('learn') }, '竹简へ')),
       ), notice,
-      noAudioNote(),
     );
+    if (!audio) root.append(noAudioNote());
     return root;
   }
 
@@ -143,12 +156,33 @@ export function reviewScreen(game, { unitId, quick = false, continueReview = fal
           h('span', {}, meaningLabel(r.item)), h('span', { class: 'wronglist__skill' }, SKILLS[r.skill].name)))),
       ),
       h('div', { class: 'form__actions' },
-        h('button', { class: 'btn btn--ghost', onclick: back }, unitId ? '単元一覧へ' : '野営地へ'),
+        h('button', { class: 'btn btn--ghost', onclick: back }, backLabel),
         h('button', { class: 'btn btn--primary', onclick: standalone ? () => game.go('review', { unitId, quick }) : nextSet }, standalone ? 'もう一度' : '続ける'),
       ),
     );
   };
 
   render();
+  return root;
+}
+
+function unitList(game, resumeUnit) {
+  const { state, data } = game;
+  const units = data.lessons.filter(l => isLessonLearned(state, l.id));
+  let last;
+  const list = units.flatMap(unit => {
+    const chapter = data.chapters[unit.chapter];
+    const heading = chapter && chapter !== last && h('h2', { class: 'archive-chapter' }, chapter.title);
+    last = chapter;
+    return [heading, archiveRow(zh('练'), unit.title, unit.zhTitle, () => game.go('review', { unitId: unit.id }))];
+  });
+  const root = h('section', { class: 'screen review unit-practice' },
+    h('div', { class: 'screen__top' },
+      h('button', { class: 'btn btn--ghost btn--small', onclick: () => game.go('review', { resumeReview: true }) }, '← 通常復習へ')),
+    h('h1', { class: 'screen__title', tabindex: '-1' }, '単元別練習'),
+    units.length ? h('div', { class: 'archive-list' }, list)
+      : h('p', { class: 'field__hint' }, '竹简で学んだ単元がここに並びます。'));
+  const position = units.findIndex(l => l.id === resumeUnit);
+  if (position >= 0) focusArchiveRow(root.querySelectorAll('.archive-row')[position]);
   return root;
 }

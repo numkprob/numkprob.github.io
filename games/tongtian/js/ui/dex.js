@@ -20,9 +20,10 @@ import { faceIcon } from './portraits.js';
 import { effectText } from './items.js';
 import { progressOf } from '../systems/achievements.js';
 import { formatTime } from './dom.js';
+import { memories } from '../systems/archive.js';
+import { memoryView } from './archive.js';
 
-// 実績の欄（systems/dex.js の欄のあとに足す）と、実績のまとまりの名前
-const TABS = [...DEX_TABS, { id: 'badges', label: '実績' }];
+const TABS = [...DEX_TABS, { id: 'badges', label: '実績' }, { id: 'memories', label: '回想' }];
 const GROUPS = { story: '物語', learn: '学び', battle: '戦い', explore: '探索', friends: '仲間', training: '修行場', gear: '装備・お金', rinne: '輪回' };
 
 // 初回・反復・制覇の目安。獲得条件やセーブには含めない。
@@ -39,6 +40,7 @@ export function dexScreen(game, params = {}) {
   const data = game.data;
   let filter = 'all';
   let tab = params.tab ?? 'words';
+  let memoryParams = params;
   const root = h('section', { class: 'screen dex' });
 
   const elem = (id) => id && h('span', { class: 'elem', style: `--elem:${ELEMENTS[id].color}`, title: `属性：${ELEMENTS[id].name}` }, zh(ELEMENTS[id].zh));
@@ -159,10 +161,11 @@ export function dexScreen(game, params = {}) {
     const all = data.achievements ?? [];
     prog.badges = { have: all.filter((a) => s.achievements?.[a.id]).length, total: all.length };
     const current = TABS.find((t) => t.id === tab);
-    const body = current.kinds ? itemsView(current.kinds)
+    const body = tab === 'memories' ? memoryView(game, memories(s, data), memoryParams)
+      : current.kinds ? itemsView(current.kinds)
       : tab === 'enemies' ? enemiesView() : tab === 'equipment' ? equipmentView() : tab === 'badges' ? badgesView() : companionsView();
     const p = prog[tab];
-    root.replaceChildren(
+    root.replaceChildren(...[
       h('div', { class: 'screen__top' },
         h('button', { class: 'btn btn--ghost btn--small', onclick: () => game.go('base') }, '← 野営地へ'),
         h('button', { class: 'btn btn--small guide-open', 'aria-haspopup': 'dialog', onclick: () => showFloorGuide(game) }, '各層の目標・HSK')),
@@ -170,13 +173,18 @@ export function dexScreen(game, params = {}) {
       h('button', { class: 'btn btn--small', onclick: () => game.go('learn', { returnTo: 'dex' }) }, '竹简一覧　›'),
       h('div', { class: 'dex__tabs', role: 'tablist' }, TABS.map((t) => h('button', {
         class: `dex__tab${t.id === tab ? ' is-on' : ''}`, role: 'tab', 'aria-selected': String(t.id === tab),
-        onclick: () => { tab = t.id; draw(); root.querySelector('.dex__tab.is-on')?.focus(); },
-      }, t.label, h('small', {}, `${prog[t.id].have}/${prog[t.id].total}`)))),
+        onclick: () => {
+          tab = t.id;
+          memoryParams = {};
+          draw();
+          root.querySelector('.dex__tab.is-on')?.focus();
+        },
+      }, t.label, prog[t.id] && h('small', {}, `${prog[t.id].have}/${prog[t.id].total}`)))),
       tab === 'words' ? h('small', {}, '一番低い段階を表示。全技能が4以上で習熟。') :
-      h('p', { class: 'dex__sum' }, `${tab === 'badges' ? '取った' : '載った'} ${p.have} / ${p.total}`,
+      p && h('p', { class: 'dex__sum' }, `${tab === 'badges' ? '取った' : '載った'} ${p.have} / ${p.total}`,
         p.mastered !== undefined ? `・習熟（すべての力が段階${MASTERED_STAGE}以上） ${p.mastered}` : ''),
       body,
-    );
+    ].filter(Boolean));
   };
   draw();
   return root;

@@ -74,6 +74,31 @@ const art = {
   xuanzhi: paper(ivory,'M23 36L29 23L33 30L36 26L41 36M24 41H39') + disk(36,17,4,'#ce4037'),
   lianzhuyin: seal(jade,'M16 40L26 44M16 44L26 48M38 45L47 41'),
   huixinyin: seal('#e4533e','M16 41L21 46L27 43M38 45L42 48L47 42'),
+  letter: tilt(-12, path('M6 17H58V50H6Z', '#db9556') +
+    path('M6 17L32 37L58 17Z', ivory) + line('M6 49L24 32M58 49L40 32', '#995b3c') +
+    disk(32, 36, 7, '#ba5039') + line('M29 36H35', gold)),
+  compass: disk(32, 32, 26, gold) + disk(32, 32, 21, '#225a63') +
+    tilt(28, path('M32 13L40 32L32 51L24 32Z', ivory) + path('M32 13L40 32H24Z', '#ef714c')) +
+    line('M32 12v3m20 17h-3M32 52v-3M12 32h3', gold),
+  trainingTarget: path('M27 42H36L40 60H23Z', '#a06943') +
+    disk(31, 27, 23, '#efb05f') + disk(31, 27, 16, '#b74835') +
+    disk(31, 27, 8, ivory) + line('M31 27L56 9M46 10L56 9L55 18', '#275957', 3),
+  hammer: tilt(35, path('M28 24H36L38 57H26Z', '#cd8d51') +
+    path('M12 8H48L52 25H12Z', '#5a9f9e') +
+    path('M12 8H21V25H12Z M44 8H49L53 25H44Z', gold) + line('M23 13H41', ivory)),
+  satchel: path('M21 22V16Q21 7 32 7T43 16V22H37V16Q37 13 32 13T27 16V22Z', gold) +
+    path('M13 24Q32 14 51 24L55 50Q54 58 32 58T9 50Z', '#a75b40') +
+    path('M10 24Q32 13 54 24L47 37Q32 43 17 37Z', '#e3a861') +
+    path('M27 32H37V47H27Z', '#28746c') + line('M29 38H35', gold),
+  fieldBook: tilt(-12, path('M11 11H51V55H16Q11 55 11 49Z', '#dba973') +
+    path('M11 7H53V46H17Q11 46 11 51Z', '#3e8a79') +
+    line('M18 10V42M17 50H47', gold) + path('M25 15H46V33H25Z', ivory) +
+    line('M29 27Q36 16 41 23Q38 29 29 27Z', '#337361')),
+  settingsWheel: path('M27 5H37L39 12L45 15L52 13L58 21L53 27V35L58 41L52 49L45 47L39 51L37 58H27L25 51L19 47L12 49L6 41L11 35V27L6 21L12 13L19 15L25 12Z', gold) +
+    disk(32, 32, 15, '#a6643e') + disk(32, 32, 8, '#38525a') + line('M24 22Q31 17 39 21', ivory),
+  taskLedger: path('M12 8H53V56H12Z', '#a86543') + path('M16 6H49V52H16Z', ivory) +
+    path('M24 5H42V14H24Z', gold) + line('M21 25L25 29L31 21M21 39L25 43L31 35', '#31785d', 3) +
+    line('M35 26H44M35 40H44', '#a76b45'),
 };
 
 export const hasItemArt = id => Object.hasOwn(art, id);

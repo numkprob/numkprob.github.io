@@ -59,7 +59,7 @@ export function invite(game, id, returnTo = 'base') {
     h('button', { class: 'btn btn--primary', onclick: e => {
       e.stopPropagation();
       if (market) game.go('market', { guided: true, returnTo });
-      else enterPlace(game, id, { guided: true, returnTo });
+      else enterPlace(game, id, { guided: true, returnTo: returnTo === 'training' ? undefined : returnTo });
     } }, label));
 }
 
@@ -68,10 +68,6 @@ export function chapterInvite(game, chapter) {
   return id ? invite(game, id) : null;
 }
 
-export function campInvites(game) {
-  const ids = pendingInvites(game.state);
-  if (!ids.length) return null;
-  const label = ids.length === 1 ? (PLACES[ids[0]]?.ja ?? '市場の店番') : ids.length + '件';
-  return h('details', { class: 'sea-book' }, h('summary', {}, '新着　修行場 › ' + label),
-    ids.map(id => invite(game, id)));
+export function newPlaceBadge() {
+  return h('span', { class: 'place-new', 'aria-label': '新着' }, 'NEW');
 }

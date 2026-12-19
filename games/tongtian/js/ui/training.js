@@ -3,7 +3,7 @@
 // 声調ファーム（苏云）・漢字錬成工房（顾墨）への入口と、放置収益の収穫箱
 // ============================================================
 
-import { enterPlace } from './invitations.js';
+import { enterPlace, invite, newPlaceBadge, pendingInvites } from './invitations.js';
 import { h, zh, toast } from './dom.js';
 import { sfx } from '../core/sound.js';
 import { faceIcon } from './portraits.js';
@@ -14,7 +14,6 @@ import {
 import { IDLE_CAP_HOURS } from '../systems/idle.js';
 import { isMarketOpen } from '../systems/market.js';
 
-// 修行場ごとの画面（作ったものから足していく）
 const SCREEN_OF = { toneFarm: 'farm', glyphForge: 'forge' };
 
 export function trainingScreen(game) {
@@ -31,15 +30,15 @@ export function trainingScreen(game) {
   const root = h('section', { class: 'screen training' });
   const coins = h('strong', {}, s.inventory.coins.toLocaleString());
 
-  const card = (id) => {
+  const card = (id, fresh) => {
     const p = PLACES[id];
     const owner = CHARACTERS[p.owner];
     const open = isOpen(s, id);
     const head = h('div', { class: 'place__head' },
       faceIcon(p.owner, { face: open ? 'smile' : 'normal', cls: 'avatar--small' }),
       h('div', {},
-        h('h2', { class: 'place__name' }, zh(p.zh), ' ', h('small', {}, p.ja)),
-        h('p', { class: 'place__desc' }, p.desc)));
+        h('h2', { class: 'place__name' }, zh(p.zh), ' ', h('small', {}, p.ja), fresh && newPlaceBadge()),
+        !fresh && h('p', { class: 'place__desc' }, p.desc)));
     if (!open) {
       return h('article', { class: 'place card-panel place--locked' }, head,
         h('p', { class: 'place__lock' }, `${owner.name}が仲間になると開く。`));
@@ -48,7 +47,6 @@ export function trainingScreen(game) {
     const rates = ratesOf(s, data, id);
     const box = stash(s, id);
     const production = rates.count >= IDLE_MAX_COUNT ? '基本生産量は最大' : IDLE_MAX_COUNT + '件で基本生産量が最大';
-    const ready = !!SCREEN_OF[id];
     const stashLine = m.openedAt
       ? h('div', { class: 'place__stash' },
         h('p', {},
@@ -71,21 +69,16 @@ export function trainingScreen(game) {
           },
         }, '受け取る'))
       : null;
-    return h('article', { class: 'place card-panel' }, head, stashLine,
-      !m.openedAt && h('p', { class: 'place__desc' }, owner.name + (id === 'toneFarm'
-        ? '「空いた畑にまいて、3回正解したら収穫よ。まずは四声の試練を目指そう！」'
-        : '「おまかせで字を進めよう。簡体字を納品すると装備の材料になるぞ。」')),
+    return h('article', { class: 'place card-panel' }, head, stashLine, fresh ? invite(game, id, 'training') :
       h('div', { class: 'form__actions' },
-        ready
-          ? h('button', {
-            class: 'btn btn--primary',
-            onclick: () => enterPlace(game, id),
-          }, m.openedAt ? `${p.ja}へ` : `${owner.name}と始める`)
-          : h('span', { class: 'place__soon' }, '準備中（このあとの更新で開きます）'),
-        m.openedAt && ready && h('button', { class: 'btn btn--ghost btn--small', onclick: () => game.go(SCREEN_OF[id], { guided: true }) }, `${owner.name}の案内をもう一度`)));
+        h('button', { class: 'btn btn--primary', onclick: () => enterPlace(game, id) }, `${p.ja}へ`),
+        m.openedAt && h('button', { class: 'btn btn--ghost btn--small', onclick: () => game.go(SCREEN_OF[id], { guided: true }) }, `${owner.name}の案内をもう一度`)));
   };
 
   const draw = () => {
+    const pending = pendingInvites(s);
+    const marketOpen = isMarketOpen(s);
+    const marketNew = pending.includes('market');
     const required = [
       { name: '声調ファーム・四声', passed: s.minigames.toneFarm?.trials?.fourTones },
       { name: '声調ファーム・組み合わせ', passed: s.minigames.toneFarm?.trials?.pairs },
@@ -101,7 +94,7 @@ export function trainingScreen(game) {
       h('details', { class: 'card-panel' },
         h('summary', {}, '饕餮に挑むための試練　' + required.filter(t => t.passed).length + ' / ' + required.length),
         required.map(t => h('p', {}, t.passed ? '✓ ' : '○ ', t.name))),
-      ...PLACE_IDS.map(card),
+      ...PLACE_IDS.map(id => card(id, pending.includes(id))),
       h('button', { class: 'btn', onclick: () => game.go('review') }, '復習　忘れそうな語を練習する'),
       // 作业台：修行場の素材で装備を作る
       h('article', { class: 'place card-panel' },
@@ -113,13 +106,13 @@ export function trainingScreen(game) {
         h('div', { class: 'form__actions' },
           h('button', { class: 'btn btn--primary', onclick: () => game.go('craft') }, '作业台へ'))),
       // 市場の店番（殷墟の市場に着くと開く）
-      h('article', { class: `place card-panel${isMarketOpen(s) ? '' : ' place--locked'}` },
+      h('article', { class: `place card-panel${marketOpen ? '' : ' place--locked'}` },
         h('div', { class: 'place__head' },
-          faceIcon('xiaoyang', { face: isMarketOpen(s) ? 'smile' : 'normal', cls: 'avatar--small' }),
+          faceIcon('xiaoyang', { face: marketOpen ? 'smile' : 'normal', cls: 'avatar--small' }),
           h('div', {},
-            h('h2', { class: 'place__name' }, zh('小摊'), ' ', h('small', {}, '市場の店番')),
-            h('p', { class: 'place__desc' }, '晓阳の屋台を手伝う。客の注文を聞いて、品物と数を当てる。'))),
-        isMarketOpen(s)
+            h('h2', { class: 'place__name' }, zh('小摊'), ' ', h('small', {}, '市場の店番'), marketNew && newPlaceBadge()),
+            !marketNew && h('p', { class: 'place__desc' }, '晓阳の屋台を手伝う。客の注文を聞いて、品物と数を当てる。'))),
+        marketNew ? invite(game, 'market', 'training') : marketOpen
           ? h('div', { class: 'form__actions' }, h('button', { class: 'btn btn--primary', onclick: () => game.go('market') }, '店番へ'))
           : h('p', { class: 'place__lock' }, '殷墟の市場（区域4）に着くと開く。')),
     );

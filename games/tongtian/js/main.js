@@ -22,7 +22,6 @@ import { baseScreen } from './ui/base.js';
 import { settingsScreen } from './ui/settings.js';
 import { learnScreen } from './ui/learn.js';
 import { reviewScreen } from './ui/review.js';
-import { archiveScreen } from './ui/archive.js';
 import { cihaiScreen } from './ui/cihai.js';
 import { canOpenCihai } from './systems/cihai.js';
 import { chatScreen } from './ui/chat.js';
@@ -53,13 +52,12 @@ const SCREENS = {
   learn: learnScreen,
   review(game, params) {
     const screen = reviewScreen(game, params);
-    const link = !params.unitId && !params.quick && reviewLink(game.state, Date.now());
+    const link = !params.units && !params.unitId && !params.quick && reviewLink(game.state, Date.now());
     if (!link) return screen;
     return h('div', { class: 'screen' },
       h('button', { class: 'btn', onclick: () => game.go('cihai', link.params) },
         '词海　' + link.label + '　›'), screen);
   },
-  archive: archiveScreen,
   cihai: cihaiScreen,
   chat: chatScreen,
   explore: exploreScreen,
@@ -78,7 +76,7 @@ const SCREENS = {
 const BGM_OF = {
   cihai: 'camp',
   title: 'scene', newgame: 'scene', scene: 'scene',
-  base: 'camp', archive: 'camp', chat: 'camp', learn: 'camp', review: 'camp', training: 'camp', farm: 'camp', forge: 'camp', craft: 'camp', market: 'camp', items: 'camp', dex: 'camp',
+  base: 'camp', chat: 'camp', learn: 'camp', review: 'camp', training: 'camp', farm: 'camp', forge: 'camp', craft: 'camp', market: 'camp', items: 'camp', dex: 'camp',
   explore: 'explore', battle: 'battle',
 };
 

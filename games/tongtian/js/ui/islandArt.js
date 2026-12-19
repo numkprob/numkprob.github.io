@@ -67,3 +67,26 @@ export function islandArt(id) {
     line('M12 165h31m185 22h30M62 184h21m49 14h34m111-34h29','#a9ebe1',2);
   return svg;
 }
+
+export function archipelagoArt(islands) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('class', 'camp-archipelago');
+  svg.setAttribute('viewBox', '0 0 360 235');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.innerHTML = oval(180, 116, 172, 105, '#163d49') +
+    oval(180, 117, 153, 89, '#205561') + oval(180, 118, 109, 60, '#24717b') +
+    line('M122 120q22-8 44 0m28-28q25-8 50 0m-75 48q22 7 43 0M28 113h21m266 13h17M144 208h22', '#86c9c6', 2);
+  // 地図と同じ巡回順で、北から時計回りに並べる。
+  islands.map(({ id }, index) => {
+    const angle = index * 2 * Math.PI / islands.length - Math.PI / 2;
+    return { id, x: 180 + 123 * Math.cos(angle), y: 111 + 74 * Math.sin(angle) };
+  }).sort((a, b) => a.y - b.y).forEach(({ id, x, y }) => {
+    const island = islandArt(id);
+    island.setAttribute('x', x - 49);
+    island.setAttribute('y', y - 36);
+    island.setAttribute('width', 98);
+    island.setAttribute('height', 64);
+    svg.append(island);
+  });
+  return svg;
+}

@@ -1,6 +1,9 @@
 import { FLOOR_GOALS } from '../systems/floorGuide.js';
 import { seaRoute } from '../systems/seaRoute.js';
-import { campInvites, enterPlace } from './invitations.js';
+import { islands } from '../systems/cihai.js';
+import { archipelagoArt } from './islandArt.js';
+import { enterPlace, newPlaceBadge, pendingInvites } from './invitations.js';
+import { isMarketOpen } from '../systems/market.js';
 import { showFloorGuide } from './floorGuide.js';
 import { noticeDot, noticePreview, NOTICE_TEXT } from './chat.js';
 import { itemIcon } from './itemArt.js';
@@ -14,7 +17,6 @@ import { h, zh, toast, formatTime } from './dom.js';
 import { hasChineseVoice } from '../core/audio.js';
 import { levelProgress } from '../systems/level.js';
 import { levelRing } from './level.js';
-import { readingIds } from '../systems/quick.js';
 import { canReview } from '../systems/learning.js';
 import { dayKey } from '../core/srs.js';
 import { dailyTaskStatus, DECORATION_COST } from '../systems/dailyTasks.js';
@@ -25,16 +27,16 @@ import { CHARACTERS, joinedCompanions } from '../systems/companions.js';
 import { anyOpen, isOpen, tickIdle } from '../systems/training.js';
 import { availableCrops } from '../systems/toneFarm.js';
 
-// 拠点のメニュー（設計書 4.1）。ready: true のものだけ押せる
+// 開放条件がある施設だけ ready を持つ。
 const MENU = [
-  { id: 'chat', zh: '传音', ja: 'チャット', ready: true },
-  { id: 'explore', zh: '探索', ja: 'マップと戦闘', ready: true },
-  { id: 'training', zh: '修行场', ja: '修行場', ready: (s) => anyOpen(s) },
-  { id: 'review', zh: '复习', ja: '復習', ready: true },
-  { id: 'craft', zh: '作业台', ja: '装備を作る', ready: (s) => anyOpen(s) },
-  { id: 'items', zh: '行囊', ja: '装備・持ち物', ready: true },
-  { id: 'dex', zh: '图鉴', ja: '図鑑', ready: true },
-  { id: 'settings', zh: '设置', ja: '設定', ready: true },
+  { id: 'chat', zh: '传音', ja: 'チャット', art: 'letter' },
+  { id: 'explore', zh: '探索', ja: 'マップと戦闘', art: 'compass' },
+  { id: 'training', zh: '修行场', ja: '修行場', art: 'trainingTarget', ready: s => anyOpen(s) || isMarketOpen(s) },
+  { id: 'review', zh: '复习', ja: '復習', art: 'zhuzhi' },
+  { id: 'craft', zh: '作业台', ja: '装備を作る', art: 'hammer', ready: anyOpen },
+  { id: 'items', zh: '行囊', ja: '装備・持ち物', art: 'satchel' },
+  { id: 'dex', zh: '图鉴', ja: '図鑑', art: 'fieldBook' },
+  { id: 'settings', zh: '设置', ja: '設定', art: 'settingsWheel' },
 ];
 
 // 探索の通知と同じ順で、今の章から直接進める行き先をひとつ選ぶ。
@@ -104,7 +106,7 @@ export function baseScreen(game, params = {}) {
   const otherNotices = notices.filter(n => n.id !== action.id);
   const friends = joinedCompanions(s);
   const progress = levelProgress(s);
-  const quickCount = Math.min(3, readingIds(s, game.data.items).length);
+  const trainingNew = pendingInvites(s).length > 0;
   const farmOpen = isOpen(s, 'toneFarm');
   const farm = s.minigames.toneFarm;
   const farmReady = farmOpen && (farm?.plots?.some(p => p.crop) ||
@@ -115,7 +117,19 @@ export function baseScreen(game, params = {}) {
   const farmDot = taskDot();
   const lantern = h('span', { class: 'camp__lantern', role: 'img', 'aria-label': '竹葉の灯籠' },
     h('span', { class: 'camp__lantern-body', 'aria-hidden': 'true' }));
-  const tasks = h('div', { class: 'today card-panel' });
+  const tasks = h('section', { class: 'today card-panel', id: 'camp-tasks', 'aria-label': '今日の達成状況', hidden: true });
+  const dailyProgress = h('small', { class: 'camp-feature__status' });
+  const dailyCard = h('button', {
+    type: 'button', class: 'camp-feature camp-feature--daily', 'aria-expanded': 'false', 'aria-controls': tasks.id,
+    onclick: () => {
+      tasks.hidden = !tasks.hidden;
+      dailyCard.setAttribute('aria-expanded', String(!tasks.hidden));
+    },
+  }, itemIcon('taskLedger'), h('strong', {}, 'デイリータスク'), dailyProgress);
+  const seaCard = h('button', {
+    type: 'button', class: 'camp-feature camp-feature--sea', disabled: !sea, onclick: () => game.go('cihai'),
+  }, archipelagoArt(islands), zh('词海', 'camp-feature__title'),
+    h('small', { class: 'camp-feature__status' }, sea?.progress ?? '第1層ボス撃破で解放'));
 
   const root = h('section', { class: 'screen base' },
     h('header', { class: 'camp' },
@@ -148,9 +162,20 @@ export function baseScreen(game, params = {}) {
       action.hint && action.hint !== action.note && h('details', {},
         h('summary', {}, '場所と進め方'), h('p', {}, action.hint)),
       h('button', { class: 'btn btn--primary', onclick: () => game.go(action.screen, action.params ?? {}) }, action.title + ' ›')),
-    sea && (action.screen !== 'cihai' || sea.ready || sea.params.study || sea.params.island) &&
-      h('button', { class: 'btn', onclick: () => game.go('cihai') }, '词海の地図　' + sea.progress + ' ›'),
-    campInvites(game),
+    h('nav', { class: 'menu', 'aria-label': '拠点のメニュー' },
+      MENU.map(m => {
+        const ready = m.ready ? m.ready(s) : true;
+        return h('button', {
+          type: 'button', class: 'menu__item', disabled: !ready, onclick: () => game.go(m.id),
+        },
+        itemIcon(m.art), zh(m.zh, 'menu__zh'),
+        h('span', { class: 'menu__ja' }, ' ' + m.ja + (ready ? '' : '・未解放')),
+        m.id === 'chat' && first && noticeDot(first.kind),
+        m.id === 'review' && reviewDot,
+        m.id === 'training' && farmDot,
+        m.id === 'training' && trainingNew && newPlaceBadge());
+      })),
+    h('div', { class: 'camp-features' }, dailyCard, seaCard, tasks),
     params.welcome && chapter?.number === 0 && h('p', { class: 'lead' }, 'ようこそ、' + s.player.name + '。ここは塔の第1層にある野営地。まずは仲間を探そう。'),
     otherNotices.length > 0 && h('div', { class: 'camp-inbox' }, otherNotices.map(({ id, kind }) =>
       h('button', { class: 'camp-message', onclick: () => openChat(id) },
@@ -158,34 +183,6 @@ export function baseScreen(game, params = {}) {
         zh(CHARACTERS[id]?.name ?? chapter.threads[id].name, 'camp-message__name'),
         h('span', { class: 'camp-message__status' }, noticePreview(s, chapter, id, kind)),
         h('span', { 'aria-hidden': 'true' }, '›')))),
-
-    // メニュー
-    h('nav', { class: 'menu', 'aria-label': '拠点のメニュー' },
-      MENU.map(m => {
-        const ready = typeof m.ready === 'function' ? m.ready(s) : m.ready;
-        return h('button', {
-        class: 'menu__item',
-        disabled: !ready,
-        onclick: () => ready && game.go(m.id),
-      },
-        zh(m.zh, 'menu__zh'),
-        h('span', { class: 'menu__ja' }, m.ja),
-        !ready && h('span', { class: 'menu__soon' }, typeof m.ready === 'function' ? 'まだ' : '準備中'),
-        m.id === 'chat' && first && noticeDot(first.kind),
-        m.id === 'review' && reviewDot,
-        m.id === 'training' && farmDot,
-      );
-      }),
-    ),
-
-    tasks,
-
-    h('div', { class: 'base-extras' },
-      h('button', { class: 'btn archive-link', onclick: () => game.go('archive') },
-        zh('回忆录'), '　回想・単元復習　›'),
-      quickCount > 0 && h('button', { class: 'btn', onclick: () => game.go('review', { quick: true }) },
-        'ピンイン練習　›'),
-    ),
 
     h('footer', { class: 'base__foot' },
       h('button', { class: 'btn btn--ghost btn--small', onclick: () => game.go('title') }, 'タイトルへ'),
@@ -210,8 +207,8 @@ export function baseScreen(game, params = {}) {
     reviewDot.hidden = !reviewReady || d.review;
     farmDot.hidden = !farmReady || d.harvest;
     lantern.hidden = !d.decorated;
+    dailyProgress.textContent = `今日 ${Number(d.review) + Number(d.harvest)} / 2達成`;
     tasks.replaceChildren(
-      h('h2', { class: 'today__title' }, 'デイリータスク'),
       h('ul', { class: 'today__list' },
         todayItem('復習', `${d.answered} / ${d.target}問`, d.review, () => game.go('review')),
         todayItem('畑の収穫', farmOpen ? (d.harvest ? '1 / 1回' : '0 / 1回') : '未解放', d.harvest,

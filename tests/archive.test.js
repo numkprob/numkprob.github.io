@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { memories, unitQueue } from '../games/tongtian/js/systems/archive.js';
 import { createNewSave } from '../games/tongtian/js/core/state.js';
+import { reviewScreen } from '../games/tongtian/js/ui/review.js';
 
 test('回想は過去と現在の発言・選んだ返信・既見の出来事限定。進行や報酬は不変', () => {
   const s = createNewSave();
@@ -34,4 +35,75 @@ test('単元復習は学習済みのみ。音声の有無と誤答に対応し�
     assert.equal(q.find(x => x.itemId === 'b').skill, 'order');
   }
   assert.deepEqual(s, before);
+});
+
+test('復習の補助メニューから戻ると、途中の復習も全問回答後の結果も同じセットに戻る', t => {
+  // 画面遷移に必要なボタンとテキストだけを扱う。
+  class Element {
+    constructor(tag, text = '') {
+      this.tag = tag;
+      this.text = text;
+      this.children = [];
+      this.attributes = {};
+    }
+    append(...nodes) { this.children.push(...nodes.map(n => n instanceof Element ? n : new Element('', String(n)))); }
+    replaceChildren(...nodes) { this.children = []; this.append(...nodes); }
+    setAttribute(key, value) { this.attributes[key] = value; }
+    addEventListener(name, fn) { this[name] = fn; }
+    get textContent() { return this.text + this.children.map(n => n.textContent).join(''); }
+    *walk() {
+      yield this;
+      for (const child of this.children) yield* child.walk();
+    }
+    querySelector() { return null; }
+    querySelectorAll() { return []; }
+  }
+  globalThis.Node = Element;
+  globalThis.document = { createElement: tag => new Element(tag), createTextNode: text => new Element('', text) };
+  t.after(() => { delete globalThis.document; delete globalThis.Node; });
+
+  const state = createNewSave();
+  const words = [
+    { id: 'a', kind: 'word', hanzi: '茶', pinyin: 'chá', pinyinNum: 'cha2', meaning: ['お茶'] },
+    { id: 'b', kind: 'word', hanzi: '水', pinyin: 'shuǐ', pinyinNum: 'shui3', meaning: ['水'] },
+  ];
+  const lesson = { id: 'unit', title: '飲み物', zhTitle: '饮料', items: ['a', 'b'] };
+  const data = { chapters: {}, items: new Map(words.map(w => [w.id, w])),
+    lessons: [lesson], lessonById: new Map([[lesson.id, lesson]]) };
+  let screen;
+  const game = { state, data, go(name, params) {
+    assert.equal(name, 'review');
+    screen = reviewScreen(game, params);
+  }, save: () => assert.fail('自主練習の開始・終了で保存が発生') };
+  const press = label => {
+    const button = [...screen.walk()].find(n => n.tag === 'button' && n.textContent.startsWith(label));
+    assert.ok(button, label);
+    button.click();
+  };
+  game.go('review');
+  assert.match(screen.textContent, /まずは竹简/);
+  press('ピンイン練習');
+  assert.match(screen.textContent, /ここで読みを練習できます/);
+  press('← 通常復習へ');
+  assert.equal(state.learning.reviewSession, null);
+  for (const { id } of words) state.srs[id] = { reading: { due: 0, hist: [1], stage: 1 } };
+  state.learning.lessons.unit = 100;
+  const session = state.learning.reviewSession = { mode: 'review',
+    queue: words.map(({ id }) => ({ itemId: id, skill: 'reading' })), answers: { 0: true } };
+  const before = structuredClone(state);
+  game.go('review');
+  press('単元別練習');
+  press('练飲み物');
+  assert.match(screen.textContent, /自主練習・飲み物/);
+  assert.doesNotMatch(screen.textContent, /false|undefined|null/);
+  press('← 単元一覧へ');
+  press('← 通常復習へ');
+  assert.match(screen.textContent, /2 \/ 2/);
+  assert.deepEqual(state, before);
+
+  session.answers[1] = false;
+  press('ピンイン練習');
+  press('← 通常復習へ');
+  assert.match(screen.textContent, /1 \/ 2 正解/);
+  assert.equal(state.learning.reviewSession, session);
 });
