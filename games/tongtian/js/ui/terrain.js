@@ -112,10 +112,18 @@ export function createTerrain(area, size) {
       if (stall) {
         rect(gold, 5, 3, 30, 33);
         rect('#482323', 7, 5, 26, 29);
-        c.font = 'bold 19px "Microsoft YaHei", sans-serif';
-        c.textAlign = 'center';
-        c.fillStyle = '#ffe5a4';
-        c.fillText(stall.goods.includes('tea') ? '茶' : '笔', 20, 26);
+        const cream = '#ffe5a4';
+        if (stall.goods.includes('tea')) {
+          for (const x of [17, 23]) line(cream, 1.5, x, 15, x - 1, 12, x + 1, 9);
+          oval(cream, 20, 21, 9, 6);
+          rect(cream, 11, 18, 18, 4);
+          rect(cream, 15, 26, 10, 2);
+        } else {
+          line(gold, 4, 16, 23, 28, 9);
+          line('#130e0c', 5, 16, 22, 19, 19);
+          oval(cream, 14, 25, 3, 5, .7);
+          line(cream, 2, 14, 26, 10, 29);
+        }
       } else if (edge && x % 3 === 1) lantern();
     } else {
       // 青銅の柱と左右対称の獣面

@@ -36,7 +36,7 @@ export function memoryView(game, { stories, events }, { memory = 'stories', inde
         (chapter.threads[tid].style === 'scene' ? '対話' : '传音') + ' ・ ' + log.length + '件', open(i)));
     });
   }
-  const empty = { stories: '物語を進めると、ここに会話が残ります。', events: '探索で「言」の印を探してみましょう。' };
+  const empty = { stories: '物語を進めると、ここに会話が残ります。', events: '探索で巻物の絵を探してみましょう。' };
   root.append(h('div', { class: 'dex__tabs' }, Object.entries(tabs).map(([id, label]) =>
     h('button', { class: 'dex__tab' + (id === memory ? ' is-on' : ''), 'aria-pressed': String(id === memory),
       onclick: () => go({ memory: id }) }, label))));

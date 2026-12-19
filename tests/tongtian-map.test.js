@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createNewSave, migrate } from '../games/tongtian/js/core/state.js';
-import { ensureExplore, isWall, reachable, roomAt, step, tileAt } from '../games/tongtian/js/systems/explore.js';
+import { ensureExplore, rideLift, objectAt, isWall, reachable, roomAt, step, tileAt } from '../games/tongtian/js/systems/explore.js';
 
 const { areas } = JSON.parse(readFileSync(new URL('../games/tongtian/data/floor1/map.json', import.meta.url)));
 
@@ -85,5 +85,51 @@ test('脇道から必須の戦闘や封印を迂回できず、開通後は全�
       const exit = area.objects.find(o => o.type === 'exit' && o.y === 1);
       assert.ok(!reachable(area, s).has(exit.x + ',' + exit.y), id);
     }
+  }
+});
+
+const stops = new Map(areas.map(a => [a.id, a]));
+
+test('区域移動は饕餮撃破後のみ。現在地・他層・壁・隠れた物の上には移動しない', () => {
+  const s = createNewSave();
+  ensureExplore(s, stops.get('a1'));
+  function refuse(id, map = stops) {
+    const before = structuredClone(s);
+    assert.equal(rideLift(s, map, id), false);
+    assert.deepEqual(s, before);
+  }
+  refuse('a2');
+  s.story.flags.taotieDefeated = true;
+  refuse('a1');
+  refuse('a6');
+  const a = stops.get('a2');
+  for (const start of [{ x: 0, y: 0 }, ...a.objects]) {
+    refuse('a2', new Map([['a2', { ...a, start }]]));
+  }
+  refuse('a2', new Map([['a2', { ...a, objects: [{ ...a.start, needFlag: 'future' }] }]]));
+});
+
+test('v6の探索中に全5区域を往復し、各入口で再開。視界は広がるだけで報酬や戦歴は変わらない', () => {
+  let s = createNewSave();
+  ensureExplore(s, stops.get('a1'));
+  s.version = 6;
+  s.story.flags.taotieDefeated = true;
+  Object.assign(s.explore, { hp: 13, run: { coins: 41 }, cleared: { 'a5-r08': true, r02: true },
+    opened: { door: true }, taken: { chest: true }, solved: { puzzle: true }, seen: { event: true } });
+  s = migrate(s);
+  for (const id of ['a2', 'a3', 'a4', 'a5', 'a1']) {
+    const before = structuredClone(s);
+    const a = stops.get(id);
+    assert.equal(rideLift(s, stops, id), true);
+    assert.deepEqual(s.explore.pos, a.start);
+    assert.equal(objectAt(a, a.start.x, a.start.y), null);
+    for (const [key, fog] of Object.entries(before.explore.fog)) {
+      assert.ok([...fog].every((c, i) => c === '0' || s.explore.fog[key][i] === '1'));
+    }
+    Object.assign(before.explore, { area: id, pos: a.start, face: 'up', fog: s.explore.fog });
+    assert.deepEqual(s, before);
+    s = migrate(JSON.parse(JSON.stringify(s)));
+    ensureExplore(s, a);
+    assert.deepEqual(s.explore, before.explore);
   }
 });

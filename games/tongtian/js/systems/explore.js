@@ -13,6 +13,7 @@
 //     hp（null＝満タン）, run: { coins } }
 // ============================================================
 
+import { isUnlocked } from './rinne.js';
 import { teaRefill } from './rewards.js';
 import { recordWin } from './dex.js';
 import { addStat } from './achievements.js';
@@ -208,6 +209,22 @@ export function solvePuzzle(state, obj, index) {
  */
 export function travel(state, obj, toArea) {
   Object.assign(state.explore, { area: toArea.id, pos: { ...(obj.arrive ?? toArea.start) }, face: obj.arriveFace ?? 'up' });
+}
+
+// 未出現の物も含め、着地点には何も置かない。
+export const FIRST_FLOOR = ['a1', 'a2', 'a3', 'a4', 'a5'];
+
+export function rideLift(state, areas, destination) {
+  const from = state.explore.area;
+  if (!isUnlocked(state) || !FIRST_FLOOR.includes(from) ||
+      !FIRST_FLOOR.includes(destination) || destination === from) return false;
+  const area = areas.get(destination);
+  if (!area?.start || area.id !== destination) return false;
+  const { x, y } = area.start;
+  if (tileAt(area, x, y) !== '.' || objectAt(area, x, y)) return false;
+  travel(state, {}, area);
+  ensureExplore(state, area);
+  return true;
 }
 
 /** 戦闘に勝った（flag があれば物語のフラグを立てる。中ボスなど） */

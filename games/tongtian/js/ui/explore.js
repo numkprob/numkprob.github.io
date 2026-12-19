@@ -1,3 +1,4 @@
+import { drawSign } from './mapArt.js';
 import { invite, pendingInvites } from './invitations.js';
 import { seaRoute } from '../systems/seaRoute.js';
 import { encounterArt, puzzlePromptLabel, puzzleChoiceArt } from './encounterArt.js';
@@ -20,7 +21,7 @@ import { evaluateSeal, evaluateAll } from '../systems/seals.js';
 import { CHARACTERS, joinedCompanions } from '../systems/companions.js';
 import {
   ensureExplore, step, tileAt, objectAt, roomAt, isRevealed, width, height, facing,
-  openChest, seeEvent, openSeal, solvePuzzle, travel, leave, isPresent,
+  openChest, seeEvent, openSeal, solvePuzzle, FIRST_FLOOR, rideLift, travel, leave, isPresent,
 } from '../systems/explore.js';
 import { questionView } from './quizview.js';
 import { monster, monsterImage } from './monsters.js';
@@ -38,7 +39,7 @@ const TYPES = {
   rest: { mark: '火', ja: '焚き火' },
   event: { mark: '言', ja: '出来事' },
   seal: { mark: '封', ja: '封印の扉' },
-  exit: { mark: '梯', ja: '上への階段' },
+  exit: { mark: '梯', ja: '階段' },
   puzzle: { mark: '谜', ja: '謎解き' },
   shop: { mark: '店', ja: '屋台' },
 };
@@ -82,17 +83,67 @@ export function exploreScreen(game, params = {}) {
 
   // ---------------- 部品 ----------------
   const canvas = h('canvas', { class: 'tmap__canvas', role: 'img', 'aria-label': `${area.name}の地図` });
+  function inspectFoe() {
+    const foe = clearedHere();
+    if (!rematch.hidden && foe && canMove() && anim.t === 1) showObject(foe);
+  }
   const rematch = h('button', {
-    class: 'btn tmap__rematch', hidden: true,
-    onclick: () => {
-      const foe = clearedHere();
-      if (foe && canMove() && anim.t === 1) showObject(foe);
-    },
+    class: 'btn tmap__rematch', hidden: true, onclick: inspectFoe,
   });
+  // 速いフリックの直後、ブラウザが次の click を省くことがある。
+  // タッチは離した時点で判定し、開いたパネルへの二重クリックも防ぐ。
+  let tap = null;
+  rematch.addEventListener('touchstart', e => {
+    tap = e.touches.length === 1 ? e.touches[0] : null;
+  }, { passive: true });
+  rematch.addEventListener('touchcancel', () => { tap = null; });
+  rematch.addEventListener('touchend', e => {
+    e.preventDefault();
+    const point = e.changedTouches[0];
+    if (tap && point.identifier === tap.identifier && !e.touches.length) {
+      const { clientX: x, clientY: y } = point;
+      if (Math.hypot(x - tap.clientX, y - tap.clientY) < 12 &&
+          document.elementFromPoint(x, y) === rematch) inspectFoe();
+    }
+    tap = null;
+  }, { passive: false });
   const mapBox = h('div', { class: 'tmap' }, canvas, rematch);
   const hud = h('div', { class: 'xhud' });
   const panel = h('div', { class: 'room card-panel', 'aria-live': 'polite' });
-  const { pad, resetStick } = dpad();
+  let liftButton;
+  const surface = h('div', { class: 'walk-surface' }, mapBox,
+    h('div', { class: 'walk-hint' }, '地図やここに指を置き、進みたい方向へ滑らせる'));
+  const { pad, resetStick } = movementControls();
+  if (isUnlocked(s) && FIRST_FLOOR.includes(area.id)) {
+    const lift = h('dialog', { class: 'dialog lift', 'aria-label': '第1層の区域移動' },
+      h('strong', { class: 'lift-title' }, '第1層の区域移動'),
+      h('p', {}, '選んだ区域の入口へ移動します。'),
+      FIRST_FLOOR.map((id, i) => h('button', {
+        class: 'btn lift__stop', disabled: id === area.id, onclick: () => {
+          if (!alive() || busy || anim.t < 1 || panelMode !== 'room' || !lift.open) return;
+          if (!rideLift(s, data.areas, id)) return;
+          busy = true;
+          lift.close();
+          game.save();
+          sfx('door');
+          game.go('explore');
+        },
+      }, h('span', {}, '0' + (i + 1)), data.areas.get(id).name, id === area.id ? '（現在地）' : ' ›')),
+      h('button', { class: 'btn btn--ghost', onclick: () => lift.close() }, '地図に戻る'));
+    liftButton = h('button', { class: 'btn btn--small lift-open', onclick: () => {
+      if (!canMove() || anim.t < 1 || panelMode !== 'room') return;
+      stopMoving();
+      lift.showModal();
+    } }, '区域移動');
+    top.append(liftButton, lift);
+  }
+  function icon(type) {
+    const el = h('canvas', { width: 64, height: 64, 'aria-hidden': 'true' });
+    const ctx = el.getContext('2d');
+    ctx.scale(2, 2);
+    drawSign(ctx, type);
+    return el;
+  }
   const location = h('small', { title: area.chapter });
   function updateLocation() {
     const room = roomAt(area, ex.pos.x, ex.pos.y);
@@ -105,11 +156,10 @@ export function exploreScreen(game, params = {}) {
     h('h1', { class: 'screen__title', tabindex: '-1' }, zh('探索'), ' ', location),
     hud,
     h('div', { class: 'xwrap xwrap--map' },
-      h('div', { class: 'tmap__col' }, mapBox,
-        h('div', { class: 'tmap__under' }, pad,
-          h('p', { class: 'map__legend' },
-            h('span', { class: 'tmap__keys' }, 'WASD・矢印キーで歩く'),
-            Object.values(TYPES).map((t) => h('span', {}, zh(t.mark), t.ja))))),
+      h('div', { class: 'tmap__col' }, surface, pad,
+        h('div', { class: 'map__legend' },
+          Object.entries(TYPES).map(([type, t]) => h('span', {}, icon(type), t.ja))),
+        h('small', { class: 'map-help' }, '✓ は調べた場所や解決済みの印。薄い敵は通り抜けられます。')),
       panel));
 
   // ---------------- 体力など ----------------
@@ -134,8 +184,8 @@ export function exploreScreen(game, params = {}) {
 
   const resize = () => {
     const w = Math.min(mapBox.clientWidth || 600, width(area) * TILE + 2 * TILE);
-    // スマホでは移動ボタンを地図に重ねる。
-    const tall = window.innerWidth < 640 ? Math.max(7 * TILE, window.innerHeight - 230) : Math.max(9 * TILE, window.innerHeight - 330);
+    // 地図下にも指を置ける余白を残す。
+    const tall = window.innerWidth < 640 ? Math.max(7 * TILE, window.innerHeight - 295) : Math.max(9 * TILE, window.innerHeight - 330);
     const hh = Math.min(13 * TILE, height(area) * TILE + TILE, tall);
     const dpr = window.devicePixelRatio || 1;
     canvas.width = Math.round(w * dpr);
@@ -157,14 +207,6 @@ export function exploreScreen(game, params = {}) {
     }
   }
 
-  function glyph(text, px, py, color, size = 15) {
-    g.fillStyle = color;
-    g.font = `700 ${size}px "Noto Sans SC", "Microsoft YaHei", sans-serif`;
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.fillText(text, px + 16, py + 17);
-  }
-
   function drawObject(o, x, y, now) {
     g.save();
     g.translate(x, y);
@@ -175,11 +217,8 @@ export function exploreScreen(game, params = {}) {
 
   // 32×32 の中に描く
   function drawObjectAt(o, now) {
-    const px = 0;
-    const py = 0;
     const T = 32;
     const cx = 16;
-    const cy = 16;
     const bob = reducedMotion() ? 0 : Math.sin(now / 300 + o.x) * 1.5;
     if (o.type === 'battle') {
       const enemy = data.enemies.get(o.enemy);
@@ -204,76 +243,12 @@ export function exploreScreen(game, params = {}) {
         g.drawImage(img, cx - size / 2, T - size - 1 + bob, size, size);
         g.filter = 'none';
       } else {
-        g.fillStyle = done ? '#4a4040' : '#7d2a22';
-        g.beginPath(); g.arc(cx, cy + bob, 12, 0, Math.PI * 2); g.fill();
-        g.strokeStyle = done ? '#776' : '#e0664f';
-        g.lineWidth = 2; g.stroke();
-        glyph(enemy?.name?.[0] ?? '敌', px, py + bob, '#f4e2c8', 14);
+        drawSign(g, 'battle');
       }
-      g.globalAlpha = 1;
-    } else if (o.type === 'chest') {
-      const open = ex.taken[o.id];
-      g.fillStyle = '#6b4a2e';
-      g.fillRect(px + 6, py + 12, T - 12, T - 18);
-      g.fillStyle = open ? '#2a1e14' : '#83603d';
-      g.fillRect(px + 6, py + (open ? 8 : 9), T - 12, open ? 5 : 8);
-      g.fillStyle = '#d9b25f';
-      g.fillRect(cx - 2, py + 14, 4, 5);
-    } else if (o.type === 'rest') {
-      const f = reducedMotion() ? 1 : 1 + Math.sin(now / 120) * 0.12;
-      g.fillStyle = '#4a3326';
-      g.fillRect(px + 7, py + 22, T - 14, 4);
-      g.fillStyle = '#ff8a3d';
-      g.beginPath(); g.moveTo(cx - 8, py + 23); g.quadraticCurveTo(cx, py + 23 - 18 * f, cx + 8, py + 23); g.fill();
-      g.fillStyle = '#ffd36b';
-      g.beginPath(); g.moveTo(cx - 4, py + 23); g.quadraticCurveTo(cx, py + 23 - 10 * f, cx + 4, py + 23); g.fill();
-    } else if (o.type === 'seal') {
-      if (ex.opened[o.id]) {
-        g.strokeStyle = 'rgba(95,156,138,.5)';
-        g.lineWidth = 2;
-        g.strokeRect(px + 5, py + 5, T - 10, T - 10);
-      } else {
-        g.fillStyle = '#5d554c';
-        g.fillRect(px + 2, py + 1, T - 4, T - 2);
-        g.strokeStyle = reducedMotion() ? '#5f9c8a' : `rgba(95,156,138,${0.55 + Math.sin(now / 400) * 0.35})`;
-        g.lineWidth = 2;
-        g.strokeRect(px + 3, py + 2, T - 6, T - 4);
-        glyph('封', px, py, '#bfe0d4', 15);
-      }
-    } else if (o.type === 'event') {
-      const seen = ex.seen[o.id];
-      g.globalAlpha = seen ? 0.45 : 1;
-      g.fillStyle = 'rgba(95,156,138,.25)';
-      g.beginPath(); g.arc(cx, cy, 11 + (seen || reducedMotion() ? 0 : Math.sin(now / 250) * 2), 0, Math.PI * 2); g.fill();
-      glyph('言', px, py, '#9fd3c2', 14);
-      g.globalAlpha = 1;
-    } else if (o.type === 'shop') {
-      // 屋台：布の日よけと台
-      g.fillStyle = '#5a3b26';
-      g.fillRect(px + 5, py + 18, T - 10, 10);
-      g.fillStyle = '#8a5a34';
-      g.fillRect(px + 4, py + 16, T - 8, 4);
-      for (let i = 0; i < 4; i++) {
-        g.fillStyle = i % 2 ? '#e8d8b8' : '#b8402e';
-        g.fillRect(px + 3 + i * 6.5, py + 4, 6.5, 8);
-      }
-      g.fillStyle = '#3a2a1e';
-      g.fillRect(px + 5, py + 12, 2, 6); g.fillRect(px + T - 7, py + 12, 2, 6);
-      g.fillStyle = '#d9b25f';
-      g.beginPath(); g.arc(cx - 4, py + 15, 2.5, 0, Math.PI * 2); g.arc(cx + 4, py + 15, 2.5, 0, Math.PI * 2); g.fill();
-    } else if (o.type === 'puzzle') {
-      // 字の刻まれた骨の看板
-      const done = ex.solved?.[o.id];
-      g.fillStyle = '#d8cbb0';
-      g.beginPath(); g.ellipse(cx, cy, 13, 10, 0, 0, Math.PI * 2); g.fill();
-      g.strokeStyle = done ? '#5f9c8a' : reducedMotion() ? '#c9a24a' : `rgba(201,162,74,${0.6 + Math.sin(now / 350) * 0.35})`;
-      g.lineWidth = 2; g.stroke();
-      glyph(done ? '解' : '谜', px, py, '#4a3a28', 13);
-    } else if (o.type === 'exit') {
-      for (let i = 0; i < 4; i++) {
-        g.fillStyle = i % 2 ? '#6d6259' : '#857a6f';
-        g.fillRect(px + 4 + i * 2, py + 6 + i * 6, T - 8 - i * 4, 6);
-      }
+    } else {
+      const done = { chest: ex.taken, event: ex.seen, seal: ex.opened, puzzle: ex.solved }[o.type]?.[o.id];
+      if (!done && (o.type === 'event' || o.type === 'puzzle')) g.translate(0, bob);
+      drawSign(g, o.type, done);
     }
   }
 
@@ -319,7 +294,7 @@ export function exploreScreen(game, params = {}) {
   const ease = (t) => 1 - (1 - t) * (1 - t);
 
   function draw(now) {
-    const t = anim.t >= 1 ? 1 : ease(anim.t);
+    const t = anim.t >= 1 || reducedMotion() ? 1 : ease(anim.t);
     const px = anim.from.x + (ex.pos.x - anim.from.x) * t;
     const py = anim.from.y + (ex.pos.y - anim.from.y) * t;
     const tx = anim.trailFrom.x + (anim.trail.x - anim.trailFrom.x) * t;
@@ -374,7 +349,7 @@ export function exploreScreen(game, params = {}) {
   // 描きつづける（炎のゆらぎ・歩く動き）
   const loop = (now) => {
     if (!alive()) { cleanup(); return; }
-    // 動きの途中の位置（歩き終わりはタイマーで決める。画面が隠れていて描けないときも歩けるように）
+    // 動きを減らす設定でも、連続歩行の間隔は保つ。
     if (anim.t < 1) anim.t = Math.max(0, Math.min(0.999, (performance.now() - anim.start) / MOVE_MS));
     draw(now);
     requestAnimationFrame(loop);
@@ -395,6 +370,7 @@ export function exploreScreen(game, params = {}) {
   }
 
   function stopMoving() {
+    tap = null;
     resetStick();
     held = null;
     queued.length = 0;
@@ -421,7 +397,7 @@ export function exploreScreen(game, params = {}) {
       if (id !== stepId || !alive()) return;
       anim.t = 1;
       afterStep();
-    }, reducedMotion() ? 0 : MOVE_MS);
+    }, MOVE_MS);
     sfx('step');
   }
 
@@ -479,7 +455,7 @@ export function exploreScreen(game, params = {}) {
       return;
     }
     // Enter・スペース：向いている先のもの・足もとのものを調べる（ボタンの上では押したボタンが優先）
-    if ((e.key === 'Enter' || e.key === ' ') && !target.closest('button')) {
+    if (canMove() && anim.t === 1 && (e.key === 'Enter' || e.key === ' ') && !target.closest('button, summary')) {
       const f = facing(s);
       const o = clearedHere() ?? objectAt(area, f.x, f.y, s) ?? objectAt(area, ex.pos.x, ex.pos.y, s);
       if (o) { e.preventDefault(); showObject(o); }
@@ -505,59 +481,63 @@ export function exploreScreen(game, params = {}) {
   }
 
   // 仮想スティック。移動中は次の一歩に最新の向きだけを使う。
-  function dpad() {
-    const btn = (dir, label, arrow) => {
-      const b = h('button', { class: `dpad__btn dpad__btn--${dir}`, 'aria-label': label, 'data-sfx': 'none' }, arrow);
-
-      b.addEventListener('click', (e) => { if (e.detail === 0) tryMove(dir); }); // キーボードで押したとき
-      return b;
-    };
-    const knob = h('span', { class: 'dpad__knob', 'aria-hidden': 'true' });
-    const stick = h('div', { class: 'dpad', role: 'group', 'aria-label': '移動' },
-      btn('up', '上へ', '▲'), btn('left', '左へ', '◀'), btn('right', '右へ', '▶'), btn('down', '下へ', '▼'), knob);
+  function movementControls() {
+    const pad = h('details', { class: 'walk-buttons' },
+      h('summary', {}, '方向ボタン・キー操作'),
+      h('div', { role: 'group', 'aria-label': '一歩ずつ移動' },
+        Object.entries({ left: '←左', up: '↑上', down: '↓下', right: '→右' }).map(([dir, label]) =>
+          h('button', { class: 'btn', onclick: () => tryMove(dir) }, label))),
+      h('p', {}, 'WASD・矢印キーで移動。Enter で調べる。'));
+    const knob = h('span', { class: 'stick__knob' });
+    const stick = h('div', { class: 'stick', hidden: true, 'aria-hidden': 'true' },
+      ['▲', '◀', '▶', '▼'].map(a => h('span', {}, a)), knob);
+    root.append(stick);
     let active = null;
-    function steer(e) {
-      if (active !== e.pointerId) return;
-      if (!canMove()) { stopMoving(); return; }
-      const box = stick.getBoundingClientRect();
-      const x = e.clientX - box.left - box.width / 2;
-      const y = e.clientY - box.top - box.height / 2;
-      const distance = Math.hypot(x, y);
-      const radius = (box.width - knob.offsetWidth) / 2;
-      const scale = radius / Math.max(radius, distance, 1);
-      knob.style.transform = `translate(${x * scale}px, ${y * scale}px)`;
-      const dir = distance < 17 ? null
-        : Math.abs(x) > Math.abs(y) ? (x > 0 ? 'right' : 'left') : (y > 0 ? 'down' : 'up');
-      stick.dataset.dir = dir ?? '';
-      if (dir === held) return;
-      held = dir;
-      if (dir && anim.t >= 1) tryMove(dir);
-    }
     function resetStick() {
-      if (active === null) return;
-      const id = active;
+      if (!active) return;
+      const { id } = active;
       active = held = null;
-      stick.dataset.dir = '';
-      knob.style.transform = '';
-      if (stick.hasPointerCapture(id)) stick.releasePointerCapture(id);
+      stick.hidden = true;
+      if (surface.hasPointerCapture(id)) surface.releasePointerCapture(id);
     }
-    stick.addEventListener('contextmenu', e => e.preventDefault());
-    stick.addEventListener('pointerdown', e => {
-      if (active !== null || e.button !== 0 || !canMove()) return;
+    surface.addEventListener('contextmenu', e => e.preventDefault());
+    surface.addEventListener('pointerdown', e => {
+      if (active || e.button !== 0 || e.target.closest('button') || !canMove()) return;
       e.preventDefault();
       stopMoving();
-      active = e.pointerId;
-      stick.setPointerCapture(active);
-      steer(e);
+      active = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      surface.setPointerCapture(active.id);
+      stick.hidden = false;
+      // 端では絵だけを内側に寄せ、入力の原点は指の下に保つ。
+      const r = stick.offsetWidth / 2;
+      stick.style.left = Math.max(r, Math.min(innerWidth - r, active.x)) + 'px';
+      stick.style.top = Math.max(r, Math.min(innerHeight - r, active.y)) + 'px';
+      knob.style.transform = '';
     });
-    stick.addEventListener('pointermove', steer);
+    surface.addEventListener('pointermove', e => {
+      if (active?.id !== e.pointerId) return;
+      if (!canMove()) { stopMoving(); return; }
+      const x = e.clientX - active.x;
+      const y = e.clientY - active.y;
+      const distance = Math.hypot(x, y);
+      const radius = (stick.offsetWidth - knob.offsetWidth) / 2;
+      const scale = radius / Math.max(radius, distance);
+      knob.style.transform = `translate(${x * scale}px, ${y * scale}px)`;
+      if (distance < (held ? 15 : 24)) { held = null; return; }
+      // 斜め付近で少しぶれても左右と上下を行き来しない。
+      const horizontal = held === 'left' || held === 'right';
+      const bias = !held ? 1 : horizontal ? .78 : 1.28;
+      const dir = Math.abs(x) > Math.abs(y) * bias ? (x > 0 ? 'right' : 'left') : (y > 0 ? 'down' : 'up');
+      if (dir === held) return;
+      held = dir;
+      if (anim.t === 1) tryMove(dir);
+    });
     for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-      stick.addEventListener(type, e => {
-        if (e.pointerId !== active) return;
-        resetStick();
+      surface.addEventListener(type, e => {
+        if (e.pointerId === active?.id) resetStick();
       });
     }
-    return { pad: stick, resetStick };
+    return { pad, resetStick };
   }
 
   // ============================================================
@@ -609,6 +589,7 @@ export function exploreScreen(game, params = {}) {
   function inspectRoom() {
     stopMoving();
     rematch.hidden = true;
+    if (liftButton) liftButton.disabled = true;
     panel.classList.add('room--open');
     panel.scrollTop = 0;
     panel.append(h('button', { class: 'btn room-close', onclick: () => { held = null; showRoom(); } }, '地図に戻る'));
@@ -625,6 +606,7 @@ export function exploreScreen(game, params = {}) {
     if (foe) rematch.textContent = foe.enemy === RINNE_BOSS && isUnlocked(s) ? '再戦・輪回 ›' : '再戦 ›';
   }
   function showRoom() {
+    if (liftButton) liftButton.disabled = false;
     panel.classList.remove('room--open');
     updateRematch();
     notifyChat();
@@ -639,6 +621,7 @@ export function exploreScreen(game, params = {}) {
   }
 
   function showObject(o, direct = false) {
+    if (o.type === 'battle' && !ex.cleared[o.id]) { encounter(o); return; }
     if (!direct && needsStory(o)) return;
     panelMode = 'object';
     const body = [];
