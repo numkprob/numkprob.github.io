@@ -26,7 +26,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+SC:wght@700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/portfolio.css?v=top-gallery">
-  <script type="module" src="work-covers.js"></script>
+  <script type="module" src="work-covers.js?v=color-default"></script>
   <!-- Gallery の区切りに全写真を並べる（写真の一覧は gallery/data/photos.json） -->
   <script type="module" src="gallery/js/latest.js?v=top-gallery"></script>
 </head>
@@ -62,7 +62,7 @@
     </section>
 
     <!-- 2. WORKS：作品一覧 -->
-    <section id="works" class="section" aria-labelledby="works-title">
+    <section id="works" class="section" data-work-cover="color" aria-labelledby="works-title">
       <header class="section__head">
         <span class="section__num">01</span>
         <h2 id="works-title" class="section__title">Works</h2>
@@ -70,8 +70,8 @@
 
       <fieldset class="cover-picker" hidden>
         <legend>作品カードの絵</legend>
-        <label><input type="radio" name="work-cover" value="mono" checked>モノクロ</label>
-        <label><input type="radio" name="work-cover" value="color">カラー</label>
+        <label><input type="radio" name="work-cover" value="mono">モノクロ</label>
+        <label><input type="radio" name="work-cover" value="color" checked>カラー</label>
       </fieldset>
 
       <fieldset class="work-filter">

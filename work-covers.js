@@ -8,9 +8,9 @@ function showCoverStyle(style) {
 }
 
 try {
-  showCoverStyle(localStorage.getItem(storageKey) === 'color' ? 'color' : 'mono');
+  showCoverStyle(localStorage.getItem(storageKey) === 'mono' ? 'mono' : 'color');
 } catch {
-  showCoverStyle('mono');
+  showCoverStyle('color');
 }
 
 picker.addEventListener('change', event => {
