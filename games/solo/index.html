@@ -26,8 +26,14 @@ main.home{background:linear-gradient(#d8efff,#f5fbff);color:#163d60;justify-cont
 .home .scene{height:clamp(130px,29vh,300px);object-fit:cover;object-position:50% 37%}
 main.rank{justify-content:flex-start;gap:5vh}
 .rank header,.rank section{flex:none}
-.record{display:grid;grid-template-columns:18% 52% 30%;padding:15px 0;border-bottom:1px solid #fff3;font-variant-numeric:tabular-nums}
-.record span:last-child{text-align:right}
+.record{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;padding:15px 0;border-bottom:1px solid #fff3;font-variant-numeric:tabular-nums}
+.record>span:last-child{text-align:right}
+.person{display:flex;align-items:center;gap:9px;min-width:0}
+.person img{width:38px;height:38px;object-fit:cover;border-radius:50%;background:#c5e6ff}
+.person div{min-width:0;overflow-wrap:anywhere}
+.person small{display:block;font-size:11px;letter-spacing:.03em;color:#bdd6ec}
+.rank h1{font-size:clamp(26px,9vw,42px)}
+.rank a{color:#b7ddff;font-size:13px;display:inline-block;padding:12px 0}
 .mine{color:#a5dcff;font-weight:bold}
 </style>
 <canvas></canvas><main><header></header><section></section></main><button id="pause" aria-label="一時停止" hidden>Ⅱ</button>
@@ -70,6 +76,10 @@ async function standings(body){
    if(owner===null)body.append(button('ログイン',()=>location.href='../../account.html','↗'))
    return
  }
+ const settings=document.createElement('a')
+ settings.href='../../account.html#edit-profile'
+ settings.textContent='名前・アイコンの表示設定 ↗'
+ body.insertBefore(settings,note)
  let count=0,last,place,cursor
  const more=button('もっと見る',load,'↓')
  body.append(more)
@@ -79,15 +89,22 @@ async function standings(body){
      await pending
      const data=await owner.list(cursor)
      if(id!==generation)return
-     for(const {dm,number} of data.rows){
+     for(const {dm,number,face} of data.rows){
        count++
        if(last!==dm)place=count
        last=dm
        const line=document.createElement('div')
        line.className='record'+(number===owner.number?' mine':'')
-       for(const value of [place+'位',owner.serial(number)+(number===owner.number?'　自分':''),(dm/10).toFixed(1)+' m']){
-         const cell=document.createElement('span');cell.textContent=value;line.append(cell)
-       }
+       const rank=document.createElement('span'),distance=document.createElement('span')
+       rank.textContent=place+'位';distance.textContent=(dm/10).toFixed(1)+' m'
+       const person=document.createElement('div'),img=document.createElement('img')
+       person.className='person';img.alt=''
+       img.src=/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(face?.avatar)?face.avatar:'../../css/member.svg'
+       const label=document.createElement('div'),code=document.createElement(face?.nickname?'small':'span')
+       if(face?.nickname)label.textContent=face.nickname
+       code.textContent=owner.serial(number)+(number===owner.number?' 自分':'')
+       label.append(code);person.append(img,label)
+       line.append(rank,person,distance)
        body.insertBefore(line,note)
      }
      cursor=data.cursor;more.hidden=!cursor

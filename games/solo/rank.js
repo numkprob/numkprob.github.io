@@ -26,7 +26,15 @@ export function watch(update){
          if(cursor)terms.push(sdk.startAfter(cursor))
          const {docs}=await sdk.getDocs(sdk.query(board,...terms))
          check()
-         return {rows:docs.map(doc=>doc.data()),cursor:docs.length===50?docs.at(-1):null}
+         const rows=await Promise.all(docs.map(async doc=>{
+           const row=doc.data()
+           try{
+             const face=await sdk.getDoc(sdk.doc(db,'beamFaces',String(row.number)))
+             return {...row,face:face.data()}
+           }catch{return row}
+         }))
+         check()
+         return {rows,cursor:docs.length===50?docs.at(-1):null}
        }
      })
    }catch{if(active())update(false)}

@@ -4,16 +4,27 @@ export async function profileStore(app) {
   const sdk = await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-lite.js');
   const db = sdk.getFirestore(app);
   const ref = uid => sdk.doc(db,'profiles',uid);
+  const face = number => sdk.doc(db,'beamFaces',String(number));
   return {
+    async sharing(number) { return (await sdk.getDoc(face(number))).exists(); },
     async read(uid) { return (await sdk.getDoc(ref(uid))).data(); },
-    save(uid,data,requireEmpty) {
-      if (!requireEmpty) return sdk.setDoc(ref(uid),data);
+    save(uid,data,requireEmpty,share=false,previous=false) {
       return sdk.runTransaction(db,async tx => {
-        if ((await tx.get(ref(uid))).exists()) throw Error('existing-profile');
+        if (requireEmpty && (await tx.get(ref(uid))).exists()) throw Error('existing-profile');
+        const target = face(data.number);
+        if ((await tx.get(target)).exists() !== previous) throw Error('sharing-changed');
         tx.set(ref(uid),data);
+        if (share) tx.set(target,{nickname:data.nickname,avatar:data.avatar});
+        else if (previous) tx.delete(target);
       });
     },
-    remove(uid) { return sdk.deleteDoc(ref(uid)); }
+    remove(uid) {
+      return sdk.runTransaction(db,async tx=>{
+        const current=(await tx.get(ref(uid))).data();
+        if (current) tx.delete(face(current.number));
+        tx.delete(ref(uid));
+      });
+    }
   };
 }
 
@@ -42,6 +53,8 @@ async function resizeAvatar(file) {
 export async function editProfile(root,user,app,active,open=profileStore,getMember=member) {
   const controls = root.querySelector('fieldset');
   const nickname = root.querySelector('[name=nickname]');
+  const sharing = root.querySelector('[name=beamFace]');
+  let shared = false;
   const bio = root.querySelector('[name=bio]');
   const file = root.querySelector('[name=avatar]');
   const preview = root.querySelector('img');
@@ -85,11 +98,13 @@ export async function editProfile(root,user,app,active,open=profileStore,getMemb
   try {
     api = await open(app);
     saved = await api.read(user.uid);
+    if (saved && api.sharing) shared = await api.sharing(saved.number);
     loaded = true;
   } catch {
     // Keep the editor usable even if the backend cannot read the profile.
   }
   if (!active()) return;
+  if (sharing) sharing.checked = shared;
   let avatar = saved?.avatar ?? '';
   nickname.value = saved?.nickname ?? '';
   bio.value = saved?.bio ?? '';
@@ -97,6 +112,7 @@ export async function editProfile(root,user,app,active,open=profileStore,getMemb
   updateIdentity(saved);
   status.textContent = loaded ? '' : '保存済みのプロフィールを読み込めません。入力はできます。保存時に登録済みか確認します。';
   controls.disabled = false;
+  if (toggle && globalThis.location?.hash === '#edit-profile' && root.hidden) toggle.onclick();
   unpublish.hidden = !saved;
   async function run(task) {
     if (!active() || controls.disabled) return;
@@ -136,14 +152,18 @@ export async function editProfile(root,user,app,active,open=profileStore,getMemb
         if (!active()) return;
         serial(record.number);
         const next={number:record.number,nickname:name,bio:bio.value.trim(),avatar};
-        await api.save(user.uid,next,!loaded);
+        const publish = sharing?.checked === true;
+        await api.save(user.uid,next,!loaded,publish,shared);
+        shared = publish;
         if (active()) {
+          saved = next;
           loaded = true;
           updateIdentity(next);
           status.textContent = 'プロフィールを保存しました。';
           unpublish.hidden = false;
         }
       } catch (error) {
+        if (active() && error.message === "sharing-changed") { status.textContent = "公開設定が変わりました。再読み込みしてください。"; return; }
         if (!active()) return;
         status.textContent = error.message === 'existing-profile'
           ? '保存済みのプロフィールがあります。入力を控えてから、再読み込みして編集してください。'
@@ -158,6 +178,7 @@ export async function editProfile(root,user,app,active,open=profileStore,getMemb
     try {
       await api.remove(user.uid);
       if (active()) {
+        shared = false;
         root.reset();
         avatar = '';
         showAvatar(preview,avatar);
