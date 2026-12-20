@@ -25,7 +25,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+SC:wght@700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/portfolio.css?v=top-gallery">
+  <link rel="stylesheet" href="css/portfolio.css?v=game-types">
   <script type="module" src="work-covers.js?v=color-default"></script>
   <!-- Gallery の区切りに全写真を並べる（写真の一覧は gallery/data/photos.json） -->
   <script type="module" src="gallery/js/latest.js?v=top-gallery"></script>
@@ -81,7 +81,11 @@
           <label><input type="radio" name="category" value="learn">学習</label>
           <label><input type="radio" name="category" value="photo">写真</label>
           <label><input type="radio" name="category" value="sport">スポーツ</label>
-          <label><input type="radio" name="category" value="party">パーティゲーム</label>
+          <label><input type="radio" name="category" value="game">ゲーム</label>
+        </div>
+        <div class="game-types" role="group" aria-label="ゲームの種類">
+          <label><input type="radio" name="game-type" value="party" checked>パーティゲーム</label>
+          <label><input type="radio" name="game-type" value="solo">1人用ゲーム</label>
         </div>
       </fieldset>
 
@@ -420,6 +424,80 @@
                 <p class="card__meta">Game / 2026 — 3〜8人・スマホ1台</p>
                 <h3 class="card__title">え、なんだっけ？ <span class="card__en">お絵描き伝言</span></h3>
                 <p class="card__desc">絵とことばを交互に渡していくお絵描き伝言ゲーム</p>
+                <span class="card__cta">遊ぶ</span>
+              </div>
+            </a>
+          </article>
+        </li>
+        <li data-category="solo">
+          <article class="card">
+            <a class="card__link" href="games/solo/beam.html" aria-label="鉄骨渡りを遊ぶ">
+              <div class="card__media" aria-hidden="true">
+                <svg viewBox="0 0 240 126" width="70%" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+                  <path d="M8 112V8l64 22v62L8 112ZM232 112V8l-64 22v62l64 20ZM30 16v88m22-81v74M210 16v88m-22-81v74M8 41l64 10M8 75l64-4m160-30-64 10m64 24-64-4M78 118l38-102h8l38 102ZM91 84h58M89 89h62M110 32h20M102 54h36"/>
+                  <path d="M98 96h2m40 0h2M82 67V47h10v15m56-4V38h11v24M85 47v-8"/>
+                </svg>
+                <img class="work-cover" src="games/solo/beam.webp" alt="" loading="lazy" decoding="async">
+              </div>
+              <div class="card__body">
+                <p class="card__meta">Game / 2026 — 1人</p>
+                <h3 class="card__title">鉄骨渡り <span class="card__en">バランス</span></h3>
+                <p class="card__desc">左右をタップして、ビルの間の鉄骨を渡りきろう</p>
+                <span class="card__cta">遊ぶ</span>
+              </div>
+            </a>
+          </article>
+        </li>
+        <li data-category="solo">
+          <article class="card">
+            <a class="card__link" href="games/solo/hige.html" aria-label="ヒゲの民を遊ぶ">
+              <div class="card__media" aria-hidden="true">
+                <svg viewBox="0 0 240 126" width="70%" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+                  <ellipse cx="113" cy="13" rx="21" ry="6"/>
+                  <circle cx="114" cy="34" r="11"/>
+                  <path d="M106 43 91 73l25 6 10-28m-19-4 22 15 22-12m-40 7 17 13 26-14M95 75 73 94l-25 8m66-23 24 9 12 22M98 60Q72 59 64 23q18 16 39 14M73 40l23 9m-17 0 15 6m45-20 24 48m-15-31Q167 16 207 8q-38 16-53 48M14 113q100-12 212 1M32 110q-2-31-13-46m24 45q3-13 11-21m137 21q9-43 29-57m-14 59 14-16"/>
+                </svg>
+                <img class="work-cover" src="games/solo/hige.webp" alt="" loading="lazy" decoding="async">
+              </div>
+              <div class="card__body">
+                <p class="card__meta">Game / 2026 — 1人</p>
+                <h3 class="card__title">ヒゲの民 <span class="card__en">チャンバラ</span></h3>
+                <p class="card__desc">ヒゲを引き抜き、顎の上で相手と勝負しよう</p>
+                <span class="card__cta">遊ぶ</span>
+              </div>
+            </a>
+          </article>
+        </li>
+        <li data-category="solo">
+          <article class="card">
+            <a class="card__link" href="games/solo/marunomi-slime.html" aria-label="まるのみスライムを遊ぶ">
+              <div class="card__media" aria-hidden="true">
+                <img class="work-cover solo-mono" src="games/solo/slime-mono.webp" width="1200" height="600" alt="" loading="lazy" decoding="async">
+                <img class="work-cover" src="games/solo/slime.webp?v=blue1" alt="" loading="lazy" decoding="async">
+              </div>
+              <div class="card__body">
+                <p class="card__meta">Game / 2026 — 1人</p>
+                <h3 class="card__title">まるのみスライム <span class="card__en">育成</span></h3>
+                <p class="card__desc">青いスライムを指で動かし、小物を丸のみさせて育てよう</p>
+                <span class="card__cta">遊ぶ</span>
+              </div>
+            </a>
+          </article>
+        </li>
+        <li data-category="solo">
+          <article class="card">
+            <a class="card__link" href="games/solo/kesaretakunai.html" aria-label="消されたくない！を遊ぶ">
+              <div class="card__media" aria-hidden="true">
+                <svg viewBox="0 0 240 126" width="70%" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+                  <path d="M51 46 38 23l30 12q19-4 36-2l24-15-4 27q10 20 0 34-30 13-70 4Q41 75 51 46Zm13 41-8 19-17 3m62-22 9 21 18 2M45 63 25 52m104 10 17-15M70 56v6m32-6v6M77 70l8 4 8-4M13 69l49-5m-41 17 42-9m49-5 35 6m-33 2 25 10"/>
+                  <g transform="rotate(32 191 58)"><rect x="170" y="15" width="43" height="81" rx="6"/><path d="M170 41h43m-43 33h43m-42 14h41"/></g><path d="m162 100 5 3m-13 7h7m19-5 6-2"/>
+                </svg>
+                <img class="work-cover" src="games/solo/escape-color.webp" alt="" loading="lazy" decoding="async">
+              </div>
+              <div class="card__body">
+                <p class="card__meta">Game / 2026 — 1人</p>
+                <h3 class="card__title">消されたくない！ <span class="card__en">アクション</span></h3>
+                <p class="card__desc">自分で描いた落書きを動かして、消しゴムから逃げよう</p>
                 <span class="card__cta">遊ぶ</span>
               </div>
             </a>

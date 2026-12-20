@@ -175,7 +175,9 @@ a { color: inherit; }
 
 /* ---------- 2. WORKS ---------- */
 .work-filter { display: none; margin: 0 0 24px; padding: 0; border: 0; min-width: 0; }
-.works > [data-category="party"] { display: none; }
+.works > :is([data-category="party"], [data-category="solo"]) { display: none; }
+.works > [data-category="solo"] .card__media { color: #000; background: #fff; }
+#works[data-work-cover="color"] [data-category="solo"] svg { display: none; }
 .cover-picker {
   margin: 0 0 18px;
   padding: 0;
@@ -235,12 +237,15 @@ a { color: inherit; }
   .work-filter:has([value="learn"]:checked) + .works > :not([data-category="learn"]),
   .work-filter:has([value="photo"]:checked) + .works > :not([data-category="photo"]),
   .work-filter:has([value="sport"]:checked) + .works > :not([data-category="sport"]),
-  .work-filter:has([value="party"]:checked) + .works > :not([data-category="party"]) { display: none; }
-  .work-filter:has([value="party"]:checked) + .works > [data-category="party"] { display: block; }
+  .work-filter:has([value="game"]:checked) + .works > :not([data-category="party"], [data-category="solo"]) { display: none; }
+  .work-filter:has([value="game"]:checked):has([value="party"]:checked) + .works > [data-category="party"],
+  .work-filter:has([value="game"]:checked):has([value="solo"]:checked) + .works > [data-category="solo"] { display: block; }
+  .work-filter:not(:has([value="game"]:checked)) .game-types { display: none; }
+  .game-types { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--gray-1); }
   @media (max-width: 600px) {
     .work-filter div { display: grid; grid-template-columns: repeat(2, 1fr); }
     .work-filter label { padding: 0 4px; }
-    .work-filter label:first-child { grid-column: 1 / -1; }
+    .work-filter > div:first-of-type label:first-child { grid-column: 1 / -1; }
   }
 }
 
