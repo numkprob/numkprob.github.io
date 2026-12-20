@@ -885,35 +885,46 @@ function begin(){
  let oldYaw=q.old.yaw;restoreField();fight=match(q.mine[q.pick],q.enemy,s.streak||0)
  hunt=null;fight.oldYaw=oldYaw;aim=300;lat=525;centerZ=relief(aim,lat);zoom=1.28;tilt=.44;yaw=0;fight.pre=1.6;pop(980)
 }
-// 同じ一本を両者がつかんだら探索時計を止め、最大3回の勝負。
+// 1タップで1目盛り。4秒後に優勢な側が勝つ。12目盛り差で即決。
 function startRope(q,h){
  resetInput();stretch=0;tug=release=null
- q.rope={h,raid:q.raid===h,score:0,cpu:0,t:-.72,mark:.45+R()*.26,feedback:'',over:false}
+ let tier=Math.floor(R()*4)
+ q.rope={h,raid:q.raid===h,t:-.85,tier,pace:2.6+tier*1.5+R()*(tier===3?3.4:1.5),
+  burstAt:1.9+R()*1.25,power:0,taps:0,cpuForce:0,last:-1,over:false}
  pop(400)
 }
 function ropeTap(){
  let r=hunt?.rope
- if(!r||pausedDuel||r.t<0||r.feedback)return
- ropePoint(r,Math.abs(r.t/1.4-r.mark)<=.145)
+ if(!r||pausedDuel||r.t<0||r.over||r.t-r.last<.065)return
+ r.last=r.t;r.taps++;r.power=r.taps-r.cpuForce
+ pop(310+Math.min(12,Math.floor(r.taps/2))*18)
+ if(r.power>=12)finishRope(r)
 }
-function ropePoint(r,won){
- r.feedback=won?'よいしょ！':'しまった！'
- if(won)r.score++;else r.cpu++
- r.over=r.score===2||r.cpu===2
- r.delay=r.over?1.05:.42
- pop(won?790:135);navigator.vibrate?.(won?24:45)
+function finishRope(r){
+ r.over=true;r.won=r.power>0;r.delay=1.05
+ pop(r.won?790:135);navigator.vibrate?.(r.won?24:45)
 }
 function ropeStep(q,dt){
  let r=q.rope
- if(!r.feedback){r.t+=dt;if(r.t>=1.4)ropePoint(r,false);return}
- r.delay-=dt
- if(r.delay>0)return
- if(!r.over){r.feedback='';r.t=-.12;r.mark=.33+R()*.42;return}
+ if(!r.over){
+  let before=Math.max(0,r.t)
+  r.t=Math.min(4,r.t+dt)
+  if(r.t<=0)return
+  if(!before)pop(660)
+  // 最後の追い上げ分を前半から引き、総力はフレームレートによらず一定。
+  r.surge=r.t>=r.burstAt&&r.t<r.burstAt+.65
+  r.cpuForce=r.pace*(r.t*.92+Math.min(.32,Math.max(0,r.t-r.burstAt)*.32/.65))
+  r.power=r.taps-r.cpuForce
+  if(r.power<=-12||r.t>=4)finishRope(r)
+  return
+ }
+ if((r.delay-=dt)>0)return
  q.rope=q.raid=null;q.goal=q.focus=target=null;q.pull=0
  resetInput()
- if(r.score===2){q.x=clamp(q.x+76,50,550);pluck(r.h)}
+ if(r.won){q.x=clamp(q.x+76,50,550);pluck(r.h)}
  else{q.cpu.push(r.h);hairs.splice(hairs.indexOf(r.h),1);px=dx=clamp(px-55,40,560);ready=time+.18}
 }
+
 // 抜き始めに一度だけ抽選。CPUは今の作業を放棄して走る。
 function considerRaid(q,d){
  if(!d||d.checked||q.raided||q.left<1.1||q.goal===d.h)return
@@ -924,11 +935,10 @@ function considerRaid(q,d){
  pop(360)
 }
 function drawRope(r){
- let won=r.score===2,fall=r.over?clamp((1.05-r.delay)*1.65,0,1):0
- let pulse=r.feedback&&!r.over?r.delay/.42:0
- let shift=(r.cpu-r.score)*10+sin(time*15)*2
- let white=r.h.color==='white',active=!r.feedback&&r.t>=0
- let inside=active&&Math.abs(r.t/1.4-r.mark)<=.145
+ let won=r.won,fall=r.over?clamp((1.05-r.delay)*1.65,0,1):0
+ let active=!r.over&&r.t>=0,pulse=active?clamp(1-(r.t-r.last)*9,0,1):0
+ let shift=clamp(-r.power*1.85,-22,22)+sin(time*15)*2-pulse*4
+ let white=r.h.color==='white'
  g.save()
  // 背景は採取画面と同じ顔の接写を使い、両端だけ暗くする
  g.drawImage(cache,0,0,400,720)
@@ -938,19 +948,11 @@ function drawRope(r){
  text(r.raid?'CPU が横取りに来た！':'同じひげをつかんだ！',200,40,16,honey)
  text('ひげ綱引き',200,85,33,ivory)
  line(58,129,111,129,'#f0c78899',1);line(289,129,329,129,'#f0c78899',1)
- text(names[r.h.no]+'  ・  ２点先取',200,129,15,honey)
+ text(names[r.h.no]+'  ・  連打勝負',200,129,15,honey)
  plate(20,163,360,62,'#24160fde','#ffdf9b55')
- for(let i=0;i<2;i++){
-  let col=i?mint:honey
-  text(i?'CPU':'自分',i?334:66,194,17,col)
-  for(let j=0;j<2;j++){
-   let x=i?282-j*28:118+j*28,lit=j<(i?r.cpu:r.score)
-   g.save();g.shadowColor=col;g.shadowBlur=lit?13:0
-   oval(x,194,10,10,lit?col:'#100b07');g.strokeStyle=col;g.lineWidth=1.3;g.stroke()
-   if(lit)oval(x-2,191,3,2,'#fff8dd');g.restore()
-  }
- }
- text('VS',200,194,14,'#e1c29b')
+ text('自分  '+r.taps+'回',89,194,17,honey)
+ text((4-Math.max(0,r.t)).toFixed(1)+' 秒',200,194,19,ivory)
+ text('CPU  '+['弱','並','強','剛腕'][r.tier],311,194,16,mint)
  let handY=339+sin(time*11)*1.5,lift=9+6*sin(time*13)
  let center=200+shift
  if(!r.over){
@@ -985,22 +987,17 @@ function drawRope(r){
   text(won?'一本獲得！':'CPU が獲得',200,491,28,won?honey:mint)
   text(names[r.h.no],200,535,19,ivory);g.restore();return
  }
- text(r.feedback||'印が金色の帯に入ったら引く',200,466,pulse?23:16,ivory)
- let x=54+292*r.mark,cursor=54+292*clamp(r.t/1.4,0,1)
- plate(30,496,340,39,'#170e0a','#9f7956')
- line(54,515,346,515,'#624935',12)
- g.save();g.shadowColor='#ffbb44';g.shadowBlur=inside?22:5
- plate(x-42.34,503,84.68,25,inside?'#fff2aa':'#eaae45')
- g.restore()
- line(cursor,493,cursor,537,'#33200e',9);line(cursor,493,cursor,537,ivory,5)
- oval(cursor,492,6,6,ivory)
- let fill=g.createLinearGradient(0,562,0,635)
- fill.addColorStop(0,inside?'#fffbd4':'#ffe7b5');fill.addColorStop(1,inside?'#ffbf42':'#daa763')
- plate(54,570,292,72,'#865121');plate(54,564,292,72,active?fill:'#644831','#f6ce8c')
+ text(r.surge?'CPU が本気を出した！':active?'連打で左へ引き込め！':'合図で連打！',200,462,19,r.surge?mint:ivory)
+ let cursor=200-12*clamp(r.power,-12,12)
+ plate(25,492,350,48,'#170e0a','#9f7956')
+ line(56,516,344,516,mint,11);line(56,516,cursor,516,honey,11)
+ line(200,502,200,530,'#fff4d6',1.5)
+ oval(cursor,516,11,11,'#29190d');oval(cursor,516,7,7,ivory)
+ let y=599+6*pulse
+ plate(54,570,292,72,'#865121');plate(54,y-36,292,72,active?bronze(y-36,72,true):'#644831','#f6ce8c')
  let col=active?'#402410':ivory
- icon('pull',132,600,17,col)
- text(r.feedback?(r.feedback==='よいしょ！'?'成功':'失敗'):r.t<0?'構えて':inside?'今だ！':'引く',219,601,25,col)
- text('画面タップ  ／  スペースキー',200,676,14,'#efd8b9')
+ icon('pull',132,y,17,col);text(active?'連打！':'構えて',219,y,25,col)
+ text('画面タップ  ／  スペースキー',200,668,14,'#efd8b9');text('４秒で決着  ・  先に端まで引けば即勝利',200,695,13,honey)
  g.restore()
 }
 
@@ -1079,25 +1076,65 @@ function searchHud(){
  btn(307,641,q.mine.length?'選択へ':'戻る',q.mine.length?choose:leaveDuel,142,true)
  plate(24,683,352,31);text('試合用のひげ  •  勝てば相手の一本を獲得',200,699,13,ivory)
 }
+function bronze(y,h,bright=false){
+ let grad=g.createLinearGradient(0,y,0,y+h)
+ grad.addColorStop(0,bright?'#fff1be':'#56321bee')
+ grad.addColorStop(1,bright?'#e7a648':'#20140eee')
+ return grad
+}
+function arenaWash(){
+ let fade=g.createLinearGradient(0,0,0,720)
+ for(let [y,col] of [[0,'#150d09fa'],[.22,'#30180ecf'],[.43,'#4825141c'],[.59,'#3418071f'],[.77,'#29170ef5'],[1,'#150e0a']])fade.addColorStop(y,col)
+ g.fillStyle=fade;g.fillRect(0,0,400,720)
+}
+function insetHair(h,x,y,r){
+ let white=h.color==='white',broken=h.form==='broken'
+ let glow=g.createRadialGradient(x-5,y-9,0,x,y,r)
+ glow.addColorStop(0,white?'#81523b':'#fff2c4');glow.addColorStop(1,white?'#271a12':'#c58954')
+ oval(x,y,r,r,glow);g.strokeStyle='#f6d397';g.lineWidth=1.3;g.stroke()
+ g.save();g.beginPath();g.arc(x,y,r-1,0,7);g.clip()
+ preview(h,x-r*.18,y+r*.46,(broken?1.52:.84)*r/38);g.restore()
+}
+function goldButton(y,label,fn,width=312){
+ let x=200-width/2
+ plate(x,y-25,width,60,'#7c491a')
+ plate(x,y-30,width,60,bronze(y-30,60,true),'#fff1c5')
+ text(label,200,y,20,'#39210e')
+ hit.push({x:200,y,w:width,height:62,fn})
+}
 function choices(){
  let q=hunt
- plate(0,0,400,720,'#211713f5')
- text(q.loan?'時間切れ • 貸出の一本':'勝負の一本',200,42,25,honey);text('相手  '+names[q.enemy.no]+'   '+traits(q.enemy).join('・'),200,81,14,mint)
+ arenaWash();g.fillStyle='#29160888';g.fillRect(0,0,400,720)
+ text(q.loan?'貸し出しの一本':'勝負の一本',200,43,29,ivory)
+ let sec=Math.ceil(q.left)
+ oval(350,45,22,22,'#190f0bdd')
+ g.beginPath();g.arc(350,45,21,-1.57,-1.57+6.28*q.left/5);g.strokeStyle=sec<=2?'#ff9366':honey;g.lineWidth=3;g.stroke()
+ text(sec,350,45,17,honey)
+ plate(24,81,352,48,'#15201beb','#a6ebd955')
+ text('CPU',64,105,15,mint);text(names[q.enemy.no],150,105,17,ivory)
+ text(traits(q.enemy).slice(0,3).join('・'),286,105,14,mint)
  q.mine.forEach((h,i)=>{
-  let y=108+i*142,w=weapon(h),active=q.pick===i
-  plate(16,y,368,132,active?'#654125':'#3b2b24',active?honey:'#655044')
-  oval(64,y+62,33,46,'#be9168');preview(h,56,y+85,1.15)
-  text(names[h.no]+'   '+traits(h).join('  '),237,y+24,15,honey)
-  let stats=[w.damage/11,.62/w.cycle,w.reach/170,w.block]
-  stats.forEach((v,j)=>{let x=148+(j%2)*128,b=y+59+Math.floor(j/2)*26
-   text(['威力','速さ','間合','守備'][j],x-19,b,12);line(x+2,b,x+73,b,'#2a1912',6);line(x+2,b,x+2+71*v,b,mint,6)})
-  text((w.close?'先端強・密着弱':w.fast?'懐で威力増':'距離95以上で強化')+'  /  '+(w.coil?'時々拘束':w.broken?'隙が小さい':'防御が強い'),236,y+112,13,ivory)
-  hit.push({x:200,y:y+66,w:366,height:132,fn:()=>{q.pick=i;pop(600)}})
+  let y=145+i*136+(3-q.mine.length)*62,w=weapon(h),on=q.pick===i
+  g.save();if(on){g.shadowColor='#ffac3077';g.shadowBlur=20}
+  plate(15,y,370,125,on?bronze(y,125):'#21150fee',on?honey:'#fed19d55');g.restore()
+  insetHair(h,68,y+62,38)
+  oval(38,y+30,14,14,on?honey:'#4a3022');text(on?'✓':i+1,38,y+30,14,on?'#332112':ivory)
+  text(names[h.no],167,y+24,18,on?honey:ivory)
+  text(traits(h).slice(0,3).join('・'),300,y+24,13,on?honey:mint)
+  let stats=[w.damage/11,.65/w.cycle,w.reach/170,w.block]
+  stats.forEach((v,j)=>{
+   let x=157+(j%2)*127,b=y+52+Math.floor(j/2)*22
+   text(['威力','速さ','間合','守備'][j],x-20,b,12,ivory)
+   line(x,b,x+73,b,'#74533c',6);line(x,b,x+73*Math.min(1,v),b,on?honey:mint,6)
+  })
+  text((w.close?'先端強・密着弱':w.fast?'接近で威力増':'中距離で威力増')+' ／ '+(w.coil?'時々拘束':w.broken?'隙が小さい':'防御が強い')+(w.white?'・会心':''),246,y+102,13,ivory)
+  hit.push({x:200,y:y+62,w:370,height:125,fn:()=>{q.pick=i;pop(600)}})
  })
- text('タップで選択 ／ 時間切れで自動決定',200,560,14)
- btn(200,613,'この一本で勝負   '+Math.ceil(q.left)+' 秒',begin,276,true)
- text('斬を長押しで強撃  •  直前の守で弾く',200,677,15,honey)
+ text(q.mine.length===1?'この一本で決闘へ':'タップで選択  ／  時間切れで自動決定',200,566,14,ivory)
+ goldButton(627,names[q.mine[q.pick].no]+' で勝負',begin)
+ text('斬を長押しで強撃  ・  直前の守で弾く',200,691,14,honey)
 }
+
 const pad={a:'left',arrowleft:'left',d:'right',arrowright:'right',f:'hit',' ':'hit',g:'guard'}
 function pressDuel(id,action){
  if(!action||fight.end||fight.pre>0||pausedDuel)return
@@ -1127,27 +1164,40 @@ function battleStep(dt){
 }
 function battle(){
  let f=fight,gap=Math.round(f.b.x-f.a.x)
- g.fillStyle='#21110855';g.fillRect(0,0,400,720)
- plate(9,12,382,116)
+ arenaWash()
  for(let p of [f.a,f.b]){
-  let left=p===f.a,x=left?29:232,w=p.w,h=w.h
-  text((left?'自分':'CPU')+'  '+names[h.no],x+68,39,15,left?honey:mint)
-  line(x,66,x+137,66,'#160e09',11);if(p.hp)line(x,66,x+137*p.hp/240,66,left?honey:mint,11)
-  text(traits(h).join(' '),x+69,98,12,ivory)
+  let left=p===f.a,x=left?21:236,col=left?honey:mint
+  text(left?'自分':'CPU',x+22,36,15,col)
+  text(names[p.w.h.no],x+97,36,17,ivory)
+  line(x,68,x+143,68,'#160e09',16)
+  let start=left?x:x+143
+  if(p.hp)line(start,68,start+(left?1:-1)*143*p.hp/240,68,p.hp<49?'#ff7554':col,11)
+  for(let j=1;j<4;j++)line(x+j*35.75,63,x+j*35.75,73,'#291506aa',1.6)
+  text(p.hp+' HP',x+71,96,15,col)
+  text(traits(p.w.h).join('  '),x+71,123,12,ivory)
  }
- text(Math.ceil(f.left),200,62,21)
- plate(61,150,278,42);text('距離 '+gap+'   /   届く範囲 '+f.a.w.reach+'   '+(gap>f.a.w.reach?'近づけ':f.a.w.close&&gap<89?'離れろ':'射程内'),200,171,14,gap>f.a.w.reach?ivory:honey)
+ oval(200,67,30,30,'#21150f')
+ g.beginPath();g.arc(200,67,28,-1.57,-1.57+6.28*f.left/42);g.strokeStyle=f.left<10?'#ff886a':honey;g.lineWidth=3;g.stroke()
+ text(Math.ceil(f.left),200,67,23,ivory)
+ let w=f.a.w,far=gap>w.reach,bad=w.close&&gap<89,boost=w.fast?gap<85:gap>=95
+ plate(44,150,279,42,'#23150ede','#ffe5b052')
+ text('距離  '+gap+'  /  '+w.reach,122,171,14,ivory)
+ text(far?'近づけ':bad?'離れろ':boost?'威力アップ':'射程内',253,171,15,far||bad?'#ffa277':honey)
  stride=time*15
  for(let p of [f.a,f.b]){
   let d=p.d,x=p.x,y=427+Math.pow((x-200)/165,2)*32,w=p.w
   g.save();g.translate(x,y);g.scale(d,1)
-  if(p.flash)g.globalAlpha=.63
+  if(p.flash){
+   g.save();g.translate(6,-58)
+   for(let i=0;i<10;i++){g.rotate(.628);line(14,0,22+(.16-p.flash)*(i%3+1)*80,0,i%2?honey:ivory,2)}
+   g.restore();g.globalAlpha=.67
+  }
   if(p.guard){g.beginPath();g.arc(0,-44,60,-1.24,1.24);g.strokeStyle=mint;g.lineWidth=p.parry?8:4;g.stroke()}
-  actor(p.swing?11:0,0,p.swing?2:0,1,1.43,!!p.step,d<0)
-  g.translate(p.swing?44:27,-55);g.rotate(p.swing?1.47:p.pending?-.48:p.guard?.12:.59)
+  actor(p.swing?11:0,0,p.swing?2:0,1,1.58,!!p.step,d<0)
+  g.translate(p.swing?44:29,-61);g.rotate(p.swing?1.47:p.pending?-.48:p.guard?.12:.59)
   g.shadowBlur=5;g.shadowColor='#fff2cd'
   let span=w.reach-61
-  if(p.swing){g.beginPath();g.arc(0,0,span,-3.04,-1.56);g.strokeStyle='#fff7dcab';g.lineWidth=7;g.stroke()}
+  if(p.swing){g.beginPath();g.arc(0,0,span,-3.04,-1.56);g.strokeStyle=d>0?'#ffe294df':'#b7fff2dc';g.lineWidth=7;g.stroke()}
   g.scale(1.55,1.55);shaft({...w.h,len:span/1.55/(w.broken?.53:1),bend:3},0,0);g.restore()
   let bx=clamp(x,57,343),by=y-(gap<108&&d<0?43:0)
   if(p.show||p.pending||p.charge||p.guard||p.stun){
@@ -1159,23 +1209,34 @@ function battle(){
   line(x-25,y+16,x+25,y+16,'#38241c',6);line(x-25,y+16,x-25+50*fraction,y+16,p.charge?'#ff8745':d>0?honey:mint,5)
  }
  if(f.end){
-  plate(26,167,348,389,'#22160ff7',honey)
-  text(f.end,200,225,36,honey);text(f.elapsed.toFixed(1)+' 秒   •   残り体力  '+f.a.hp+' 対 '+f.b.hp,200,273,15)
-  if(f.prize){preview(f.b.w.h,112,354,.95);text(names[f.b.w.h.no]+' を獲得',241,324,17,mint);text(s.streak+' 連勝   ＋'+f.prize+' コイン',242,358,16,honey)}
-  else text('次は相手の攻撃直前に「守」',200,340,17)
-  btn(200,427,'もう一度探す',()=>{leaveDuel();duel()},270,true)
-  btn(200,493,'採取へ戻る',leaveDuel,270);return
+  g.fillStyle='#160d09ee';g.fillRect(0,0,400,720)
+  plate(29,127,342,458,bronze(127,458),'#edc084')
+  text('顎の決闘  ・  '+f.elapsed.toFixed(1)+' 秒',200,169,15,ivory)
+  text(f.end,200,224,43,f.prize?honey:ivory)
+  text('自分  '+f.a.hp+' HP     対     CPU  '+f.b.hp+' HP',200,277,16,ivory)
+  line(63,305,337,305,'#caa46e88',1)
+  if(f.prize){insetHair(f.b.w.h,105,363,37);text(names[f.b.w.h.no]+' を獲得',243,347,18,mint);text(s.streak+' 連勝   ＋'+f.prize+' コイン',243,381,16,honey)}
+  else text('相手の「!」に合わせて守で弾こう',200,363,16,honey)
+  goldButton(456,'もう一度探す',()=>{leaveDuel();duel()},262)
+  btn(200,534,'採取へ戻る',leaveDuel,262);return
  }
- if(f.pre>0){plate(60,221,280,64);text('顎の決闘  •  第 '+((s.streak||0)+1)+' 戦',200,253,21,honey)}
- plate(11,515,378,192)
- text(f.elapsed<5||Math.floor(f.elapsed/4)%2?'斬を長押しで強撃 ／ 相手の「!」で守':(f.a.w.fast?'距離85未満で威力アップ':'距離95以上で威力アップ')+'  •  '+(f.a.w.heavy?'守りを崩す':f.a.w.coil?'時々拘束':f.a.w.root?'弾き強化':'連撃向き'),200,544,15,honey)
+ if(f.pre>0){plate(73,216,254,54);text('顎の決闘  ・  第 '+((s.streak||0)+1)+' 戦',200,243,20,honey)}
+ let ready=f.pre<=0&&f.a.cd<=0&&!f.a.stun&&!f.a.pending
+ text(f.pre>0?'構えて':f.a.charge?'ため中':ready?'攻撃できる':f.a.stun?'硬直中':'次の攻撃まで',200,514,15,honey)
+ line(122,538,278,538,'#6d4b35',6)
+ let progress=f.a.charge?f.a.charge/.7:ready?1:clamp(1-f.a.cd/w.cycle,0,1)
+ line(122,538,122+156*progress,538,f.a.charge?'#ff9160':honey,6)
  ;['left','right','guard','hit'].forEach((k,i)=>{
-  let x=[55,142,254,344][i],active=Object.values(touches).includes(k)
-  oval(x,616,39,39,active?mint:i===3?honey:'#5b4133')
-  text(['◀','▶','守','斬'][i],x,615,24,active||i===3?'#2a170e':ivory)
-  text(['A','D','G','F'][i],x,680,14)
-  hit.push({x,y:616,w:84,height:90,action:k})
+  let x=[54,143,255,346][i],down=Object.values(touches).includes(k),y=608+(down?5:0)
+  let col=i===3?honey:i===2?mint:ivory
+  oval(x,614,39,39,'#120b08')
+  oval(x,y,39,39,down?col:i===2?'#164943':bronze(y-39,78,i===3))
+  g.strokeStyle=col;g.lineWidth=1.8;g.stroke()
+  text(['◀','▶','守','斬'][i],x,y,25,down||i===3?'#30200e':col)
+  text(['A','D','G','F'][i],x,663,13,col)
+  hit.push({x,y:608,w:87,height:95,action:k})
  })
+ text('斬を長押しで強撃  ／  相手の「!」で守',200,696,14,ivory)
 }
 function pauseScreen(){
  hit=[];plate(38,236,324,242,'#291b13fb',honey);text('ひと休み',200,280,24,honey)
