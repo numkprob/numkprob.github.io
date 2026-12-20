@@ -7,6 +7,9 @@ const games=[{
 },{
   id:'slime',name:'まるのみスライム',art:'slime',description:'小物を丸のみして、ぷるぷるの体を育てよう',
   people:'1人',time:'約1分〜',href:'marunomi-slime.html'
+},{
+  id:'escape',name:'消されたくない！',art:'escape',description:'自分で描いた落書きを動かして、消しゴムから逃げよう！',
+  people:'1人',time:'約30秒〜',href:'kesaretakunai.html'
 }];
 
 const selector = document.querySelector('.selector');
@@ -114,3 +117,8 @@ city.onload=()=>{
   createGirder(c)({W:preview.width,H:preview.height,U:900,d:1.35,mode:0,wet:0,city})
 }
 city.src='city.png'
+
+const escapeCard = document.querySelector('.escape');
+escapeCard.addEventListener('click', () => {
+  if (!suppressClick) escapeCard.classList.toggle('colored');
+});
