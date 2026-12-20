@@ -1,6 +1,9 @@
 const games=[{
   id:'beam',name:'鉄骨渡り',art:'beam',description:'左右をタップして、ビルの間の鉄骨を渡りきろう',
   people:'1人',time:'約30秒',href:'beam.html'
+},{
+  id:'hige',name:'ヒゲの民',art:'hige',description:'ひげを引き抜いて、顎の上でチャンバラ勝負！',
+  people:'1人',time:'約1分〜',href:'hige.html'
 }];
 
 const selector = document.querySelector('.selector');
