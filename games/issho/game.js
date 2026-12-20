@@ -1,6 +1,8 @@
 import {cupAmounts,targetSide} from './drink.js'
 import {questions,drawQuestion} from './topics.js'
 
+import {recapMarkup} from './recap.js'
+
 const historyKey = 'issho.questions.v1'
 let seen = []
 try {
@@ -11,6 +13,7 @@ const card = document.querySelector('#card')
 const quit = document.querySelector('#quit')
 const label = document.querySelector('#status')
 let players = 4, rounds = 5, deck, round, score, votes, count, drink
+let recap = []
 let holdTimer
 
 function screen(title, body, actions, art = '') {
@@ -68,6 +71,7 @@ function setup(extra) {
     players = Number(card.querySelector('#people').value)
     rounds = Number(card.querySelector('#length').value)
   }
+  recap = []
   deck = votes = undefined
   score = round = count = 0
   drink = null
@@ -148,6 +152,7 @@ function vote(index) {
 function reveal() {
   const [title, a, b] = questions[deck[round - 1]]
   const match = votes.includes(players)
+  if (!drink) recap[round-1] = {question:deck[round-1], unanimous:match}
   if (match) score++
   let result = '<p>チーム合計　' + score + '点</p>'
   if (drink) {
@@ -170,7 +175,7 @@ function finish() {
   if (drink) actions.push(['通常モードへ戻る', home, 'secondary'])
   screen(drink ? 'ゲーム終了！' : (score === rounds ? '全問一致！' : 'チームの結果'),
     (drink ? '' : '<strong>' + score + ' / ' + rounds + ' 点</strong>') +
-    '<p>いちばん迷ったお題はどれ？</p>', actions)
+    '<p>いちばん迷ったお題はどれ？</p>' + (drink ? '' : recapMarkup(recap, questions)), actions)
 }
 
 quit.onclick = () => {
