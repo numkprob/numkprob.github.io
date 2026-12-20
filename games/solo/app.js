@@ -4,6 +4,9 @@ const games=[{
 },{
   id:'hige',name:'ヒゲの民',art:'hige',description:'ひげを引き抜いて、顎の上でチャンバラ勝負！',
   people:'1人',time:'約1分〜',href:'hige.html'
+},{
+  id:'slime',name:'まるのみスライム',art:'slime',description:'小物を丸のみして、ぷるぷるの体を育てよう',
+  people:'1人',time:'約1分〜',href:'marunomi-slime.html'
 }];
 
 const selector = document.querySelector('.selector');
