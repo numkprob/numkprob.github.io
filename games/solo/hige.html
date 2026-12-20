@@ -70,15 +70,25 @@ function allowed(i){return s.legacyTools[i]||gear[i][1]<=s.total}
 let nextChain=0,nextPay=0,rush=0,streakTotal=0,FX=[],quick=0,boost=0,bonus=0,haste=0,cold=0,specTab=0,album=-1,fxClock=0,flashText='',flashUntil=0
 function blazing(){return rush>0&&!hunt&&!fight&&!panel&&!transition}
 function prepSpecials(){
+ const assigned=s.field.filter(h=>h.spec>=0)
  const pool=s.field.filter(h=>!h.gone&&h.no<18&&h.spec===undefined)
- if(!pool.length)return
- let sequence=[0,1,2,3,4,5]
- for(let i=5;i>0;i--){let j=Math.floor(R()*(i+1));[sequence[i],sequence[j]]=[sequence[j],sequence[i]]}
- pool.sort((a,b)=>dist(a.x-300,a.y-500)-dist(b.x-300,b.y-500))
- let index=0,nextAt=3
- for(let j=0;j<pool.length;j++){
- let a=pool[j];a.spec=-1
- if(j===nextAt){a.spec=s.person*6+sequence[index++%6];a.pore=false;nextAt+=8+Math.floor(R()*10)}}}
+ for(let h of pool)h.spec=-1
+ // Keep a face's roll across reloads. Thin old crowded faces without touching collected hairs.
+ if(assigned.length<=3&&(assigned.length||!pool.length))return
+ const count=1+Number(R()<.5)+Number(R()<.5)
+ function drawOne(list){return list.splice(Math.floor(R()*list.length),1)[0]}
+ if(assigned.length){
+  const remaining=assigned.filter(h=>!h.gone)
+  const keep=Math.max(0,count-(assigned.length-remaining.length))
+  while(remaining.length>keep)drawOne(remaining).spec=-1
+  return
+ }
+ const kinds=[0,1,2,3,4,5]
+ for(let j=0;j<count&&pool.length;j++){
+  const h=drawOne(pool)
+  h.spec=s.person*6+drawOne(kinds);h.pore=false
+ }
+}
 function specialNear(a,i){
  let pool=hairs.filter(h=>h!==drag?.h&&!waves.some(w=>w.h===h)),D=h=>dist(h.x-a.x,h.y-a.y)
  pool.sort((u,v)=>D(u)-D(v))
