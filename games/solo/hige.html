@@ -442,13 +442,13 @@ function pointer(e){let r=c.getBoundingClientRect();return{x:400*(e.clientX-r.le
 let pulling=false
 function stopAll(){charge=0;stick=look=hold=drag=goal=null;pulling=false;keys={};chain=0;dx=px;dy=py}
 window.onblur=()=>{resetInput();if(hunt||fight&&!fight.end)pausedDuel=true}
-window.onkeydown=e=>{if((hunt||fight&&!fight.end)&&e.key==="Escape"){pausedDuel=!pausedDuel;resetInput();return}if(pausedDuel)return;if(fight){if(!e.repeat)pressDuel(e.code,pad[e.key.toLowerCase()]);return}if(hunt?.phase==="choice"){if(e.key==="Enter")begin();else if(hunt.mine[+e.key-1])hunt.pick=+e.key-1;return}keys[e.key.toLowerCase()]=true;if(e.code==='Space'&&!panel&&!fight&&!transition){e.preventDefault();hold='key';pulling=true}}
+window.onkeydown=e=>{if((hunt||fight&&!fight.end)&&e.key==="Escape"){pausedDuel=!pausedDuel;resetInput();return}if(pausedDuel)return;if(hunt?.rope){if(e.code==='Space'){e.preventDefault();if(!e.repeat)ropeTap()}return}if(fight){if(!e.repeat)pressDuel(e.code,pad[e.key.toLowerCase()]);return}if(hunt?.phase==="choice"){if(e.key==="Enter")begin();else if(hunt.mine[+e.key-1])hunt.pick=+e.key-1;return}keys[e.key.toLowerCase()]=true;if(e.code==='Space'&&!panel&&!fight&&!transition){e.preventDefault();hold='key';pulling=true}}
 window.onkeyup=e=>{if(fight)liftDuel(e.code);keys[e.key.toLowerCase()]=false;if(e.code==='Space'){hold=null;chain=0}}
 function walk(dt){
 if(transition){
 if(time<transition)return
 transition=0;renderer=undefined;map();last='';px=dx=276;py=dy=507;wide=false;yaw=0;pitch=.43;fly=release=tug=null;stretch=0;notifyGame(cast[s.person][0]+'  ·  '+cast[s.person][2])}
-if(panel||fight||hunt?.phase==="choice"){walking=false;return}
+if(panel||fight||hunt?.rope||hunt?.phase==="choice"){walking=false;return}
 let x=+(keys.arrowright||keys.d||0)-(keys.arrowleft||keys.a||0)+(stick?.vx||0)
 let y=+(keys.arrowdown||keys.s||0)-(keys.arrowup||keys.w||0)+(stick?.vy||0)
 let mx=x*cos(yaw)+y*sin(yaw),my=y*cos(yaw)-x*sin(yaw)
@@ -478,6 +478,7 @@ c.onpointerdown=e=>{e.preventDefault();
 if(transition)return
 c.setPointerCapture(e.pointerId);let {x,y}=pointer(e),id=e.pointerId
 if(!ac&&window.AudioContext)ac=new AudioContext()
+if(hunt?.rope&&!pausedDuel&&dist(x-365,y-122)>25){ropeTap();return}
 if(!pausedDuel&&hunt?.phase!=="choice"&&!fight&&!panel&&dist(x-333,y-544)<46){hold=id;pulling=true;return}
 let b=hit.find(b=>Math.abs(b.x-x)<b.w/2&&Math.abs(b.y-y)<(b.height?b.height/2:b.w===90?33:25))
 if(b){if(b.action){pressDuel(id,b.action);return}if(!panel&&!fight)stopAll();b.fn();hit=[];return}if(pausedDuel||hunt?.phase==="choice")return
@@ -597,7 +598,7 @@ function duel(){
   h.len=20+R()*45
   hairs.push(identify(h,k+(R()<.15?9:0)))
  }
- target=null;pop(740)
+ target=null;hunt.goal=closest(px+22,py-22);hunt.x=hunt.goal.x+48;hunt.y=hunt.goal.y;hunt.pull=0;pop(740)
 }
 function restoreField(){
  let o=hunt.old
@@ -629,19 +630,85 @@ function begin(){
  let oldYaw=q.old.yaw;restoreField();fight=match(q.mine[q.pick],q.enemy,s.streak||0)
  hunt=null;fight.oldYaw=oldYaw;aim=300;lat=525;centerZ=relief(aim,lat);zoom=1.28;tilt=.44;yaw=0;fight.pre=1.6;pop(980)
 }
+// 同じ一本を両者がつかんだら探索時計を止め、最大3回の勝負。
+function startRope(q,h){
+ resetInput();stretch=0;tug=release=null
+ q.rope={h,score:0,cpu:0,t:-.72,mark:.45+R()*.26,feedback:'',over:false}
+ pop(400)
+}
+function ropeTap(){
+ let r=hunt?.rope
+ if(!r||pausedDuel||r.t<0||r.feedback)return
+ ropePoint(r,Math.abs(r.t/1.4-r.mark)<=.145)
+}
+function ropePoint(r,won){
+ r.feedback=won?'よいしょ！':'しまった！'
+ if(won)r.score++;else r.cpu++
+ r.over=r.score===2||r.cpu===2
+ r.delay=r.over?1.05:.42
+ pop(won?790:135);navigator.vibrate?.(won?24:45)
+}
+function ropeStep(q,dt){
+ let r=q.rope
+ if(!r.feedback){r.t+=dt;if(r.t>=1.4)ropePoint(r,false);return}
+ r.delay-=dt
+ if(r.delay>0)return
+ if(!r.over){r.feedback='';r.t=-.12;r.mark=.33+R()*.42;return}
+ q.rope=null;q.goal=q.focus=target=null;q.pull=0
+ resetInput()
+ if(r.score===2){q.x=clamp(q.x+76,50,550);pluck(r.h)}
+ else{q.cpu.push(r.h);hairs.splice(hairs.indexOf(r.h),1);px=dx=clamp(px-55,40,560);ready=time+.18}
+}
+function drawRope(r){
+ plate(9,140,382,516,'#23150df7',honey)
+ text('ひげ綱引き',200,181,26,honey)
+ text(names[r.h.no]+' を奪え！　２点先取',200,217,16,ivory)
+ for(let i of [0,1]){
+  text(i?'CPU':'自分',i?328:72,261,16,i?mint:honey)
+  for(let j of [0,1])oval((i?262:116)+19*j,261,7,7,j<(i?r.cpu:r.score)?(i?mint:honey):'#75584a')
+ }
+ let won=r.score===2,fall=r.over?clamp((1.05-r.delay)*1.9,0,1):0
+ let shift=(r.cpu-r.score)*14+sin(time*17)*3
+ if(!r.over){
+  let left=96+shift,right=304+shift
+  line(left,357,right,357,'#c18a58',8)
+  line(left,357,right,357,r.h.color==='white'?ivory:'#170e0a',3)
+  line(200+shift,350,200+shift,380,'#eb6146',7)
+  line(200+shift,357,200,410,'#a57752',6)
+  oval(200,413,16,5,'#da9565')
+ }
+ for(let i of [0,1]){
+  let d=i?-1:1,loser=i?won:!won
+  g.save();g.translate((i?329:71)+shift-(loser?fall*90*d:0),411-(loser?sin(fall*3.14)*69:0))
+  g.rotate(loser?-d*fall*5.3:0);actor(0,0,r.over?0:1,d,1.23);g.restore()
+ }
+ if(r.over){oval(won?106:294,355,25,46,'#c99766');preview(r.h,won?100:288,373,.93);text(won?'一本獲得！':'CPU に取られた！',200,485,25,won?honey:mint);return}
+ text(r.feedback||'黄色の中で１回タップ',200,449,17,honey)
+ let x=54+292*r.mark
+ line(54,496,346,496,'#75594c',16)
+ g.fillStyle='#ffbe36';g.fillRect(x-42.34,484,84.68,24)
+ let cursor=54+292*clamp(r.t/1.4,0,1)
+ line(cursor,477,cursor,515,ivory,6)
+ plate(57,544,286,64,r.feedback||r.t<0?'#775a3e':honey)
+ text(r.t<0?'構えて…':'引く！',200,576,24,r.t<0?ivory:'#342015')
+ text('画面タップ または スペース',200,629,13,ivory)
+}
+
+
 function searchStep(dt){
- let q=hunt;q.left-=dt
+ let q=hunt;if(q.rope){ropeStep(q,dt);return}q.left-=dt
  if(q.phase==='choice'){if(q.left<=0)begin();return}
  if(q.left<=0){choose();return}
  if(q.focus&&!hairs.includes(q.focus)){q.focus=goal=null}
  if(q.cpu.length>=3)return
- if(!q.goal||!hairs.includes(q.goal)||q.goal===drag?.h){
+ if(!q.goal||!hairs.includes(q.goal)){
   let score=h=>dist(h.x-q.x,h.y-q.y)-h.thickness*18-(h.color==='white'?55:0)
   q.goal=hairs.filter(h=>h!==drag?.h).sort((a,b)=>score(a)-score(b))[0];q.pull=0
  }
  let h=q.goal,u=h.x-q.x,v=h.y-q.y,n=dist(u,v)
  if(n>3){q.x+=u/n*dt*67;q.y+=v/n*dt*67}
- else if((q.pull+=dt)>2.6){hairs.splice(hairs.indexOf(h),1);q.cpu.push(h);if(q.goal===q.focus)q.focus=goal=null;q.goal=null}
+ else if(drag?.h===h&&!walking)startRope(q,h)
+ else if((q.pull+=dt)>2.6){hairs.splice(hairs.indexOf(h),1);q.cpu.push(h);if(q.goal===q.focus){q.focus=goal=null;pulling=false;hold=null}if(drag?.h===h)resetInput();q.goal=null}
 }
 function traits(h){
  let w=weapon(h)
@@ -658,8 +725,9 @@ function preview(h,x,y,scale=1){
 function searchHud(){
  let q=hunt
  if(q.phase==='choice'){choices();return}
+ if(q.rope){drawRope(q.rope);return}
  let a=drag?.h||target
- if(q.cpu.length<3){
+ if(q.goal&&q.cpu.length<3){
   let r=point(q.x,q.y);actor(r.x,r.y,q.pull?1:0,-1,r.m*.82,!q.pull)
   plate(r.x-22,r.y-78*r.m,44,20,'#793123cc');text('CPU',r.x,r.y-68*r.m,11)
  }
@@ -671,6 +739,11 @@ function searchHud(){
  plate(12,14,376,76);text('ひげ争奪戦',83,39,18,honey);text(Math.ceil(q.left)+' 秒',201,39,22)
  text('CPU  '+q.cpu.length+' / 3',318,39,14,mint)
  text('タップで狙う  ／  手で抜く  •  最大３本',200,69,14,ivory)
+ if(q.goal&&q.cpu.length<3&&!drag){
+  let h=q.goal,r=screen(h)
+  g.beginPath();g.arc(r.x,r.y,19,0,Math.PI*2);g.strokeStyle='#ff6142';g.lineWidth=3;g.stroke()
+  btn(166,123,'奪いに行く   •   '+names[h.no],()=>{q.focus=goal=target=h;pulling=true},270,true)
+ }
  if(stick){oval(stick.x,stick.y,33,33,'#30181188');oval(stick.x+stick.vx*30,stick.y+stick.vy*30,14,14,ivory)}
  if(a){plate(12,496,264,91);preview(a,39,559,.87)
  text(names[a.no]+'   '+(a.color==='white'?'白':'黒')+'・'+['','細','中','太'][a.thickness],163,518,16,honey)
@@ -998,7 +1071,7 @@ if(!pausedDuel){if(hunt)searchStep(dt);walk(dt);useGear(dt);patrol(dt);tension(d
 if(fight){battle();if(!fight.end)btn(361,171,'Ⅱ',()=>{resetInput();pausedDuel=true},46);if(pausedDuel)pauseScreen();requestAnimationFrame(draw);return}
 let h=drag?.h,p=drag?.p||0,age=fly?time-fly.t:5
 function player(){
-if(fight)return
+if(fight||hunt?.rope)return
 let q=point(px,py)
 
 if(h&&!walking){q=screen(h);g.save();g.translate(q.x+drag.l*.28,q.y-32*q.m);g.rotate(.33+p*.08);actor(-23*q.m,44*q.m,1,1,q.m);g.restore()}
