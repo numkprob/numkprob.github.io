@@ -519,17 +519,29 @@ function crystal(px,py,s){
 function paintCase(){
   const g=bg.getContext('2d'),img=images[room];
   if(!img.naturalWidth)return;
-  const imageHeight=clamp(W,H*.83,H*1.27);
-  const imageWidth=Math.max(W,imageHeight*.8);
-  const split=.41;
-  const top=split*imageHeight;
-  const offset=(W-imageWidth)/2;
-  const cut=Math.round(img.naturalHeight*split);
-  g.drawImage(img,0,0,img.naturalWidth,cut,offset,0,imageWidth,top);
-  g.drawImage(img,0,cut,img.naturalWidth,img.naturalHeight-cut,offset,top-.5,imageWidth,H-top+1);
-  pipeY=[.25,.222,.22,.19,.20,.20][room]*imageHeight;
-  pipeX=room===0?W*.5-imageWidth*.003:W*.5;
-  topY=Math.min(H*.32,pipeY+.045*H);sampleFloor();
+  // Keep both side walls visible. The back seam sets the horizon for the floor.
+  const head=room===0?Math.min(H*.105,Math.max(0,(H-W)*.19)):0;
+  const horizon=Math.min(H*.55,Math.max(H*.41,head+W*.66),bottomY-unit*1.65);
+  const cut=Math.round(img.naturalHeight*.41);
+  const visible=Math.min(img.naturalHeight-cut,Math.round((H-horizon)*img.naturalWidth/W*1.17));
+  if(head){
+    g.save();
+    g.filter='blur(12px) brightness(.65)';
+    g.drawImage(img,-32,-W*.22,W+64,W+head);
+    g.restore();
+  }
+  g.drawImage(img,0,0,img.naturalWidth,cut,0,head,W,horizon-head);
+  g.drawImage(img,0,cut,img.naturalWidth,visible,0,horizon-.5,W,H-horizon+1);
+  pipeY=head+[.25,.222,.22,.19,.20,.20][room]*(horizon-head)/.41;
+  pipeX=W*(room===0?.497:.5);
+  topY=horizon;
+  if(room===0){
+    const front=bottomY+unit*.34;
+    const lip=g.createLinearGradient(0,front-3,0,front+18);
+    for(const [stop,color] of [[0,'#fff0'],[.14,'#fffbe4c9'],[.22,'#7a957577'],[.31,'#faffff96'],[.48,'#2a432b99'],[.79,'#5d785c99'],[1,'#202e22aa']])lip.addColorStop(stop,color);
+    g.fillStyle=lip;g.fillRect(0,front-3,W,H-front+3);
+  }
+  sampleFloor();
 }
 function relocate(){
   if(room===habitat())return;
@@ -541,23 +553,22 @@ function relocate(){
 function resize(){
   const oldW=W,oldH=H;
   W=canvas.clientWidth;H=canvas.clientHeight;
-  const dpr=Math.min(2,devicePixelRatio||1);
+  const dpr=Math.min(3,devicePixelRatio||1,Math.sqrt(4500000/(W*H)));
   for(const surface of [canvas,bg]){
     surface.width=W*dpr;surface.height=H*dpr;
     surface.getContext('2d').setTransform(dpr,0,0,dpr,0,0);
   }
-  topY=H<480?61:Math.max(W<560?125:82,H*.105);
-  bottomY=H-(H<540?105:Math.min(168,W*.163+67));
-  unit=Math.min(W*.185,H*.154,126);
-  pipeX=W*.5;pipeY=topY+Math.min(unit*.92,H*.115);
+  bottomY=H-(H<=540?92:Math.min(156,W*.163+56));
+  unit=Math.min(W*.094,H*.093,100);
+  paintCase();
   r=desired();
   if(oldW){
     for(const c of crystals){c.destX*=W/oldW;c.destY*=H/oldH}
     for(const p of [food,target,...crystals,...particles].filter(Boolean)){p.x*=W/oldW;p.y*=H/oldH}
     x*=W/oldW;y*=H/oldH;
   }else{x=W*.33;y=H*.68}
-  x=clamp(x,r+12,W-r-12);y=clamp(y,topY+r*1.15,bottomY);
-  paintCase();
+  x=clamp(x,r+12,W-r-12);y=clamp(y,topY+r*.37,bottomY);
+  for(const c of crystals)c.destY=clamp(c.destY,topY+20,bottomY);
 }
 
 window.addEventListener('resize',resize);
@@ -571,7 +582,7 @@ function drop(index,magnet=false){
   if(food||state.meal) return;
   const side=x<W/2?1:-1;
   food={index,magnet,x:pipeX,y:-unit*.3,age:0,side,
-    endX:.5+side*(.18+.09*Math.random()),endY:.32+.52*Math.random(),landed:false,wrap:0};
+    endX:.5+side*(.23+.13*Math.random()),endY:.32+.52*Math.random(),landed:false,wrap:0};
   target=null;until=0;hud();
 }
 function piece(i,px,py,size,angle,alpha=1){
@@ -760,7 +771,7 @@ function effects(){
     }
   }
 }
-function foodSize(i){return unit*(.43+.076*Math.min(i,5))}
+function foodSize(i){return unit*(.62+.071*Math.min(i,5))}
 function autoFood(){
   if(has('pull4'))return level()-pick(Math.min(3,level()+1));
   if(has('pull3'))return pick(level()+1);
@@ -793,7 +804,7 @@ function finish(){
 function updateFood(dt){
   const f=food;
   f.age+=dt;
-  const floor=topY+r*1.15+(bottomY-topY-r*1.15)*f.endY;
+  const floor=topY+r*.37+(bottomY-topY-r*1.15)*f.endY;
   const end=clamp(W*f.endX,r+14,W-r-14);
   if(f.age<.39){
     f.x=pipeX;f.y=-unit*.3+(pipeY+unit*.3)*(f.age/.39)**2;
@@ -820,7 +831,7 @@ function move(dt){
   const dest=food?.wrap?null:target || (food?.landed&&!food.wrap ? food:null);
   let distance=0;
   if(dest){
-    const dx=clamp(dest.x,r+12,W-r-12)-x,dy=clamp(dest.y,topY+r*1.15,bottomY)-y;
+    const dx=clamp(dest.x,r+12,W-r-12)-x,dy=clamp(dest.y,topY+r*.37,bottomY)-y;
     distance=Math.hypot(dx,dy);
     const step=Math.min(distance,(finger?Math.max(650,W*1.6):Math.max(unit*2.55,W*.32))*dt*(.84+.3*Math.cos(walk*TAU)));
     if(distance>1){
@@ -830,9 +841,12 @@ function move(dt){
       if(Math.floor(walk)>stepPhase){stepPhase=Math.floor(walk);speed+=2;sound('step')}
     } else if(target){target=null;idle=2.8}
   }else if(!food && !state.meal && (idle-=dt)<0){
-    target={x:W*(.15+.7*Math.random()),y:H*(.36+.43*Math.random())};
+    target={x:W*(.06+.88*Math.random()),y:topY+Math.random()*(bottomY-topY)};
   }
-  const response=1-Math.exp(-dt*10);
+  const response=1-Math.exp(-dt*12);
+  // The foot follows the pointer first. The crest trails behind and recoils.
+  surgeV+=((dragX-surge)*92-12*surgeV)*dt;
+  surge+=surgeV*dt;
   dragX+=(clamp((x-oldX)/(Math.max(.001,dt)*r*4),-1,1)-dragX)*response;
   dragY+=(clamp((y-oldY)/(Math.max(.001,dt)*r*4),-1,1)-dragY)*response;
   if(distance<3)lean*=Math.exp(-dt*9);
@@ -840,18 +854,44 @@ function move(dt){
   speed+=(-squash*103-speed*6.2)*dt;
   squash=clamp(squash+speed*dt,-.75,.75);
   r+=(desired()-r)*dt*5;
-  x=clamp(x,r+12,W-r-12);y=clamp(y,topY+r*1.15,bottomY);
+  x=clamp(x,r+12,W-r-12);y=clamp(y,topY+r*.37,bottomY);
 }
 // Sample a moving sheet of gel. Surface gradients drive both window reflections
 // and refraction of the ground, while the skirt follows the last few positions.
 const liquid=document.createElement('canvas');
 const skin=document.createElement('canvas');
-const cols=224,rows=164;
+const cols=264,rows=192;
 for(const c of [liquid,skin]){c.width=cols;c.height=rows}
 const fluid=liquid.getContext('2d'),surface=skin.getContext('2d');
 const pixels=fluid.createImageData(cols,rows),coat=surface.createImageData(cols,rows);
 const depth=new Float32Array(cols*rows);
-let dragX=0,dragY=0,look=0;
+let surge=0,surgeV=0,dragX=0,dragY=0,look=0;
+// Trace the zero level of the same depth field used for refraction.
+// Subpixel intersections are joined by quadratic segments with shared tangents.
+const field=new Float32Array(cols*rows);
+const rays=128,ring=new Float32Array(2*rays);
+function outline(left,top,w,h){
+  for(let n=0;n<rays;n++){
+    const dx=Math.cos(TAU*n/rays)*cols/3.18,dy=Math.sin(TAU*n/rays)*rows/2.02;
+    let lo=0,hi=Math.min((cols/2-2)/Math.abs(dx),(rows/2-2)/Math.abs(dy));
+    for(let i=0;i<14;i++){
+      const mid=(lo+hi)/2,px=cols/2+dx*mid,py=rows/2+dy*mid;
+      const a=px|0,b=py|0,k=b*cols+a,f=px-a,g=py-b;
+      const v=(field[k]*(1-f)+field[k+1]*f)*(1-g)+(field[k+cols]*(1-f)+field[k+cols+1]*f)*g;
+      if(v>0)lo=mid;else hi=mid;
+    }
+    ring[n*2]=left+w*(.5+dx*lo/cols);
+    ring[n*2+1]=top+h*(.5+dy*lo/rows);
+  }
+  const path=new Path2D(),len=ring.length;
+  path.moveTo((ring[len-2]+ring[0])/2,(ring[len-1]+ring[1])/2);
+  for(let i=0;i<len;i+=2){
+    const j=(i+2)%len;
+    path.quadraticCurveTo(ring[i],ring[i+1],(ring[i]+ring[j])/2,(ring[i+1]+ring[j+1])/2);
+  }
+  path.closePath();
+  return path;
+}
 let groundPixels;
 function sampleFloor(){
   const sample=document.createElement('canvas');
@@ -862,11 +902,11 @@ function sampleFloor(){
 }
 function drawBody(){
   const t=reduce?0:time;
-  const stretch=reduce?0:Math.min(.88,Math.hypot(dragX,dragY));
-  const wave=reduce?0:squash*.31+.032*Math.sin(t*3)+stretch*.043*Math.sin(walk*TAU);
-  const flatten=stretch*.26+(food?.wrap?Math.sin(food.wrap*Math.PI)*.17:0);
+  const stretch=reduce?0:Math.min(.88,Math.hypot(dragX,dragY,surge*.55));
+  const wave=reduce?0:squash*.31+.032*Math.sin(t*3)+stretch*.046*Math.sin(t*12)+.045*Math.sin(t*2.3);
+  const flatten=stretch*.29+(food?.wrap?Math.sin(food.wrap*Math.PI)*.17:0);
   const rx=r*(1.03+flatten-wave*.52),ry=r*(1.11-flatten+wave);
-  const cx=x-dragX*r*.1,cy=y-ry*.44-dragY*r*.1;
+  const cx=clamp(x-dragX*r*.08,rx*1.18,W-rx*1.18),cy=y-ry*.44-dragY*r*.1;
   const width=3.18*rx,height=2.02*ry;
   const left=cx-width/2,top=cy-height/2;
   const wobble=.035*Math.sin(t*4.1)+wave*.16;
@@ -876,14 +916,15 @@ function drawBody(){
     const z=.23-v;
     const side=.89+.61*z*z;
     const dip=v*v*3.05+shore*shore*shore*41;
-    const shift=dragX*(v*.46+.03)+wobble*Math.sin(v*7);
+    const shift=-surge*(.22-v*.42)+wobble*Math.sin(v*6)+.035*Math.sin(t*3.3-v*5);
     const tailY=(v-.13+dragY*.3)*3.55;
     for(let i=0;i<cols;i++,k++){
       const u=(i/cols-.5)*3.18;
-      const a=u+shift,b=(u+dragX*.91)*1.96;
-      const lobe=stretch*.96/(1+b*b+tailY*tailY);
+      const a=u+shift,b=(u+surge*.86)*1.96;
+      const lobe=stretch*.72/(1+b*b+tailY*tailY);
       const shape=1-a*a*side-dip+lobe+.053*Math.sin(8*u+t*3)*Math.max(0,v+.2);
-      depth[k]=shape>0?Math.sqrt(shape):0;
+      field[k]=shape;
+      depth[k]=Math.sqrt(Math.max(0,shape));
     }
   }
   const dst=pixels.data,shine=coat.data;
@@ -891,9 +932,10 @@ function drawBody(){
     const v=j/rows-.5;
     for(let i=0;i<cols;i++,k++){
       const z=depth[k],p=k*4;
-      if(z<=0){dst[p+3]=shine[p+3]=0;continue}
+      if(field[k]<-.18||!i||!j||i===cols-1||j===rows-1){dst[p+3]=shine[p+3]=0;continue}
       const u=i/cols-.5;
-      const sx=(depth[k-1]-depth[k+1])*39,sy=(depth[k-cols]-depth[k+cols])*29;
+      const scale=.087/Math.max(.082,z);
+      const sx=(field[k-1]-field[k+1])*cols*scale,sy=(field[k-cols]-field[k+cols])*rows*scale;
       const inv=1/Math.sqrt(1+sx*sx+sy*sy),nx=sx*inv,ny=sy*inv;
       const tx=clamp(Math.floor((cx+u*width*(1-z*.42)-nx*rx*.32)*384/W),0,383);
       const ty=clamp(Math.floor((cy+v*height*(1-z*.42)-ny*ry*.29)*288/H),0,287);
@@ -901,11 +943,11 @@ function drawBody(){
       const rim=(1-inv)**3;
       const caustic=Math.max(0,1-Math.abs(v-.146+u*u*.44)*19);
       const light=.48-.32*ny-.25*nx;
-      const trans=.33-.16*z;
+      const trans=.39-.21*z;
       dst[p]=groundPixels[source]*trans+light*34+31*caustic;
-      dst[p+1]=groundPixels[source+1]*trans+83+light*94+caustic*53;
+      dst[p+1]=groundPixels[source+1]*trans+59+light*109+caustic*53;
       dst[p+2]=groundPixels[source+2]*trans+177+light*64+caustic*50;
-      dst[p+3]=Math.min(1,z*8)*(166+58*rim+22*z);
+      dst[p+3]=184+51*rim+17*z;
       const hx=2*nx*inv+.48-.21*ny,hy=2*ny*inv+.65+.16*nx;
       const glint=inv>.59?Math.max(0,Math.min(1,(.28-Math.abs(hx))*27,(.17-Math.abs(hy))*35)):0;
       const bar=Math.abs(hx)<.014||Math.abs(hy)<.012?.42:1;
@@ -917,7 +959,11 @@ function drawBody(){
   fluid.putImageData(pixels,0,0);surface.putImageData(coat,0,0);
   shadow(ctx,cx+rx*.15,y,rx*1.32,ry*.23);
   shadow(ctx,cx,y-ry*.04,rx*.97,ry*.14);
-  ctx.drawImage(liquid,left,top,width,height);
+  const edge=outline(left,top,width,height);
+  ctx.save();
+  ctx.clip(edge);
+  ctx.imageSmoothingEnabled=true;
+  ctx.drawImage(liquid,left-width/(2*cols),top-height/(2*rows),width,height);
   if(state.meal){
     const m=state.meal,p=1-m.left/m.total;
     piece(m.index,cx+rx*(.085*Math.sin(t*4)-lean*.07),cy+ry*(p*.14-.06),Math.min(rx,ry)*.62*(1-p*p*.8),.35*Math.sin(t*3)+p*1.8,.82*(1-p*p));
@@ -930,7 +976,14 @@ function drawBody(){
     ellipse(ctx,px,py,radius,radius,'#cdf9ff55','#0767bb66',.6);
     ellipse(ctx,px-radius*.32,py-radius*.38,radius*.47,radius*.32,'#fff');
   }
-  ctx.drawImage(skin,left,top,width,height);
+  ctx.drawImage(skin,left-width/(2*cols),top-height/(2*rows),width,height);
+  ctx.restore();
+  const gleam=ctx.createLinearGradient(0,cy-ry*.6,0,cy+ry*.47);
+  gleam.addColorStop(0,'#fcffffee');
+  gleam.addColorStop(.48,'#a5faff66');
+  gleam.addColorStop(.82,'#0680bd77');
+  gleam.addColorStop(1,'#d4ffffea');
+  ctx.strokeStyle=gleam;ctx.lineWidth=Math.max(.85,r*.016);ctx.stroke(edge);
   if(look>0||state.meal||food?.wrap||t%13>11.8){
     const blink=reduce?1:clamp(Math.abs(t%4.7-4.59)*16,.08,1);
     for(const dir of [-1,1]){
