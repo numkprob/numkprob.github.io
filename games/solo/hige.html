@@ -96,8 +96,8 @@ function assistantDraw(){
 let b=helper;if(!b||fight||hunt)return
 let q=point(b.x,b.y)
 if(q.x<8||q.x>392||q.y<100||q.y>625){let x=clamp(q.x,25,375),y=clamp(q.y,133,478);oval(x,y,17,17,'#23160dbb');icon('buddy',x,y,10,'#ffe5a9');if(b.p>0){g.beginPath();g.arc(x,y,16,-1.57,-1.57+b.p*6.28);g.lineWidth=2;g.strokeStyle='#ffdf91';g.stroke()}return}
-if(b.p&&b.h){q=screen(b.h);actor(q.x-q.m*17,q.y+q.m*(7-b.p*7),1,1,q.m*.75)}
-else actor(q.x,q.y,0,b.d,q.m*.75,b.walk)}
+if(b.p&&b.h){q=screen(b.h);actor(q.x-q.m*17,q.y+q.m*(7-b.p*7),1,1,q.m*.75,false,true)}
+else actor(q.x,q.y,0,b.d,q.m*.75,b.walk,true)}
 function effects(){
 sparks=sparks.filter(z=>time-z.t<.77)
 for(let z of sparks){let t=time-z.t;if(t<0)continue;let q=screen(z)
@@ -110,7 +110,23 @@ function text(t,x,y,size=17,col='white'){g.fillStyle=col;g.font='600 '+size+'px 
 function btn(x,y,t,fn,w=52,on=false){g.beginPath();g.roundRect(x-w/2,y-24,w,48,24);g.fillStyle=on?'#f6da9e':'#1b110fca';g.fill();g.strokeStyle='#fff5';g.lineWidth=1;g.stroke();text(t,x,y,w>66?16:23,on?'#29170a':'white');hit.push({x,y,w,fn})}
 const sin=Math.sin,cos=Math.cos
 let stride=0,dir=1,walking=false,keys={},wide=false,tilt=.46,zoom=2,aim=298,lat=500
-function actor(x,y,k,d=1,sz=1,walk=false){
+// 巡回精霊だけ、シャツの陰影を保って青緑に染める。
+let crewSheet
+function crewSprite(){
+ if(crewSheet)return crewSheet
+ let sheet=document.createElement('canvas');sheet.width=men.naturalWidth;sheet.height=men.naturalHeight
+ let ctx=sheet.getContext('2d');ctx.drawImage(men,0,0)
+ let im=ctx.getImageData(0,0,1420,450),p=im.data
+ for(let y=100;y<446;y++)for(let x=145;x<1150;x++){
+  if(x<700?(x>508||y>388||y<108):(x<786||y<173||x>1114))continue
+  let i=(y*im.width+x)*4,r=p[i],v=p[i+1],b=p[i+2]
+  if(!p[i+3]||b>r+5)continue
+  let mix=clamp((42-(r-b))/18,0,1)*clamp((v-51)/38,0,1)
+  p[i]=r*(1-.88*mix);p[i+1]=v*(1-.29*mix);p[i+2]=b*(1-.18*mix)
+ }
+ ctx.putImageData(im,0,0);crewSheet=sheet;return sheet
+}
+function actor(x,y,k,d=1,sz=1,walk=false,crew=false){
 g.save();g.translate(x,y);g.scale(d*sz,sz)
 const shade=g.createRadialGradient(0,0,0,0,0,27);shade.addColorStop(0,'#361806ad');shade.addColorStop(1,'#38150600')
 g.save();g.scale(1,.21);oval(0,0,27,27,shade);g.restore()
@@ -125,7 +141,7 @@ let fill=g.createLinearGradient(-l,-10,0,1);fill.addColorStop(0,'#fffdf5');fill.
 g.fillStyle=fill;g.strokeStyle='#77604e88';g.lineWidth=.32;g.beginPath();g.moveTo(0,3);g.quadraticCurveTo(-l,-1,-l,-17);g.bezierCurveTo(-l+6,-10,-3,-13,1,-3);g.fill();g.stroke()
 }g.restore()}
 wing(hx-9,-45,.55)
-function body(){g.drawImage(men,a,0,b,724,-25,-69,b*.095,69)}
+function body(){g.drawImage(crew?crewSprite():men,a,0,b,724,-25,-69,b*.095,69)}
 if(!walk)body()
 else{g.save();g.beginPath();g.rect(-28,-72,60,43);g.clip();body();g.restore()
 for(let side of [-1,1]){g.save();g.translate(0,-30);g.rotate(.23*side*step);g.translate(0,30);g.beginPath();g.rect(side<0?-28:0,-30,28,33);g.clip();body();g.restore()}}
