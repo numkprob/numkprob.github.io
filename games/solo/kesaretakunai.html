@@ -95,6 +95,25 @@ function paint(c,paths,width=6){
     c.stroke();
   }
 }
+// Count each inked pixel once. A few stray dots cannot satisfy the size test.
+function largeEnough(){
+  const data=pad.getImageData(0,0,200,200).data;
+  const columns=new Uint16Array(200), rows=new Uint16Array(200);
+  let area=0;
+  for(let i=0;i<40000;i++){
+    if(data[i*4+3]<=95)continue;
+    columns[i%200]++;
+    rows[Math.floor(i/200)]++;
+    area++;
+  }
+  function span(histogram){
+    let low=0,high=199,left=0,right=0;
+    while(left+histogram[low]<area*.08)left+=histogram[low++];
+    while(right+histogram[high]<area*.08)right+=histogram[high--];
+    return high-low+1;
+  }
+  return area>=2200 && span(columns)>=60 && span(rows)>=60;
+}
 function redraw(){
   pad.clearRect(0,0,200,200);
   paint(pad,strokes);
@@ -105,7 +124,9 @@ function redraw(){
   const percent=Math.floor(100*lengthUsed/budget+.0001);
   $('ink').textContent='線の長さ　'+percent+'％ ／ 80〜100％で出発';
   $('fill').style.width=percent+'%';
-  $('start').disabled=percent<80;
+  const tooSmall=percent>=80 && !largeEnough();
+  if(tooSmall)$('ink').textContent=percent+'％　'+(percent===100?'ひとつ戻して大きく描こう':'縦横にもっと大きく描こう');
+  $('start').disabled=percent<80 || tooSmall;
   $('undo').disabled=$('reset').disabled=!strokes.length;
 }
 function point(e,node,size){
@@ -152,6 +173,7 @@ const sprite=document.createElement('canvas');
 sprite.width=sprite.height=200;
 const brush=sprite.getContext('2d');
 let pixels, dots, total, remaining, x,y,time,attacks,walls,crumbs,nextAttack,nextWrite,slow,passed;
+let velocityX, velocityY, nextPair, marginTurn;
 let direction=[0,0],origin=null,keys=new Set();
 function clearMove(){keys.clear();direction=[0,0];origin=null;$('knob').hidden=true}
 function start(){
@@ -172,6 +194,7 @@ function start(){
   total=remaining=dots.length;
   brush.putImageData(pixels,0,0);
   x=430;y=390;time=0;attacks=[];walls=[];crumbs=[];
+  velocityX=velocityY=0;nextPair=36;marginTurn=true;
   nextAttack=.6;nextWrite=30;slow=passed=0;
   tick=performance.now();
   paintGame();
@@ -235,18 +258,50 @@ for(const node of [$('stick'),$('field')]){
   node.onlostpointercapture=e=>{if(origin?.id===e.pointerId)clearMove()};
 }
 function attack(){
-  const big=time>50&&Math.random()<.25;
+  const warn=Math.max(.54,1.22-time*.008);
+  // Lock the target before showing the warning. Changing direction must work.
+  const pair=time>=nextPair;
+  const moving=dist(velocityX,velocityY)>110;
+  const predict=!pair && time>=25 && moving && Math.random()<.32;
+  const big=!pair && time>50 && Math.random()<.25;
   const angle=Math.random()*Math.PI;
-  attacks.push({cx:x,cy:y,dx:Math.cos(angle),dy:Math.sin(angle),age:0,
-    radius:big?50:time<20?22:29,warn:Math.max(.54,1.22-time*.008),hit:false,side:x<600?-1:1});
-  if(time>15 && attacks.length===1 && Math.floor(time/4)%2===0){
-    const first=attacks[0];
-    attacks.push({...first,cx:clamp(x-first.side*165,120,1080),dx:-first.dy,dy:first.dx,side:-first.side,warn:first.warn+.3});
+  const tool={cx:x,cy:y,dx:Math.cos(angle),dy:Math.sin(angle),age:0,
+    radius:big?50:time<20?22:29,warn,hit:false,side:x<600?-1:1};
+  if(pair){
+    // Sweep inward from opposite sides, leaving an exit above or below.
+    const center=clamp(x,195,1005);
+    const clearAt=Math.max(.9,warn,...attacks.map(t=>t.warn+1.26-t.age));
+    for(const side of [-1,1]){
+      attacks.push({...tool,side,cx:center+side*104,dx:-side,dy:0,warn:clearAt});
+    }
+    nextPair=time+10+Math.random()*6;
+  }else{
+    if(predict){
+      const lead=warn*(.65+Math.random()*.4);
+      tool.cx=clamp(x+velocityX*lead,94,1106);
+      tool.cy=clamp(y+velocityY*lead,84,716);
+      tool.side=tool.cx<600?-1:1;
+    }
+    attacks.push(tool);
   }
-  nextAttack=time+Math.max(.93,2.8-time*.035);
+  const interval=Math.max(.93,2.8-time*.035);
+  nextAttack=time+(pair?Math.max(1.95,interval):interval);
 }
 function write(){
-  const a=clamp(x+(x>600?-310:90),110,868),b=clamp(y+Math.random()*200-100,145,565);
+  let a=clamp(x+(x>600?-310:90),110,868);
+  let b=clamp(y+Math.random()*200-100,145,565);
+  if(marginTurn){
+    // Choose the nearest margin, offset the writing away from the player.
+    const horizontal=Math.min(y-84,716-y)<=Math.min(x-94,1106-x);
+    if(horizontal){
+      b=y<400?78:615;
+      a=clamp(x+(x<600?150:-375),94,880);
+    }else{
+      a=x<600?90:885;
+      b=clamp(y+(y<400?145:-250),85,608);
+    }
+  }
+  marginTurn=!marginTurn;
   const patterns=[
     [[[0,104],[64,0],[157,104],[0,104]],[[64,0],[64,104]],[[179,36],[225,36]],[[180,61],[225,61]]],
     [[[0,22],[54,92]],[[55,24],[0,92]],[[81,55],[136,55]],[[109,25],[109,84]],[[158,30],[171,18],[195,21],[201,39],[158,92],[212,92]]],
@@ -309,8 +364,14 @@ function update(dt){
   slow=debris>12?.6:debris>4?.35:debris?.15:0;
   const speed=dt*316*(1-slow)/Math.max(1,dist(dx,dy));
   const nx=clamp(x+dx*speed,94,1106),ny=clamp(y+dy*speed,84,716);
+  const oldX=x,oldY=y;
   if(!blocked(nx,y))x=nx;
   if(!blocked(x,ny))y=ny;
+  if(dt>0){
+    const weight=1-Math.exp(-dt*12);
+    velocityX+=((x-oldX)/dt-velocityX)*weight;
+    velocityY+=((y-oldY)/dt-velocityY)*weight;
+  }
   for(const tool of attacks){
     tool.age+=dt;
     const phase=tool.age-tool.warn;
@@ -320,7 +381,7 @@ function update(dt){
     if(phase>=1.53&&!tool.hit)passed++;
   }
   attacks=attacks.filter(tool=>tool.age<tool.warn+1.53);
-  walls=walls.filter(wall=>time-wall.start<3||wall.points.some(p=>!p.gone));
+  walls=walls.filter(wall=>time-wall.start<56 && (time-wall.start<3 || wall.points.some(p=>!p.gone)));
   if(remaining<=total*.1)finish(false);
 }
 function hand(image,u,v,side,width,height,raised){
