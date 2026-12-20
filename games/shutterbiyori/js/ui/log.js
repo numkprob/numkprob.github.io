@@ -71,7 +71,7 @@ export function photoCheck(app, t) {
     }
   }
   const zone = h('section', { class: 'photo-check group' },
-    h('h2', { class: 'sub' }, '写真で設定を確かめる'),
+    h('h2', { class: 'sub' }, 'JPEGの設定を比較する'),
     h('p', {}, '比べたい JPEG をまとめて選ぶか、ここにドロップしてください。'),
     h('label', { class: 'pick-jpeg btn btn--ghost' }, 'JPEG を選ぶ（複数可）', input), h('p', { class: 'field__hint' }, '写真は送信しません。選び直すと、このお題の設定と判定を今回の分に置き換えます。写真やファイル名は保存しません。'),
     message, output);

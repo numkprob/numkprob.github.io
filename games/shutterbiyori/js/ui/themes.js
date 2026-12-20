@@ -118,10 +118,18 @@ export function themeBody(app, t, { heading = 'h1', compact = false } = {}) {
   const hints = h('ul', { class: 'hints' }, t.hints.map((s) => h('li', {}, s)));
   const features = [t.feature, ...t.related].map((fid) => data.featureById.get(fid)).filter(Boolean);
 
+  const shooting = h('h2', { class: 'sub', tabindex: '-1' }, '撮影中');
+  const review = h('h2', { class: 'sub', tabindex: '-1' }, '帰宅後の比較・記録');
+
   return h('article', { class: `tcard ${r.done ? 'tcard--done' : ''}`, 'aria-labelledby': titleId },
     r.done && h('span', { class: 'tcard__stamp', 'aria-hidden': 'true' }, '済'),
     h('p', { class: 'tcard__level' }, t.level === '季節' ? `季節のお題・${t.month}月` : `${t.level}のお題`),
     h(heading, { id: titleId, class: 'tcard__title', tabindex: heading === 'h1' ? '-1' : null }, t.title),
+
+    !compact && h('nav', { class: 'tcard__actions theme-jump', 'aria-label': 'お題の進め方' },
+      h('button', { type: 'button', class: 'btn btn--ghost btn--small', onclick: () => shooting.focus() }, '撮影中'),
+      h('button', { type: 'button', class: 'btn btn--ghost btn--small', onclick: () => review.focus() }, '帰宅後の比較・記録')),
+    !compact && shooting,
 
     h('dl', { class: 'formula' },
       h('div', {}, h('dt', {}, '機能'), h('dd', {}, featureTitle(t.feature))),
@@ -141,6 +149,7 @@ export function themeBody(app, t, { heading = 'h1', compact = false } = {}) {
       h('ul', { class: 'chips' }, features.map((f) => h('li', {},
         h('button', { type: 'button', class: 'chip', onclick: () => app.go('feature', { id: f.id }) }, f.title))))),
 
+    !compact && review,
     !compact && photoCheck(app, t),
     !compact && h('div', { class: 'field' },
       h('label', { class: 'field__label', for: `note-${t.id}` }, 'メモ'),
@@ -151,7 +160,8 @@ export function themeBody(app, t, { heading = 'h1', compact = false } = {}) {
 
     h('div', { class: 'tcard__actions' },
       doneBtn,
-      compact && h('button', { type: 'button', class: 'btn btn--ghost', onclick: () => app.go('theme', { id: t.id }) }, '詳しく・写真判定'),
+      !compact && !app.testing && h('button', { type: 'button', class: 'btn btn--ghost', onclick: () => app.go('log') }, '撮影の記録を見る'),
+      compact && h('button', { type: 'button', class: 'btn btn--ghost', onclick: () => app.go('theme', { id: t.id }) }, '撮影手順・記録へ'),
     ),
   );
 }

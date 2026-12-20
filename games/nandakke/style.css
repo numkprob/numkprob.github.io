@@ -56,6 +56,7 @@ p { margin: 8px 0 14px; }
 .how li::before { content: counter(how) ' '; color: #7d3763; }
 .actions, .toolbar, .edits, #palette { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .actions { justify-content: center; gap: 8px 14px; }
+.seat-note { font-size: .86rem; color: #713d61; }
 .people, .guess { font-size: .9rem; font-weight: 750; }
 button, select, input {
   min-height: 44px;
@@ -66,7 +67,7 @@ button, select, input {
   color: inherit;
   font: inherit;
 }
-button, select { cursor: pointer; }
+button, select { cursor: pointer; touch-action: manipulation; }
 button { font-weight: 750; }
 .primary {
   padding-inline: 18px;
@@ -157,4 +158,12 @@ canvas {
 .chain li:last-child { margin-bottom: 0; }
 .chain h2 { margin: 0; font-size: .85rem; color: #713d61; }
 .chain canvas { width: min(100%, 440px); margin-top: 8px; }
+#result-progress { margin-block: 10px; }
+.drawing-status { min-height: 1.55em; margin: 5px 0 0; font-size: .8rem; color: #713d61; }
+.comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.comparison > div { min-width: 0; padding: 10px; border-radius: 12px; background: #f2dfed; }
+.comparison > div:last-child { background: #f6d3c5; }
+.comparison h2 { margin: 0 0 6px; font-size: .83rem; color: #713d61; }
+.comparison p { margin: 0; font-weight: 800; overflow-wrap: anywhere; }
+.comparison canvas { margin-top: 8px; }
 #results .actions { justify-content: start; }

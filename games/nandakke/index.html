@@ -24,6 +24,7 @@
           <li>絵を見て答える</li>
           <li>交互に続ける</li>
         </ol>
+        <p class="seat-note">席順で1番から番号を決めよう。4人なら2周がおすすめ。</p>
         <form id="setup-form" class="actions">
           <label class="people">遊ぶ人数
             <select id="people">
@@ -33,6 +34,13 @@
               <option value="6">6人</option>
               <option value="7">7人</option>
               <option value="8">8人</option>
+            </select>
+          </label>
+          <label class="people">周回数
+            <select id="laps">
+              <option value="1">1周</option>
+              <option value="2" selected>2周</option>
+              <option value="3">3周</option>
             </select>
           </label>
           <button class="primary" type="submit">伝言を始める</button>
@@ -70,8 +78,10 @@
             <div class="edits">
               <button id="undo" type="button" disabled>ひと筆戻す</button>
               <button id="clear" type="button" disabled>描き直す</button>
+              <button id="restore" type="button" disabled>消去を戻す</button>
             </div>
           </div>
+          <p id="drawing-status" class="drawing-status" role="status"></p>
         </div>
         <label id="guess-label" class="guess" hidden>あなたの答え
           <input id="guess" type="text" maxlength="60" autocomplete="off" spellcheck="false" disabled>
@@ -82,11 +92,14 @@
 
     <section id="results" class="sheet content" aria-labelledby="results-title" hidden>
       <h1 id="results-title" tabindex="-1">答え合わせ</h1>
-      <ol id="chain" class="chain"></ol>
+      <p id="result-progress" class="meta"></p>
+      <div id="comparison" class="comparison" hidden></div>
+      <ol id="chain" class="chain" aria-label="伝言の順番"></ol>
       <button id="reveal" class="primary" type="button"></button>
       <div id="restart" class="actions" hidden>
-        <button id="replay" class="primary" type="button">同じ人数でもう一度</button>
-        <button id="change-people" type="button">人数を変える</button>
+        <button id="replay" class="primary" type="button">同じ人数・周回数でもう一度</button>
+        <button id="review" type="button">最初と最後を見比べる</button>
+        <button id="change-people" type="button">人数・周回数を変える</button>
       </div>
     </section>
   </main>

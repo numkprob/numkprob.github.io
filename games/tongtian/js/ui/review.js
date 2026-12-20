@@ -35,8 +35,9 @@ export function reviewScreen(game, { unitId, units, resumeUnit, quick = false, c
   };
   const canShow = q => game.data.items.has(q.itemId) && (audio || !AUDIO_SKILLS.has(q.skill));
   const unfinished = session?.queue.some((q, i) => canShow(q) && !Object.hasOwn(session.answers, i));
-  // 自主練習から戻ったときは、全問回答済みのセットもその結果を開き直す。
-  if (!standalone && (continueReview || (!resumeReview && !unfinished))) {
+  // 未解決の誤答があるセットは、野営地や再読み込みからも結果を開き直せる。
+  const hasMistakes = session?.queue.some((q, i) => canShow(q) && session.answers[i] === false);
+  if (!standalone && (continueReview || (!resumeReview && !unfinished && !hasMistakes))) {
     const next = createReviewSession(s, Date.now(), { audio, items: game.data.items });
     if (next !== previous) {
       const achievements = { ...s.achievements };
@@ -142,9 +143,43 @@ export function reviewScreen(game, { unitId, units, resumeUnit, quick = false, c
     );
   };
 
+  // 再練習は画面内だけで採点し、元の復習結果や保存を更新しない。
+  const startRetry = entries => {
+    let retryIndex = 0;
+    const retryResults = [];
+    const renderRetry = () => {
+      const entry = entries[retryIndex];
+      const missed = retryResults.filter(result => !result.correct);
+      const body = entry
+        ? h('div', {},
+          h('p', { class: 'learn__step' }, `${retryIndex + 1} / ${entries.length}`),
+          questionView(makeQuestion(entry.item, entry.skill, pool()), entry.item, {
+            showPinyin: s.settings.showPinyin,
+            onAnswer: correct => retryResults.push({ ...entry, correct }),
+            onNext: () => { retryIndex++; renderRetry(); },
+            nextLabel: retryIndex + 1 < entries.length ? '次へ' : '結果を見る',
+          }))
+        : h('div', { class: 'card-panel result' },
+          h('p', { class: 'result__big' }, `${entries.length - missed.length} / ${entries.length} 正解`),
+          missed.length > 0 && h('button', {
+            class: 'btn btn--primary', onclick: () => startRetry(missed),
+          }, '残った誤答だけ再練習'));
+      root.replaceChildren(
+        h('div', { class: 'screen__top' },
+          h('button', { class: 'btn btn--ghost btn--small', onclick: render }, '← 元の復習結果へ')),
+        h('h1', { class: 'screen__title', tabindex: '-1' }, '誤答だけ再練習'),
+        h('p', { class: 'field__hint' }, '復習予定・習熟度・報酬は変わりません。途中で戻ると元の結果から再練習を始められます。'),
+        body,
+      );
+      root.querySelector('.screen__title')?.focus();
+    };
+    renderRetry();
+  };
+
   const summary = () => {
     const ok = results.filter((r) => r.correct).length;
     const wrong = results.filter((r) => !r.correct);
+    const retryable = wrong.filter(r => audio || !AUDIO_SKILLS.has(r.skill));
     return h('div', { class: 'card-panel result' },
       h('p', { class: 'result__big' }, `${ok} / ${results.length} 正解`),
       h('p', {}, standalone || session?.mode === 'practice' ? '復習予定と習熟度はそのままです。'
@@ -156,6 +191,8 @@ export function reviewScreen(game, { unitId, units, resumeUnit, quick = false, c
           h('span', {}, meaningLabel(r.item)), h('span', { class: 'wronglist__skill' }, SKILLS[r.skill].name)))),
       ),
       h('div', { class: 'form__actions' },
+        retryable.length > 0 && h('button', { class: 'btn btn--primary', onclick: () => startRetry(retryable) },
+          `今回の誤答だけ再練習（${retryable.length}問）`),
         h('button', { class: 'btn btn--ghost', onclick: back }, backLabel),
         h('button', { class: 'btn btn--primary', onclick: standalone ? () => game.go('review', { unitId, quick }) : nextSet }, standalone ? 'もう一度' : '続ける'),
       ),
