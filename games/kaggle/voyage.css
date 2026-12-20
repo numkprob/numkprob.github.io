@@ -1,0 +1,122 @@
+/* Same sea chart as the Works cover. Keep the vessel and the destination in view. */
+:root{--ink:#102651;--teal:#006e71;--paper:#f5f7fa;--rule:#d8e1ec}
+body{max-width:1170px;background:var(--paper);color:var(--ink);padding:22px 32px 56px;line-height:1.7}
+header{margin:0 0 18px;gap:10px}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto;font:bold 27px/1.25 Georgia,serif;letter-spacing:-.04em}
+.brand svg{width:36px;height:36px}
+header button,#enter-playtest{font-size:14px;min-height:44px}
+#count{font-size:12px;color:#48617e}
+button,.link{color:var(--ink);border-color:var(--rule);min-height:44px}
+button:hover,.link:hover{border-color:#126e82;background:#ecf6fa}
+button.primary,.link.primary{background:var(--teal);color:white;border-color:transparent}
+button.primary:hover,.link.primary:hover{background:#00515a}
+:focus-visible{outline:3px solid #e08b12;outline-offset:3px}
+.hero{isolation:isolate;background:#0a204f;border-radius:22px;display:grid;grid-template-columns:44% 56%;padding:0}
+.hero .water{width:auto;position:relative;grid-column:2;grid-row:1;overflow:hidden;align-self:stretch}
+.water img{display:block;width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+.water:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0a204f,transparent 27%)}
+.hero .intro{width:auto;padding:32px 0 32px 36px;grid-area:1/1;align-self:center}
+.hero small,#lesson small,#unit small{font-size:12px;letter-spacing:.12em}
+.hero small{color:#80ebd9;display:block}
+.hero h1{font-size:clamp(26px,3vw,36px);line-height:1.35;margin:12px 0;letter-spacing:-.035em;text-wrap:balance}
+.hero p{color:#dce8ff;max-width:32em;font-size:15px;margin-bottom:20px}
+#launch{display:inline-flex;align-items:center;gap:14px;background:#ffcf59;color:#10234b;border:0;border-radius:10px;font-weight:750;text-decoration:none;padding:11px 18px;line-height:1.5}
+#launch:hover{background:#ffe292}
+#launch:after{content:"↓";font-size:18px}
+#launch[target]:after{content:"↗"}
+#voyage .routeBar{display:flex;align-items:center;gap:26px;padding:18px 26px;background:white;border-radius:16px;border:1px solid var(--rule);margin-top:14px}
+#meter{font-weight:700;font-size:14px}
+#sailing{display:flex;gap:0;align-items:center;flex:1;justify-content:space-between;position:relative;isolation:isolate}
+#sailing:before{content:"";position:absolute;inset:50% 12px auto;border-top:2px dashed #c2cedd;z-index:-1}
+#sailing button{display:grid;place-items:center;padding:0;border-radius:50%;width:42px;height:44px;border:0;background:white}
+#sailing span{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;font-size:13px;font-weight:700;background:#ecf1f8;color:#455c7c}
+#sailing .passed span{background:#c9f3e9;color:#005851}
+#sailing [aria-current=true] span{background:var(--ink);color:white;box-shadow:0 0 0 3px #ffc552}
+#sailing button:hover span{background:var(--teal);color:white}
+#returning:empty,#warn:empty,#msg:empty{display:none}
+#returning,#warn,#msg{margin:14px 0;padding:12px 16px;border-radius:10px;background:#e0f3ef;color:#005455;overflow-wrap:anywhere}
+#warn,#msg[data-error]{background:#fff1e6;color:#8d3000}
+#warn{position:sticky;top:4px;z-index:5}
+#returning button{margin-left:10px;font-size:14px}
+#guide{border:1px solid var(--rule);padding:10px 18px;font-size:14px}
+#guide summary{line-height:2}
+main{grid-template-columns:282px minmax(0,1fr);margin-top:16px}
+article,aside,dialog{border-color:var(--rule)}
+article,aside{min-width:0}
+aside h3{padding:4px 10px;margin-bottom:8px;font-size:17px}
+nav button{margin-bottom:3px;font-size:14px;font-variant-numeric:tabular-nums}
+nav button[aria-current=true],#pathways button.active{background:var(--ink);color:#fff}
+nav button[aria-current=true]:after{content:" ›";color:#ffd367}
+#review{font-size:14px;margin-top:10px;width:100%}
+#lesson,#unit{scroll-margin-top:20px;overflow-wrap:anywhere}
+#lesson h2{font-size:clamp(22px,3vw,30px);margin-top:4px}
+.route{font-size:14px;background:#edf3fc;font-weight:650}
+.link{display:inline-block}
+.tip{color:#0a5159;background:#e7f6f4}
+#academy>details{background:white;border-radius:14px;padding:12px 18px;margin:14px 0}
+#academy>details summary{font-size:15px}
+#academy>.row{justify-content:flex-start}
+#academy>.row:first-child{justify-content:space-between}
+#unit form{padding:16px;border-radius:12px;background:#f2f5fa}
+#unit form label,dialog label{font-size:14px;font-weight:650}
+#unit select,#unit input,dialog select,dialog input,dialog textarea{font-size:16px;font-weight:400;min-height:44px;margin:5px 0 12px;max-width:100%}
+dialog select{display:block;width:100%;border:1px solid #aac2bf;border-radius:8px;background:white;color:inherit;padding:8px}
+dialog{max-height:90dvh}
+#logs>section,#unit .record{padding:16px;margin:16px 0;background:#f0f6f9;border-radius:12px;overflow-wrap:anywhere}
+#logs>section p,.record p{margin:6px 0;white-space:pre-wrap}
+.record button,#logs button{margin-top:10px;font-size:14px}
+.record .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:8px 0}
+.record .pair p{background:white;border-radius:10px;padding:10px;font-size:14px}
+.record .pair strong{display:block;font:700 22px system-ui}
+.record .pair small{display:block}
+#unit .record{white-space:normal}
+#unit .record:focus{outline:3px solid #068788}
+#unit .record blockquote{margin:10px 0;padding-left:12px;border-left:3px solid #87bbb8;white-space:pre-wrap}
+pre{font-size:14px;line-height:1.65}
+#status{color:#536783}
+@media(max-width:940px){.hero .intro{padding:24px 0 24px 24px}.hero{grid-template-columns:48% 52%}main{grid-template-columns:240px minmax(0,1fr)}}
+@media(max-width:760px){
+ body{padding:12px 12px 36px}
+ header{gap:6px;margin-bottom:12px}
+ .brand{font-size:20px;gap:4px}.brand svg{width:26px;height:26px}
+ header button,#enter-playtest{padding:6px 7px;font-size:13px}#count{display:none}
+ .hero{display:flex;flex-direction:column;border-radius:16px}
+ .water{height:clamp(125px,43vw,225px)}
+ .water img{object-position:center 49%}
+ .water:after{background:linear-gradient(0deg,#0a204f,transparent 30%)}
+ .hero .intro{padding:0 18px 19px;width:100%}
+ .hero h1{margin:6px 0;font-size:23px}
+ .hero p{font-size:14px;margin:6px 0 12px}
+ .hero small{font-size:11px}
+ #launch{padding:9px 15px;font-size:15px}
+ #voyage .routeBar{display:block;padding:10px 10px 6px;margin-top:10px}
+ #meter{display:block;padding-left:4px;font-size:13px}
+ #sailing button{width:11%;flex:1;min-width:0}
+ #sailing span{width:26px;height:26px;font-size:12px}
+ #guide{margin-top:10px;padding:8px 12px}#guide summary{font-size:13px}
+ main{grid-template-columns:100%;margin-top:10px;gap:12px}
+ main>div{min-width:0}
+ #academy>.row{gap:6px}#academy>.row button{font-size:13px;padding:6px 9px}
+ #academy{padding-top:12px}
+ #pathways{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #pathways button{font-size:14px;padding:10px}
+ #unit,article,dialog{padding:16px}
+ #unit form{padding:10px}
+ #returning button{display:block;margin:8px 0 0}
+ #returning{font-size:14px}
+ footer{gap:8px}
+ footer button{font-size:14px}
+ #finish{flex:1}
+ #unit .record{padding:12px}
+ .record .pair strong{font-size:17px}
+}
+@media(max-width:360px){.brand svg{display:none}.brand{font-size:18px}header button{font-size:12px;padding:6px}.record .pair{grid-template-columns:1fr}}
+
+#voyage [hidden]{display:none!important}
+@media(max-width:760px){
+ header{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ .brand{grid-column:1/3;min-height:38px;font-size:23px;gap:7px}
+ .brand svg{display:block;width:28px;height:28px}
+ #enter-playtest{grid-column:3;grid-row:1;text-align:center}
+ header button{grid-row:2;font-size:14px}
+}

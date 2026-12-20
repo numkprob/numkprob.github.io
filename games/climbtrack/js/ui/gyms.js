@@ -24,8 +24,9 @@ export function gymPicker(app,gym,sessions) {
     '（ODbL）・所在地は行政区域から推定。未掲載や閉店の場合があります。');
   const root=h('div',{class:'gym-picker'},h('strong',{},'今日のジム'),
     h('div',{class:'gym-current'},gym,star),h('small',{},'手入力も可能です。☆でお気に入りに追加。'),
-    locate,h('small',{},'現在地は検索時のみ使用。アプリは位置情報を保存・送信しません。'),
-    search,notice,results,clear,manual,credits);
+    h('details',{class:'ct-gym-tools'},h('summary',{},'履歴・お気に入り・現在地から選ぶ'),
+      locate,h('small',{},'現在地は検索時だけ使用します。お気に入りに手入力した施設の座標はクラウド保存・同期に含まれます。'),
+      search,notice,results,clear,manual,credits));
   gym.setAttribute('aria-label','今日のジム');
   gym.addEventListener('input',()=>{
     lat.value=lon.value='';

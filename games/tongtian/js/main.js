@@ -144,7 +144,7 @@ const game = {
       app.prepend(h('div', { class: 'screen__top' },
         h('span', {}, '検証プレイ'),
         h('button', { class: 'btn btn--ghost btn--small', onclick: () => {
-          this.save();
+          if (!this.save({ retry: true })) return;
           this.go('title');
           if (this.playtestAccount) this.go('playtest');
         } }, '開始地点の選択へ')));

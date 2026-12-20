@@ -20,6 +20,33 @@ export async function syncSnapshot({id,uid,base,api,active,startup,read,apply,al
   return {state:'ready',base:localHash,uploaded:direction==='upload',localHash};
 }
 
+export function syncProblem(error) {
+  if (error?.message==='size') return 'size';
+  if (error?.message==='media') return 'media';
+  if (error?.name==='QuotaExceededError') return 'quota';
+  if (error?.name==='SecurityError') return 'storage';
+  if (error?.name==='SyntaxError' || error?.message==='invalid or changed save') return 'invalid';
+  if (['permission-denied','unauthenticated'].includes(error?.code)) return 'access';
+  return 'offline';
+}
+
+export const syncMessages={
+  checking:'同期設定を確認中です。',
+  disabled:'自動同期はオフです。端末の記録を使います。',
+  waiting:'変更の同期待ちです。別端末へ移る前に一致を確認してください。',
+  ready:'同期対象の記録が一致しました。',
+  conflict:'端末とクラウドの記録が異なります。上書き前に比較してください。',
+  reload:'クラウドに新しい記録があります。再読み込みで受信できます。',
+  size:'記録が同期できる容量を超えました。端末の記録を書き出してください。',
+  media:'写真・動画を保持できないため復元を中止しました。元の端末の記録を確認してください。',
+  quota:'端末の保存容量が不足しています。空き容量を確認してください。',
+  storage:'端末の保存領域を利用できません。ブラウザの設定を確認してください。',
+  invalid:'記録の形式または更新状況を確認できません。上書きせずデータ移行で確認してください。',
+  access:'同期権限を確認できません。ログイン状態を確認してください。',
+  offline:'同期を確認できません。接続と端末の記録を確認してください。',
+  busy:'この作品を別のタブで開いています。そちらを閉じてから再読み込みしてください。'
+};
+
 function indicator() {
   const status=document.createElement('div');
   status.className='auto-sync-status';
@@ -31,16 +58,22 @@ function indicator() {
   link.textContent='データ移行';
   status.append(text,link);
   document.body.prepend(status);
-  const messages={
-    conflict:'端末とクラウドの記録が異なります。',
-    reload:'クラウドに新しい記録があります。再読み込みで受信できます。',
-    offline:'同期できませんでした。端末に保存しています。',
-    busy:'この作品を別のタブで開いています。そちらを閉じてから再読み込みしてください。'
-  };
-  return state=>{
-    status.hidden=!Object.hasOwn(messages,state);
-    text.textContent=messages[state] ?? '';
-    link.hidden=state!=='conflict';
+  let summary='',confirmed='';
+  const tag='portfolio-sync-summary';
+  if (window.customElements && !customElements.get(tag)) {
+    customElements.define(tag,class extends HTMLElement {
+      connectedCallback(){ this.textContent=summary; }
+    });
+  }
+  return (state,reset=false)=>{
+    if (reset || state==='disabled') confirmed='';
+    if (state==='ready') confirmed=new Date().toLocaleTimeString('ja-JP');
+    const message=syncMessages[state];
+    summary=message+(confirmed?' 最終一致確認 '+confirmed:'');
+    for (const node of document.querySelectorAll(tag)) node.textContent=summary;
+    status.hidden=['checking','ready','waiting','disabled'].includes(state);
+    text.textContent=message;
+    link.hidden=!['conflict','invalid'].includes(state);
   };
 }
 
@@ -63,12 +96,15 @@ export async function prepareAppSync(id) {
   window.addEventListener('pageshow',event=>{ if (event.persisted) location.reload(); });
   const read=()=>readLocal(id);
   let startup=true, pending=false, session, left=false, lastSeen, lastRead=0;
-  let readAgain=true;
+  let readAgain=true, revision=0, queued=false, enabled=false;
+  show("checking");
   const stop=()=>{ left=true; };
   window.addEventListener('pagehide',stop,{once:true});
   async function run(force=false) {
     const bound=readBinding(id);
-    if (!session || pending || left) return;
+    if (!session || left) return;
+    if (pending) { queued=true; return; }
+    const started=revision;
     const current=session;
     const trusted=bound?.uid===current.uid;
     const active=()=>{
@@ -86,9 +122,11 @@ export async function prepareAppSync(id) {
         lastRead=Date.now();
         readAgain=false;
         lastSeen=await fingerprint(await read());
+        enabled=false;
         show('disabled');
         return;
       }
+      enabled=true;
       current.api ??= await openCloudSave(current.app,current.uid,id);
       if (!active()) return;
       const result=await syncSnapshot({
@@ -107,21 +145,30 @@ export async function prepareAppSync(id) {
         }
       }
       if (Object.hasOwn(result,'localHash')) lastSeen=result.localHash;
-      if (result.state!=='retry') show(result.state);
-    } catch {
+      // An earlier upload can finish after a newer local save.
+      if (started!==revision || result.state==='retry') {
+        readAgain=true;
+        show('waiting');
+      } else show(result.state);
+    } catch (error) {
       if (active()) {
         lastRead=Date.now();
         readAgain=false;
         try { lastSeen=await fingerprint(await read()); } catch { /* ignore unreadable save */ }
-        show('offline');
+        if (active()) show(syncProblem(error));
       }
-    } finally { pending=false; }
+    } finally {
+      pending=false;
+      if (queued) { queued=false; void run(true); }
+    }
   }
   let finish;
   let deadline;
   const first=new Promise(resolve=>{finish=resolve;});
   observeAccount(async (user,app,active)=>{
     session=null;
+    enabled=false;
+    show('checking',true);
     const binding=readBinding(id);
     if (binding?.uid && binding.uid!==user?.uid) {
       try { localStorage.setItem(bindingKey(id),'null'); } catch { /* storage unavailable */ }
@@ -131,13 +178,19 @@ export async function prepareAppSync(id) {
       await run(true);
     } else show('disabled');
     finish();
-  }).catch(()=>{show('offline');finish();});
+  }).catch(error=>{show(syncProblem(error));finish();});
   await Promise.race([first,new Promise(resolve=>{deadline=setTimeout(resolve,4500);})]);
   clearTimeout(deadline);
   startup=false;
   const timer=setInterval(()=>{if(document.visibilityState==='visible') run();},4500);
   let afterSave;
   window.addEventListener('portfolio-save',()=>{
+    revision++;
+    if (session && enabled) {
+      show('waiting');
+      readAgain=true;
+      if (pending) queued=true;
+    }
     if (!afterSave) afterSave=setTimeout(()=>{afterSave=null;run();},900);
   });
   window.addEventListener('pagehide',()=>{clearInterval(timer);clearTimeout(afterSave);},{once:true});

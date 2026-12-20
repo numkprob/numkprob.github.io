@@ -45,6 +45,10 @@ footer:before{content:"";position:absolute;inset:0 0 -40px;pointer-events:none;b
 #pages button:before{display:none}
 #pages button[aria-pressed=true]:after{content:"";position:absolute;bottom:7px;left:13%;right:13%;height:3px;border-radius:2px;background:#fff7c3;box-shadow:0 0 6px #ffa846}
 #hint{pointer-events:none;position:absolute;bottom:calc(min(16.33vw,97px) + 60px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);padding:6px 13px;font-size:12px;text-align:center;width:max-content;max-width:80%}
+
+#tray .craving .icon,#tools .craving .icon{filter:drop-shadow(0 0 5px #ffe182) drop-shadow(0 0 2px white)}
+#tray .craving:after,#tools .craving:after,#pages .craving:before{display:grid;place-items:center;position:absolute;inset:1px 1px auto auto;content:"♥";width:17px;height:17px;border-radius:50%;color:#c23557;background:#fff7db;box-shadow:0 1px 4px #5b241888;font:700 13px system-ui}
+#pages .craving:before{right:-5px;top:0;font-size:10px;width:13px;height:13px}
 #hint:empty,#notice:empty{display:none}
 #notice{position:absolute;top:78px;right:8px;background:#fff3ca;color:#78331c}
 dialog{width:min(490px,95vw);max-height:91dvh;background:#f8f7ec;color:inherit;border:1px solid #fff;border-radius:26px;padding:16px;box-shadow:0 20px 55px #0c223888}
@@ -141,16 +145,17 @@ const skillRows=[
 ];
 for(const [id,name,cost,parent,effect,info] of skillRows)skills.push({id,name,cost,parent,effect,info});
 const key='marunomi-slime.v3';
-let writable=true;
+let writable=true,previousSave=null;
 function fresh(){
   return {version:3,mass:0,coins:0,tree:[],meal:null,won:false,stock:0,sound:true,counts:foods.map(()=>0),
     memories:[],orders:0,wish:null,bond:0,mastery:0,home:null,autoOn:true,piles:[],best:0,
-    combos:[],lastFood:null,decor:rooms.map(()=>[]),lifetime:0};
+    treats:0,combos:[],lastFood:null,decor:rooms.map(()=>[]),lifetime:0};
 }
 function load(){
   try{
     for(const version of [3,2,1]){
       const raw=localStorage.getItem('marunomi-slime.v'+version);
+      if(version===3)previousSave=raw;
       if(raw===null)continue;
       const data=JSON.parse(raw),m=data.meal;
       if(data.version!==version||![data.mass,data.coins,data.stock??0].every(n=>Number.isSafeInteger(n)&&n>=0)||
@@ -171,6 +176,7 @@ function load(){
   return fresh();
 }
 const state=load();
+if(!Number.isSafeInteger(state.treats)||state.treats<0)state.treats=0;
 const has=id=>state.tree.includes(id);
 const level=()=>foods.findLastIndex(f=>state.mass>=f.gate);
 const habitat=()=>state.home??unlockedRoom();
@@ -201,7 +207,15 @@ function record(kind,index=0){
 }
 function save(){
   if(!writable||!ready) return;
-  try{storePiles();localStorage.setItem(key,JSON.stringify(state))}
+  try{
+    if(localStorage.getItem(key)!==previousSave){
+      writable=false;el('notice').textContent='別の画面で記録が変わりました。保存を停止中。再読み込みしてください';return;
+    }
+    storePiles();
+    const raw=JSON.stringify(state);
+    localStorage.setItem(key,raw);previousSave=raw;
+    if(el('notice').textContent.startsWith('保存できません'))el('notice').textContent='';
+  }
   catch{el('notice').textContent='保存できません。空き容量をご確認ください'}
 }
 let audio;
@@ -263,6 +277,26 @@ const tray=foods.map((f,index)=>{
   el('tray').append(b);
   return b;
 });
+// A rotating snack followed by a matching toy. No clock or streak penalty.
+function craving(top,n){
+  if(top<5)return null;
+  return {index:top-1-(n*3+Math.floor(n/5))%5,toy:n%3};
+}
+function treatTarget(){
+  const m=state.meal;
+  if(m?.treat)return null;
+  const choice=craving(level(),state.treats);
+  if(!choice)return null;
+  if(m)return m.index===choice.index?{toy:choice.toy}:null;
+  return food?null:{index:choice.index};
+}
+function petMeal(id){
+  if(!Number.isInteger(id)||treatTarget()?.toy!==id)return false;
+  state.meal.treat=true;
+  burst(x,y-r*.7,'#ff92ad',16);
+  floatText(x,y-r,'♥ なかよし');
+  return true;
+}
 function hud(){
   extraHud();const next=foods[level()+1];
   el('size').textContent=state.mass+(next?' / '+next.gate:'');
@@ -276,11 +310,13 @@ function hud(){
   el('ship').setAttribute('aria-label','納品 '+state.stock);
   tray.forEach((b,i)=>{
     const locked=i>level(), f=foods[i];
+    const favorite=treatTarget()?.index===i;
+    b.classList.toggle('craving',favorite||(!state.mass&&!food&&!state.meal&&i===0));
     b.hidden=Math.floor(i/6)!==page;
     b.classList.toggle('active',i===(food?.index??state.meal?.index));
     b.classList.toggle('locked',locked);
     b.classList.toggle('queued',queued===i);
-    b.title=f.name+(locked?'　大きさ '+f.gate:'　結晶 ＋'+reward(f));
+    b.title=(favorite?'今の好物　':'')+f.name+(locked?'　大きさ '+f.gate:'　結晶 ＋'+reward(f));
     b.setAttribute('aria-label',b.title);
     b.setAttribute('aria-disabled',locked);
     b.lastChild.hidden=!locked;
@@ -337,8 +373,14 @@ toolNames.forEach((name,i)=>{
   el('tools').append(b);
 });
 function extraHud(){
-  [...el('pages').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===page));
+  const want=treatTarget();
+  [...el('pages').children].forEach((b,i)=>{
+    b.setAttribute('aria-pressed',i===page);
+    b.classList.toggle('craving',i!==page&&Math.floor(want?.index/6)===i);
+  });
   [...el('tools').children].forEach((b,i)=>{
+    b.classList.toggle('craving',want?.toy===i);
+    b.setAttribute('aria-label',(want?.toy===i?'いま遊びたい　':'')+toolNames[i]);
     b.setAttribute('aria-pressed',tool===i);b.classList.toggle('active',tool===i);
   });
   el('tree').classList.toggle('active',!has('root')&&state.coins>=2);
@@ -356,6 +398,7 @@ function book(tab=0){
   let cards='';
   if(tab===0){
     body.innerHTML='<div id="request">お願い '+(state.orders+1)+'　'+wishText()+'<button id="skip">別のお願い</button></div>'+
+      (level()>=5?'<p>♥ なかよしごはん　'+state.treats+'回<br>ハートの小物を食べている間に、ハートの道具で遊ぼう。3回ごとに花火とボーナス！</p>':'')+
       '<p>ふれあい '+state.bond+'回　連続回収の記録 '+state.best+'個</p>'+
       '<p>思い出 '+state.memories.length+' / 18　 道具で遊ぶと記録されます。</p>';
     el('skip').onclick=()=>{state.wish=newWish();save();book()};
@@ -656,9 +699,10 @@ function collect(a,b,all=false){
 }
 el('ship').onclick=()=>state.stock?collect(null,null,true):say('紫の結晶をなぞると、ぷに粒に変わります');
 function playToy(id,px,py){
-  if(time-lastPlay<.44)return;
+  if(time-lastPlay<.44&&treatTarget()?.toy!==id)return;
   look=2.6;lastPlay=time;lookTool=id;toolUntil=time+1.5;
   state.bond++;
+  petMeal(id);
   const stamp=room*3+id;
   if(!state.memories.includes(stamp)){
     state.memories.push(stamp);state.coins+=5;
@@ -690,7 +734,7 @@ function popOrbs(a,b){
   return popped;
 }
 function chooseTool(i){
-  tool=tool===i?-1:i;hud();
+  tool=tool===i&&treatTarget()?.toy!==i?-1:i;hud();
   if(tool>=0)playToy(tool,x,y-r*.24);
 }
 canvas.onpointerdown=e=>{
@@ -781,7 +825,22 @@ function finish(){
   const i=state.meal.index,f=foods[i],oldRoom=unlockedRoom(),before=level();
   const rare=Math.random()<(has('rainbow')?.35:has('coin3')?.15:0);
   const count=reward(f)*(rare?2:1);
-  state.mass+=growth(f);state.meal=null;
+  const treat=state.meal.treat===true && craving(level(),state.treats)?.index===i;
+  const extra=treat?Math.max(2,growth(foods[level()])-growth(f)+2):0;
+  state.mass+=growth(f)+extra;state.meal=null;
+  if(treat){
+    state.treats++;
+    const party=state.treats%3===0;
+    const gift=party?12+oldRoom*3:3;
+    state.coins+=gift;
+    floatText(x,y-r,'♥ 成長 ＋'+extra+'　結晶 ＋'+gift);
+    if(party){
+      for(const [pos,color] of [[.25,'#ffd770'],[.5,'#ffa8c9'],[.75,'#86ece2']]){
+        burst(W*pos,Math.max(94,topY+unit*.4),color,reduce?3:19);
+      }
+      look=3;
+    }
+  }
   state.counts[i]++;
   record('eat',i);
   if([1,5,20].includes(state.counts[i])){
@@ -994,6 +1053,18 @@ function drawBody(){
   }
 }
 
+function drawInvitation(){
+  const want=treatTarget();
+  if(!want||finger||H<410||state.treats>0&&!state.meal&&time%12>4)return;
+  const px=clamp(x,83,W-83),py=clamp(y-r*1.7-24,96,H-170)+(reduce?0:Math.sin(time*3)*2);
+  ctx.save();
+  ellipse(ctx,px,py,27,24,'#fffbedf5','#ffffff',2);
+  ellipse(ctx,px-9,py+25,4,4,'#fffbed');
+  ctx.translate(px,py);
+  art(ctx,want.toy===undefined?foodArt(want.index):16+want.toy,37);
+  ctx.fillStyle='#dc4467';ctx.font='bold 17px system-ui';ctx.textAlign='center';ctx.fillText('♥',20,-12);
+  ctx.restore();
+}
 function draw(){
   ctx.drawImage(bg,0,0,W,H);if(fade>0){ctx.globalAlpha=fade;ctx.drawImage(previous,0,0,W,H);ctx.globalAlpha=1}
   ambience();
@@ -1021,11 +1092,14 @@ function draw(){
   }
   drawBody();
   effects();
+  drawInvitation();
   for(const p of particles){
     ctx.globalAlpha=p.life/.6;ellipse(ctx,p.x,p.y,3,3,p.color);
   }
   ctx.globalAlpha=1;
-  const tip=time<until?message:state.meal?foods[state.meal.index].name+'を分解中':
+  const want=treatTarget();
+  const tip=time<until?message:want?.toy!==undefined?toolNames[want.toy]+'で遊んで！':state.meal?foods[state.meal.index].name+'を分解中':
+    !food&&want&&state.treats===0?'♥ '+foods[want.index].name+'が食べたい':
     !food&&state.stock&&!state.coins?'結晶をなぞって回収':!food&&!state.mass?'下のビー玉をタップ':'';
   if(el('hint').textContent!==tip)el('hint').textContent=tip;
 }
@@ -1055,7 +1129,7 @@ addEventListener('pagehide',save);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save();last=undefined});
 Promise.all(images.map(img=>img.decode())).then(()=>{resize();hud();paintIcons();
 restorePiles();ready=true;
-if(!state.mass&&!state.meal&&!state.stock)drop(0);
+if(!state.mass&&!state.meal&&!state.stock)say('下のビー玉をタップしてね',4);
 requestAnimationFrame(frame);
 }).catch(()=>{el('notice').textContent='画像を読み込めません。再読み込みしてください'});
 

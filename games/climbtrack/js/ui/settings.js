@@ -95,7 +95,12 @@ function storageGroup(app) {
   refresh();
   return group('保存の状態',
     h('p', { class: 'field__hint' },
-      '記録と動画は、この端末のブラウザの中（IndexedDB）だけに保存され、ネットには送りません。ブラウザは、容量が足りなくなるとサイトのデータを消すことがあります。「消されにくい保存」が許されていると、消される心配が減ります。'),
+      '記録と動画はこの端末に保存します。クラウド保存や自動同期には体調・痛み・測定値も含まれます。壁の写真と動画はクラウドに送りません。'),
+    h('portfolio-sync-summary', { role: 'status' }),
+    h('p',{class:'field__hint'},'フレンドへの共有対象は練習回数です。体調や痛みの内容、動画は表示されません。公開・非公開は相手ごとに切り替えられます。'),
+    h('a',{href:'../../friends.html'},'フレンドごとの公開範囲を確認'),
+    h('a', { href: '../../account.html#sync-title' }, 'マイページで同期設定を確認'),
+    h('p', { class: 'field__hint' }, 'ブラウザは、容量が足りなくなるとサイトのデータを消すことがあります。「消されにくい保存」が許されていると、消される心配が減ります。'),
     list,
     h('div', { class: 'field__actions' },
       h('button', { type: 'button', class: 'btn btn--ghost btn--small', onclick: refresh }, '調べ直す'),

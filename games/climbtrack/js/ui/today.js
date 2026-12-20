@@ -55,7 +55,20 @@ export async function todayView(app,sessions) {
       toast('体調と痛みを保存しました');
     } catch { toast('保存できませんでした。空き容量を確認してください','error'); }
   };
-  return [report,form];
+  report.classList.add('ct-report');
+  const summary=h('div',{class:'ct-daily'},fields.slice(0,4).map(([key,label])=>
+    h('div',{},h('small',{},label.split('（')[0]),h('b',{},w?.[key]??'—'),h('small',{},key==='sleep'?' 時間':' / 10'))));
+  form.classList.add('ct-health');
+  const latest=h('strong',{role:'status'},'');
+  const save=form.querySelector('button.btn--primary');
+  for (const input of Object.values(inputs)) input.addEventListener('input',()=>{
+    const filled=Object.values(inputs).filter(el=>el.required&&el.value!==''&&el.validity.valid).length;
+    latest.textContent='入力済み '+filled+' / 4';
+  });
+  save.before(latest);
+  return [report,w&&summary,!app.demo&&h('small',{},'体調・痛みはクラウド保存や自動同期に含まれます。フレンドには表示されません。'),
+    w?h('details',{class:'sheet ct-edit-health'},h('summary',{},'今日の体調・痛みを編集'),form):form,
+    h('a',{class:'btn',href:'#post'},'登った一本を記録 →')];
 }
 
 export function moreCharts({sessions,posts}) {

@@ -53,7 +53,7 @@ function resize(){
 }
 resize();onresize=()=>{resize();render()}
 const modes=['イージー','ノーマル','ハード','エンドレス'], weather=['快晴','雨','台風','快晴 → 雷雨']
-let account,player,pending,status='',generation=0
+let account,player,pending,status='',generation=0,saveGeneration=0
 function session(a){
  account=a
  if(player===undefined&&['ready','play'].includes(page))player=a
@@ -62,12 +62,14 @@ function session(a){
 import('./rank.js?v=2').then(m=>m.watch(session)).catch(()=>session(false))
 function saveBest(dm){
  const owner=player
- if(!owner?.active())return
+ if(!owner || !owner.active())return
+ const request=++saveGeneration
+ const current=()=>request===saveGeneration && owner===player && owner.active()
  status='保存中…'
  pending=owner.submit(dm).then(best=>{
-   if(owner===player)status='BEST '+(best/10).toFixed(1)+' m'
- }).catch(()=>{if(owner===player)status='保存失敗'}).finally(()=>{
-   if(page==='result'&&owner===player)show('result')
+   if(current())status='BEST '+(best/10).toFixed(1)+' m'
+ }).catch(()=>{if(current())status='保存失敗'}).finally(()=>{
+   if(page==='result'&&current())show('result')
  })
 }
 async function mountSharing(body,note,owner,id){
@@ -191,14 +193,14 @@ function show(p){
  }else{
  title(modes[mode]+'　'+(d===30&&mode!==3?'踏破':'落下'),meters()+' m')
  if(mode===3){
-   row('ランキング',()=>show('rank'),player?.active()?status:'ゲスト')
-   if(status==='保存失敗'&&player?.active())row('再送',()=>{saveBest(Math.floor(d*10));show('result')})
+   row('ランキング',()=>show('rank'),player && player.active()?status:player===false?'オフライン':'ゲスト')
+   if(status==='保存失敗'&&player && player.active())row('再送',()=>{saveBest(Math.floor(d*10));show('result')})
  }
  row('もう一度',()=>start(mode),'↻')
  }
 }
 function meters(){return (Math.floor(d*10)/10).toFixed(1)}
-function start(i){sound.unlock();player=account;status='';mode=i;reset();show('ready')}
+function start(i){saveGeneration++;sound.unlock();player=account;status='';mode=i;reset();show('ready')}
 pause.onclick=()=>show('pause')
 document.onvisibilitychange=()=>{if(document.hidden)sound.mix('pause',0,0,0,0,0);if(document.hidden&&['play','ready'].includes(page))show('pause')}
 function tap(s){
@@ -216,7 +218,7 @@ const clamp=n=>Math.max(0,Math.min(1,n))
 const smooth=n=>clamp(n)**2*(3-2*clamp(n))
 function conditions(i,m){
  // Endless shares the fixed modes' tuning at 0, 18 and 42 metres.
- const level=i===3?smooth((m-4)/14)+smooth((m-18)/24)+smooth((m-42)/38):i
+ const level=i===3?smooth((m-4)/14)+smooth((m-18)/24)+smooth((m-42)/38):i===2?1.22+.78*smooth(m/23):i
  const wet=clamp(level),storm=clamp(level-1),extreme=clamp(level-2)
  const blend=(a,b,c,d)=>a+(b-a)*wet+(c-b)*storm+(d-c)*extreme
  return {wet,storm,extreme,force:blend(1.65,3.15,5.25,6.8),damping:blend(2.25,1.22,.91,.72),
@@ -234,7 +236,7 @@ function step(dt){
  if(env.storm>0){
    if(t>=next){
      side*=-1
-     target=side*(3.2+random()*3.9+env.extreme*3)*env.storm
+     target=side*(3.2+random()*3.9+env.extreme*3)*env.storm*(mode===2?.78:1)
      next=t+.74+random()*.98-env.extreme*.25
    }
    wind+=(target-wind)*dt*4.6
@@ -262,6 +264,38 @@ function poly(color,...p){
  c.fillStyle=color;c.beginPath();for(let i=0;i<p.length;i+=2)c.lineTo(p[i],p[i+1]);c.closePath();c.fill()
 }
 const beam=createGirder(c)
+// The breeze flips at next. Point toward the incoming push, not the corrective tap.
+function gustCue(env){
+ if(env.storm<=0||page!=='play')return null
+ const lead=mode===2?.62:.46
+ const remaining=next-t
+ if(remaining<=0||remaining>lead)return null
+ return {push:-side,progress:1-remaining/lead}
+}
+function drawGust(env,y){
+ const cue=gustCue(env)
+ if(!cue)return
+ const p=cue.progress
+ c.save()
+ c.translate(W/2,y)
+ c.scale(cue.push,1)
+ c.lineCap='round';c.lineJoin='round'
+ c.shadowColor='#071427';c.shadowBlur=5
+ // Three swept streamlines converge into the warning arrow.
+ for(let j=-1;j<=1;j++){
+   const run=reduceMotion?0:p*8
+   const tail=-31+run+Math.abs(j)*9, end=16+run-Math.abs(j)*9
+   c.beginPath()
+   c.moveTo(tail,j*6)
+   c.bezierCurveTo(tail+13,j*11,end-15,j*3,end,j*6)
+   c.strokeStyle=j?'#c3e8ff':'#ffda82'
+   c.lineWidth=j?2:3;c.stroke()
+   if(!j){
+     c.beginPath();c.moveTo(end-7,-6);c.lineTo(end,0);c.lineTo(end-7,6);c.stroke()
+   }
+ }
+ c.restore()
+}
 function drawRain(env,dt){
  if(!env.wet)return
  const slope=1.75*Math.tanh(wind/4.8)
@@ -371,6 +405,7 @@ function render(dt=0){
  rect('#ffffffa8',W/2-U*.31,y+23,U*.62,2)
  for(let s of [-1,1])rect('#ffb943',W/2+U*.31*s,y+18,2,12)
  dot('#0c1624',W/2+U*.31*x,y+24,8);dot(abs(x)>.68?'#ff6a38':'#ffd479',W/2+U*.31*x,y+24,6)
+ drawGust(env,y+49)
  if(page==='ready'){c.font='bold 64px system-ui';c.shadowColor='black';c.shadowBlur=14;c.fillText(Math.ceil((1.5-age)*2),W/2,H*.48);c.shadowBlur=0}
  }
 }

@@ -10,7 +10,7 @@ details p{margin:10px 0} #guide{margin-top:14px;padding:14px 18px;background:whi
 <a class="link" href="./">← 通常の First Voyage へ</a>
 </section>
 <div id="voyage">
-<header><strong>⚓ First Voyage</strong><a id="enter-playtest" class="link" href="?playtest" hidden>検証モード</a><button id="advance" class="primary">第2章以降・航海マップ</button><button id="note">実験ノート <span id="count"></span></button></header>
+<header><strong class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#102651"/><path d="M20 3 23 17 37 20 23 23 20 37 17 23 3 20 17 17Z" fill="#65ddcc"/><path d="M10 30 16 16 30 10 24 24Z" fill="#fff"/><path d="M16 16 30 10 24 24Z" fill="#ffbb32"/></svg>First Voyage</strong><a id="enter-playtest" class="link" href="?playtest" hidden>検証モード</a><button id="advance">航海マップ</button><button id="resultsTop">結果</button><button id="note">ノート <span id="count"></span></button></header>
 <section id="playtest-controls" class="tip" hidden>
 <div class="row"><strong>検証モード</strong><a class="link" href="./">検証を終了</a></div>
 <label for="playtest-target">開始地点</label>
@@ -18,17 +18,15 @@ details p{margin:10px 0} #guide{margin-top:14px;padding:14px 18px;background:whi
 <button id="playtest-start" type="button" class="primary">ここから試す</button>
 </section>
 <section class="hero">
-<svg viewBox="0 0 425 190" aria-hidden="true">
-<circle cx="302" cy="100" r="74" fill="#ffca83"/>
-<path fill="#e4f2ef" d="M75 124H342V98H278V78H138V103H75Z"/>
-<path stroke="#eb885c" stroke-width="19" d="M161 78l6-34m32 34 6-34m32 34 6-34m32 54 6-54"/>
-<path stroke="#183347" stroke-dasharray="6 7" stroke-width="6" d="M92 113H331M146 91H266"/>
-<path fill="#081f33" d="M44 119L387 114 340 167H100Z"/>
-<path fill="#238c8a" d="M0 165Q65 135 160 154T425 141V190H0Z"/>
-<path fill="#52bfac" d="M0 175Q85 157 189 174T425 159V190H0Z"/></svg>
-<div><small>KAGGLE 入門　 /　 TITANIC</small><h1>初回はコピーで提出まで</h1><p>今日はサイトの操作だけ。コードの自作・精度改善・実験記録は次回から。</p><span id="meter"></span><progress aria-label="達成数"></progress></div></section>
+<div class="water"><img src="./cover.webp" alt="データの点を結ぶ航路をたどり、金色の星を目指す調査船" width="960" height="480" fetchpriority="high"></div>
+<div class="intro"><small id="stage">KAGGLE 入門　 /　 TITANIC</small>
+<h1>はじめての予測を提出しよう</h1>
+<p>タイタニック号の乗客データで、生存を予測します。初回は見本のコードをそのまま使えます。</p>
+<a id="launch" href="#lesson">最初の一歩へ</a></div></section>
+<div class="routeBar"><span id="meter" aria-live="polite"></span><progress hidden aria-label="達成数"></progress><div id="sailing" role="group" aria-label="航路を選ぶ"></div></div>
+<div id="returning"></div>
 <p id="warn" role="alert"></p>
-<details id="guide"><summary>サイト案内　／　保存・提出・便利な機能を確認</summary>
+<details id="guide"><summary>Kaggle の使い方　／　保存・提出・再開</summary>
 <p><b>ホームから大会へ</b>　Competitions（大会）で Titanic を探すと、以下のタブが並びます。</p>
 <p>Overview で目的と Evaluation（採点方法）を確認 → Rules で参加条件を確認 → Data でファイルを確認 → Code から Notebook（作業用ノート）を開く、の順です。</p>
 <p><b>作業を再開する</b>　自分の Code 一覧から以前のノート名を探して開き、Edit で編集します。New Notebook は新しい作業を作る時だけ。タイトルは Titanic-01 などにすると探しやすくなります。</p>
@@ -43,7 +41,7 @@ details p{margin:10px 0} #guide{margin-top:14px;padding:14px 18px;background:whi
 <a href="https://www.kaggle.com/competitions/titanic" target="_blank" rel="noopener">大会公式ガイド ↗</a></details>
 <section id="academy" hidden>
 <div class="row"><strong>航海マップ</strong><button id="home1">第1章に戻る</button></div>
-<div id="pathways"></div>
+<details id="routes"><summary>全9演習から選ぶ</summary><div id="pathways"></div></details>
 <div class="row"><button id="scoresBtn">提出・検証履歴</button><button id="dictBtn">操作・手法・エラー辞典</button><button id="bookBtn">コード帳</button></div>
 <article id="unit" tabindex="-1"></article>
 </section>
@@ -63,6 +61,7 @@ details p{margin:10px 0} #guide{margin-top:14px;padding:14px 18px;background:whi
 #unit:focus-visible{outline:2px solid #087568}
 #academy[hidden],main[hidden],#practice[hidden]{display:none}
 </style>
+<link rel="stylesheet" href="./voyage.css">
 <main><aside><h3>学習ルート</h3><nav></nav><button id="review">提出後の練習・コード帳 →</button></aside><div><article id="lesson" tabindex="-1"></article><section id="practice" hidden>
 <h2>補足練習（旧版）</h2>
 <p>1回につき変えることは1つ。前回のノートを開き、まずステップ03〜05を実行してください。前回のコードが違うときは、下の例と混ぜず、初回の見本を使う別ノートで練習できます。</p>
@@ -77,8 +76,8 @@ details p{margin:10px 0} #guide{margin-top:14px;padding:14px 18px;background:whi
 </div></main>
 <p id="status"></p>
 <dialog><div class="row"><h2>実験ノート</h2><button id="closeNote">閉じる</button></div>
-<p>初回は記入不要です。個人情報や非公開データは書かずに進めましょう。</p>
-<form><label>仮説・気づき<textarea required placeholder="客室等級によって生存率は違う？"></textarea></label>
+<p>初回の記入は自由です。同期が有効なときは下書きも同期されます。個人情報や非公開データは記録しないでください。</p>
+<form><label>関連する提出・検証結果（任意）<select id="resultLink"></select></label><label>仮説・気づき<textarea required placeholder="客室等級によって生存率は違う？"></textarea></label>
 <label>試したこと<input placeholder="使った列やモデルの設定"></label>
 <label>結果と評価方法<input placeholder="手元の検証と提出スコアは分けて記録"></label>
 <label>考察・次に試すこと<textarea></textarea></label>
@@ -198,6 +197,7 @@ function bootVoyage(key, active) {
 const box=$('dialog'),fields=[...document.querySelectorAll('dialog textarea,dialog input')]
 let data={done:[],notes:[],draft:[]},raw,blocked=false
 function warning(){
+ $('#msg').setAttribute('data-error','')
  $('#warn').textContent=$('#msg').textContent='保存できません。別タブの変更や保存設定を確認し、必要な内容を控えてください。'
 }
 try{
@@ -223,11 +223,75 @@ function save(){
  return true
  }catch{warning();return false}
 }
+function persistProgress(patch){
+ const previous=data
+ data={...data,...patch}
+ if(save())return true
+ data=previous
+ return false
+}
 const first=()=>steps.findIndex((_,j)=>!data.done.includes(j))
 let i=testing && Number.isInteger(data.testStep) && data.testStep>=-1 && data.testStep<steps.length ? data.testStep : first()
+function chart(labels,completed,index,goTo){
+ const lane=$('#sailing')
+ lane.replaceChildren()
+ labels.forEach((title,j)=>{
+   const btn=action('',()=>goTo(j),lane)
+   const checked=completed.includes(j)
+   btn.title=(j+1)+'　'+title+(checked?'（完了）':'')
+   btn.setAttribute('aria-label',btn.title)
+   btn.setAttribute('aria-current',String(index===j))
+   if(checked)btn.className='passed'
+   add('span',checked?'✓':String(j+1).padStart(2,'0'),btn)
+ })
+}
+function banner(stage,title,body,button,target,external=false){
+ $('#stage').textContent=stage
+ $('.hero h1').textContent=title
+ $('.hero p').textContent=body
+ const link=$('#launch')
+ link.textContent=button
+ link.href=target
+ link.rel='noopener'
+ if(external)link.target='_blank'
+ else link.removeAttribute('target')
+}
+function homeChart(){
+ const start=i===0&&!data.done.length
+ const finished=first()<0
+ const minutes=steps.reduce((s,t,j)=>s+(data.done.includes(j)?0:t[1]),0)
+ $('#meter').textContent='第1章　'+data.done.length+' / '+steps.length+' 完了　'+(finished?'初提出達成！':'残り約 '+minutes+' 分')
+ chart(steps.map(s=>s[0]),data.done,i,go)
+ if(start){
+   banner('KAGGLE 入門　 /　 TITANIC','はじめての予測を提出しよう',
+   '初回は見本のコードを使います。まずは大会ページを開いて、Overview・Data・Code の3つのタブを探しましょう。',
+   'Titanic の大会を開く','https://www.kaggle.com/competitions/titanic/overview',true)
+ }else if(i<0){
+   banner('TITANIC　 /　 '+(finished?'初提出達成':'自由練習'),finished?'次は、条件をひとつ変えよう':'見本から自分の実験へ',
+   'モデルの設定や使う列を変え、前回と結果を比べます。初提出の点数は「結果」から記録できます。','練習に進む','#lesson')
+ }else{
+   banner('TITANIC　 /　 STEP '+String(i+1).padStart(2,'0')+'　・　約'+steps[i][1]+'分',steps[i][0],
+   '乗客の生存を予測して、Kaggle に提出します。前回の Notebook がある場合は Edit から開き直せます。','手順を確認する','#lesson')
+ }
+}
+function latest(){
+ const panel=$('#returning')
+ panel.replaceChildren()
+ const last=data.notes[0]
+ const plan=last?.length>=5?last.at(-1):''
+ if(plan){
+   add('b','次に試すこと　',panel)
+   add('span',plan.length>98?plan.slice(0,98)+'…':plan,panel)
+   action('ノートを開く',()=>openNote(),panel)
+ }else if(data.results?.length){
+   const result=data.results[0]
+   add('span','前回　'+names[result.task]+' ・ '+result.type+'　'+result.val+'　'+result.label,panel)
+   action('比較する',()=>showResult(data.results.length),panel)
+ }
+}
 function render(){
  const total=steps.length,n=data.done.length
- $('#meter').textContent=n+' / '+total+' 完了　・　'+(first()<0?'初提出達成！':'残り約 '+steps.reduce((s,t,j)=>s+(data.done.includes(j)?0:t[1]),0)+' 分')
+ homeChart()
  $('progress').max=total;$('progress').value=n
  $('nav').innerHTML=steps.map(([title],j)=>`<button aria-current="${i===j}">${data.done.includes(j)?'✓ ':String(j+1).padStart(2,'0')}　${title}</button>`).join('')
  ;[...$('nav').children].forEach((el,j)=>el.onclick=()=>go(j))
@@ -235,7 +299,7 @@ function render(){
  $('#practice').hidden=i>=0
  if(i<0){
  panel.innerHTML='<small>自由練習</small><h2>提出後は、少しずつ自分で書こう</h2><p>初提出済みなら下の練習へ。初回の手順は学習ルートからいつでも見直せます。</p><button>実験ノートを開く</button>'
- panel.querySelector('button').onclick=()=>box.showModal()
+ panel.querySelector('button').onclick=()=>openNote()
  practice();const next=document.createElement('button');next.className='primary';next.textContent='第2章　使う列を選ぶ →';next.onclick=()=>openUnit(0);panel.prepend(next);return
  }
  const [title,min,route,body,why,link,path,code]=steps[i],done=data.done.includes(i)
@@ -247,34 +311,75 @@ function render(){
  if(code)block($('#sample'),code)
  $('#prev').onclick=()=>go(i-1)
  $('#finish').onclick=()=>{
- data.done=done?data.done.filter(j=>j!==i):[...data.done,i]
- save();go(done?i:first())
+ const nextDone=done?data.done.filter(j=>j!==i):[...data.done,i]
+ const target=done?i:steps.findIndex((_,j)=>!nextDone.includes(j))
+ if(persistProgress({done:nextDone,...(testing?{testStep:target}:{})}))go(target,true)
  }
 }
-function go(j){
- if(testing){data.testStep=j;save()}
- $('#guide').open=j===0;i=j;render();$('#lesson').focus()
+function go(j,saved=false){
+ if(testing&&!saved)persistProgress({testStep:j})
+ $('#guide').open=false;i=j;render();$('#lesson').focus({preventScroll:true});$('#lesson').scrollIntoView({block:'start'})
+}
+// Results and notes are newest-first, append-only histories. Number them from
+// their oldest entries so existing records need no migration or rewrites.
+function resultFor(number){
+ return Number.isInteger(number)&&number>0?data.results?.[data.results.length-number]:undefined
+}
+function resultText(r){return names[r.task]+' ・ '+r.type+'　'+r.val+'　'+r.label+'　'+r.date}
+function showResult(number){
+ if(box.open)box.close()
+ openUnit(9)
+ const hit=document.getElementById('result-'+number)
+ hit?.focus()
+ hit?.scrollIntoView({block:'center'})
+}
+function openNote(number=data.draftResult){
+ const select=$('#resultLink')
+ select.replaceChildren()
+ add('option','結果を選ばずに記録',select).value=''
+ historyList().forEach((r,j,a)=>{
+   add('option',resultText(r),select).value=String(a.length-j)
+ })
+ if(resultFor(number))select.value=String(number)
+ $('#msg').textContent=''
+ box.showModal()
+ box.scrollTop=0
 }
 function logs(){
  $('#count').textContent=data.notes.length+'件'
  $('#logs').replaceChildren()
- for(const [time,...values] of data.notes){
- const el=document.createElement('p')
- el.textContent=time+'\n'+values.map((v,j)=>v?(values.length===6?['コード用途','コード','仮説','条件','結果','考察']:['仮説','条件','結果','考察'])[j]+'　'+v:'').filter(Boolean).join('\n')
- $('#logs').append(el)
- }
+ data.notes.forEach(([time,...values],j)=>{
+   const entry=add('section','',$('#logs'))
+   add('small',time,entry)
+   const number=data.noteLinks?.[data.notes.length-j]
+   const r=resultFor(number)
+   if(r)action('結果を見る　'+resultText(r),()=>showResult(number),entry)
+   const labels=values.length===6?['コード用途','コード','仮説','条件','結果','考察・次の一手']:['仮説','条件','結果','考察・次の一手']
+   values.forEach((v,n)=>{if(v){add('b',labels[n],entry);add('p',v,entry)}})
+ })
 }
 fields.forEach((e,j)=>e.value=data.draft[j]||'')
-$('#note').onclick=()=>box.showModal()
+$('#note').onclick=()=>openNote()
 $('#closeNote').onclick=()=>box.close()
-$('form').oninput=()=>{data.draft=fields.map(e=>e.value);save()}
-$('form').onsubmit=e=>{
+const noteForm=$('dialog form')
+noteForm.oninput=()=>{
+ data.draft=fields.map(e=>e.value)
+ data.draftResult=Number($('#resultLink').value)||null
+ save()
+}
+noteForm.onsubmit=e=>{
  e.preventDefault()
  const draft=fields.map(f=>f.value.trim())
- if(!draft[0])return
- data.notes.unshift([new Date().toLocaleString('ja-JP'),...draft]);data.draft=[]
- if(!save()){data.notes.shift();data.draft=draft;return}
- e.target.reset();logs();$('#msg').textContent='記録しました'
+ if(!draft[0]){fields[0].focus();return}
+ const number=Number($('#resultLink').value)
+ const notes=[[new Date().toLocaleString('ja-JP'),...draft],...data.notes]
+ const noteLinks={...data.noteLinks}
+ if(resultFor(number))noteLinks[notes.length]=number
+ if(!persistProgress({notes,noteLinks,draft:[],draftResult:null}))return
+ e.target.reset();logs();latest()
+ if(data.inMap&&current===9)renderHistory()
+ $('#msg').removeAttribute('data-error')
+ $('#msg').textContent='記録しました'
 }
 $('#status').textContent='非公式の学習ガイドです。'
 function block(el,code){
@@ -310,7 +415,7 @@ function practice(){
  d.append(p)
  const btn=document.createElement('button')
  btn.textContent=data.rounds?.includes(j)?'提出済み ✓（取り消す）':'この条件で提出した'
- btn.onclick=()=>{const a=data.rounds||[];data.rounds=a.includes(j)?a.filter(x=>x!==j):[...a,j];save();practice()}
+ btn.onclick=()=>{const a=data.rounds||[];if(persistProgress({rounds:a.includes(j)?a.filter(x=>x!==j):[...a,j]}))practice()}
  d.append(btn);if(data.rounds?.includes(j))d.querySelector('summary').prepend('✓ ')
  $('#rounds').append(d)
  })
@@ -327,10 +432,10 @@ $('#keep').onclick=()=>{
  data.clipDraft=[];data.clips=[[t.value,c.value],...(data.clips||[])]
  if(save()){t.value=c.value='';practice();$('#library details').open=true}else data.clips.shift()
 }
-$('#guide').open=i===0
+$('#guide').open=false
 $('#review').onclick=()=>go(-1)
 
-logs();render()
+
 const map=$('#academy'),unit=$('#unit')
 const courses=[
  ['02 A','使う列を選ぶ','決定木を固定し、性別を表す Sex を加えたときの差だけを調べます。','まず基本の3列、次に4列で検証します。カテゴリ（種類を表す値）は、種類ごとに0と1の列に変換します。Sex はこの歴史的データの分析用です。現代の意思決定にそのまま持ち込めません。'],
@@ -465,12 +570,14 @@ function drawMap(){
  if(current===n)btn.className='active'
  })
 }
-function openUnit(n,focus=true){
+function openUnit(n,focus=true,saved=false){
  current=n;data.page=n;data.inMap=true;if(n<9)data.lastCourse=n
- if(focus)save()
+ if(focus&&!saved)save()
  $('main').hidden=true;map.hidden=false;$('#guide').open=false
- $('.hero h1').textContent='Titanic から次の課題へ'
- $('.hero p').textContent='02 → 03 → 04 → 関連2題 → 分岐 A・B。どこからでも復習できます。'
+ const label=courses[n]?.[1]||['提出・検証履歴','操作・手法・エラー辞典','マイコード帳'][n-9]
+ banner('KAGGLE　 /　 航海マップ',label,n<9?'初提出の先へ。条件をひとつずつ変え、理由と結果を自分の言葉で残しましょう。':'これまでの学びを次の実験につなげましょう。',n<9?'この演習を開く':'内容を見る','#unit')
+ chart(courses.map(c=>c[1]),data.finished||[],n,openUnit)
+ $('#routes').open=false
  const k=data.finished?.length||0
  $('#meter').textContent='初提出後の演習　'+k+' / 9 完了'
  $('progress').max=9;$('progress').value=k
@@ -526,11 +633,11 @@ function openUnit(n,focus=true){
  }
  const row=add('footer','')
  const done=data.finished||[]
- action(done.includes(n)?'完了を取り消す':'この演習を完了',()=>{data.finished=done.includes(n)?done.filter(x=>x!==n):[...done,n];openUnit(n)},row).className='primary'
+ action(done.includes(n)?'完了を取り消す':'この演習を完了',()=>{if(persistProgress({finished:done.includes(n)?done.filter(x=>x!==n):[...done,n]}))openUnit(n,true,true)},row).className='primary'
  if(n<6)action('次へ　'+courses[n+1][1],()=>openUnit(n+1),row)
  else for(const j of [7,8])if(j!==n)action(courses[j][1],()=>openUnit(j),row)
  }
- if(focus)unit.focus()
+ if(focus){unit.focus({preventScroll:true});unit.scrollIntoView({block:'start'})}
 }
 function results(){
  add('h2','提出・検証履歴')
@@ -551,15 +658,48 @@ function results(){
  f.onsubmit=e=>{
  e.preventDefault()
  const row={task:task.selectedIndex,type:method.value,val:Number($('#score').value),label:$('#condition').value,date:new Date().toLocaleString('ja-JP')}
- data.results=[row,...historyList()]
- if(save()){unit.replaceChildren();results();$('#task').selectedIndex=row.task;$('#task').onchange();$('#method').value=row.type}else data.results.shift()
+ if(!row.label.trim()){$('#condition').focus();return}
+ if(persistProgress({results:[row,...historyList()]})){
+   unit.replaceChildren();results()
+   $('#task').selectedIndex=row.task;$('#task').onchange();$('#method').value=row.type
+   latest()
+   document.getElementById('result-'+historyList().length).focus()
  }
+ }
+ add('div','').id='resultRows'
+ renderHistory()
+}
+function renderHistory(){
+ const list=$('#resultRows')
+ list.replaceChildren()
+ add('h3','これまでの結果',list)
+ if(!historyList().length)add('p','最初の点数を登録すると、次から同じ課題・評価方法の結果と比較できます。',list)
  historyList().forEach((r,j,a)=>{
- const prev=a.slice(j+1).find(x=>x.task===r.task&&x.type===r.type)
- const diff=prev?r.val-prev.val:0
- const line=add('div',names[r.task]+' ・ '+r.type+'　'+r.val+(prev?'　前回比 '+(diff>0?'+':'')+diff.toFixed(4):'')+'\n'+r.label+'　'+r.date)
- line.className='record'
- if(r.task!==3){const bar=add('progress','',line);bar.max=1;bar.value=r.val;bar.setAttribute('aria-label',r.label)}
+   const number=a.length-j
+   const prev=a.slice(j+1).find(x=>x.task===r.task&&x.type===r.type)
+   const line=add('section','',list)
+   line.className='record'
+   line.tabIndex=-1
+   line.id='result-'+number
+   add('b',names[r.task]+' ・ '+r.type,line)
+   const pair=add('div','',line);pair.className='pair'
+   for(const [label,item] of [['今回',r],['前回',prev]]){
+     if(!item)continue
+     const side=add('p','',pair)
+     add('small',label,side);add('strong',String(item.val),side)
+     add('span',item.label,side)
+   }
+   if(prev){
+     const diff=r.val-prev.val
+     add('b','前回比　'+(diff>0?'+':'')+diff.toFixed(4),line)
+   }
+   add('p',r.date,line)
+   data.notes.forEach(([time,...values],k)=>{
+     if(data.noteLinks?.[data.notes.length-k]!==number)return
+     const labels=['仮説','条件','結果','次の一手']
+     add('blockquote',values.slice(-4).map((v,h)=>v?labels[h]+'　'+v:'').filter(Boolean).join('\n'),line)
+   })
+   action('この結果にノートを追加',()=>openNote(number),line)
  })
 }
 const terms=[
@@ -591,7 +731,7 @@ function dictionary(){
  const sel=add('select','',d);sel.setAttribute('aria-label',name+' の理解度')
  ;['未学習','コピーで動いた','意味を説明できる','自分で書ける'].forEach(t=>add('option',t,sel))
  sel.selectedIndex=data.skills?.[name]||0
- sel.onchange=()=>{data.skills={...data.skills,[name]:sel.selectedIndex};save()}
+ sel.onchange=()=>{if(!persistProgress({skills:{...data.skills,[name]:sel.selectedIndex}}))sel.selectedIndex=data.skills?.[name]||0}
  }
  })
  if(!list.children.length)add('p','一致する項目がありません。',list)
@@ -609,10 +749,12 @@ function back(j){
  data.inMap=false;if(!testing)save();go(j)
 }
 $('#home1').onclick=()=>back(0)
-$('#advance').onclick=()=>{openUnit(current);map.scrollIntoView()}
+$('#advance').onclick=()=>{openUnit(current,false);save();$('#routes').open=true;map.scrollIntoView()}
+$('#resultsTop').onclick=()=>openUnit(9)
 $('#scoresBtn').onclick=()=>openUnit(9)
 $('#dictBtn').onclick=()=>openUnit(10)
 $('#bookBtn').onclick=()=>openUnit(11)
+logs();render();latest()
 if(data.inMap)openUnit(current,false)
 if(testing){
  $('#playtest-controls').hidden=false

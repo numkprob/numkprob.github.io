@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 240">
+<defs>
+ <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r="1.1" fill="#b2c8e6" opacity=".45"/></pattern>
+ <linearGradient id="wall" x2=".5" y2="1"><stop stop-color="#6586b6"/><stop offset="1" stop-color="#3b5e90"/></linearGradient>
+ <g id="hold"><path d="M-12 1Q-8-8 7-6Q16-3 11 4L-3 8Q-14 8-12 1" fill="#172c51"/><path d="M-12 0Q-6-9 7-7L12-3Q11 0-4 3Z" fill="#bdcee8"/><circle r="1.3" fill="#243c63"/></g>
+</defs>
+<path d="M40 0H210V240H90L21 178L70 88Z" fill="url(#wall)"/>
+<path d="M40 0L70 88L210 34V0M21 178L210 123V240H90" fill="#213c66" opacity=".62"/>
+<path d="M70 88L210 123L21 178Z" fill="#809cc1" opacity=".32"/>
+<path d="M40 0H210V240H90L21 178L70 88Z" fill="url(#grid)"/>
+<use href="#hold" transform="translate(153 26) rotate(-14)"/><use href="#hold" transform="translate(59 69) rotate(24)"/>
+<use href="#hold" transform="translate(158 172) rotate(-22)"/><use href="#hold" transform="translate(54 213) rotate(18)"/>
+<use href="#hold" transform="translate(190 77) rotate(42) scale(.8)"/><use href="#hold" transform="translate(95 38) rotate(-12) scale(.65)"/>
+<use href="#hold" transform="translate(183 217) scale(.7)"/><use href="#hold" transform="translate(38 141) rotate(-40) scale(.65)"/>
+<g stroke-linejoin="round" stroke-linecap="round" fill="none">
+<path d="M96 89L66 104L57 71M119 85L136 61L151 29" stroke="#e9decb" stroke-width="10"/>
+<path d="M101 134L130 117L153 163M95 135L68 158L59 206" stroke="#131f35" stroke-width="17"/>
+<path d="M60 204L48 207M153 163L164 161" stroke="#fbfaf7" stroke-width="8"/>
+<path d="M101 136L120 124L137 129M92 143L76 159" stroke="#425778" stroke-width="4"/>
+</g>
+<path d="M102 68L99 85L115 89L115 70Z" fill="#d3bda4"/>
+<circle cx="111" cy="63" r="13" fill="#ebdecc"/>
+<path d="M100 72Q85 52 110 47Q124 46 126 56L113 59L110 69Z" fill="#131f35"/>
+<path d="M85 86L101 78Q107 84 116 78L126 70L136 82L124 98L112 135L83 131L91 103L80 105Z" fill="#fffaf1"/>
+<path d="M86 128L109 112L95 117L121 98L112 134Z" fill="#bfcfe1"/>
+<path d="M83 125L114 129L113 134L82 131Z" fill="#12223b"/>
+<path d="M87 128H104L103 144Q94 150 87 143Z" fill="#607fac" stroke="#f6f4ef" stroke-width="2"/>
+</svg>

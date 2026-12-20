@@ -134,8 +134,8 @@ async function boot(current = () => true) {
       data.wellness[0].id=localDate();
       await db.replace(data);
       if (!current()) { db.close(); return; }
-      const label = playtest ? '検証モード · 架空の記録 · 再読み込みでリセット ' : '架空のデータ · 再読込でリセット ';
-      demoBanner = h('aside',{class:'demo'},label,h('a',{href:'./#settings'},'終了'));
+      const label = playtest ? '検証モード · 架空の記録 · 再読み込みでリセット ' : 'デモ · 架空の記録 ';
+      demoBanner = h('aside',{class:'demo'},label,h('a',{href:playtest?'./#settings':'./'},'終了して戻る'));
       document.body.prepend(demoBanner);
     }
   } catch (e) {

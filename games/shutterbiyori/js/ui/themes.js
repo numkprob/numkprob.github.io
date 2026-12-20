@@ -71,13 +71,31 @@ export function themeBody(app, t, { heading = 'h1', compact = false } = {}) {
   const r = recordOf(app.state, t.id);
   const titleId = `theme-${t.id}-title`;
 
+  // 保存に失敗した入力は画面に残し、確定済みの記録やカードには混ぜない。
+  const retry = h('button', { type: 'button', hidden: true, class: 'btn btn--ghost btn--small' }, '未保存のメモをもう一度保存');
+  function commit(change) {
+    const previous = app.state;
+    app.state = { ...previous, themes: { ...previous.themes }, glossary: { ...previous.glossary } };
+    try {
+      change(app.state);
+      if (app.save()) return true;
+    } catch (error) {
+      app.state = previous;
+      throw error;
+    }
+    app.state = previous;
+    return false;
+  }
+
   const doneBtn = h('button', {
     type: 'button', class: `btn ${r.done ? 'btn--ghost' : 'btn--primary'} stamp-btn`, 'aria-pressed': String(r.done),
     onclick: () => {
-      const now = setDone(app.state, t.id, !r.done);
-      unlockCards(app.state, data.cards);
-      app.save();
-      toast(now.done ? `「${t.title}」をやった！` : 'やった印を外しました');
+      if (!retry.hidden) { retry.focus(); return; }
+      if (!commit(state => {
+        setDone(state, t.id, !r.done);
+        unlockCards(state, data.cards);
+      })) return;
+      toast(!r.done ? `「${t.title}」をやった！` : 'やった印を外しました');
       app.render(app.current, { id: t.id });
     },
   }, r.done ? 'やった印を外す' : 'やった！');
@@ -87,11 +105,14 @@ export function themeBody(app, t, { heading = 'h1', compact = false } = {}) {
     placeholder: '気づいたこと・設定・好きだった1枚など',
   });
   note.value = r.note ?? '';
-  note.addEventListener('change', () => {
-    setNote(app.state, t.id, note.value);
-    app.save();
-    toast('メモを保存しました');
-  });
+  function saveNote() {
+    const saved = commit(state => setNote(state, t.id, note.value));
+    retry.hidden = saved;
+    if (saved) toast('メモを保存しました');
+    return saved;
+  }
+  note.addEventListener('change', saveNote);
+  retry.addEventListener('click', saveNote);
 
   const steps = h('ol', { class: 'steps' }, t.steps.map((s) => h('li', {}, s)));
   const hints = h('ul', { class: 'hints' }, t.hints.map((s) => h('li', {}, s)));
@@ -124,7 +145,8 @@ export function themeBody(app, t, { heading = 'h1', compact = false } = {}) {
     !compact && h('div', { class: 'field' },
       h('label', { class: 'field__label', for: `note-${t.id}` }, 'メモ'),
       note,
-      h('p', { class: 'field__hint' }, 'メモはこのブラウザの中にだけ保存されます。'),
+      retry,
+      h('p', { class: 'field__hint' }, app.testing ? '検証用メモは通常の記録と分けて保存します。' : 'メモはこの端末に保存します。クラウド保存や自動同期にも含まれます。'),
     ),
 
     h('div', { class: 'tcard__actions' },

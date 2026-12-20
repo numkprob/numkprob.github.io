@@ -1,3 +1,4 @@
+import {trend} from './overview.js';
 import {guideIndex,guideNav,instructions} from './guide.js';
 import {h,toast} from './dom.js';
 import {localDate} from './today.js';
@@ -68,6 +69,7 @@ export async function abilities(app,guideId=null) {
       const weight=[...wellness.map(w=>({date:w.id,value:w.weight})),...rows.filter(r=>r.param==='bodyweight_kg')]
         .filter(w=>w.value>0&&w.date<=s.end).sort((a,b)=>a.date.localeCompare(b.date)).at(-1);
       return h('div',{class:'series'},h('strong',{},title+'　'+fmt(s.latest)+p.unit),
+        trend(history,side),
         h('p',{},'初回 '+s.start+'　'+fmt(s.base)+p.unit+'\n最新 '+s.end+(s.change==null?'':'　変化 '+pct(s.change))),
         p.bw&&weight?h('p',{},'体重比 '+pct(s.latest/weight.value*100)):null,
         goal?h('p',{},'目標 '+fmt(s.target)+p.unit+'　達成度 '+pct(s.progress)):null);
@@ -117,9 +119,17 @@ export async function abilities(app,guideId=null) {
     const changes=[...'ABCDEF'].map(c=>[c==='E'?'登攀技術（回数・頻度）':categories[c],median(ratio.filter(x=>x.cat===c)
       .flatMap(x=>sides(x).map(k=>status(x,rows,{},k)?.change)))]);
     const tech=params.filter(x=>x.scale==='ordinal').map(x=>[x.name,status(x,rows)?.latest]);
-    graphs.replaceChildren(radar(changes),radar(tech,true));
+    const fields=changes.filter(([,v])=>Number.isFinite(v));
+    graphs.replaceChildren(
+      fields.length?radar(changes):h('p',{},'同じ項目を2回測ると、初回からの変化を比較できます。'),
+      tech.some(([,v])=>Number.isFinite(v))?radar(tech,true):h('p',{},'登攀技術を測ると、分野ごとの点数が表示されます。'));
+    overview.replaceChildren(
+      h('div',{},h('small',{},'測定した項目'),h('b',{},new Set(rows.map(r=>r.param)).size)),
+      h('div',{},h('small',{},'目標設定'),h('b',{},goals.length)),
+      h('div',{},h('small',{},'比較できる分野'),h('b',{},fields.length+' / 6')));
   }
   if(chosen){render();panel.classList.add('guide');return panel;}
+  const overview=h('div',{class:'ct-daily ct-ability'});
   cat.onchange=()=>{
     item.replaceChildren(...params.filter(p=>p.cat===cat.value).map(p=>h('option',{value:p.id},p.name)));
     render();
@@ -127,7 +137,7 @@ export async function abilities(app,guideId=null) {
   item.onchange=render;
   cat.onchange();
   return h('div',{class:'journal ability'},h('header',{},h('a',{href:'#charts'},'← グラフ'),h('h1',{},'能力と目標')),
-    h('a',{href:'#charts/guide'},'初回能力測定ガイド →'),
+    overview,h('a',{href:'#charts/guide'},'初回能力測定ガイド →'),
     h('button',{class:'btn',onclick:()=>graphs.scrollIntoView()},'レーダーを見る ↓'),
     field('分野',cat),field('測定項目',item),panel,graphs);
 }

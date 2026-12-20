@@ -1,0 +1,93 @@
+/* Keep the chalk notebook colour scheme across the log and activity views. */
+:root { --radius: 15px; --pad:clamp(14px,4vw,25px); --ai:#244574; }
+#app { padding-top:calc(env(safe-area-inset-top) + 14px); }
+.journal { gap:14px; }
+.journal .ct-mast { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:2px 0 4px; border:0; }
+.ct-mast strong { font:700 1.55rem/1.1 var(--font-en); letter-spacing:-.055em; }
+.ct-mast strong::before { content:""; display:inline-block; width:.76em; height:.8em; margin-right:.3em; background:currentColor; clip-path:polygon(0 100%,42% 0,64% 0,23% 100%,35% 100%,67% 24%,100% 100%); }
+.journal .ct-mast h1 { font-size:.93rem; font-weight:500; color:var(--ink-2); }
+.ct-cover { position:relative; isolation:isolate; overflow:hidden; background:linear-gradient(105deg,#172e51,#30568a); border-radius:20px; color:#fff; padding:clamp(17px,5vw,30px); }
+.ct-cover::after { content:''; position:absolute; inset:0 -3% 0 auto; width:50%; background:url(../icons/ascent.svg) center right/contain no-repeat; z-index:-1; }
+.ct-copy { width:61%; }
+.ct-copy small { color:#d0dff4; font:700 .77rem var(--font-en); letter-spacing:.07em; }
+.ct-copy h2 { margin:8px 0 6px; font-size:clamp(1.22rem,5.9vw,2rem); letter-spacing:-.045em; }
+.ct-copy p { font-size:.83rem; line-height:1.6; color:#dce8f7; max-width:17em; }
+.journal .ct-start { display:inline-flex; align-items:center; justify-content:center; min-height:46px; font-weight:700; color:#172f50; background:var(--paper); text-decoration:none; border-radius:10px; padding:7px 12px; margin-top:20px; font-size:.91rem; }
+.ct-trial,.ct-meta,.ct-week-title,.ct-detail { display:flex; align-items:center; gap:8px; justify-content:space-between; }
+.ct-trial { background:#e0e7ef; padding:14px; border-radius:12px; text-decoration:none; font-size:.91rem; }
+.ct-trial span { font-size:.8rem; }
+.ct-shortcuts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+.ct-shortcuts a { display:grid; place-items:center; min-height:48px; background:var(--card); border:1px solid var(--line); border-radius:10px; font-weight:700; font-size:.85rem; text-decoration:none; }
+.ct-caption { color:var(--ink-2); font-size:.82rem; }
+.ct-week { padding:15px 18px; border:1px solid var(--line); border-radius:var(--radius); background:var(--card); }
+.ct-week h2 { font-size:1rem; }
+.ct-week-title { font-size:.84rem; }
+.ct-week-title b { color:var(--ai); font:700 1.25rem var(--font-en); }
+.ct-week-bars { display:grid; grid-template-columns:repeat(7,1fr); align-items:end; text-align:center; padding:10px 0; margin-bottom:10px; border-bottom:1px solid var(--line); }
+.ct-week-bars > div { display:grid; justify-items:center; gap:4px; color:var(--ai); font-size:.8rem; }
+.ct-week-bars i { width:55%; max-width:38px; border-radius:5px 5px 0 0; background:var(--ai); }
+.ct-week-bars span { color:var(--ink-2); font-size:.73rem; }
+.ct-week-bars div:last-child span { color:var(--ai); font-weight:700; }
+.ct-about { display:block; padding:4px 14px; }
+.ct-about[open] { padding-bottom:14px; }
+.ct-about h2 { margin-top:14px; }
+.ct-about p { font-size:.91rem; }
+.ct-filters { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+.ct-filters label { display:flex; align-items:center; gap:6px; min-height:44px; }
+.ct-filters input { width:20px; height:20px; }
+.ct-filters .btn { grid-column:1/-1; }
+.journal .entry { gap:10px; }
+.ct-meta b { color:#fff; background:var(--ai); border-radius:20px; padding:3px 11px; font-size:.77rem; flex:none; }
+.ct-meta [data-result=project] { background:var(--paper-2); color:var(--ink); }
+.ct-detail { gap:13px; }
+.ct-detail strong { font:700 1.3rem var(--font-en); letter-spacing:-.03em; min-width:2.8em; text-align:center; padding:10px 4px; background:#e5ebf3; border-radius:12px; }
+.ct-detail div { flex:1; }
+.ct-detail h2 { font-size:1.1rem; }
+.ct-detail span { font-size:1.35rem; }
+.ct-report,.ct-daily { background:#e3eaf3; border:none; color:var(--ai); }
+.ct-daily { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); text-align:center; padding:15px 4px; border-radius:15px; }
+.ct-daily div + div { border-left:1px solid #bccbdc; }
+.ct-daily small { font-size:.77rem; }
+.ct-daily b { display:block; font:700 1.42rem var(--font-en); }
+.ct-edit-health { display:block; padding:6px 12px; }
+.ct-health > section:first-child { grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px 10px; }
+.ct-health h2,.ct-health > section:first-child label:last-child { grid-column:1/-1; }
+.ct-health .field { gap:4px; align-content:end; }
+.ct-ability { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.ct-trend { color:var(--ai); margin:7px 0; }
+.ct-trend svg { display:block; max-height:110px; }
+.series { padding:12px; background:var(--paper); border-radius:10px; }
+.series strong { font-size:1.16rem; }
+.series p { font-size:.86rem; }
+.ct-gym-tools > .btn { width:100%; }
+.ct-gym-tools small { display:block; }
+.ct-editor .chip { font-size:.92rem; padding:7px 10px; }
+.ct-editor .chip:has(input[name=result]) { flex:1 1 auto; }
+.ct-editor .btn--primary { min-height:50px; }
+.ct-editor .sheet { gap:8px; }
+.ct-editor .row { gap:6px; }
+.ct-editor input[type=file] { width:100%; }
+.ct-editor input,.ct-health input { scroll-margin-bottom:calc(var(--tabs-h) + 38px); }
+.tabs { backdrop-filter:blur(12px); }
+.journal a:active,.btn:active { opacity:.8; }
+.journal .ct-week,.ct-daily,.entry { font-variant-numeric:tabular-nums; }
+.demo { background:#172e51; }
+.demo a { font-weight:700; }
+@media (max-width:360px) {
+  .ct-copy { width:68%; }
+  .ct-cover::after { right:-10%; }
+  .ct-shortcuts a { font-size:.76rem; }
+  .ct-health > section:first-child { grid-template-columns:minmax(0,1fr); }
+  .ct-daily:not(.ct-ability) { grid-template-columns:repeat(2,minmax(0,1fr)); row-gap:12px; }
+}
+@media (min-width:600px) {
+ .ct-cover { min-height:238px; }
+ .ct-cover::after { right:0; width:57%; }
+ .ct-copy h2 { font-size:2rem; }
+ .ct-copy p { font-size:1rem; }
+ .ct-shortcuts a { font-size:1rem; }
+}
+@media (prefers-reduced-motion:no-preference) {
+ .ct-week-bars i { animation:ct-grow .35s ease-out both; transform-origin:bottom; }
+ @keyframes ct-grow { from { transform:scaleY(.15); } }
+}

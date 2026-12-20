@@ -1,3 +1,4 @@
+import {overview,ribbon} from './overview.js';
 import {wallEditor,wallView} from './wall.js';
 import {plannerView} from './planner.js';
 import {reflection} from '../systems/reflection.js';
@@ -34,14 +35,16 @@ function editor(app,{sessions,problems,posts},old) {
   const name = input('name',p.name,{placeholder:'例　青の三角'});
   const past = h('select',{'aria-label':'過去の課題'},option('','過去の課題から選ぶ'));
   const tries = number('tries',p.tries??1,1);
+  tries.setAttribute('aria-label','トライ数');
   tries.required = true;
   const failure = choices('失敗原因','causes','左手で保持できない 足切れ 腰・重心の位置 ピンチが持てない スローパーが持てない 指で保持できない 足が滑った・乗れない ボディテンション不足 柔軟性（足が上がらない） ヒールが外れる・効かない トゥが外れる・効かない 引きつけ・ロックが足りない 取りにいって止められない ランジ・コーディネーション 届かない パンプ・持久 ムーブの読み違い 怖さ・思い切れない マントルで返せない その他'.split(' '),p.causes,true);
   const file = input('video',null,{type:'file',accept:'video/*'});
   const warning = h('small');
   file.onchange = ()=>warning.textContent=file.files[0]?.size>200000000?'200 MBを超えています。空き容量を確認してください。':'';
-  const save = h('button',{class:'btn btn--primary'},old?'変更を保存':'投稿する');
+  const save = h('button',{class:'btn btn--primary'},old?'変更を保存':'記録を保存');
   const wall=wallEditor();
-  const form = h('form',{class:'journal'},
+  const form = h('form',{class:'journal ct-editor'},
+    h('small',{},app.demo?'デモ用の記録です。再読み込みでリセットします。':'自分用の記録です。フレンドへの練習回数の公開は設定から確認できます。'),
     active?h('small',{},active.date+'　'+active.gym+'　'+active.intensity+'強度'):
       box(gymPicker(app,gym,sessions),choices('強度','intensity',['低','中','高'],'中')),
     box(past,field('課題名・色',name),
@@ -50,8 +53,8 @@ function editor(app,{sessions,problems,posts},old) {
       wall.node,
       choices('結果','result',Object.keys(results),p.result),
       line('トライ数',button('−',()=>tries.stepDown()),tries,button('＋',()=>tries.stepUp())),
-      failure,field(p.videoId?'動画を差し替える':'動画を撮影・選択',file),warning,
-      h('small',{},'1080p推奨。動画は書き出し対象外です。元の動画も端末に残してください。'),
+      failure,h('details',{open:!!p.videoId},h('summary',{},'動画を添付（任意）'),field(p.videoId?'動画を差し替える':'動画を撮影・選択',file),warning,
+      h('small',{},'1080p推奨。動画は書き出し対象外です。元の動画も端末に残してください。')),
       h('details',{},h('summary',{},'到達・ホールド・技術・メモ'),
         field('到達（手目）',number('highpoint',p.highpoint)),
         choices('ホールド','holds','カチ ピンチ スローパー ポケット ガバ アンダー サイド ガストン ハリボテ カンテ 粒足 薄足'.split(' '),p.holds,true),
@@ -96,7 +99,7 @@ function editor(app,{sessions,problems,posts},old) {
       const rows = records(session,problems,values,old);
       if(!await wall.apply(rows)){
         save.disabled=false;
-        save.textContent=old?'変更を保存':'投稿する';
+        save.textContent=old?'変更を保存':'記録を保存';
         return;
       }
       const video = file.files[0]?await importVideo(file.files[0],p.videoId??undefined):null;
@@ -205,24 +208,31 @@ function timeline(app,{posts,sessions,problems}) {
   const select=(title,items)=>h('select',{'aria-label':title},option('',title),items.map(k=>option(k,results[k]??k)));
   const grade=select('級・段',grades), angle=select('傾斜',angles), result=select('結果',Object.keys(results));
   const video=input('only',null,{type:'checkbox'});
-  const filters=line(grade,angle,result,h('label',{},video,' 動画あり'));
+  const count=h('small',{role:'status'});
+  const clear=button('解除',()=>{grade.value=angle.value=result.value='';video.checked=false;filters.onchange();});
+  const filters=line(grade,angle,result,h('label',{},video,' 動画あり'),clear);
+  filters.classList.add('ct-filters');
   const list=h('div',{class:'journal'});
   filters.onchange=()=>{
     const rows=posts.filter(p=>(!grade.value||grade.value===p.grade)&&(!angle.value||p.angle===angle.value)&&
       (!result.value||result.value===p.result)&&(!video.checked||p.videoId));
+    clear.disabled=!(grade.value||angle.value||result.value||video.checked);
+    count.textContent=rows.length+' / '+posts.length+'件';
     list.replaceChildren(...rows.map(p=>h('a',{class:'sheet entry',href:'#timeline/'+p.id},
-      line(p.date,p.gym,cards.has(p.problemId)&&'課題カードあり'),p.videoId&&media(app,p,false),heading(label(p)),h('strong',{},outcome(p)),
+      h('div',{class:'ct-meta'},h('small',{},p.date+'　'+p.gym),h('b',{'data-result':p.result},results[p.result])),
+      p.videoId&&media(app,p,false),
+      h('div',{class:'ct-detail'},h('strong',{},p.grade),h('div',{},heading(p.name||p.angle),
+        h('small',{},[p.name&&p.angle,p.tries+'トライ',cards.has(p.problemId)&&'課題カードあり'].filter(Boolean).join(' · '))),h('span',{'aria-hidden':true},'→')),
+      p.causes?.length>0&&h('small',{},p.causes.join(' ・ ')),
       p.note&&h('small',{},p.note))));
-    if(!rows.length) list.append(box(posts.length?'条件に合う投稿はありません':'最初の1本を記録しましょう。'));
+    if(posts.length&&!rows.length) list.append(box('一致する記録はありません。絞り込みを解除してください。'));
   };
   filters.onchange();
   const focus=reflection(posts);
-  return [button('＋ 投稿する',()=>app.go('post'),true),
-    !posts.length&&!app.demo&&h('a',{class:'btn btn--ghost',href:'?demo'},'架空のデータで試す'),
-    h('details',{class:'sheet'},
+  const about=h('details',{class:'sheet ct-about'},
       h('summary',{},'climbtrack について・分析のしくみ'),
       h('p',{},'登れなかった一本を、次の練習に生かすための記録帳です。投稿に失敗の原因を残し、同じ課題の動画を並べて動きの違いを見返せます。'),
-      h('p',{},'記録・写真・動画はこのブラウザに保存します。端末の変更前には設定から書き出してください。デモは架空の記録だけを使い、再読み込みで元に戻ります。'),
+      h('p',{},'端末を変えるときは、壁の写真を含む記録を設定からファイルに書き出してください。動画は移せないので原本を別に残してください。デモは架空の記録だけを使い、再読み込みで元に戻ります。'),
       !app.demo&&posts.length>0&&h('a',{href:'?demo'},'架空のデータで試す →'),
       heading('完登率と負荷'),
       h('p',{},'グレード別完登率 ＝ 完登した課題数 ÷ 挑戦した課題数 × 100。例えば同じ課題に3回挑んで完登し、もう1課題が未完なら、1 ÷ 2 で50%です。週別の棒は完登した投稿を毎回数えます。'),
@@ -233,18 +243,21 @@ function timeline(app,{posts,sessions,problems}) {
       heading('翌週の練習を選ぶ目安'),
       h('p',{},'優先度 ＝ 重要度 × 痛みによる係数 ×（不足度 × 0.4 ＋ 失敗原因の相対頻度 × 0.4 ＋ 完登率の落差 × 0.2）。重みは仮説です。'),
       h('p',{},'不足度は目標までの残りや左右差から求めます。失敗原因は最も多い分野を1とし、完登率は似た難度の課題全体と分野別で比べます。'),
-      h('a',{href:'#charts/plan'},'弱点分析・翌週の計画を見る →')),
+      h('a',{href:'#charts/plan'},'弱点分析・翌週の計画を見る →'));
+  return [overview(app,posts,sessions,today()),
+    sessions.filter(r=>!r.closed&&r.date===today()).map(r=>finish(app,r)),
     focus&&box(heading('次回の着眼点 · '+focus.cause),
       h('small',{},'原因を記録した直近の未完 '+focus.total+'件のうち'+focus.count+'件'),
-      h('p',{},focus.question),h('a',{href:'#timeline/'+focus.post.id},'この投稿を見返す →')),
-    sessions.filter(r=>!r.closed&&r.date===today()).map(r=>finish(app,r)),posts.length?filters:null,list];
+      h('p',{},focus.question),h('a',{href:'#timeline/'+focus.post.id},'この記録を見返す →')),
+    posts.length>0&&h('details',{class:'sheet ct-about'},h('summary',{},'履歴を絞り込む　',count),filters),
+    list,about];
 }
 
 function detail(app,{posts,sessions,problems},p) {
   const wall=problems.find(r=>r.id===p.problemId)?.wall;
   async function removePost() {
     const ok=await confirmDialog({
-      title:'この投稿を削除しますか？',
+      title:'この記録を削除しますか？',
       body:[p.date,label(p)].filter(Boolean).join('　')+'。'+
         (p.videoId?'この投稿だけで使っている動画も削除します。':'')+
         '課題（写真と印を含む）とセッション、他の投稿は残ります。削除は取り消せません。',
@@ -254,15 +267,15 @@ function detail(app,{posts,sessions,problems},p) {
     try { await app.db.deletePost(p.id); }
     catch { return toast('削除できませんでした。再読み込みして確認してください。','error'); }
     app.go('timeline');
-    toast('投稿を削除しました');
+    toast('記録を削除しました');
   }
   const {rows,first}=historyOf(posts,p.problemId);
   const r=sessions.find(r=>r.id===p.sessionId);
-  return [h('a',{href:'#timeline'},'← タイムライン'),box(line(p.date,p.gym,r?.intensity,r?.minutes&&r.minutes+'分',r?.rpe!=null&&'RPE '+r.rpe),
+  return [h('a',{href:'#timeline'},'← 登攀履歴'),box(line(p.date,p.gym,r?.intensity,r?.minutes&&r.minutes+'分',r?.rpe!=null&&'RPE '+r.rpe),
     heading(label(p)),wall&&[wallView(wall),h('small',{},'課題カード　S スタート · G ゴール · 手 · 足')],p.videoId&&replay(app,p,rows),line(outcome(p),p.highpoint!=null&&p.highpoint+'手目まで'),
     [p.holds,p.tags,p.causes].flat().filter(Boolean).join(' ・ '),h('p',{},p.note),
     button('編集',()=>app.go('post/'+p.id)),
-      h('button',{type:'button',class:'btn btn--danger',onclick:removePost},'この投稿を削除')),box(heading('同じ課題の履歴'),
+      h('button',{type:'button',class:'btn btn--danger',onclick:removePost},'この記録を削除')),box(heading('同じ課題の履歴'),
       first?first+'回目のセッションで完登':'挑戦中',
       rows.map(row=>h('a',{href:'#timeline/'+row.id},row.date+'　'+outcome(row)+(row.id===p.id?' ←':''))))];
 }
@@ -297,7 +310,7 @@ function charts({posts}) {
         const {sent,all}=rates.get(g);
         return h('div',{},line(g,Math.round(100*sent.size/all.size)+'%　'+sent.size+' / '+all.size+'課題'),
           bar(new Map([[g,sent.size]]),all.size));
-      })),!posts.length&&'投稿するとグラフが表示されます。'];
+      })),!posts.length&&'一本記録するとグラフが表示されます。'];
 }
 
 export function journal(app,name) {
@@ -316,11 +329,11 @@ export function journal(app,name) {
     const data={sessions,problems,posts};
     if(page==='charts'&&id==='plan') return root.replaceChildren(await plannerView(app,data));
     const post=posts.find(p=>p.id===id);
-    if(id&&!post) return root.replaceChildren('投稿が見つかりません');
-    const [title,content]=page==='post'?[id?'投稿を編集':'投稿する',editor(app,data,post)]:
+    if(id&&!post) return root.replaceChildren('記録が見つかりません');
+    const [title,content]=page==='post'?[id?'記録を編集':'一本を記録',editor(app,data,post)]:
       page==='today'?['今日',await todayView(app,sessions)]:
-      page==='charts'?['グラフ',[h('a',{class:'btn btn--primary',href:'#charts/plan'},'弱点分析・翌週の計画 →'),h('a',{class:'btn',href:'#charts/guide'},'初回能力測定ガイド →'),h('a',{class:'btn',href:'#charts/ability'},'能力測定・目標・レーダー →'),charts(data),moreCharts(data)]]:id?['投稿の詳細',detail(app,data,post)]:['タイムライン',timeline(app,data)];
-    root.replaceChildren(h('header',{},h('strong',{},'climbtrack'),h('h1',{},title)),h('div',{class:'journal'},content));
+      page==='charts'?['グラフ',[posts.length>0&&ribbon(posts,today()),h('a',{class:'btn btn--primary',href:'#charts/plan'},'弱点分析・翌週の計画 →'),h('a',{class:'btn',href:'#charts/guide'},'初回能力測定ガイド →'),h('a',{class:'btn',href:'#charts/ability'},'能力測定・目標・レーダー →'),charts(data),moreCharts(data)]]:id?['記録の詳細',detail(app,data,post)]:['登攀履歴',timeline(app,data)];
+    root.replaceChildren(h('header',{class:'ct-mast'},h('strong',{},'climbtrack'),h('h1',{},title)),h('div',{class:'journal'},content));
   }).catch(error=>{
     console.error(error);
     root.replaceChildren('記録を読み込めません。データを消さずに再読み込みしてください。');

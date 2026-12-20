@@ -20,7 +20,7 @@ export const TABS = [
     id: 'today', label: '今日', icon: 'today', stage: 2, title: '今日',
   },
   {
-    id: 'post', label: '投稿', icon: 'plus', stage: 1, primary: true,
+    id: 'post', label: '記録', icon: 'plus', stage: 1, primary: true,
     title: '投稿する',
     desc: '今日のセッション → 課題（グレード・傾斜）→ 結果とトライ数 → 動画、の順にタップで入れます。1件 30 秒以内が目標です。',
   },
