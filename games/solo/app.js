@@ -117,8 +117,3 @@ city.onload=()=>{
   createGirder(c)({W:preview.width,H:preview.height,U:900,d:1.35,mode:0,wet:0,city})
 }
 city.src='city.png'
-
-const escapeCard = document.querySelector('.escape');
-escapeCard.addEventListener('click', () => {
-  if (!suppressClick) escapeCard.classList.toggle('colored');
-});

@@ -1,0 +1,12 @@
+const fs=require('node:fs'), assert=require('node:assert/strict')
+const read=p=>fs.readFileSync(p,'utf8')
+const html=read('index.html'), solo=read('games/solo/index.html')
+const card=html.split('href="games/solo/kesaretakunai.html"')[1].split('</article>')[0]
+assert.match(card,/class="work-cover solo-mono" src="games\/solo\/escape-mono.svg"/)
+assert.match(card,/class="work-cover" src="games\/solo\/escape-color.webp"/)
+assert.doesNotMatch(solo,/escape-mono|escape\.colored/)
+assert.match(solo,/class="escape" src="escape-color.webp"/)
+const svg=read('games/solo/escape-mono.svg')
+assert.match(svg,/fill="#fff"/)
+assert.match(svg,/stroke="#000"/)
+assert.doesNotMatch(svg,/<image|filter=|gradient/i)
