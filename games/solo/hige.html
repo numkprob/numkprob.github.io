@@ -132,10 +132,10 @@ function specialNear(a,i){
  s.gold+=coins
  out.forEach((h,j)=>waves.push({h,t:time+.07+j*(i===3?.105:.055)}))
  waves.sort((a,b)=>a.t-b.t)
- let fresh=!s.finds[i]++
+ if(!s.finds[i]++)discover(i,true)
  FX.push({x:a.x,y:a.y,i,start:fxClock,out})
  if(FX.length>9)FX.shift()
- flashText=(fresh?'NEW  ':'')+specials[i][0]+(coins?'  ＋'+coins+' ●':out.length?'  ×'+out.length:more&&!rush?'  ＋'+more+'%':'')
+ flashText=specials[i][0]+(coins?'  ＋'+coins+' ●':out.length?'  ×'+out.length:more&&!rush?'  ＋'+more+'%':'')
  flashUntil=fxClock+1.32;chime(450+17*i,.19)}
 function chime(hz,len){
  if(!ac||ac.state!=='running')return
@@ -351,12 +351,12 @@ function specialBook(){
  if(album>=0){
  let i=album,seen=s.finds[i],p=Math.floor(i/6)
  text('SPECIAL  '+String(i+1).padStart(2,'0')+' / 30',200,202,14,honey)
- oval(200,320,87,87,'#513e32');specialMark(i,200,352,3.25)
+ oval(200,320,87,87,'#513e32');if(seen)specialMark(i,200,352,3.25);else text('?',200,320,61,'#b7a18e')
  if(i)btn(61,320,'‹',()=>album--)
  if(i<29)btn(339,320,'›',()=>album++)
- text(seen?specials[i][0]:'未発見',200,444,24,dyes[i])
+ text(seen?specials[i][0]:'未発見',200,444,24,seen?dyes[i]:ivory)
  text(seen?specials[i][1]:'この人の毛を探そう',200,482,13)
- stamp(p,125,539,22);text(cast[p][0]+'  ·  '+seen+' 本採取',226,539,15)
+ stamp(p,125,539,22);text(cast[p][0]+(seen?'  ·  '+seen+' 本採取':' の顔に出現'),226,539,15)
  btn(200,612,'一覧',()=>album=-1,140);return}
  text('発見  '+amount+' / 30',200,196,14,honey)
  for(let j=0;j<5;j++){
@@ -453,7 +453,53 @@ if(s.person===2&&y>330&&y<590&&R()<.56)continue;if(s.person===3&&y<300&&R()<.65)
 let h=born(x,y);if(moustache){h.len=21+R()*22;h.wig=.01}s.field.push(h)}
 prepSpecials();hairs=s.field.filter(h=>!h.gone).map(h=>({...h}));helper=null;waves=[];combo=0;first=s.field[0];save()}
 map()
-function collect(a,pulled=false){s.bag.push({no:a.no});s.archive[a.no]=a;if(pulled)s.total++;else save()}
+// Keep presentation separate from the saved collection and the play clock.
+const discoveries=[]
+function discover(i,special=false){
+ const tier=special?5:ranks[i]
+ discoveries.push({i,special,tier,age:0})
+}
+function showDiscovery(dt){
+ if(!discoveries.length||time<1.1)return
+ const d=discoveries[0],{i,special,tier}=d
+ const color=special?'#84efd7':palette[tier],legendary=tier===6
+ const duration=legendary?2.9:tier>=4?2:1.4
+ if(!d.age){
+ chime(420+tier*78,.16)
+ if(tier>=4)navigator.vibrate?.(legendary?[28,45,35]:18)
+ }
+ d.y??=Math.abs(point(px,py).y-65-245)<110?435:245;const t=d.age
+ d.age+=dt
+ if(t<.13&&d.age>=.13)chime(620+tier*98,.23)
+ if(tier>=4&&t<.27&&d.age>=.27)chime(1260,.35)
+ const fade=Math.min(1,t/.16,(duration-t)/.24)
+ g.save();g.globalAlpha=fade;g.translate(200,d.y+12*(1-fade))
+ const w=legendary?248:222
+ plate(-w/2,-34,w,68,'#22150df2',color)
+ g.save();g.translate(-w/2+38,0)
+ oval(0,0,28,28,'#d5b28b')
+ for(let j=0;j<8+tier*2;j++){
+ let angle=j*2.4+t*.52,r=29+Math.min(1,t*2)*(7+j%5*4)
+ g.globalAlpha=fade*Math.max(0,1-t/duration)
+ line(cos(angle)*r,sin(angle)*r,cos(angle)*(r+2+tier),sin(angle)*(r+2+tier),color,1.4)}
+ g.globalAlpha=fade
+ let scale=1+.17*Math.sin(14*t)*Math.exp(-4*t)
+ g.scale(scale,scale);g.rotate(-.21*Math.cos(5*t)*Math.exp(-2*t))
+ if(special)specialMark(i,0,12,1.12);else portrait(i,0,0,legendary?.85:.96)
+ g.restore()
+ text('初発見   '+(special?'SPECIAL':legendary?'LEGEND':'★'.repeat(tier)),32,-13,12,color)
+ text(special?specials[i][0]:names[i],32,11,18,ivory)
+ g.restore()
+ if(d.age>=duration)discoveries.shift()
+}
+function hintFor(i){
+ const level=i>=18?4:ranks[i]-1
+ if(i>=18)return ['鑑定眼 Lv.4','どの人の顔にも、ごくまれに出現']
+ const score=c=>c[7][i]/c[7].reduce((v,n,j)=>v+(ranks[j]===ranks[i]?n:0),0)
+ const best=cast.reduce((a,b)=>score(a)>=score(b)?a:b)
+ return [level?'鑑定眼 Lv.'+level+' 以上':'最初から出現',best[0]+' の顔で見つけやすい']
+}
+function collect(a,pulled=false){if(!s.archive[a.no])discover(a.no);s.bag.push({no:a.no});s.archive[a.no]=a;if(pulled)s.total++;else save()}
 function harvest(h,source='player'){
 if(!h||!hairs.includes(h)||transition)return
 s.field.find(a=>a.id===h.id).gone=true
@@ -1438,15 +1484,16 @@ oval(200,343,97,110,'#a88060')
 portrait(i,200,342,3.1)
 if(i)btn(65,340,'‹',()=>change(i-1))
 if(i<22)btn(335,340,'›',()=>change(i+1))
-text(seen?names[i]:'？？？',200,495,23)
+if(!seen){let [level,where]=hintFor(i);text('入手方法',200,483,14,honey);text(level,200,523,20);text(where,200,562,15,ivory)}else{
+text(names[i],200,495,23)
 text(i>=18?'LEGEND':'★'.repeat(ranks[i]),200,533,18,palette[ranks[i]])
-text('所持 '+owned(i)+' 本',200,568,15)
+text('所持 '+owned(i)+' 本',200,568,15)}
 btn(200,617,'一覧',()=>detail=-1,116);return}
 for(let j=0;j<(page?5:18);j++){
 let i=j+18*page,x=95+105*(j%3),y=215+74*Math.floor(j/3)+(page?85+50*Math.floor(j/3):0)
 g.fillStyle=s.archive[i]?'#b99170':'#382b25';g.beginPath();g.roundRect(x-45,y-33,90,66,13);g.fill()
 portrait(i,x+6,y,page?1:.8);text(String(i+1).padStart(2,'0'),x-30,y-17,11)
-if(s.archive[i])text('×'+owned(i),x+28,y+20,11)
+if(s.archive[i])text('×'+owned(i),x+28,y+20,11);else if(!page)text(ranks[i]===1?'初期':'鑑定 '+(ranks[i]-1),x,y+22,10,honey)
 hit.push({x,y,w:90,fn:()=>change(i)})}
 if(!page)text(Object.keys(s.archive).filter(i=>i<18).length+" / 18",200,628,13,honey);if(page)text('鑑定眼 Lv.4 で出現',200,527,15,'#fbdbaa')}
 function zone(x,y,w,height,fn){hit.push({x,y,w,height,fn})}
@@ -1574,7 +1621,7 @@ let layerList=hairs.map(a=>[a,screen(a).side]);layerList.push([null,point(px,py)
 for(let [a] of layerList){if(!a){player();continue}
 strand(a)}
 drawDevice();assistantDraw();effects();specimen();drawBursts()
-if(hunt){searchHud();if(hunt.phase==='search')btn(365,122,'Ⅱ',()=>{resetInput();pausedDuel=true},46);if(pausedDuel)pauseScreen()}else if(panel)menu();else hud()
+if(hunt){searchHud();if(hunt.phase==='search')btn(365,122,'Ⅱ',()=>{resetInput();pausedDuel=true},46);if(pausedDuel)pauseScreen()}else if(panel)menu();else {hud();if(!transition)showDiscovery(dt)}
 if(until>time&&!hunt&&!panel&&!fight&&!transition)text(msg,200,563,30)
 requestAnimationFrame(draw)}
 Promise.all([...faces.map(a=>a.decode()),men.decode(),props.decode()]).then(()=>requestAnimationFrame(draw))
