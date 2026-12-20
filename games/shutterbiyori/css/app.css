@@ -351,3 +351,15 @@ a { color: inherit; }
   .top__name { white-space: normal; }
   .top__settings { margin-inline-start: 0; }
 }
+
+/* A record can be found and reopened without changing the stored data. */
+.photo-log .btn { min-height: 44px; }
+.log-filters { display: grid; gap: 8px; margin-block: 12px; }
+.log-filters .field__text { display: block; width: 100%; min-height: 44px; margin-top: 4px; }
+.log-filters__options, .log-filters__summary { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
+.log-filters__options label { display: inline-flex; align-items: center; min-height: 44px; }
+.log-filters__summary { justify-content: space-between; }
+.log-count { margin: 0; color: var(--ink-2); }
+.log-entry .titem__main { min-width: 0; flex: 1; overflow-wrap: anywhere; }
+.log-entry__action { flex: none; color: var(--seal); font-size: .85rem; }
+.photo-log > .btn:last-child { margin-top: 14px; }

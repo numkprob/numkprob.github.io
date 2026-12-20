@@ -90,23 +90,69 @@ export function photoCheck(app, t) {
   return zone;
 }
 
+
+const searchKey = value => value.normalize('NFKC').toLowerCase().replace(/\s+/gu, '');
+
 export function logScreen(app) {
-  const entries = data.themes.filter(t => {
-    const r = recordOf(app.state, t.id);
-    return r.done || r.note || r.photos?.length;
+  const entries = data.themes.flatMap(theme => {
+    const record = recordOf(app.state, theme.id);
+    return record.done || record.note || record.photos?.length ? [{ theme, record }] : [];
   });
-  return h('section', { class: 'screen' },
-    h('button', { class: 'btn btn--ghost btn--small', onclick: () => app.go('top') }, '← トップへ'),
-    h('p', { class: 'kicker' }, 'Log'),
+  const chooseTheme = h('button', { type: 'button', class: 'btn btn--ghost', onclick: () => app.go('themes') }, 'お題を選ぶ');
+  const head = [
+    h('button', { type: 'button', class: 'btn btn--ghost btn--small', onclick: () => app.go('top') }, '← トップへ'),
     h('h1', { class: 'screen__title', tabindex: '-1' }, '撮影の記録'),
-    h('p', { class: 'lead' }, entries.length ? 'お題を開くと設定の詳細を確認できます。' : 'お題を開いて JPEG を選ぶか、メモや「やった！」を残すとここに並びます。'),
-    h('ul', { class: 'tlist__items' }, entries.map(t => {
-      const r = recordOf(app.state, t.id);
-      return h('li', {}, h('button', { class: 'titem', onclick: () => app.go('theme', { id: t.id }) },
+  ];
+  if (!entries.length) {
+    return h('section', { class: 'screen' }, head,
+      h('p', { class: 'lead' }, '記録はまだありません。お題を開き、JPEGの設定やメモを保存するとここに並びます。'),
+      chooseTheme);
+  }
+
+  const query = h('input', { type: 'search', class: 'field__text', placeholder: '例：白い紙' });
+  const compared = h('input', { type: 'checkbox' });
+  const noted = h('input', { type: 'checkbox' });
+  const count = h('p', { class: 'log-count', role: 'status' });
+  const empty = h('p', { class: 'notice', hidden: true }, '条件に合う記録がありません。検索語を変えるか、絞り込みを解除してください。');
+  const list = h('ul', { class: 'tlist__items' });
+  const clear = h('button', { type: 'button', class: 'btn btn--ghost btn--small', onclick: () => {
+    query.value = '';
+    compared.checked = false;
+    noted.checked = false;
+    render();
+    query.focus();
+  } }, '絞り込みを解除');
+
+  function render() {
+    const key = searchKey(query.value);
+    const matches = entries.filter(({ theme, record }) =>
+      (!key || searchKey(theme.title).includes(key) || searchKey(record.note ?? '').includes(key)) &&
+      (!compared.checked || record.photos?.length >= 2) &&
+      (!noted.checked || !!record.note?.trim()));
+    count.textContent = matches.length + ' / ' + entries.length + '件';
+    empty.hidden = matches.length > 0;
+    list.hidden = !matches.length;
+    clear.disabled = !query.value && !compared.checked && !noted.checked;
+    list.replaceChildren(...matches.map(({ theme, record }) =>
+      h('li', {}, h('button', { type: 'button', class: 'titem log-entry', onclick: () => app.go('theme', { id: theme.id }) },
         h('span', { class: 'titem__main' },
-          h('span', { class: 'titem__title' }, r.done ? '済　' : '', t.title),
-          r.photos?.length ? h('span', { class: 'titem__meta' }, r.photos.length === 1 ? r.photos[0].status : r.photos.length + '枚を比較') : null,
-          r.note && h('span', { class: 'titem__meta log-note' }, r.note))));
-    })),
-    h('button', { class: 'btn btn--ghost', onclick: () => app.go('themes') }, 'お題を選ぶ →'));
+          h('span', { class: 'titem__title' }, record.done ? '済　' : '', theme.title),
+          !!record.photos?.length && h('span', { class: 'titem__meta' },
+            record.photos.length === 1 ? record.photos[0].status : record.photos.length + '枚を比較'),
+          record.note && h('span', { class: 'titem__meta log-note' }, record.note)),
+        h('span', { class: 'log-entry__action' }, '再撮影 →')))));
+  }
+  query.addEventListener('input', render);
+  compared.addEventListener('change', render);
+  noted.addEventListener('change', render);
+  render();
+
+  return h('section', { class: 'screen photo-log' }, head,
+    h('div', { class: 'group log-filters' },
+      h('label', {}, 'お題名・メモを検索', query),
+      h('div', { class: 'log-filters__options' },
+        h('label', {}, compared, ' JPEG比較済み（2枚以上）'),
+        h('label', {}, noted, ' メモあり')),
+      h('div', { class: 'log-filters__summary' }, count, clear)),
+    empty, list, chooseTheme);
 }
