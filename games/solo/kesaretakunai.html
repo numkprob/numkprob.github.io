@@ -213,7 +213,7 @@ const sprite=document.createElement('canvas');
 sprite.width=sprite.height=200;
 const brush=sprite.getContext('2d');
 let pixels, dots, total, remaining, x,y,time,attacks,walls,crumbs,nextAttack,nextWrite,slow,passed;
-let velocityX, velocityY, nextPair, marginTurn;
+let velocityX, velocityY, nextPair, marginTurn, hitUntil;
 let direction=[0,0],origin=null,keys=new Set();
 function clearMove(){keys.clear();direction=[0,0];origin=null;$('knob').hidden=true}
 function start(){
@@ -235,8 +235,8 @@ function start(){
   total=remaining=dots.length;
   brush.putImageData(pixels,0,0);
   x=430;y=390;time=0;attacks=[];walls=[];crumbs=[];
-  velocityX=velocityY=0;nextPair=36;marginTurn=true;
-  nextAttack=.6;nextWrite=30;slow=passed=0;
+  velocityX=velocityY=0;hitUntil=0;nextPair=19;marginTurn=true;
+  nextAttack=.4;nextWrite=15;slow=passed=0;
   tick=performance.now();
   paintGame();
 }
@@ -303,15 +303,17 @@ for(const node of [$('stick'),$('field')]){
   node.onlostpointercapture=e=>{if(origin?.id===e.pointerId)clearMove()};
 }
 function attack(){
-  const warn=Math.max(.54,1.22-time*.008);
+  // Accelerate the opening, then merge into the original late-game curve.
+  const pace=time+Math.max(0,Math.min(time*.95,(60-time)*.62));
+  const warn=Math.max(.54,1.22-pace*.008);
   // Lock the target before showing the warning. Changing direction must work.
   const pair=time>=nextPair;
   const moving=dist(velocityX,velocityY)>110;
-  const predict=!pair && time>=25 && moving && Math.random()<.32;
-  const big=!pair && time>50 && Math.random()<.25;
+  const predict=!pair && pace>=25 && moving && Math.random()<.32;
+  const big=!pair && pace>50 && Math.random()<.25;
   const angle=Math.random()*Math.PI;
   const tool={cx:x,cy:y,dx:Math.cos(angle),dy:Math.sin(angle),age:0,
-    radius:big?50:time<20?22:29,warn,hit:false,side:x<600?-1:1};
+    radius:big?50:pace<20?22:29,warn,hit:false,side:x<600?-1:1};
   if(pair){
     // Sweep inward from opposite sides, leaving an exit above or below.
     const center=clamp(x,195,1005);
@@ -329,7 +331,7 @@ function attack(){
     }
     attacks.push(tool);
   }
-  const interval=Math.max(.93,2.8-time*.035);
+  const interval=Math.max(.93,2.8-pace*.035-.55*Math.max(0,1-time/26));
   nextAttack=time+(pair?Math.max(1.95,interval):interval);
 }
 function write(){
@@ -379,7 +381,7 @@ function erase(tool){
       }
     }
     if(removed){
-      tool.hit=true;
+      tool.hit=true;hitUntil=time+.24;
       remaining-=removed;
       brush.putImageData(pixels,0,0);
       dust(u,v,Math.ceil(removed/100));
@@ -480,8 +482,13 @@ function paintGame(){
     g.restore();
   }
   g.drawImage(sprite,x-46,y-46,92,92);
-  g.strokeStyle=slow?'#b14d2b':'#167c7c';g.lineWidth=3;
-  g.beginPath();g.arc(x,y,54,0,Math.PI*2);g.stroke();
+  if(time<hitUntil){
+    g.save();
+    g.globalAlpha=Math.min(1,(hitUntil-time)/.14);
+    g.strokeStyle='#bd432f';g.lineWidth=3;
+    g.beginPath();g.arc(x,y,54,0,Math.PI*2);g.stroke();
+    g.restore();
+  }
   for(const wall of walls){
     if(wall.shown===wall.points.length)continue;
     const p=wall.points[wall.shown];
@@ -493,7 +500,7 @@ function paintGame(){
     hand(rubber,t.u,t.v-60*lift,t.side,width,width*.5,lift>.1);
   }
   $('hud').textContent=time.toFixed(1)+'秒　残り '+Math.ceil(remaining*100/total)+'%';
-  $('guide').textContent=mode==='over'?'':slow?'消しカスで '+Math.round(slow*100)+'% 減速中':time>30?'鉛筆の線は壁。消しカスで減速！':'矢印キー・WASD・ドラッグで赤い範囲を避けよう';
+  $('guide').textContent=mode==='over'?'':slow?'消しカスで '+Math.round(slow*100)+'% 減速中':time>=15?'鉛筆の線は壁。消しカスで減速！':'矢印キー・WASD・ドラッグで赤い範囲を避けよう';
 }
 function saveResult(){
   const page=document.createElement('canvas');
