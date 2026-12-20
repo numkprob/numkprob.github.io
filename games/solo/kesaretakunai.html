@@ -40,9 +40,39 @@ section{padding:0;gap:2vw}#pad,#editorMeter{width:min(59vw,33svh)}
 #edit button:not(.primary),.primary{font-size:3.7vw}#start{position:absolute;top:calc(100% + min(59vw,33svh) + 39vw)}
 #edit{padding-bottom:24vw}article{padding:5px 10px}article canvas{width:50px}article p,article button{font-size:12px}article h2{font-size:18px}article>*{margin:3px auto}
 }
+#ranks{background:transparent;color:#ffda93;border-color:#96aaa9;min-height:36px;font-size:13px}
+#hud:empty{display:none}
+#board{width:min(94vw,510px);max-height:85svh;background:#fffbed;color:#263949;border:0;border-radius:12px;padding:0 16px 18px}
+#board::backdrop{background:#0d2029ae}
+#board header{position:sticky;top:0;background:#fffbed;letter-spacing:0;border-bottom:1px solid #b4b6ad}
+#board h2{font-size:clamp(16px,4vw,22px)}
+#board button,#saveRow button{font-size:13px;padding:9px}
+#board a{color:#176461}
+#personal,#notice,#options,#saveState{font-size:13px;line-height:1.6}
+#saveState{text-align:center;color:#ffda93}
+#personal:not(:empty),#notice:not(:empty){padding:10px 0}
+#options{display:flex;flex-wrap:wrap;gap:6px}
+#options button[aria-pressed=true]{background:#d1ece4}
+.entry{display:grid;grid-template-columns:40px 56px minmax(0,1fr) auto;align-items:center;gap:6px;padding:9px 2px;border-bottom:1px solid #d2d5ca;font-size:13px;font-variant-numeric:tabular-nums}
+.entry.mine{background:#daefe6}
+.entry canvas{width:54px;background:repeating-linear-gradient(#fffdf3 0 11px,#dae5eb 11px 12px)}
+.entry img{width:24px;height:24px;border-radius:50%;vertical-align:middle;margin-right:4px}
+.entry span{overflow-wrap:anywhere}
+.entry small{display:block}
+.entry strong{color:#ae3729;font-size:15px}
+#more{margin-top:10px;width:100%}
+@media(max-width:760px) and (orientation:portrait){
+  #book:has(#saveRow:not([hidden])):has(#overlay:not([hidden])){min-height:235px}
+  #hud{font-size:11px;letter-spacing:0}
+  #saveRow button{padding:7px}
+  #board{padding-inline:10px}
+  .entry{gap:3px;grid-template-columns:34px 48px minmax(0,1fr) auto}
+  .entry canvas{width:46px}
+}
+
 </style>
 <main>
-<header><a href="index.html#escape" style="color:inherit;text-decoration:none">← ぼっちっち</a><span id="hud"></span><button id="pause" hidden>一時停止</button></header>
+<header><a href="index.html#escape" style="color:inherit;text-decoration:none">← ぼっちっち</a><button id="ranks">ランキング</button><span id="hud"></span><button id="pause" hidden>一時停止</button></header>
 <div id="book" class="editing">
 <div id="edit">
 <section>
@@ -65,11 +95,21 @@ section{padding:0;gap:2vw}#pad,#editorMeter{width:min(59vw,33svh)}
 <div id="compare"><canvas id="before" width="200" height="200"></canvas> → <canvas id="after" width="200" height="200"></canvas></div>
 <p id="result"></p>
 <button id="retry" class="primary"></button> <button id="back">絵を変える</button>
+<div id="saveRow"><button id="saveImage">結果画像を保存</button></div>
 </article></div>
 </div>
 <footer><span id="guide">枠に自由に描くか、お手本を選ぼう。</span><span id="best"></span></footer>
 <div id="stick" hidden>ここをドラッグして移動<div id="knob" hidden></div></div>
+<div id="saveState" role="status"></div>
 </main>
+<dialog id="board" aria-labelledby="boardTitle">
+  <header><h2 id="boardTitle">生存時間ランキング</h2><button id="closeBoard">閉じる</button></header>
+  <div id="personal"></div>
+  <div id="options"></div>
+  <div id="notice" role="status"></div>
+  <div id="records"></div>
+  <button id="more" hidden>もっと見る</button>
+</dialog>
 <script>
 const $=id=>document.getElementById(id);
 const context=id=>$(id).getContext('2d',{willReadFrequently:true});
@@ -180,6 +220,7 @@ function start(){
   if($('start').disabled||drawing!==null)return;
   try{localStorage.escapeArt=JSON.stringify(strokes)}catch{}
   clearMove();
+  beginRun();
   mode='play';
   $('book').className='';
   $('edit').hidden=$('overlay').hidden=true;
@@ -206,6 +247,7 @@ function finish(paused){
   $('overlay').hidden=false;
   $('pause').hidden=true;
   $('compare').hidden=paused;
+  $('saveRow').hidden=paused;
   $('title').textContent=paused?'一時停止':'消された！';
   $('retry').textContent=paused?'再開':'もう一度';
   if(!paused){
@@ -214,6 +256,7 @@ function finish(paused){
     record();
     context('before').putImageData(pad.getImageData(0,0,200,200),0,0);
     context('after').putImageData(pixels,0,0);
+    endRun();
   }
   $('result').textContent=time.toFixed(1)+'秒　'+(100-remaining*100/total).toFixed(1)+'％消失　'+passed+'回回避';
 }
@@ -223,6 +266,7 @@ $('retry').onclick=()=>{
   mode='play';tick=performance.now();$('overlay').hidden=true;$('pause').hidden=false;
 };
 $('back').onclick=()=>{
+  $('saveState').textContent='';
   mode='edit';$('book').className='editing';
   $('overlay').hidden=$('field').hidden=$('stick').hidden=$('pause').hidden=true;
   $('edit').hidden=false;
@@ -231,6 +275,7 @@ $('back').onclick=()=>{
 window.onblur=()=>{if(mode==='play')finish(true)};
 document.onvisibilitychange=()=>{if(document.hidden&&mode==='play')finish(true)};
 window.onkeydown=e=>{
+  if($('board').open)return;
   if(e.key==='Escape'&&!e.repeat){
     if(mode==='play')finish(true);else if(mode==='pause')$('retry').click();
   }
@@ -448,8 +493,240 @@ function paintGame(){
     hand(rubber,t.u,t.v-60*lift,t.side,width,width*.5,lift>.1);
   }
   $('hud').textContent=time.toFixed(1)+'秒　残り '+Math.ceil(remaining*100/total)+'%';
-  $('guide').textContent=slow?'消しカスで '+Math.round(slow*100)+'% 減速中':time>30?'鉛筆の線は壁。消しカスで減速！':'矢印キー・WASD・ドラッグで赤い範囲を避けよう';
+  $('guide').textContent=mode==='over'?'':slow?'消しカスで '+Math.round(slow*100)+'% 減速中':time>30?'鉛筆の線は壁。消しカスで減速！':'矢印キー・WASD・ドラッグで赤い範囲を避けよう';
 }
+function saveResult(){
+  const page=document.createElement('canvas');
+  page.width=1200;
+  page.height=900;
+  const c=page.getContext('2d');
+  c.fillStyle='#fffbee';
+  c.fillRect(0,0,1200,900);
+  c.fillStyle='#cedee4';
+  for(let i=22;i<900;i+=42)c.fillRect(0,i,1200,1);
+  c.fillStyle='#eeb7a9';
+  c.fillRect(52,0,2,900);
+  function label(value,x,y,size,color='#223741'){
+    c.fillStyle=color;
+    c.textAlign='center';
+    c.font='bold '+size+'px "Yu Gothic UI",sans-serif';
+    c.fillText(value,x,y);
+  }
+  label('消されたくない！',600,100,62);
+  label('生存時間',600,170,32);
+  label(time.toFixed(1)+' 秒',600,282,108,'#b83d2b');
+  for(const [id,center,caption] of [['before',325,'スタート'],['after',875,'消されたあと']]){
+    c.strokeStyle='#708888';
+    c.setLineDash([10,9]);
+    c.lineWidth=3;
+    c.strokeRect(center-195,330,390,390);
+    c.drawImage($(id),center-180,345,360,360);
+    label(caption,center,778,35);
+  }
+  label('→',600,552,70,'#b83d2b');
+  label('ぼっちっち　／　'+(100-remaining*100/total).toFixed(1)+'％消失　・　'+passed+'回回避',600,856,28);
+  const link=document.createElement('a');
+  link.download='消されたくない！_'+time.toFixed(1)+'秒.png';
+  link.href=page.toDataURL('image/png');
+  document.body.append(link);
+  link.click();
+  link.remove();
+}
+$('saveImage').onclick=saveResult;
+
+// A fixed-size ink mask carries only drawing pixels, with no image metadata.
+function encodeInk(){
+  const bytes=new Uint8Array(5000);
+  for(const i of dots)bytes[i>>3]|=1<<(i&7);
+  return btoa(String.fromCharCode(...bytes));
+}
+function sketch(value){
+  const canvas=document.createElement('canvas');
+  canvas.width=canvas.height=200;
+  const c=canvas.getContext('2d');
+  if(!value || value.length!==6668 || !/^[A-Za-z0-9+/]+=$/.test(value)){
+    c.fillStyle='#849090';
+    c.font='52px sans-serif';
+    c.fillText('―',74,119);
+    return canvas;
+  }
+  const bytes=atob(value);
+  c.fillStyle='#243641';
+  for(let i=0;i<40000;i++){
+    if(bytes.charCodeAt(i>>3)&(1<<(i&7)))c.fillRect(i%200,Math.floor(i/200),1,1);
+  }
+  return canvas;
+}
+let account,runOwner,round,revision=0;
+const board=$('board');
+function beginRun(){
+  runOwner=account;
+  round=null;
+  $('saveState').textContent='';
+  $('ranks').hidden=true;
+}
+function endRun(){
+  $('ranks').hidden=false;
+  $('stick').hidden=true;
+  round={score:Math.round(Number(time.toFixed(1))*10),drawing:encodeInk()};
+  if(runOwner && runOwner.active())submitRound(round,runOwner);
+  else if(account===undefined)$('saveState').textContent='ログイン状態を確認中…';
+  else if(account===false)$('saveState').textContent='この端末に記録しました';
+  else if(account===null)$('saveState').textContent='ゲスト記録 ・ ログインするとランキングに参加できます';
+}
+function submitRound(result,owner){
+  result.id??=Array.from(crypto.getRandomValues(new Uint8Array(18)),byte=>byte.toString(16).padStart(2,'0')).join('');
+  result.error=false;
+  $('saveState').textContent='ランキングに記録中…';
+  const current=()=>round===result && account===owner && owner.active();
+  result.pending=owner.submit(result.score,result.id).then(score=>{
+    if(current()){
+      const hint=score===result.score?' ・ ランキングで絵の公開設定を確認':'';
+      $('saveState').textContent='会員ベスト '+(score/10).toFixed(1)+'秒'+hint;
+    }
+  }).catch(()=>{
+    result.error=true;
+    if(current())$('saveState').textContent='登録できませんでした。ランキングから再試行できます';
+  });
+}
+function receiveAccount(value){
+  account=value;
+  if(runOwner===undefined && (mode==='play'||mode==='pause'))runOwner=value;
+  if(mode==='over' && runOwner===undefined && value!==undefined && round && !round.id){
+    runOwner=value;
+    if(value && value.active())submitRound(round,value);
+    else $('saveState').textContent='この端末に記録しました';
+  }else if(mode==='over' && runOwner!==value)$('saveState').textContent='';
+  if(board.open)showBoard();
+}
+if(location.protocol==='file:')receiveAccount(false);
+else import('./rank.js?v=escape1').then(m=>m.watch(receiveAccount,'escape')).catch(()=>receiveAccount(false));
+
+function entry(row,place,owner){
+  const line=document.createElement('div');
+  const mine=row.number===owner.number;
+  line.className=mine?'entry mine':'entry';
+  const rank=document.createElement('span');
+  rank.textContent=place+'位';
+  const person=document.createElement('span');
+  if(row.face?.nickname){
+    if(/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(row.face.avatar)){
+      const img=document.createElement('img');
+      img.alt='';
+      img.src=row.face.avatar;
+      person.append(img);
+    }
+    person.append(row.face.nickname);
+  }
+  const number=document.createElement('small');
+  number.textContent=owner.serial(row.number)+(mine?' 自分':'');
+  person.append(number);
+  const score=document.createElement('strong');
+  score.textContent=(row.tenths/10).toFixed(1)+'秒';
+  line.append(rank,sketch(row.drawing),person,score);
+  return line;
+}
+async function showBoard(){
+  const id=++revision,owner=account;
+  const current=()=>board.open && revision===id && owner===account && owner.active();
+  const options=$('options'),notice=$('notice'),more=$('more');
+  $('personal').replaceChildren();
+  $('records').replaceChildren();
+  options.replaceChildren();
+  more.hidden=true;
+  notice.textContent='読み込み中…';
+  if(!owner){
+    if(owner===null){
+      notice.textContent='ログインすると会員番号と自己ベストが登録されます。絵や名前の公開は選べます。';
+      const login=document.createElement('a');
+      login.href='../../account.html';
+      login.textContent='ログインする ↗';
+      options.append(login);
+    }else if(owner===false){
+      notice.textContent='ランキングに接続できません。オンラインで再読み込みしてください。';
+    }
+    return;
+  }
+  function option(text,action,enabled){
+    const button=document.createElement('button');
+    button.textContent=text;
+    if(enabled!==undefined)button.setAttribute('aria-pressed',String(enabled));
+    button.onclick=async()=>{
+      if(!current())return;
+      for(const b of options.children)b.disabled=true;
+      try{
+        await action();
+        if(current())showBoard();
+      }catch(error){
+        if(!current())return;
+        for(const b of options.children)b.disabled=false;
+        if(error.message==='missing-profile'){
+          const link=document.createElement('a');
+          link.href='../../account.html#edit-profile';
+          link.textContent='マイページでニックネームを設定 ↗';
+          notice.replaceChildren(link);
+        }else if(error.message==='record-changed')showBoard();
+        else notice.textContent='変更できませんでした。再試行してください。';
+      }
+    };
+    options.append(button);
+  }
+  let count=0,last,place,cursor;
+  async function load(){
+    more.hidden=true;
+    notice.textContent='読み込み中…';
+    try{
+      const page=await owner.list(cursor);
+      if(!current())return;
+      for(const row of page.rows){
+        count++;
+        if(last!==row.tenths)place=count;
+        last=row.tenths;
+        $('records').append(entry(row,place,owner));
+      }
+      cursor=page.cursor;
+      more.hidden=!cursor;
+      more.textContent='もっと見る';
+      notice.textContent=count?'':'まだ記録がありません。';
+    }catch{
+      if(!current())return;
+      notice.textContent='順位を取得できませんでした。';
+      more.textContent='再試行';
+      more.hidden=false;
+    }
+  }
+  try{
+    if(owner===runOwner)await round?.pending;
+    if(!current())return;
+    const [record,shared]=await Promise.all([owner.personal(),owner.sharing()]);
+    if(!current())return;
+    $('personal').textContent=record?'あなたのベスト　'+(record.tenths/10).toFixed(1)+'秒':'プレイ後に会員番号と自己ベストを自動登録します。';
+    if(owner===runOwner && round?.error){
+      option('記録を再送',()=>submitRound(round,owner));
+    }
+    if(record?.drawing){
+      option('絵を非公開にする',()=>owner.setDrawing(record.run,''),true);
+    }else if(record && owner===runOwner && round?.id===record.run){
+      option('この絵を全会員に公開',()=>owner.setDrawing(record.run,round.drawing),false);
+    }else if(record){
+      $('personal').append(' ・ 絵の公開はベスト更新直後に選べます');
+    }
+    option(shared?'名前・アイコンを非公開にする':'名前・アイコンを全会員に公開',()=>owner.share(!shared),shared);
+    more.onclick=load;
+    await load();
+  }catch{
+    if(!current())return;
+    notice.textContent='ランキングに接続できませんでした。';
+    more.textContent='再読み込み';
+    more.hidden=false;
+    more.onclick=showBoard;
+  }
+}
+$('ranks').onclick=()=>{board.showModal();showBoard()};
+$('closeBoard').onclick=()=>board.close();
+board.onclose=()=>{revision++};
+
+
 let tick=performance.now();
 function loop(now){
   if(mode==='play'){

@@ -4,22 +4,24 @@ export async function profileStore(app) {
   const sdk = await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-lite.js');
   const db = sdk.getFirestore(app);
   const ref = uid => sdk.doc(db,'profiles',uid);
-  const face = number => sdk.doc(db,'beamFaces',String(number));
+  const faces = number => ['beamFaces','escapeFaces'].map(name=>sdk.doc(db,name,String(number)));
   return {
     async read(uid) { return (await sdk.getDoc(ref(uid))).data(); },
     save(uid,data,requireEmpty) {
       return sdk.runTransaction(db,async tx => {
         if (requireEmpty && (await tx.get(ref(uid))).exists()) throw Error('existing-profile');
-        const target = face(data.number);
-        const share = (await tx.get(target)).exists();
+        const targets = faces(data.number);
+        const shared = await Promise.all(targets.map(target=>tx.get(target)));
         tx.set(ref(uid),data);
-        if (share) tx.set(target,{nickname:data.nickname,avatar:data.avatar});
+        shared.forEach((snap,i)=>{
+          if (snap.exists()) tx.set(targets[i],{nickname:data.nickname,avatar:data.avatar});
+        });
       });
     },
     remove(uid) {
       return sdk.runTransaction(db,async tx=>{
         const current=(await tx.get(ref(uid))).data();
-        if (current) tx.delete(face(current.number));
+        if (current) for (const target of faces(current.number)) tx.delete(target);
         tx.delete(ref(uid));
       });
     }
