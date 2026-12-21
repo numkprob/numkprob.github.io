@@ -2,6 +2,7 @@ import {cupAmounts,targetSide} from './drink.js'
 import {questions,drawQuestion} from './topics.js'
 
 import {recapMarkup} from './recap.js'
+import {topicPacks} from './topic-pack.js'
 
 const historyKey = 'issho.questions.v1'
 let seen = []
@@ -12,7 +13,8 @@ try {
 const card = document.querySelector('#card')
 const quit = document.querySelector('#quit')
 const label = document.querySelector('#status')
-let players = 4, rounds = 5, deck, round, score, votes, count, drink
+let players = 4, rounds = 5, deck, round, votes, count, drink
+let packId = 'auto'
 let recap = []
 let holdTimer
 
@@ -22,7 +24,7 @@ function screen(title, body, actions, art = '') {
     const button = document.createElement('button')
     button.textContent = text
     button.className = style
-    button.onclick = act
+    button.onclick = () => { if (card.contains(button)) act() }
     card.append(button)
   }
   card.querySelector('h1').focus()
@@ -73,13 +75,16 @@ function setup(extra) {
   }
   recap = []
   deck = votes = undefined
-  score = round = count = 0
+  round = count = 0
   drink = null
   quit.hidden = true
   label.textContent = ''
   const explanation = extra
     ? '<p>杯数はゲーム上のカウントです。飲むかどうかは各自の自由で、ノンアルコールでも遊べます。</p>'
-    : '<p>相談せずに、ひとりずつ二択に回答。<br>全員そろえばチームに1点！</p>'
+    : '<p>ひとりずつ二択に回答。<br>答えを開いたら、選んだ理由を話してみよう。</p>'
+  const themeFields = extra ? '' : field('topic-pack', 'お題のテーマ',
+    ['auto', ...Object.keys(topicPacks)], packId, id => topicPacks[id]?.name ?? 'おまかせ') +
+    '<p id="topic-mood" aria-live="polite"></p>'
   const drinkFields = extra
     ? field('cups', '1問あたりの杯数', cupAmounts, 0.5, n => n + '杯') +
       field('rule', '対象', ['majority', 'minority'], 'majority',
@@ -92,12 +97,21 @@ function setup(extra) {
     '<button class="title-button" type="button">せーので、どっち？</button>',
     explanation +
     field('people','遊ぶ人数',[2,3,4,5,6,7,8],players) +
-    field('length','問題数',[3,5,10],rounds) + drinkFields, actions,
+    field('length','問題数',[3,5,10],rounds) + themeFields + drinkFields, actions,
     `<svg viewBox="0 0 200 110" aria-hidden="true" stroke="#22223d" stroke-width="3">
     <circle cx="57" cy="59" r="46" fill="#ffab91"/>
     <rect x="101" y="14" width="87" height="87" rx="23" fill="#80e2d4" transform="rotate(8 145 57)"/>
     <path d="M50 43v12m24-12v12m52-12v12m24-12v12M50 65q12 20 24 0m52 0q12 20 24 0M99 4v12M88 8l5 9m17-9-5 9" stroke-linecap="round" fill="none"/></svg>`)
-  if (!extra) bindTitleHold()
+  if (!extra) {
+    bindTitleHold()
+    const select = card.querySelector('#topic-pack')
+    const describe = () => {
+      packId = select.value
+      card.querySelector('#topic-mood').textContent = topicPacks[packId]?.mood ?? 'いろいろな雰囲気のお題を混ぜて遊ぶ。'
+    }
+    select.addEventListener('change', describe)
+    describe()
+  }
 }
 
 function start(extra) {
@@ -110,7 +124,7 @@ function start(extra) {
   }
   deck = []
   quit.hidden = false
-  round = score = 0
+  round = 0
   next()
 }
 
@@ -130,14 +144,22 @@ function pass() {
     [['お題を見る', choose]])
 }
 
+function currentTopics() {
+  return (!drink && topicPacks[packId]?.rows) || questions
+}
+
 function choose() {
   if (deck.length<round) {
-    const draw = drawQuestion(questions.length,seen,deck)
+    const pack = currentTopics()
+    const legacy = pack === questions
+    const draw = drawQuestion(pack.length,legacy ? seen : [],deck)
     deck.push(draw.question)
-    seen = draw.seen
-    try { localStorage.setItem(historyKey,JSON.stringify(seen)) } catch { /* Keep session history. */ }
+    if (legacy) {
+      seen = draw.seen
+      try { localStorage.setItem(historyKey,JSON.stringify(seen)) } catch { /* Keep session history. */ }
+    }
   }
-  const [title, a, b] = questions[deck[round - 1]]
+  const [title, a, b] = currentTopics()[deck[round - 1]]
   screen(title, '<p>直感でひとつ選んでね。</p>', [
     ['A　' + a, () => vote(0), 'a'], ['B　' + b, () => vote(1), 'b']
   ])
@@ -150,17 +172,16 @@ function vote(index) {
 }
 
 function reveal() {
-  const [title, a, b] = questions[deck[round - 1]]
+  const [title, a, b] = currentTopics()[deck[round - 1]]
   const match = votes.includes(players)
   if (!drink) recap[round-1] = {question:deck[round-1], unanimous:match}
-  if (match) score++
-  let result = '<p>チーム合計　' + score + '点</p>'
+  let result = ''
   if (drink) {
     const side = targetSide(votes, drink.rule)
     const target = { a: 'A「' + a + '」を選んだ人', b: 'B「' + b + '」を選んだ人', all: '全員' }
     result = '<p class="result">' + (side === 'none' ? '対象者なし' : target[side] + 'に ' + drink.cups + '杯分') + '</p>'
   }
-  const heading = match ? (drink ? '全員一致！' : '全員一致！ ＋1点') : (votes[0] === votes[1] ? '同票！' : '意見が分かれた！')
+  const heading = match ? '全員一致！' : (votes[0] === votes[1] ? '同票！' : '意見が分かれた！')
   screen(heading,
     '<p>' + title + '</p><div class="row">A　' + a + '<b>' + votes[0] +
     '票</b></div><div class="row">B　' + b + '<b>' + votes[1] +
@@ -171,11 +192,10 @@ function reveal() {
 function finish() {
   quit.hidden = true
   label.textContent = ''
-  const actions = [['もう一度遊ぶ', () => setup(Boolean(drink))]]
+  const actions = [[drink ? 'もう一度遊ぶ' : '次のテーマを選ぶ', () => setup(Boolean(drink))]]
   if (drink) actions.push(['通常モードへ戻る', home, 'secondary'])
-  screen(drink ? 'ゲーム終了！' : (score === rounds ? '全問一致！' : 'チームの結果'),
-    (drink ? '' : '<strong>' + score + ' / ' + rounds + ' 点</strong>') +
-    '<p>いちばん迷ったお題はどれ？</p>' + (drink ? '' : recapMarkup(recap, questions)), actions)
+  screen(drink ? 'ゲーム終了！' : 'お題の振り返り',
+    '<p>いちばん迷ったお題はどれ？</p>' + (drink ? '' : recapMarkup(recap, currentTopics())), actions)
 }
 
 quit.onclick = () => {
