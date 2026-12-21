@@ -1,4 +1,5 @@
 import { h } from './dom.js';
+import { decodeShots, shotPair } from './shot-pair.js';
 import { data } from '../core/data.js';
 import { recordOf } from '../systems/records.js';
 import { readExif } from '../systems/exif.js';
@@ -35,7 +36,7 @@ export async function readPhotos(id, files) {
   return photos;
 }
 
-export function photoCheck(app, t) {
+export function photoCheck(app, t, openMemo) {
   const previous = recordOf(app.state, t.id).photos;
   if (app.testing) return h('section', { class: 'photo-check group' },
     h('h2', { class: 'sub' }, '架空の撮影設定'),
@@ -49,9 +50,12 @@ export function photoCheck(app, t) {
     input.disabled = true;
     message.textContent = '読み取り中…';
     try {
-      const photos = await readPhotos(t.id, Array.from(files));
+      const selected = Array.from(files);
+      const photos = await readPhotos(t.id, selected);
+      const shots = await decodeShots(selected);
       if (!input.isConnected) return;
       const table = result(t.id, photos);
+      const pair = shotPair(shots, photos, openMemo);
       const records = app.state.themes;
       const before = records[t.id];
       records[t.id] = { ...recordOf(app.state, t.id), photos };
@@ -61,7 +65,9 @@ export function photoCheck(app, t) {
         message.textContent = '保存できませんでした。前の記録を残しました。';
         return;
       }
-      output.replaceChildren(table);
+      output.replaceChildren(pair, photos.length > 1
+        ? h('details', {class:'all-shots'}, h('summary', {}, '全' + photos.length + '枚の設定と目標判定を見る'), table)
+        : table);
       message.textContent = photos.length + '枚の設定と判定を記録しました。';
     } catch (error) {
       message.textContent = error.message + ' 加工前の JPEG を選び直してください。記録は変更していません。';

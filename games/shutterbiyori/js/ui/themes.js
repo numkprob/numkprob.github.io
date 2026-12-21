@@ -103,13 +103,16 @@ export function themeBody(app, t, { heading = 'h1', compact = false } = {}) {
 
   const note = h('textarea', {
     id: `note-${t.id}`, class: 'field__text', rows: '3', maxlength: String(NOTE_MAX),
-    placeholder: '気づいたこと・設定・好きだった1枚など',
+    placeholder: '例　2枚目は羽根がくっきり。次は少し遅くして動きを残す。',
   });
   note.value = r.note ?? '';
+  const hint = h('p', { class: 'field__hint', role: 'status' }, '欄を離れると保存します。');
+  note.addEventListener('input', () => { hint.textContent = '編集中 · 欄を離れると保存します。'; });
   function saveNote() {
     const saved = commit(state => setNote(state, t.id, note.value));
+    if (saved && !retry.hidden) toast('メモを保存しました');
     retry.hidden = saved;
-    if (saved) toast('メモを保存しました');
+    hint.textContent = saved ? '✓ メモを保存しました' : 'まだ保存できていません。入力はこの欄に残っています。';
     return saved;
   }
   note.addEventListener('change', saveNote);
@@ -152,10 +155,13 @@ export function themeBody(app, t, { heading = 'h1', compact = false } = {}) {
         h('button', { type: 'button', class: 'chip', onclick: () => app.go('feature', { id: f.id }) }, f.title))))),
 
     !compact && review,
-    !compact && photoCheck(app, t),
-    !compact && h('div', { class: 'field' },
-      h('label', { class: 'field__label', for: `note-${t.id}` }, 'メモ'),
-      note,
+    !compact && photoCheck(app, t, () => {
+        note.focus({preventScroll:true});
+        note.scrollIntoView({block:'center'});
+      }),
+    !compact && h('div', { class: 'field shot-note' },
+      h('label', { class: 'field__label', for: `note-${t.id}` }, '撮影メモ'),
+      note, hint,
       retry,
       h('p', { class: 'field__hint' }, app.testing ? '検証用メモは通常の記録と分けて保存します。' : 'メモはこの端末に保存します。クラウド保存や自動同期にも含まれます。'),
     ),

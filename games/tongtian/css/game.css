@@ -2155,3 +2155,13 @@ button.hud__who {
 @media (max-height: 560px) {
   .battle .bstage { position: relative; }
 }
+
+.skill-list {display:grid; gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr))}
+.skill-list .skill-card {display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center;text-align:left;padding:16px;white-space:normal}
+.skill-card>span {grid-column:1/-1;font-size:.9rem;font-weight:400}
+.skill-list .skill-card {border-radius:16px;padding:17px 18px;gap:10px;background:linear-gradient(120deg,#362a1c,#241e19);border:1px solid #735b3e;color:#fff4dc}
+.skill-list .skill-card:hover{border-color:#f1c986}
+.skill-list .skill-card strong{display:flex;align-items:center;gap:9px}
+.skill-card .skill-seal{display:inline-grid;place-items:center;width:32px;height:32px;flex-shrink:0;background:#883526;border:1px solid #f1a576;border-radius:7px;color:#ffedc5;font:700 20px serif}
+.skill-list .skill-card>span{color:#e2d4c2}
+.skill-list .skill-card>small{color:#ffdb9e}

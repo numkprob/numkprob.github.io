@@ -12,6 +12,7 @@ import { AUDIO_SKILLS, createReviewSession, answerReviewSession, isLessonLearned
 import { quickReadings } from '../systems/quick.js';
 import { unitQueue } from '../systems/archive.js';
 import { questionView } from './quizview.js';
+import { weakDrill } from './weak-drill.js';
 import { archiveRow, focusArchiveRow } from './archive.js';
 
 export function reviewScreen(game, { unitId, units, resumeUnit, quick = false, continueReview = false, resumeReview = false } = {}) {
@@ -62,6 +63,16 @@ export function reviewScreen(game, { unitId, units, resumeUnit, quick = false, c
   let index = 0;
   const nextSet = () => game.go('review', { continueReview: true });
 
+  const openWeakDrill = () => {
+    const original = [...root.childNodes];
+    const panel = weakDrill(game, audio, () => {
+      root.replaceChildren(...original);
+      root.querySelector('[data-weak-drill]').focus();
+    });
+    root.replaceChildren(panel);
+    panel.querySelector('h1').focus();
+  };
+
   const header = () => [
     h('div', { class: 'screen__top' },
       h('button', { class: 'btn btn--ghost btn--small', onclick: back }, '← ' + backLabel)),
@@ -70,8 +81,8 @@ export function reviewScreen(game, { unitId, units, resumeUnit, quick = false, c
     !standalone && h('details', { class: 'review-practice' },
       h('summary', {}, '自主練習'),
       h('div', { class: 'form__actions' },
-        h('button', { class: 'btn btn--small', onclick: () => game.go('review', { units: true }) }, '単元別練習'),
-        h('button', { class: 'btn btn--small', onclick: () => game.go('review', { quick: true }) }, 'ピンイン練習'))),
+        h('button', { class: 'btn btn--small', type: 'button', 'data-weak-drill': true, onclick: openWeakDrill }, '技能別練習'),
+        h('button', { class: 'btn btn--small', onclick: () => game.go('review', { units: true }) }, '単元別練習'))),
   ].filter(Boolean);
 
   const noAudioNote = () => !audio && h('p', { class: 'notice' },
@@ -168,7 +179,7 @@ export function reviewScreen(game, { unitId, units, resumeUnit, quick = false, c
         h('div', { class: 'screen__top' },
           h('button', { class: 'btn btn--ghost btn--small', onclick: render }, '← 元の復習結果へ')),
         h('h1', { class: 'screen__title', tabindex: '-1' }, '誤答だけ再練習'),
-        h('p', { class: 'field__hint' }, '復習予定・習熟度・報酬は変わりません。途中で戻ると元の結果から再練習を始められます。'),
+        h('p', { class: 'field__hint' }, '途中で戻ると元の結果から再練習を始められます。'),
         body,
       );
       root.querySelector('.screen__title')?.focus();

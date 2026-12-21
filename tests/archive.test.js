@@ -55,7 +55,11 @@ test('復習の補助メニューから戻ると、途中の復習も全問回�
       yield this;
       for (const child of this.children) yield* child.walk();
     }
-    querySelector() { return null; }
+    get childNodes() { return this.children; }
+    focus() {}
+    querySelector(selector) {
+      return [...this.walk()].find(n => selector === '[data-weak-drill]' ? 'data-weak-drill' in n.attributes : n.tag === selector) ?? null;
+    }
     querySelectorAll() { return []; }
   }
   globalThis.Node = Element;
@@ -82,9 +86,10 @@ test('復習の補助メニューから戻ると、途中の復習も全問回�
   };
   game.go('review');
   assert.match(screen.textContent, /まずは竹简/);
-  press('ピンイン練習');
-  assert.match(screen.textContent, /ここで読みを練習できます/);
-  press('← 通常復習へ');
+  assert.doesNotMatch(screen.textContent, /ピンイン練習/);
+  press('技能別練習');
+  assert.match(screen.textContent, /練習できる語がありません/);
+  press('← 元の復習へ');
   assert.equal(state.learning.reviewSession, null);
   for (const { id } of words) state.srs[id] = { reading: { due: 0, hist: [1], stage: 1 } };
   state.learning.lessons.unit = 100;
@@ -102,8 +107,13 @@ test('復習の補助メニューから戻ると、途中の復習も全問回�
   assert.deepEqual(state, before);
 
   session.answers[1] = false;
-  press('ピンイン練習');
-  press('← 通常復習へ');
+  game.go('review', { resumeReview: true });
+  press('技能別練習');
+  assert.doesNotMatch(screen.textContent, /苦手|優先|既習から出題|復習予定|習熟度|報酬/);
+  press('音ピンイン（読み）');
+  assert.match(screen.textContent, /ピンイン（読み）の練習/);
+  press('← 技能の一覧へ');
+  press('← 元の復習へ');
   assert.match(screen.textContent, /1 \/ 2 正解/);
   assert.equal(state.learning.reviewSession, session);
 });

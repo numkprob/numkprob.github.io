@@ -10,82 +10,28 @@ import { createBench, createTabs, focusTerminalLater } from './bench.js';
 import { chiefBox } from './chief.js';
 import { Sandbox } from '../git/shell.js';
 import { displayPath } from '../git/fs.js';
+import { createYardChallenge } from './yard-challenge.js';
 
-export function practiceScreen(game) {
-  const sandbox = new Sandbox(game.state.practice ?? null);
+export function practiceScreen(game, {mission=0,model,show=false}={}) {
+  const sandbox = model ?? new Sandbox(game.state.practice ?? null);
+  const challenge = createYardChallenge(game, sandbox, mission, text=>bench.useCommand(text));
   let root = null;
   const tabs = createTabs(() => root, { onTerm: () => bench.terminal.focus() });
   const bench = createBench({
     sandbox,
     showTab: (id) => tabs.set(id),
-    onChange: () => {
-      game.state.practice = sandbox.toJSON();
-      game.save();
+    onChange: info => {
+      if (!mission) {
+        game.state.practice = sandbox.toJSON();
+        game.save();
+      }
+      challenge.refresh(info);
     },
   });
-  const useCommand = (c) => bench.useCommand(c);
   const terminal = bench.terminal;
-
-  const cmd = (text, note) => h('li', {},
-    h('button', { type: 'button', class: 'cmd', onclick: () => useCommand(text) }, text),
-    note ? h('span', { class: 'cmd__note' }, note) : null);
-
   const guide = h('aside', { class: 'yard__panel yard__guide', id: 'yard-guide', role: 'tabpanel', 'aria-labelledby': 'yard-tab-guide' },
-    chiefBox('ここは練習場だ。画面の中の模型が動くだけなので、本物の PC のファイルには触らない。壊しても「最初に戻す」で元どおりだ。好きなだけ駅を建ててみろ。', { small: true }),
-    h('section', { class: 'guide__sec' },
-      h('h2', { class: 'guide__title' }, '最初の駅を建てる', h('span', { class: 'guide__ch' }, '1章')),
-      h('p', { class: 'guide__lead' }, '押すと入力欄に入ります。Enter で実行。'),
-      h('ol', { class: 'cmds' },
-        cmd('git init', '台帳（.git）を作る'),
-        cmd('echo "# 練習の路線" > README.md', 'ファイルを作る'),
-        cmd('git status', '3つの場所の様子'),
-        cmd('git add README.md', 'ホーム（ステージ）に載せる'),
-        cmd('git commit -m "最初の駅"', '駅を建てる'),
-        cmd('git log --oneline', '駅の一覧'),
-        cmd('edit README.md', 'エディタで書き換える'),
-        cmd('git diff', 'まだ add していない変更'),
-      ),
-    ),
-    h('details', { class: 'guide__sec' },
-      h('summary', { class: 'guide__title' }, '時刻表を戻す', h('span', { class: 'guide__ch' }, '2章')),
-      h('ol', { class: 'cmds' },
-        cmd('git restore README.md', '書き換えを捨てる'),
-        cmd('git restore --staged README.md', 'add を取り消す'),
-        cmd('git revert HEAD', '打ち消しの駅を建てる'),
-        cmd('git reset --soft HEAD~1', '札だけ1駅戻す'),
-        cmd('git reset --hard HEAD~1', '全部1駅戻す（変更は消える）'),
-        cmd('git reflog', '運行記録'),
-        cmd('git reset --hard HEAD@{1}', '1つ前の位置へ戻る'),
-      ),
-    ),
-    h('details', { class: 'guide__sec' },
-      h('summary', { class: 'guide__title' }, '分岐と合流', h('span', { class: 'guide__ch' }, '3章')),
-      h('ol', { class: 'cmds' },
-        cmd('git switch -c feature', '札を作って乗り換える'),
-        cmd('git switch main', 'main に戻る'),
-        cmd('git merge feature', '合流する'),
-        cmd('git log --oneline --graph --all', '文字の路線図'),
-        cmd('git merge --abort', '合流をやめる'),
-        cmd('git branch -d feature', '札を外す'),
-      ),
-      h('p', { class: 'guide__lead' }, '衝突させるには：main と feature で、同じファイルの同じ行を別々に書き換えてから merge します。'),
-    ),
-    h('details', { class: 'guide__sec' },
-      h('summary', { class: 'guide__title' }, '本社と申請書', h('span', { class: 'guide__ch' }, '4〜5章')),
-      h('p', { class: 'guide__lead' }, '本社（GitHub）は模型です。本物にはつながりません。'),
-      h('ol', { class: 'cmds' },
-        cmd('gh repo create practice --public', '本社に路線網を作る'),
-        cmd('git remote add origin https://github.com/trainee/practice.git', '本社を登録'),
-        cmd('git push -u origin main', '最初の push'),
-        cmd('git clone https://github.com/trainee/practice.git ~/lab', '別の支社を開く'),
-        cmd('git fetch', '本社の様子を取り寄せる'),
-        cmd('git pull', '取り寄せて合わせる'),
-        cmd('git status -sb', '本社との差（ahead・behind）'),
-        cmd('gh issue create --title "困りごと" --body "説明"', 'Issue を出す'),
-        cmd('gh pr create --title "題名" --body "Closes #1"', '申請書を出す'),
-        cmd('gh pr merge --merge --delete-branch', '申請書をマージ'),
-      ),
-    ),
+    challenge.el,
+    chiefBox('ここは模型だ。本物のファイルや本社には触れないぞ。', { small: true }),
     h('section', { class: 'guide__sec' },
       h('h2', { class: 'guide__title' }, '路線図の読み方'),
       h('dl', { class: 'legend' },
@@ -107,13 +53,23 @@ export function practiceScreen(game) {
         h('p', { class: 'hq__kicker' }, 'Branch Line ／ Practice Yard'),
         h('h1', { class: 'screen__title', tabindex: '-1' }, '練習場'),
       ),
-      h('button', { type: 'button', class: 'btn btn--danger btn--small', onclick: resetYard }, '最初に戻す'),
+      h('button', { type: 'button', class: 'btn btn--small', onclick: () => {
+
+        tabs.set('guide');
+        challenge.title.focus();
+        challenge.el.scrollIntoView({ block: 'nearest' });
+      } }, '小課題', challenge.progress),
+      h('button', { type: 'button', class: 'btn btn--danger btn--small', onclick: resetYard }, mission?'課題をやり直す':'最初に戻す'),
     ),
     tabs.el,
     h('div', { class: 'yard__grid' }, guide, bench.center, bench.right),
   );
 
   async function resetYard() {
+    if (mission) {
+      if(await confirmDialog({title:'この課題をやり直しますか？',body:'今の課題の模型だけを開始時に戻します。',ok:'やり直す'})) await challenge.restart();
+      return;
+    }
     const ok = await confirmDialog({
       title: '練習場を最初に戻しますか？',
       body: '練習場のファイル・リポジトリ・打ったコマンドの記録がすべて消えます（指令室の記録や設定は消えません）。',
@@ -127,15 +83,17 @@ export function practiceScreen(game) {
     game.go('practice', {}, { keepPrevious: true });
   }
 
-  tabs.set('term');
+  tabs.set(show?'guide':'term');
   // 最初のあいさつ
-  if (!sandbox.findRepo() && !Object.keys(sandbox.repos).length) {
+  if(mission)terminal.note('課題専用の模型です。「小課題」から次の操作を確認できます。');
+  else if (!sandbox.findRepo() && !Object.keys(sandbox.repos).length) {
     terminal.note('（模型）練習場へようこそ。ここは ~/practice という空のフォルダです。git init から始めてみましょう。help で使えるコマンドが出ます。');
   } else {
     terminal.note(`（模型）前回の続きです（${displayPath(sandbox.cwd)}）。git status で今の様子を見られます。`);
   }
   bench.refresh();
-  focusTerminalLater(root, terminal);
+  if(show)requestAnimationFrame(()=>challenge.title.focus());
+  else focusTerminalLater(root, terminal);
   return root;
 }
 

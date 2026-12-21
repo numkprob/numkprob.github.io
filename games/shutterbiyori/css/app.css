@@ -363,3 +363,17 @@ a { color: inherit; }
 .log-entry .titem__main { min-width: 0; flex: 1; overflow-wrap: anywhere; }
 .log-entry__action { flex: none; color: var(--seal); font-size: .85rem; }
 .photo-log > .btn:last-child { margin-top: 14px; }
+
+.tcard [hidden]{display:none!important}
+.tcard .pair-values{width:100%;table-layout:fixed;font-size:.92rem;border-collapse:collapse;overflow-wrap:anywhere}
+.pair-values th,.pair-values td{padding:9px 3px;text-align:center;border-bottom:1px solid #8885}
+.pair-values th:first-child{text-align:left}
+.pair-values .changed{background:#f9eccd;color:#4a3419;font-weight:bold}
+.all-shots summary{cursor:pointer;padding:12px 0;font-size:.92rem}
+.tcard .shot-note{border:1px solid #99866c80;padding:16px;border-radius:14px;scroll-margin:20px}
+.tcard .shot-note:focus-within{outline:3px solid #bf8338}
+.shot-note textarea{display:block;width:100%;min-height:108px;font-size:16px}
+.pair-values{margin:12px 0 16px}
+.tcard .shot-note textarea:focus{outline:2px solid #96581e;outline-offset:2px}
+.tcard .shot-note .field__label{font-weight:700}
+.tcard .group button,.tcard .group select{min-height:44px}
