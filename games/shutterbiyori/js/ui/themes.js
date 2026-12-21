@@ -7,6 +7,7 @@ import { data } from '../core/data.js';
 import { recordOf, setDone, setNote, doneCount, NOTE_MAX } from '../systems/records.js';
 
 import { photoCheck } from './log.js';
+import { fieldGuide } from './field-guide.js';
 import { unlockCards } from '../systems/cards.js';
 
 const MONTH_NAMES = ['', '1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'];
@@ -130,6 +131,7 @@ export function themeBody(app, t, { heading = 'h1', compact = false } = {}) {
       h('button', { type: 'button', class: 'btn btn--ghost btn--small', onclick: () => shooting.focus() }, '撮影中'),
       h('button', { type: 'button', class: 'btn btn--ghost btn--small', onclick: () => review.focus() }, '帰宅後の比較・記録')),
     !compact && shooting,
+    !compact && fieldGuide(t.id, r),
 
     h('dl', { class: 'formula' },
       h('div', {}, h('dt', {}, '機能'), h('dd', {}, featureTitle(t.feature))),

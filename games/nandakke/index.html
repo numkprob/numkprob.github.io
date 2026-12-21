@@ -94,6 +94,9 @@
       <h1 id="results-title" tabindex="-1">答え合わせ</h1>
       <p id="result-progress" class="meta"></p>
       <div id="comparison" class="comparison" hidden></div>
+      <div id="review-tools" class="actions review-tools" hidden>
+        <button id="open-review" class="primary" type="button">伝言の変化をたどる</button>
+      </div>
       <ol id="chain" class="chain" aria-label="伝言の順番"></ol>
       <button id="reveal" class="primary" type="button"></button>
       <div id="restart" class="actions" hidden>
@@ -103,5 +106,22 @@
       </div>
     </section>
   </main>
+  <dialog id="review-dialog" aria-labelledby="review-title">
+    <header class="review-header">
+      <div>
+        <p id="review-position" aria-live="polite"></p>
+        <h2 id="review-title">伝言の変化をたどる</h2>
+      </div>
+      <button id="review-close" type="button" autofocus>一覧に戻る</button>
+    </header>
+    <div id="review-cards" class="review-cards"></div>
+    <div class="review-controls">
+      <label class="review-jump">場面へ移動<select id="review-jump"></select></label>
+      <div class="review-navigation">
+        <button id="review-prev" type="button">← 前へ</button>
+        <button id="review-next" type="button">次へ →</button>
+      </div>
+    </div>
+  </dialog>
 </body>
 </html>

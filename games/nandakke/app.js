@@ -27,9 +27,17 @@ const clear = byId('clear');
 const restore = byId('restore');
 const drawingStatus = byId('drawing-status');
 const chain = byId('chain');
+const reviewDialog = byId('review-dialog');
+const reviewCards = byId('review-cards');
+const reviewJump = byId('review-jump');
+const reviewTools = byId('review-tools');
 const swatches = [...document.querySelectorAll('#palette button')];
 
 let round;
+let reviews = [];
+let reviewPair;
+let reviewOrigin = null;
+let reviewPointerOrigin = null;
 let lastPrompt;
 let draft = new DrawingDraft();
 let activePointer = null;
@@ -228,6 +236,13 @@ restore.addEventListener('click', () => {
 guess.addEventListener('input', refreshTools);
 
 function resetResults() {
+  reviewOrigin = null;
+  reviewPointerOrigin = null;
+  if (reviewDialog.open) reviewDialog.close();
+  reviews = [];
+  reviewCards.replaceChildren();
+  reviewJump.replaceChildren();
+  reviewTools.hidden = true;
   chain.replaceChildren();
   byId('comparison').replaceChildren();
   byId('comparison').hidden = true;
@@ -260,7 +275,10 @@ reveal.addEventListener('click', () => {
   reveal.textContent = '次の伝言を見る';
   reveal.hidden = complete;
   byId('restart').hidden = !complete;
-  if (complete) showComparison();
+  if (complete) {
+    showComparison();
+    prepareReview();
+  }
   label.focus();
   (complete ? byId('restart') : reveal).scrollIntoView({ block: 'nearest' });
 });
@@ -294,6 +312,106 @@ function showComparison() {
   }
   comparison.hidden = false;
 }
+
+function prepareReview() {
+  reviews = [...chain.children].map((item, index) => {
+    const [label, content] = item.children;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'review-step';
+    button.dataset.step = index;
+    button.textContent = '前後の伝言を比べる';
+    button.setAttribute('aria-label', label.textContent + 'の前後を見比べる');
+    item.append(button);
+    return {label: label.textContent, content};
+  });
+  reviewTools.hidden = false;
+}
+
+function copyResult(content) {
+  const copy = content.cloneNode(true);
+  const source = content.matches('canvas') ? content : content.querySelector('canvas');
+  if (source) {
+    const canvas = copy.matches('canvas') ? copy : copy.querySelector('canvas');
+    canvas.getContext('2d').drawImage(source, 0, 0);
+  }
+  return copy;
+}
+
+function showReviewPair(pair) {
+  const count = reviews.length - 1;
+  if (!Number.isInteger(pair) || pair < 0 || pair >= count) return;
+  reviewPair = pair;
+  reviewCards.replaceChildren();
+  for (const [offset, caption] of ['前の伝言', '次の伝言'].entries()) {
+    const {label, content} = reviews[pair + offset];
+    const article = document.createElement('article');
+    const tag = document.createElement('p');
+    const title = document.createElement('h3');
+    tag.className = 'review-caption';
+    tag.textContent = caption;
+    title.textContent = label;
+    const copy = copyResult(content);
+    copy.classList.add('review-content');
+    article.append(tag, title, copy);
+    reviewCards.append(article);
+  }
+  reviewCards.scrollTop = 0;
+  byId('review-position').textContent = (pair + 1) + ' / ' + count + ' 場面';
+  const options = Array.from({length: count}, (_, index) => {
+    const label = '場面 ' + (index + 1) + ' · ' + reviews[index + 1].label;
+    return new Option(label, index);
+  });
+  reviewJump.replaceChildren(...options);
+  reviewJump.value = String(pair);
+  byId('review-prev').disabled = pair === 0;
+  byId('review-next').disabled = pair === count - 1;
+}
+
+function openReview(pair, trigger, fromPointer = false) {
+  if (round?.phase !== 'complete' || reviewDialog.open) return;
+  reviewOrigin = fromPointer && reviewPointerOrigin?.trigger === trigger
+    ? reviewPointerOrigin
+    : {trigger, scrollY: window.scrollY};
+  reviewPointerOrigin = null;
+  showReviewPair(pair);
+  reviewDialog.showModal();
+  byId('review-close').focus({preventScroll: true});
+}
+
+function moveReview(step) {
+  showReviewPair(reviewPair + step);
+}
+
+byId('results').addEventListener('pointerdown', event => {
+  const trigger = event.target.closest('.review-step, #open-review');
+  reviewPointerOrigin = trigger ? {trigger, scrollY: window.scrollY} : null;
+});
+chain.addEventListener('click', event => {
+  const trigger = event.target.closest('.review-step');
+  if (trigger) openReview(Math.min(Number(trigger.dataset.step), reviews.length - 2), trigger, event.detail > 0);
+});
+byId('open-review').addEventListener('click', event => openReview(0, event.currentTarget, event.detail > 0));
+byId('review-prev').addEventListener('click', () => moveReview(-1));
+byId('review-next').addEventListener('click', () => moveReview(1));
+reviewJump.addEventListener('change', () => showReviewPair(Number(reviewJump.value)));
+byId('review-close').addEventListener('click', () => reviewDialog.close());
+reviewDialog.addEventListener('keydown', event => {
+  if (event.target === reviewJump) return;
+  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+  event.preventDefault();
+  moveReview(event.key === 'ArrowLeft' ? -1 : 1);
+});
+reviewDialog.addEventListener('close', () => {
+  if (reviewDialog.open || !reviewOrigin) return;
+  const {trigger, scrollY} = reviewOrigin;
+  reviewOrigin = null;
+  reviewCards.replaceChildren();
+  reviewJump.replaceChildren();
+  const destination = trigger.hidden ? byId('open-review') : trigger;
+  destination.focus({preventScroll: true});
+  window.scrollTo(0, scrollY);
+});
 
 byId('setup-form').addEventListener('submit', event => {
   event.preventDefault();
