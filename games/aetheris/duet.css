@@ -1,0 +1,25 @@
+#duet { width:min(770px, 96vw); max-height:92dvh; overflow:auto; border:1px solid #405979; border-radius:16px; padding:clamp(12px,4vw,26px); color:var(--ink); background:var(--panel) }
+#duet::backdrop { background:#040d1acc }
+#duet .duet-heading { display:flex; flex-wrap:wrap; align-items:start; justify-content:space-between; gap:10px }
+#duet .duet-heading small { color:#f0c77e }
+#duet h2 { font-size:clamp(20px,4vw,28px) }
+#duet button,#duet select,#duet-open { min-height:44px }
+#duet .duet-controls { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,135px),1fr)); gap:8px; margin:14px 0 }
+#duet label { display:block; min-width:0; color:var(--dim) }
+#duet select { display:block; width:100%; background:#172b44; border:1px solid #536b88; border-radius:8px; color:var(--ink); font:inherit }
+#duet-plot { display:block; width:100%; background:#0a1728; border-radius:10px; margin-top:8px; cursor:crosshair }
+#duet-plot:empty { display:none }
+#duet-plot text { fill:#d8e5f6; font:17px system-ui }
+.duet-grid { stroke:#49607b; stroke-width:1 }
+.duet-cursor { stroke:#fff; stroke-width:2; opacity:.68 }
+.duet-line { fill:none; stroke-width:3; vector-effect:non-scaling-stroke }
+.duet-line-0 { stroke:#69e4cb }
+.duet-line-1 { stroke:#ffcf7c; stroke-dasharray:7 5 }
+.duet-dot-0 { fill:#69e4cb }
+.duet-dot-1 { fill:#ffcf7c }
+#duet .duet-nav { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:8px; align-items:center; margin-block:8px }
+#duet-date { width:100%; margin:0; min-width:0 }
+#duet-values { min-height:7em; overflow-wrap:anywhere }
+#duet .duet-answer strong { display:block }
+#duet .duet-key-0 { color:#69e4cb }
+#duet .duet-key-1 { color:#ffcf7c }

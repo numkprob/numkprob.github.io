@@ -6,6 +6,8 @@
   <title>Aetheris | 市場ダッシュボード</title>
   <link rel="stylesheet" href="./style.css">
   <script type="module" src="./app.js"></script>
+  <link rel="stylesheet" href="./duet.css">
+  <script type="module" src="./duet.js"></script>
 </head>
 <body>
   <header>
@@ -13,6 +15,7 @@
       <path d="M2 29 17 4 32 29H21L14 17M4 25 30 15" fill="none" stroke="currentColor" stroke-width="3"/>
     </svg>Aetheris</strong>
     <span>架空データで試す</span>
+    <button type="button" id="duet-open">架空の2系列を比較</button>
     <a href="../../#works">← 作品一覧へ</a>
   </header>
   <main>
@@ -61,5 +64,26 @@
     </div>
     <footer>学習用に作成した架空の価格です。点数は条件ごとの加減点の合計で、上昇確率を表しません。投資助言を目的としていません。</footer>
   </main>
+  <dialog id="duet" aria-labelledby="duet-title">
+    <div class="duet-heading">
+      <div><small>学習用の見本データ</small><h2 id="duet-title">同じ出発点から見比べる</h2></div>
+      <form method="dialog"><button type="submit">閉じる</button></form>
+    </div>
+    <p>開始比110なら、元の値が開始日から10%増えています。元の値と単位は日付ごとの欄で読めます。</p>
+    <div class="duet-controls">
+      <label>実線の系列<select id="duet-a"></select></label>
+      <label>破線の系列<select id="duet-b"></select></label>
+      <label>表示期間<select id="duet-period"><option value="10">4月1日〜10日</option><option value="6">4月5日〜10日</option><option value="3">4月8日〜10日</option></select></label>
+    </div>
+    <p id="duet-status" role="status"></p>
+    <svg id="duet-plot" viewBox="0 0 480 185" role="img" aria-describedby="duet-usage"></svg>
+    <p id="duet-usage">グラフをタップ、または左右キーで日を選びます。</p>
+    <div class="duet-nav">
+      <button type="button" id="duet-prev">前の日</button>
+      <input id="duet-date" type="range" min="0" max="0" aria-label="比較する日">
+      <button type="button" id="duet-next">次の日</button>
+    </div>
+    <div id="duet-values" aria-live="polite"></div>
+  </dialog>
 </body>
 </html>

@@ -377,3 +377,17 @@ a { color: inherit; }
 .tcard .shot-note textarea:focus{outline:2px solid #96581e;outline-offset:2px}
 .tcard .shot-note .field__label{font-weight:700}
 .tcard .group button,.tcard .group select{min-height:44px}
+
+/* The editing course shares one example across selection, practice and review. */
+.edit-cover { margin-block: 14px 22px; border-radius: var(--radius); overflow: hidden; }
+.edit-cover img { max-height: 240px; object-fit: cover; }
+.edit-practice { margin-block: 14px 22px; }
+.edit-practice h2 { margin-top: 0; }
+.edit-practice__image { display: block; width: 100%; max-width: 100%; aspect-ratio: 3 / 2; object-fit: cover; }
+.edit-viewport { position: relative; overflow: hidden; border-radius: 8px; background: #242321; }
+.edit-level { position: absolute; inset: 54% 0 auto; border-top: 1px dashed white; box-shadow: 0 1px 1px #354043; }
+.edit-files { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(120px, 100%), 1fr)); gap: 8px; margin-top: 8px; }
+.edit-file { display: grid; gap: 3px; padding: 9px; border: 1px solid var(--line); border-radius: 7px; overflow-wrap: anywhere; }
+.edit-file span { font-size: .85rem; color: var(--ink-2); }
+.edit-result { border-inline-start: 3px solid var(--seal); padding-inline-start: 10px; }
+.edit-practice .practice-choice, .lesson-nav button { min-height: 44px; }

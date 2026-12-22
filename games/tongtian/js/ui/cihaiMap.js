@@ -2,6 +2,7 @@ import { islandArt } from './islandArt.js';
 import { sealSlots } from './sealSlots.js';
 import { h, zh, playButton, confirmDialog, formatTime } from './dom.js';
 import { speak } from '../core/audio.js';
+import { stallEntrance } from './market-trial.js';
 import { isMastered, SKILLS } from '../core/srs.js';
 import { seaRoute, finishingQueue } from '../systems/seaRoute.js';
 import { today } from '../systems/learning.js';
@@ -128,9 +129,9 @@ export function mapScreen(game, { island, study, focus, reviewDue } = {}) {
     root.append(button(`続きから　${name}　${session.index + 1}問目 / ${session.queue.length}問`,
       () => go({ study: true }), 'btn--primary'));
   }
-  const trial = button('お試しの1問（記録なし）', () => go({ practice: true }), 'btn--ghost');
+  root.append(stallEntrance(() => go({ practice: true, island: selected?.id })));
   if (!selected) {
-    root.append(trial);
+
     return root;
   }
   if (!island && all.due) root.append(launch(all.rows, 'review', '今できる復習'));
@@ -161,7 +162,7 @@ export function mapScreen(game, { island, study, focus, reviewDue } = {}) {
     ...route.stops.filter(s => s.charm).map(s => note(s.name + 'の護符　' + s.charm)),
     note('全島で銅を集めると「词海の旅人」、銀で「词海の案内人」、金で「八島の航海士」。'));
   if (!island) {
-    root.append(bookView, trial);
+    root.append(bookView);
     return root;
   }
   const p = stats(selected);
@@ -184,7 +185,7 @@ export function mapScreen(game, { island, study, focus, reviewDue } = {}) {
     available.length > 1 && !p.due && Number.isFinite(p.next) && p.next !== all.next &&
       note('この島の次の復習　' + formatTime(Math.ceil(p.next / 60000) * 60000)),
     note('使う文法　' + grammar.join('、')), wordList(p.rows));
-  root.append(detail, bookView, trial);
+  root.append(detail, bookView);
   if (island) queueMicrotask(() => detail.querySelector('h2').focus());
   return root;
 }
