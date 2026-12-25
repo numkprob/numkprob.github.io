@@ -2,7 +2,7 @@
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-const approved = ['aetheris', 'branchline', 'climbtrack', 'issho', 'kaggle', 'nandakke', 'numbers', 'pittari', 'shutterbiyori', 'solo', 'tongtian', 'yoriai'];
+const approved = ['aetheris', 'branchline', 'climbtrack', 'cookbook', 'issho', 'kaggle', 'nandakke', 'numbers', 'pittari', 'shutterbiyori', 'solo', 'tongtian', 'yoriai'];
 const cwd = fileURLToPath(new URL('../', import.meta.url));
 const git = (...args) => execFileSync('git', args, { cwd, encoding: 'utf8' });
 const commit = git('rev-parse', '--verify', '--end-of-options',

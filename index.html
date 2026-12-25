@@ -25,7 +25,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+SC:wght@700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/portfolio.css?v=works-art2">
+  <link rel="stylesheet" href="css/portfolio.css?v=cookbook1">
   <script type="module" src="work-covers.js?v=color-default"></script>
   <!-- Gallery の区切りに全写真を並べる（写真の一覧は gallery/data/photos.json） -->
   <script type="module" src="gallery/js/latest.js?v=top-gallery"></script>
@@ -79,6 +79,7 @@
         <div>
           <label><input type="radio" name="category" value="all" checked>すべて</label>
           <label><input type="radio" name="category" value="learn">学習</label>
+          <label><input type="radio" name="category" value="food">料理</label>
           <label><input type="radio" name="category" value="photo">写真</label>
           <label><input type="radio" name="category" value="sport">スポーツ</label>
           <label><input type="radio" name="category" value="game">ゲーム</label>
@@ -215,6 +216,26 @@
                 <span class="card__cta">デモを開く</span>
               </div>
             </a>
+          </article>
+        </li>
+        <li data-category="food">
+          <article class="card">
+            <a class="card__link" href="games/cookbook/" aria-label="料理カタログを開く">
+              <div class="card__media" aria-hidden="true">
+                <svg viewBox="0 0 200 145" fill="white" stroke="black" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M30 85Q80 53 142 81V120Q95 141 30 120ZM30 85Q79 108 142 81M30 103Q80 125 142 101M83 76L89 51L121 9L145 30L102 69Z"/><path d="M89 51L102 69M78 78q6-15 15 0q14 12-15 8Q69 83 78 78ZM48 78q-5-12 8-21q16 23-8 21ZM114 82q-5-12 8-21q16 23-8 21ZM157 49h16m-8-8v16"/></svg>
+                <img class="work-cover" src="games/cookbook/cake.svg" width="960" height="480" alt="" loading="lazy" decoding="async">
+              </div>
+              <div class="card__body">
+                <p class="card__meta">App / 2026 — 料理の記録</p>
+                <h3 class="card__title">料理カタログ <span class="card__en">Cookbook</span></h3>
+                <p class="card__desc">作った料理の写真とレシピの工夫を残して、次の一皿へ。</p>
+                <ul class="tags" aria-label="使った技術">
+                  <li>HTML</li><li>CSS</li><li>JavaScript</li><li>SVG</li><li>IndexedDB</li>
+                </ul>
+                <span class="card__cta">開く</span>
+              </div>
+            </a>
+            <a class="card__source" href="https://github.com/numkprob/numkprob.github.io/tree/main/games/cookbook" aria-label="料理カタログ のコードを GitHub で見る">GitHub ↗</a>
           </article>
         </li>
         <li data-category="photo">

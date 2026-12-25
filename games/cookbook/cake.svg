@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200"><rect width="400" height="200" fill="#f8ddd6"/><g stroke="#543127" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="200" cy="154" rx="126" ry="26" fill="#fffcf2"/>
+<path fill="#edb574" d="M109 86Q200 120 291 86V145Q200 183 109 145Z"/>
+<path fill="#fffbea" d="M109 104Q200 144 291 104V121Q200 161 109 121Z"/>
+<path fill="#fffcf2" d="M109 86C109 45 291 45 291 86V108Q282 125 269 110Q247 137 228 118Q210 146 188 120Q161 146 149 114Q115 134 109 105Z"/>
+<g transform="translate(154 68)"><path fill="#e44e42" d="M-17 10Q-15 -9 0 -23Q15 -12 17 10Q14 23 0 23Q-17 23 -17 10Z"/><path stroke="#fff7bf" d="M-5 0v2m10 6v2m-12 1v2"/></g><g transform="translate(200 54)"><path fill="#e44e42" d="M-17 10Q-15 -9 0 -23Q15 -12 17 10Q14 23 0 23Q-17 23 -17 10Z"/><path stroke="#fff7bf" d="M-5 0v2m10 6v2m-12 1v2"/></g><g transform="translate(246 68)"><path fill="#e44e42" d="M-17 10Q-15 -9 0 -23Q15 -12 17 10Q14 23 0 23Q-17 23 -17 10Z"/><path stroke="#fff7bf" d="M-5 0v2m10 6v2m-12 1v2"/></g>
+<path fill="none" d="M306 39h20m-10-10v20M78 116h14m-7-7v14"/></g></svg>
